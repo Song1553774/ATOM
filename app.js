@@ -200,7 +200,7 @@ function frame(t) {
   if (geometry !== lastGeometry) {
     anchor = move(a, e, selected, mode === "cut");
     redraw = true;
-    floor(e);
+    floor.position(e);
     lastGeometry = geometry;
   }
   if (redraw) {

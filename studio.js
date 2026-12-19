@@ -1,3 +1,4 @@
+import { buildSet } from "./set.js";
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 export function studio(scene, renderer) {
@@ -96,8 +97,11 @@ export function studio(scene, renderer) {
   }
   strokes(marks, 0xa1bcd7, 0.24);
   strokes(accent, 0xff6225, 0.9);
-  return (e) => {
+  const theme = buildSet(scene, floor);
+  theme("lab");
+  const position = (e) => {
     floor.position.y = -1.67 - e * 1.65;
     floor.scale.setScalar(1 + e * 0.46);
   };
+  return { position, theme };
 }
