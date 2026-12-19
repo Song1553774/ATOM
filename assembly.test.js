@@ -134,3 +134,26 @@ test("cutaway shows only one ignition cue, restricted to the selected power stro
   move(35, 0, 1, false);
   assert.equal(lit(), 0);
 });
+
+test("one continuous drive belt clears the pulleys before the carrier moves", () => {
+  const scene = new Scene(),
+    move = engine(scene);
+  function at(t) {
+    move(95, t / lastStep, 8, false);
+    const belts = scene.children
+      .flatMap((m) => m.userData.source.slice(0, m.count))
+      .filter((o) => o.userData.part === "belt");
+    assert.equal(belts.length, 1);
+    const belt = belts[0];
+    const g = belt.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    assert.ok(g.boundingBox.min.y < -0.9 && g.boundingBox.max.y > 4.1);
+    assert.ok(g.boundingBox.min.z < -2.7 && g.boundingBox.max.z > 2.7);
+    return belt.matrixWorld.elements[12];
+  }
+  const fitted = at(0);
+  assert.equal(at(3.24), fitted);
+  assert.ok(at(3.54) > fitted + 0.8);
+  assert.ok(at(4) > fitted + 3);
+  assert.equal(at(0), fitted);
+});

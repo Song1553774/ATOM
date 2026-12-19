@@ -1,3 +1,13 @@
+import { beltLoop, idlerZ } from "./precision.js";
+import {
+  turned,
+  skirt,
+  crown,
+  lobe,
+  web,
+  wheelFace,
+  toolMarks,
+} from "./precision.js";
 import {
   phase,
   jointPose,
@@ -13,6 +23,12 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { state, bankAngle, rad, L, R, order } from "./engine.js";
 const metal = (color, roughness = 0.3, metalness = 0.88) =>
   new T.MeshStandardMaterial({ color, roughness, metalness });
+const ground = metal(0xc6c8ca, 0.205, 0.985),
+  forged = metal(0x787c80, 0.325, 0.945),
+  nitride = metal(0x3d4249, 0.245, 0.92),
+  satin = metal(0xb3b5b6, 0.335, 0.97),
+  machinedFace = metal(0xadb1b3, 0.435, 0.97);
+machinedFace.roughnessMap = toolMarks();
 const springSteel = metal(0x85888c, 0.225, 0.96);
 const steel = metal(0xbac1c6),
   dark = metal(0x44494f),
@@ -319,36 +335,63 @@ function plumbing(parent, material, radius, points, clamps) {
 }
 function wheel(p, x, y, z, r, count) {
   const w = group(p, x, y, z);
-  shaft(w, black, r, 0.36, 0, 0, 0, 64);
-  for (let i = -2; i <= 2; i++)
-    shaft(w, cast, r + 0.014, 0.027, i * 0.073, 0, 0, 64);
-  for (let [size, m, a] of [
-    [1, steel, 0.18],
-    [0.91, dark, 0.204],
-    [0.47, cast, 0.22],
-    [0.31, steel, 0.25],
-    [0.19, black, 0.27],
-  ])
-    shaft(w, m, r * size, 0.05, a, 0, 0, 48);
-  ring(w, alloy, r * 0.95, 0.02, 0.205, 0, 0, true);
-  for (let i = 0; i < count; i++) {
-    const a = (i * Math.PI * 2) / count;
-    for (let [size, m, k, d, n] of [
-      [0.155, black, 0.69, 0.237, 24],
-      [0.072, alloy, 0.39, 0.26, 6],
-    ])
-      shaft(
-        w,
-        m,
-        r * size,
-        0.04,
-        d,
-        k * r * Math.cos(a),
-        k * r * Math.sin(a),
-        n,
+  const rim = geo("wheelRim" + r, () => {
+    const profile = [
+      [r * 0.81, -0.169],
+      [r * 0.81, 0.179],
+      [r * 0.826, 0.207],
+      [r * 0.892, 0.213],
+      [r * 0.925, 0.204],
+      [r * 0.97, 0.202],
+      [r, 0.184],
+    ];
+    for (let i = 2; i >= -2; i--) {
+      let x = i * 0.069;
+      profile.push(
+        [r, x + 0.023],
+        [r + 0.008, x + 0.013],
+        [r + 0.008, x - 0.013],
+        [r, x - 0.023],
+        [r - 0.036, x - 0.031],
+        [r - 0.036, x - 0.038],
       );
+    }
+    profile.push([r - 0.04, -0.184], [r * 0.83, -0.184], [r * 0.81, -0.169]);
+    return turned(profile.reverse(), 80).rotateZ(-Math.PI / 2);
+  });
+  mesh(w, rim, forged);
+  mesh(
+    w,
+    geo("wheelWindows" + [r, count], () => wheelFace(r, count)),
+    nitride,
+    0.127,
+    0,
+    0,
+  );
+  for (const [r1, m, x] of [
+    [0.961, ground, 0.202],
+    [0.848, ground, 0.211],
+    [0.464, forged, 0.211],
+  ]) {
+    ring(w, m, r1 * r, 0.009, x, 0, 0, true);
   }
-  shaft(w, steel, 0.105, 0.085, 0.3, 0, 0, 6);
+  for (const [size, m, d, h] of [
+    [0.46, forged, 0.175, 0.09],
+    [0.31, ground, 0.216, 0.065],
+    [0.255, nitride, 0.25, 0.028],
+    [0.17, steel, 0.263, 0.038],
+  ]) {
+    shaft(w, m, r * size, h, d, 0, 0, 64);
+  }
+  for (let i = 0; i < count; i++) {
+    const a = ((i + 0.5) * Math.PI * 2) / count;
+    const y = r * 0.385 * Math.cos(a),
+      z = r * 0.385 * Math.sin(a);
+    shaft(w, ground, r * 0.057, 0.029, 0.224, y, z, 16);
+    shaft(w, black, r * 0.032, 0.014, 0.237, y, z, 6);
+  }
+  shaft(w, forged, r * 0.129, 0.073, 0.293, 0, 0, 6);
+  shaft(w, black, r * 0.065, 0.016, 0.327, 0, 0, 6);
   return w;
 }
 // Submit a single draw per shared geometry and finish. Keep logical groups for picking.
@@ -432,6 +475,8 @@ export function engine(scene) {
   grain.minFilter = T.LinearMipmapLinearFilter;
   grain.magFilter = T.LinearFilter;
   grain.needsUpdate = true;
+  forged.bumpMap = grain;
+  forged.bumpScale = 0.0009;
   cast.bumpMap = grain;
   cast.bumpScale = 0.0026;
   const brushed = grain.clone();
@@ -488,10 +533,20 @@ export function engine(scene) {
     shaft(arm, steel, 0.195, 1.1, 0, R, 0);
     for (let sign of [-1, 1]) {
       let offset = sign * 0.49;
-      box(arm, dark, 0.23, 1.42, 0.49, offset, 0.08, 0);
-      shaft(arm, cast, 0.42, 0.235, offset, -0.55, 0);
-      shaft(arm, cast, 0.25, 0.24, offset, R, 0);
-      shaft(arm, steel, 0.1, 0.25, offset, -0.61, 0, 6);
+      mesh(arm, geo("crankWeb", web), forged, offset, 0, 0);
+      shaft(arm, ground, 0.246, 0.228, offset, R, 0);
+      ring(arm, nitride, 0.115, 0.014, offset + sign * 0.108, -0.488, 0, true);
+      for (const d of [-1, 1])
+        shaft(
+          arm,
+          nitride,
+          0.053,
+          0.012,
+          offset + sign * 0.111,
+          -0.716,
+          d * 0.214,
+          16,
+        );
     }
   }
   track(16, crank, group(root));
@@ -747,12 +802,17 @@ export function engine(scene) {
     for (const j of [-1, 1]) {
       const axle = (shafts[j] = group(head, 0, 4.04, j * 0.3));
       axle.userData.part = "cam";
-      shaft(axle, steel, 0.102, 9.54, 0, 0, 0);
+      shaft(axle, forged, 0.102, 9.54, 0, 0, 0, 48);
+      for (const d of [-1, 1]) {
+        shaft(axle, nitride, 0.117, 0.052, d * 4.791, 0, 0, 48);
+        shaft(axle, steel, 0.081, 0.014, d * 4.82, 0, 0, 32);
+        shaft(axle, black, 0.044, 0.015, d * 4.826, 0, 0, 6);
+      }
       const caps = group(head, 0, 4.04, j * 0.3);
       caps.userData.part = "camCap";
       for (let k = 0; k <= 6; k++) {
         const x = xAt(k) + 0.79;
-        shaft(axle, alloy, 0.126, 0.22, x, 0, 0);
+        shaft(axle, ground, 0.126, 0.22, x, 0, 0, 48);
         const cap = group(caps, x);
         bearing(cap, 0.131, 0.185, 0.16, true);
         const bed = group(casting, x, 4.04, j * 0.3);
@@ -800,30 +860,20 @@ export function engine(scene) {
       box(inlet, cast, 0.17, 0.12, 0.33, x, 4.02, -s * 1.7);
     }
     const gear = wheel(drive, 5.21, 3.39, s * 1.96, 0.74, 8),
-      idler = wheel(drive, 5.2, 1.64, s * 1.18, 0.47, 6);
+      idler = wheel(drive, 5.2, 1.64, s * idlerZ, 0.47, 6);
     gear.userData.part = "pulley";
     idler.userData.part = "idler";
-    for (let k of [-1, 1]) {
-      const belt = box(
-        drive,
-        black,
-        0.27,
-        3.96,
-        0.075,
-        5.2,
-        1.69,
-        s * 0.98 + k * 0.92,
-      );
+    if (s === 1) {
+      const belt = mesh(drive, geo("driveLoop", beltLoop), black, 5.21, 0, 0);
       belt.userData.part = "belt";
-      motions.push((a, e) => {
-        belt.position.x = 5.2 + 0.82 * pose.belt;
+      motions.push(() => {
+        belt.position.x = 5.21 + 0.82 * pose.belt;
       });
-      belt.rotation.x = (s * Math.PI) / 6;
     }
 
     motions.push((a, e, cut) => {
       gear.rotation.x = (a * rad) / 2;
-      idler.rotation.x = -a * rad * 1.85;
+      idler.rotation.x = a * rad * (0.88 / 0.47);
       loom.visible =
         block.visible =
         cover.visible =
@@ -831,7 +881,7 @@ export function engine(scene) {
         ex.visible =
           !cut;
       const p = pose;
-      idler.position.z = s * (1.18 - 0.18 * p.tension);
+      idler.position.z = s * (idlerZ - 0.23 * p.tension);
       loom.position.y = 0.33 * p.unplug + 2.08 * p.loom;
       loom.position.z = s * (0.18 * p.loom + 2.84 * p.loom);
       // Park finished subassemblies at the ends of the bench outside the work area.
@@ -963,13 +1013,35 @@ export function engine(scene) {
         rod = group(unit);
       piston.userData.part = "piston";
       rod.userData.part = "rod";
-      tube(piston, alloy, 0.6, 0.73, 0, 0.055, 0);
-      for (let y of [0.16, 0.26, 0.36])
-        tube(piston, dark, 0.607, 0.045, 0, y, 0);
-      tube(piston, steel, 0.615, 0.043, 0, 0.41, 0);
 
-      tube(piston, cast, 0.49, 0.014, 0, 0.435, 0, 64);
-      ring(piston, alloy, 0.488, 0.009, 0, 0.444, 0);
+      mesh(piston, geo("turnedSkirt", skirt), satin);
+      mesh(piston, geo("pocketCrown", crown), machinedFace, 0, 0.402, 0);
+      for (const sign of [-1, 1])
+        tube(piston, forged, 0.193, 0.006, 0, 0.384, sign * 0.246, 48);
+      for (const y of [0.136, 0.229, 0.322]) {
+        mesh(
+          piston,
+          geo("pistonRing", () =>
+            turned(
+              [
+                [0.567, -0.018],
+                [0.605, -0.018],
+                [0.611, -0.012],
+                [0.611, 0.012],
+                [0.605, 0.018],
+                [0.567, 0.018],
+                [0.567, -0.018],
+              ],
+              80,
+            ),
+          ),
+          nitride,
+          0,
+          y,
+          0,
+        );
+        ring(piston, ground, 0.609, 0.0035, 0, y + 0.012, 0);
+      }
       for (const end of [-1, 1]) {
         shaft(piston, black, 0.135, 0.028, end * 0.59, 0, 0);
         ring(piston, steel, 0.132, 0.014, end * 0.6, 0, 0, true);
@@ -1010,23 +1082,62 @@ export function engine(scene) {
       const rim = ring(bell, marker.material, 0.513, 0.021, 0, 5.261, 0);
       const gas = tube(unit, chamber(), 0.59, 1, 0, 0, 0);
 
-      box(rod, steel, 0.21, L - 0.34, 0.22, 0, L / 2 + 0.073, 0);
-      box(rod, cast, 0.216, L - 0.54, 0.127, 0, L / 2 + 0.073, 0);
+      box(rod, forged, 0.105, L - 0.32, 0.198, 0, L / 2 + 0.066, 0);
+      for (const side of [-1, 1]) {
+        box(
+          rod,
+          satin,
+          0.209,
+          L - 0.336,
+          0.045,
+          0,
+          L / 2 + 0.069,
+          side * 0.094,
+        );
+        box(rod, forged, 0.271, 0.132, 0.115, 0, 0.066, side * 0.298);
+        tube(rod, steel, 0.03, 0.058, 0, 0.135, side * 0.298);
+      }
       bearing(rod, 0.198, 0.308, 0.315, true);
       ring(rod, steel, 0.143, 0.042, 0, L, 0, true);
       ring(rod, brass, 0.111, 0.014, 0, L, 0, true);
       const valves = [-1, 1].map((j) => {
         const valve = group(head, x, 0, j * 0.3);
         valve.userData.part = j !== s ? "intakeValve" : "exhaustValve";
-        tube(valve, steel, 0.213, 0.04, 0, 3.235, 0);
+        mesh(
+          valve,
+          geo("tulip", () =>
+            turned([
+              [0, -0.02],
+              [0.19, -0.02],
+              [0.213, -0.01],
+              [0.213, 0.012],
+              [0.196, 0.028],
+              [0.126, 0.044],
+              [0.077, 0.07],
+              [0.05, 0.105],
+              [0.043, 0.141],
+              [0, 0.141],
+            ]),
+          ),
+          satin,
+          0,
+          3.235,
+          0,
+        );
         tube(valve, alloy, 0.043, 0.63, 0, 3.555, 0);
         const retainer = group(head, x, 3.85, j * 0.3);
         retainer.userData.part = "retainer";
-        tube(retainer, dark, 0.127, 0.043, 0, 0, 0);
+        tube(retainer, nitride, 0.127, 0.043, 0, 0, 0);
+        ring(retainer, ground, 0.119, 0.009, 0, 0.018, 0);
         const locks = group(head, x, 3.89, j * 0.3);
         locks.userData.part = "keepers";
         for (const d of [-1, 1])
           box(locks, alloy, 0.043, 0.049, 0.074, d * 0.029, 0, 0);
+        const seat = group(head, x, 3.32, j * 0.3);
+        seat.userData.part = "springSeat";
+        tube(seat, nitride, 0.142, 0.026, 0, 0, 0, 40);
+        ring(seat, ground, 0.133, 0.008, 0, 0.009, 0);
+        tube(seat, forged, 0.065, 0.095, 0, 0.035, 0);
         const coil = mesh(
           head,
           geo("coil", () => {
@@ -1035,13 +1146,13 @@ export function engine(scene) {
                 { length: 73 },
                 (_, k) =>
                   new T.Vector3(
-                    0.098 * Math.cos(k * 0.52),
+                    0.097 * Math.cos(k * 0.52),
                     k / 72,
                     0.098 * Math.sin(k * 0.52),
                   ),
               ),
             );
-            return new T.TubeGeometry(curve, 72, 0.015, 6);
+            return new T.TubeGeometry(curve, 128, 0.018, 10);
           }),
           springSteel,
           x,
@@ -1050,8 +1161,11 @@ export function engine(scene) {
         );
         const cam = group(shafts[j], x);
         track(9, coil, group(head, x, 3.32, j * 0.3));
-        shaft(cam, dark, 0.17, 0.24, 0, 0, 0);
-        shaft(cam, steel, 0.133, 0.22, 0, -0.2, 0);
+        mesh(cam, geo("camLobe", lobe), ground);
+        for (const side of [-1, 1]) {
+          shaft(cam, nitride, 0.139, 0.033, side * 0.117, 0, 0, 48);
+          ring(cam, satin, 0.116, 0.007, side * 0.143, 0, 0, true);
+        }
         coil.userData.part = "spring";
         return { cam, valve, coil, locks, retainer, intake: j !== s };
       });
