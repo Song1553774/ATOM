@@ -1,3 +1,4 @@
+import { phase, layout } from "./assembly.js";
 import parts from "./assets/machined.json" with { type: "json" };
 import { chamber } from "./combustion.js";
 import * as T from "three";
@@ -127,6 +128,52 @@ const weldFinish = new T.MeshStandardMaterial({
   roughness: 0.38,
   vertexColors: true,
 });
+
+function threadedBolt(
+  parent,
+  x,
+  y,
+  z,
+  r,
+  motions,
+  start,
+  end,
+  travel,
+  side = 0,
+) {
+  const fastener = group(parent, x, y, z);
+  fastener.userData.part = "bolt";
+  if (side) fastener.rotation.x = (side * Math.PI) / 2;
+  const screw = group(fastener);
+  socketScrew(screw, 0, 0, 0, r);
+  tube(screw, steel, r * 0.46, 0.33, 0, -0.165, 0, 16);
+  const thread = geo("thread", () => {
+    const curve = new T.CatmullRomCurve3(
+      Array.from(
+        { length: 97 },
+        (_, i) =>
+          new T.Vector3(
+            0.043 * Math.cos((i * Math.PI) / 6),
+            -0.325 + i * 0.0029,
+            0.043 * Math.sin((i * Math.PI) / 6),
+          ),
+      ),
+    );
+    return new T.TubeGeometry(curve, 96, 0.007, 4);
+  });
+  mesh(screw, thread, dark).scale.set(r / 0.1, 1, r / 0.1);
+  const seat = tube(fastener, black, r * 0.72, 0.015, 0, -0.004, 0, 16);
+  seat.userData.part = "seat";
+  box(screw, brass, 0.032, 0.006, 0.012, r * 0.72, r * 0.71, 0);
+  motions.push((a, e) => {
+    const turn = phase(e, start, start + (end - start) * 0.72);
+    screw.rotation.y = turn * Math.PI * 6;
+    screw.position.y =
+      0.117 * turn +
+      (travel - 0.117) * phase(e, start + (end - start) * 0.68, end);
+  });
+  return fastener;
+}
 function socketScrew(parent, x, y, z, r) {
   const g = geo("socketHead", () => {
     const shape = new T.Shape(),
@@ -210,6 +257,8 @@ function braidedLead(parent, points) {
 }
 // Ferrules and clamps share the centreline tangent of the formed tube.
 function plumbing(parent, material, radius, points, clamps) {
+  parent = group(parent);
+  parent.userData.part = material === black ? "hose" : "oil";
   const route = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
   mesh(parent, new T.TubeGeometry(route, 56, radius, 16), material);
   function collar(t, finish, width, size, sides = 24) {
@@ -352,6 +401,10 @@ export function engine(scene) {
     fly = group(crank, -5.08),
     drive = group(root);
   const motions = [];
+  crank.userData.part = "crank";
+  shell.userData.part = "case";
+  fly.userData.part = "fly";
+  drive.userData.part = "drive";
   const xAt = (i) => (2.5 - i) * 1.58;
   for (let i = 0; i <= 6; i++) {
     let x = xAt(i) + 0.79;
@@ -456,6 +509,7 @@ export function engine(scene) {
     brace.rotation.x = side * 0.51;
   }
   const main = wheel(drive, 5.24, 0, 0, 0.88, 8);
+  main.userData.part = "pulley";
   for (const s of [-1, 1]) {
     const bank = group(root),
       b = s < 0 ? 1 : 7;
@@ -467,6 +521,31 @@ export function engine(scene) {
       ex = group(bank, offset),
       inlet = group(bank, offset);
 
+    const loom = group(cover),
+      casting = group(head);
+    loom.userData.part = "loom";
+    for (const [part, name] of [
+      [block, "block"],
+      [cover, "cover"],
+      [head, "head"],
+      [inlet, "inlet"],
+      [ex, "header"],
+    ])
+      part.userData.part = name;
+    for (let j = 0; j < 7; j++) {
+      const start = 6 + Math.min(j, 6 - j) * 0.05;
+      threadedBolt(
+        casting,
+        (j - 3) * 1.5,
+        3.72,
+        s * 0.76,
+        0.092,
+        motions,
+        start,
+        start + 0.32,
+        0.76,
+      );
+    }
     dark.side = T.DoubleSide;
     const deck = geo("bored", () => {
       const shape = new T.Shape();
@@ -512,7 +591,7 @@ export function engine(scene) {
     for (let y of [1.01, 2.94, 3.15])
       for (let k of [-1, 1])
         box(block, dark, 9.65, 0.112, 0.12, 0, y, k * 0.832);
-    box(cover, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
+    box(casting, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
     box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
     machined(cover, "housing", magnesium, 0, 4.105, 0);
     for (let k of [-1, 1]) {
@@ -521,10 +600,10 @@ export function engine(scene) {
         box(cover, alloy, 9.45, 0.037, 0.048, 0, 4.57, k * 0.65 + j * 0.146);
     }
     box(cover, black, 9.49, 0.045, 0.56, 0, 4.46, 0);
-    shaft(cover, steel, 0.085, 9.3, 0, 4.62, s * 0.6);
+    shaft(loom, steel, 0.085, 9.3, 0, 4.62, s * 0.6);
     for (let end of [-1, 1]) {
-      shaft(cover, brass, 0.13, 0.19, end * 4.62, 4.62, s * 0.6, 6);
-      pipe(cover, black, 0.075, [
+      shaft(loom, brass, 0.13, 0.19, end * 4.62, 4.62, s * 0.6, 6);
+      pipe(loom, black, 0.075, [
         [end * 4.73, 4.62, s * 0.6],
         [end * 4.91, 4.58, s * 0.6],
         [end * 4.97, 4.27, s * 0.41],
@@ -533,13 +612,24 @@ export function engine(scene) {
     }
     for (let k = 0; k <= 12; k++) {
       const x = 4.62 - k * 0.77;
-      socketScrew(cover, x, 4.49, s * 0.92, 0.081);
-      shaft(cover, dark, 0.08, 0.08, 4.89, 3.5, (k - 6) * 0.14, 6);
+      const delay = Math.min(k, 12 - k) * 0.062 + (k > 6 ? 0.03 : 0);
+      threadedBolt(
+        cover,
+        x,
+        4.56,
+        s * 0.91,
+        0.081,
+        motions,
+        4 + delay,
+        4.56 + delay,
+        0.82,
+      );
+      shaft(casting, dark, 0.08, 0.08, 4.89, 3.5, (k - 6) * 0.14, 6);
       box(block, dark, 0.084, 1.86, 0.14, x, 2, s * 0.83);
     }
     for (let k = 0; k < 5; k++)
       box(
-        cover,
+        casting,
         k === 2 ? alloy : dark,
         9.48,
         0.045,
@@ -548,7 +638,8 @@ export function engine(scene) {
         3.28 + 0.075 * k,
         s * 0.984,
       );
-    for (let z of [-0.3, 0.3]) shaft(head, steel, 0.102, 9.54, 0, 4.04, z);
+    for (let z of [-0.3, 0.3])
+      shaft(head, steel, 0.102, 9.54, 0, 4.04, z).userData.part = "cam";
 
     // The feed rail and six short branches travel with their inlet bank.
     shaft(inlet, cast, 0.107, 9.35, 0, 4.03, -s * 1.84);
@@ -577,6 +668,8 @@ export function engine(scene) {
     }
     const gear = wheel(drive, 5.21, 3.39, s * 1.96, 0.74, 8),
       idler = wheel(drive, 5.2, 1.64, s * 1.18, 0.47, 6);
+    gear.userData.part = "pulley";
+    idler.userData.part = "idler";
     for (let k of [-1, 1]) {
       const belt = box(
         drive,
@@ -588,38 +681,62 @@ export function engine(scene) {
         1.69,
         s * 0.98 + k * 0.92,
       );
+      belt.userData.part = "belt";
       belt.rotation.x = (s * Math.PI) / 6;
     }
+
     motions.push((a, e, cut) => {
       gear.rotation.x = (a * rad) / 2;
       idler.rotation.x = -a * rad * 1.85;
       block.visible = cover.visible = inlet.visible = ex.visible = !cut;
-      block.position.z = s * T.MathUtils.smootherstep(e, 0.36, 1) * 2.5;
-      cover.position.y = T.MathUtils.smootherstep(e, 0.13, 0.81) * 3.36;
-      head.position.y = T.MathUtils.smootherstep(e, 0.26, 0.92) * 2.35;
-      inlet.position.y = T.MathUtils.smootherstep(e, 0, 0.65) * 4.4;
-      ex.position.z = s * T.MathUtils.smootherstep(e, 0.06, 0.84) * 3.3;
+      const p = layout(e);
+      idler.position.z = s * (1.18 - 0.18 * phase(e, 3, 3.28));
+      loom.position.y = 0.33 * phase(e, 0.3, 0.53) + 1.13 * p.loom;
+      loom.position.z = s * (0.18 * phase(e, 0.3, 0.54) + 0.9 * p.loom);
+      block.position.z = s * p.base * 2.5;
+      cover.position.y = p.cover * 3.36;
+      head.position.y = p.head * 2.35;
+      inlet.position.y = p.intake * 4.4;
+      ex.position.z = s * p.exhaust * 3.3;
     });
     for (let i = 0; i < 6; i++) {
       const x = xAt(i),
         n = b + i;
       const cap = group(cover, x);
-      box(cap, black, 0.34, 0.135, 0.19, 0, 4.59, s * 0.19);
-      braidedLead(cap, [
+      const plug = group(loom, x);
+      plug.userData.n = n;
+      const latch = box(plug, steel, 0.15, 0.03, 0.14, 0, 4.67, s * 0.2);
+      motions.push((a, e) => {
+        latch.position.y = 4.67 + 0.06 * phase(e, 0.17, 0.3);
+      });
+      box(plug, black, 0.34, 0.135, 0.19, 0, 4.59, s * 0.19);
+      braidedLead(plug, [
         [0, 4.59, s * 0.19],
         [0.12, 4.7, s * 0.34],
         [0.26, 4.7, s * 0.42],
         [0.39, 4.61, s * 0.56],
       ]);
-      socketScrew(cap, 0.39, 4.66, s * 0.6, 0.114);
+      threadedBolt(
+        plug,
+        0.39,
+        4.69,
+        s * 0.6,
+        0.114,
+        motions,
+        i * 0.016,
+        0.36 + i * 0.016,
+        0.48,
+      );
       for (let end of [-1, 1])
         tube(cap, dark, 0.053, 0.043, end * 0.32, 4.59, s * 0.67, 6);
       cap.userData.n = n;
+      cap.userData.part = "coil";
       tube(cap, cast, 0.218, 0.065, 0, 4.505, 0);
       tube(cap, black, 0.174, 0.077, 0, 4.52, 0, 8);
       ring(cap, brass, 0.134, 0.014, 0, 4.56, 0);
       const bell = group(inlet, x, 0, -s * 1.44);
       bell.userData.n = n;
+      bell.userData.part = "bell";
       machined(bell, "trumpet", alloy);
       tube(bell, black, 0.274, 0.24, 0, 4.66, 0);
       for (let j = -3; j <= 3; j++)
@@ -635,9 +752,18 @@ export function engine(scene) {
         );
       ring(bell, brass, 0.315, 0.018, 0, 4.57, 0);
       for (let k of [-1, 1]) {
-        const bolt = group(cover, x + k * 0.55, 3.44, s * 1.046);
-        tube(bolt, alloy, 0.081, 0.118, 0, 0, 0, 6).rotation.x = Math.PI / 2;
-        tube(bolt, black, 0.04, 0.122, 0, 0, 0, 6).rotation.x = Math.PI / 2;
+        threadedBolt(
+          ex,
+          x + k * 0.55,
+          3.44,
+          s * 1.13,
+          0.09,
+          motions,
+          2 + i * 0.026,
+          2.36 + i * 0.026,
+          0.66,
+          s,
+        );
       }
       for (let k of [-1, 1])
         box(cover, black, 0.066, 0.18, 0.076, x + k * 0.625, 4.01, s * 1.009);
@@ -662,10 +788,14 @@ export function engine(scene) {
       ]);
       const h = group(ex, x);
       h.userData.n = n;
+      h.userData.part = "runner";
+      const groupForPipe = group(ex);
+      groupForPipe.userData.n = n;
+      groupForPipe.userData.part = "runner";
       const k = i % 3;
       const end = xAt(i - k + 2) - 0.47;
       box(h, dark, 0.97, 0.48, 0.16, 0, 3.435, s * 1.04);
-      exhaustHeader(ex, [
+      exhaustHeader(groupForPipe, [
         [x, 3.42, s * 1.04],
         [x, 3.42, s * 1.47],
         [x - 0.13, 3.18, s * (1.94 + 0.16 * k)],
@@ -686,6 +816,8 @@ export function engine(scene) {
       unit.userData.n = n;
       const piston = group(unit),
         rod = group(unit);
+      piston.userData.part = "piston";
+      rod.userData.part = "rod";
       tube(piston, alloy, 0.6, 0.73, 0, 0.055, 0);
       for (let y of [0.16, 0.26, 0.36])
         tube(piston, dark, 0.607, 0.045, 0, y, 0);
@@ -710,6 +842,7 @@ export function engine(scene) {
       shaft(rod, brass, 0.238, 0.33, 0, 0, 0);
       const valves = [-1, 1].map((j) => {
         const valve = group(head, x, 0, j * 0.3);
+        valve.userData.part = j !== s ? "intakeValve" : "exhaustValve";
         tube(valve, steel, 0.213, 0.04, 0, 3.235, 0);
         tube(valve, alloy, 0.043, 0.63, 0, 3.555, 0);
         tube(valve, dark, 0.127, 0.043, 0, 3.85, 0);
@@ -735,14 +868,17 @@ export function engine(scene) {
           j * 0.3,
         );
         const cam = group(head, x, 4.04, j * 0.3);
+        cam.userData.part = "cam";
         shaft(cam, dark, 0.17, 0.24, 0, 0, 0);
         shaft(cam, steel, 0.133, 0.22, 0, -0.2, 0);
+        coil.userData.part = "spring";
         return { cam, valve, coil, intake: j !== s };
       });
       motions.push((a, e, cut, selected) => {
         const q = state(a, n);
-        unit.visible = head.visible = cut || e > 0;
-        piston.position.y = q.pin + e * 1.17;
+        unit.visible = cut || e > 0;
+        casting.visible = !cut;
+        piston.position.y = q.pin + layout(e).base * 1.17;
         rod.position.set(0, q.y, q.z);
         rod.rotation.x = Math.atan2(-q.z, q.pin - q.y);
         rim.visible = marker.visible = halo.visible = selected === n;
@@ -765,9 +901,10 @@ export function engine(scene) {
   const update = batch(root, scene);
   return (a, e, selected, cut = false) => {
     shell.visible = !cut;
-    shell.position.y = -e * 1.64;
-    fly.position.x = -5.08 - e * 1.92;
-    drive.position.x = e * 2.21;
+    const p = layout(e);
+    shell.position.y = -p.base * 1.64;
+    fly.position.x = -5.08 - p.base * 1.92;
+    drive.position.x = p.drive * 2.21;
     crank.rotation.x = main.rotation.x = (a - 30) * rad;
     for (const fn of motions) fn(a, e, cut, selected);
     update();
