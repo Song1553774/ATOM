@@ -45,8 +45,8 @@ function playFilm() {
   filmActive = true;
   document.body.classList.add("screening");
   $("film").textContent = "结束开场";
-  $("theme").value = "studio";
-  floor.theme("studio");
+  $("theme").value = "obsidian";
+  floor.theme("obsidian");
   redraw = true;
   orbit(false);
   setMode("home");
@@ -113,7 +113,7 @@ function fit(v, instant = false, duration = 1050) {
   const open = mode === "expand";
   const d =
     Math.max(
-      open ? 17.9 : v === "top" ? 12.8 : 11.5,
+      open ? 18.4 : v === "top" ? 12.8 : 12.5,
       (open ? 25 : 15.7) / camera.aspect,
     ) / 0.554;
   controls.minDistance = 4;
@@ -367,6 +367,7 @@ function frame(t) {
     lastGeometry = geometry;
   }
   if (redraw) {
+    floor.light(t);
     renderer.render(scene, camera);
     anchor.getWorldPosition(loc).project(camera);
     const x = ((loc.x + 1) * host.clientWidth) / 2,

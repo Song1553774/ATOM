@@ -309,7 +309,7 @@ export function engine(scene) {
   magnesium.bumpMap = grain;
   magnesium.bumpScale = 0.0016;
   magnesium.roughnessMap = brushed;
-  magnesium.roughness = 0.43;
+  magnesium.roughness = 0.5;
   bronze.roughnessMap = brushed;
   bronze.roughness = 0.43;
   const root = new T.Group(),

@@ -56,6 +56,8 @@ try {
     );
   };
   await scrub(35);
+  await page.selectOption("#theme", "obsidian");
+  await page.waitForTimeout(300);
   await page.screenshot({ path: "dist/desktop.png" });
   for (const [theme, shot] of [
     ["studio", "header"],

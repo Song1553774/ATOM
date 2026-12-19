@@ -1,3 +1,4 @@
+import { obsidian } from "./obsidian.js";
 import { buildSet } from "./set.js";
 import * as T from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
@@ -91,9 +92,25 @@ export function studio(scene, renderer) {
   }
   strokes(marks, 0xa1bcd7, 0.24);
   strokes(accent, 0xff6225, 0.9);
+  const dark = obsidian(scene);
   const setTheme = buildSet(scene, floor);
   const theme = (value) => {
     setTheme(value);
+    const black = value === "obsidian";
+    dark.floor.visible = dark.sweep.visible = black;
+    floor.visible = !black;
+    orange.visible = !black;
+    if (black) scene.background = dark.sky;
+    key.intensity = black ? 1.6 : 2.85;
+    rim.intensity = black ? 3.8 : 4;
+    scene.environmentIntensity = black ? 0.49 : 0.64;
+    if (black) {
+      renderer.toneMappingExposure = 0.95;
+      key.color.setHex(0xfff2da);
+      rim.color.setHex(0x9accff);
+      scene.environmentRotation.y = 1.36;
+      return;
+    }
     renderer.toneMappingExposure = value === "gallery" ? 0.94 : 0.98;
     key.color.setHex(value === "gallery" ? 0xffcb99 : 0xfff4e5);
     rim.color.setHex(
@@ -101,10 +118,19 @@ export function studio(scene, renderer) {
     );
     scene.environmentRotation.y = value === "studio" ? 1.65 : 0.8;
   };
-  theme("lab");
+  theme("obsidian");
   const position = (e) => {
+    dark.floor.position.y = -1.98 - e * 1.73;
     floor.position.y = -1.67 - e * 1.65;
     floor.scale.setScalar(1 + e * 0.46);
   };
-  return { position, theme };
+  return {
+    position,
+    theme,
+    light(time) {
+      if (!dark.sweep.visible) return;
+      dark.sweep.target.position.set(Math.sin(time * 0.00055) * 6, 2, 0);
+      dark.sweep.position.x = Math.cos(time * 0.00055) * 6;
+    },
+  };
 }

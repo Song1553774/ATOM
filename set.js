@@ -86,6 +86,7 @@ export function buildSet(scene, platform) {
     fog.color.setHex(lab ? 0x162432 : warm ? 0x282120 : 0x0c1119);
     scene.background = fog.color;
     fog.far = lab ? 59 : 77;
+    ground.visible = theme !== "obsidian";
     ground.material.color.setHex(warm ? 0x352c29 : 0x17222d);
     edge.color.setHex(warm ? 0xf4a977 : lab ? 0x82c9ed : 0xbecdd6);
   };
