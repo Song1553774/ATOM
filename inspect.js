@@ -40,23 +40,32 @@ const tint = new T.MeshBasicMaterial({
   polygonOffsetFactor: -2,
   polygonOffsetUnits: -2,
 });
+const accent = tint.clone();
+accent.opacity = 0.23;
 export function inspector(scene) {
   const outline = new T.Group();
   scene.add(outline);
   const panel = document.getElementById("inspection");
+  let joint;
   function clear() {
+    joint = null;
+    document.getElementById("socket").hidden = true;
     outline.clear();
     panel.hidden = true;
   }
   function pick(hit) {
+    return select(hit.object.userData.source[hit.instanceId], hit.point);
+  }
+  function select(node, point) {
     clear();
-    let node = hit.object.userData.source[hit.instanceId];
+
     let cylinder, part;
     for (let p = node; p; p = p.parent) {
       cylinder ??= p.userData.n;
       if (!part && catalog[p.userData.part]) part = p;
     }
     if (!part) return;
+    joint = part.userData.joint;
     const [name, material, role] = catalog[part.userData.part];
     document.getElementById("name").textContent =
       (cylinder ? cylinder + " 缸 · " : "") + name;
@@ -69,6 +78,8 @@ export function inspector(scene) {
       if (o.isMesh) {
         const overlay = new T.Mesh(o.geometry, tint);
         overlay.matrixAutoUpdate = false;
+        overlay.source = o;
+        if (joint) overlay.material = accent;
         overlay.matrix.copy(o.matrixWorld);
         overlay.renderOrder = 3;
         outline.add(overlay);
@@ -79,8 +90,22 @@ export function inspector(scene) {
     highlight(part);
     const radius = bounds.getBoundingSphere(new T.Sphere()).radius;
     const target =
-      radius < 2 ? bounds.getCenter(new T.Vector3()) : hit.point.clone();
+      radius < 2 ? bounds.getCenter(new T.Vector3()) : point.clone();
     return { target, cylinder, radius };
   }
-  return { pick, clear };
+  function sync() {
+    for (const mesh of outline.children) {
+      mesh.matrix.copy(mesh.source.matrixWorld);
+      mesh.matrixWorldNeedsUpdate = true;
+    }
+  }
+  return {
+    pick,
+    select,
+    sync,
+    clear,
+    get joint() {
+      return joint;
+    },
+  };
 }

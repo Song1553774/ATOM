@@ -313,7 +313,9 @@ function guide(stage) {
     .add(target);
   glide(pos, target, stage === 1 || stage === 5 ? 1300 : 1550);
 }
+let pendingBolt = null;
 function travel(to) {
+  pendingBolt = null;
   inspect.clear();
   orbit(false);
   pickedPoint = null;
@@ -422,6 +424,10 @@ host.onpointerup = (ev) => {
     return;
   }
   const result = inspect.pick(hits[0]);
+  if (result && inspect.joint && mode === "expand") {
+    closeup(inspect.joint);
+    return;
+  }
   if (!result) return;
   playing = false;
   orbit(false);
@@ -441,6 +447,90 @@ host.onpointerup = (ev) => {
   pickedPoint = hits[0].point.clone();
   glide(direction.setLength(distance).add(target), target, 1100);
 };
+let slow = null;
+function closeup(j) {
+  slow = null;
+  pendingBolt = null;
+  destination = e * lastStep;
+  guided = false;
+  orbit(false);
+  inspect.select(j.fastener);
+  const origin = j.fastener.getWorldPosition(new T.Vector3());
+  const axis = new T.Vector3(0, 1, 0).transformDirection(
+    j.fastener.matrixWorld,
+  );
+  const target = origin.clone().addScaledVector(axis, j.travel * 0.55);
+  const side = Math.sign(origin.z) || 1;
+  const offset = axis
+    .clone()
+    .multiplyScalar(0.74)
+    .add(new T.Vector3(0.48, 0.28, side * 0.81));
+  controls.minDistance = 1.1;
+  pickedPoint = target;
+  glide(
+    target.clone().add(offset.setLength(1.7 / Math.min(1, camera.aspect))),
+    target,
+    1300,
+  );
+  redraw = true;
+}
+function seek(j) {
+  const t = e * lastStep;
+  if (t >= j.start && t <= j.end) return closeup(j);
+  travel(t < j.start ? j.start : j.end);
+  pendingBolt = j;
+}
+$("seekBolt").onclick = () => seek(inspect.joint);
+$("macro").onclick = () => {
+  const t = e * lastStep;
+  const distance = (j) => Math.max(j.start - t, t - j.end, 0);
+  const nearest = move.joints.reduce((best, j) => {
+    const d = distance(j) - distance(best);
+    if (Math.abs(d) > 1e-6) return d < 0 ? j : best;
+    return j.fastener.matrixWorld.elements[14] >
+      best.fastener.matrixWorld.elements[14]
+      ? j
+      : best;
+  });
+  seek(nearest);
+};
+$("fasten").onclick = () => (slow = { joint: inspect.joint, dir: -1 });
+$("extract").onclick = () => (slow = { joint: inspect.joint, dir: 1 });
+$("turn").oninput = () => {
+  slow = null;
+  const j = inspect.joint;
+  if (!j) return;
+  destination = T.MathUtils.lerp(j.start, j.end, +$("turn").value / 1000);
+  e = destination / lastStep;
+  redraw = true;
+};
+function showBolt(j) {
+  const { turns, resistance, clear } = j.state;
+  const u = (e * lastStep - j.start) / (j.end - j.start);
+  const editable = u >= -1e-6 && u <= 1.000001;
+  $("socket").hidden = false;
+  $("seekBolt").hidden = editable;
+  $("fine").hidden = !editable;
+  $("extract").disabled = u >= 1 - 1e-6;
+  $("fasten").disabled = u <= 1e-6;
+  const status = clear
+    ? "已离孔"
+    : turns >= 2.99999
+      ? "已脱扣"
+      : turns > 0
+        ? "啮合中"
+        : "已紧固";
+  $("boltState").textContent =
+    status +
+    " · " +
+    turns.toFixed(2) +
+    " 圈 · 模拟扭矩 " +
+    Math.round(resistance * 100) +
+    "%";
+  $("load").value = resistance;
+  $("turn").value = Math.round(u * 1000);
+  $("turn").style.setProperty("--progress", +$("turn").value / 10 + "%");
+}
 const desc = [
   "燃气推动活塞下行，带动曲轴旋转。",
   "排气门开启，活塞上行排出废气。",
@@ -455,6 +545,17 @@ function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
   const open = mode === "expand";
+  if (slow && (!open || slow.joint !== inspect.joint)) slow = null;
+  if (slow) {
+    const { joint: j, dir } = slow;
+    destination = T.MathUtils.clamp(
+      e * lastStep + (dir * dt * (j.end - j.start)) / 4,
+      j.start,
+      j.end,
+    );
+    e = destination / lastStep;
+    if (destination === j.start || destination === j.end) slow = null;
+  }
   const position = e * lastStep;
   const delta = destination - position;
   const stage = delta < 0 ? Math.ceil(position) : Math.floor(position) + 1;
@@ -541,6 +642,12 @@ function frame(t) {
     redraw = true;
     floor.position(e);
     lastGeometry = geometry;
+  }
+  if (!open || !guided) pendingBolt = null;
+  if (pendingBolt && destination === e * lastStep) closeup(pendingBolt);
+  if (redraw && open && inspect.joint) {
+    inspect.sync();
+    showBolt(inspect.joint);
   }
   if (redraw || filmActive) {
     floor.light(t);

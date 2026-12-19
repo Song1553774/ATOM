@@ -113,6 +113,25 @@ try {
       el.value = n;
       el.dispatchEvent(new Event("input"));
     }, n);
+  await progress(4.5);
+  await page.click("#macro");
+  await page.waitForSelector("#fine");
+  const turn = async (value) =>
+    page.locator("#turn").evaluate((el, n) => {
+      el.value = n;
+      el.dispatchEvent(new Event("input"));
+    }, value);
+  await turn(700);
+  await page.click("#extract");
+  await page.waitForSelector('#boltState:text("已离孔")');
+  assert.equal(await page.locator("#load").evaluate((el) => el.value), 0);
+  await page.waitForTimeout(1450);
+  await page.screenshot({ path: "dist/bolt.png" });
+  await turn(200);
+  await page.click("#fasten");
+  await page.waitForSelector('#boltState:text("已紧固")');
+  assert.equal(await page.locator("#load").evaluate((el) => el.value), 1);
+  await page.click("#dismiss");
   await progress(5);
   await page.click("#next");
   await page.waitForFunction(
