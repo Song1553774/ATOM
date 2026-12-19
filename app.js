@@ -24,6 +24,11 @@ let a = 0,
   e = 0,
   view = "reset",
   goal = null;
+const tag = $("marker"),
+  loc = new T.Vector3();
+let anchor,
+  redraw = true;
+controls.addEventListener("change", () => (redraw = true));
 const modes = ["home", "cut", "expand"];
 function fit(v, instant = false) {
   view = v;
@@ -49,6 +54,7 @@ function fit(v, instant = false) {
 new ResizeObserver(() => {
   const w = host.clientWidth,
     h = host.clientHeight;
+  redraw = true;
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -185,11 +191,32 @@ function frame(t) {
   controls.update(dt);
   const geometry = [a, e, selected, mode].join();
   if (geometry !== lastGeometry) {
-    move(a, e, selected, mode === "cut");
+    anchor = move(a, e, selected, mode === "cut");
+    redraw = true;
     floor(e);
     lastGeometry = geometry;
   }
-  renderer.render(scene, camera);
+  if (redraw) {
+    renderer.render(scene, camera);
+    anchor.getWorldPosition(loc).project(camera);
+    const x = ((loc.x + 1) * host.clientWidth) / 2,
+      y = ((1 - loc.y) * host.clientHeight) / 2;
+    tag.hidden =
+      open ||
+      e > 0 ||
+      y < 69 ||
+      Math.abs(loc.z) > 1 ||
+      Math.abs(loc.x) > 0.96 ||
+      loc.y < -0.92;
+    tag.classList.toggle("flip", loc.x > 0.1);
+    tag.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+    tag.firstElementChild.textContent =
+      "CYL " +
+      String(selected).padStart(2, "0") +
+      "  /  " +
+      stages[state(a, selected).stage];
+    redraw = false;
+  }
   $("error").hidden = true;
   requestAnimationFrame(frame);
 }

@@ -454,3 +454,63 @@ dialog::backdrop {
     left: 53%;
   }
 }
+
+#marker {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 100%;
+  border: 1px solid #fff;
+  background: #ff6029;
+  box-shadow:
+    0 0 0 5px #ff622a44,
+    0 0 15px #ff6029;
+}
+#marker span {
+  position: absolute;
+  bottom: 39px;
+  left: 38px;
+  white-space: nowrap;
+  background: #11161df5;
+  color: white;
+  border-left: 2px solid var(--fire);
+  padding: 6px 10px;
+  font:
+    12px Consolas,
+    monospace;
+  letter-spacing: 0.8px;
+}
+#marker:before {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  width: 48px;
+  height: 1px;
+  transform: rotate(-45deg);
+  transform-origin: left;
+  background: #f9fafbbf;
+}
+#marker.flip span {
+  left: auto;
+  right: 38px;
+  border-left: none;
+  border-right: 2px solid var(--fire);
+}
+#marker.flip:before {
+  transform: rotate(-135deg);
+}
+#stage {
+  overflow: hidden;
+}
+@media (max-width: 900px) {
+  #marker span {
+    font-size: 10px;
+    padding: 4px 7px;
+  }
+}

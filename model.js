@@ -1,3 +1,4 @@
+import { chamber } from "./combustion.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { state, bankAngle, colors, rad, L, R, order } from "./engine.js";
@@ -120,7 +121,8 @@ function batch(root, scene) {
     const first = list[0],
       o = new T.InstancedMesh(first.geometry, first.material, list.length);
     o.frustumCulled = false;
-    o.castShadow = o.receiveShadow = !first.material.isMeshBasicMaterial;
+    o.castShadow = o.receiveShadow =
+      first.material.isMeshStandardMaterial === true;
     o.userData.source = [];
     scene.add(o);
     return { list, o };
@@ -441,19 +443,7 @@ export function engine(scene) {
       );
       const halo = ring(cap, marker.material, 0.244, 0.036, 0, 4.58, 0);
       const rim = ring(bell, marker.material, 0.51, 0.032, 0, 5.236, 0);
-      const gas = tube(
-        unit,
-        new T.MeshBasicMaterial({
-          transparent: true,
-          opacity: 0.46,
-          depthWrite: false,
-        }),
-        0.59,
-        1,
-        0,
-        0,
-        0,
-      );
+      const gas = tube(unit, chamber(), 0.59, 1, 0, 0, 0);
       box(rod, steel, 0.21, L, 0.22, 0, L / 2, 0);
       box(rod, cast, 0.216, L - 0.49, 0.127, 0, L / 2, 0);
       shaft(rod, steel, 0.31, 0.316, 0, 0, 0);
@@ -499,7 +489,9 @@ export function engine(scene) {
         gas.visible = cut;
         gas.scale.y = 3.21 - q.pin - 0.44;
         gas.position.y = 3.21 - gas.scale.y / 2;
-        gas.material.color.set(colors[q.stage]);
+        gas.material.uniforms.phase.value = q.phase;
+        gas.material.uniforms.tint.value.set(colors[q.stage]);
+        if (selected === n) anchor = cut ? marker : rim;
         for (const { cam, valve, coil, intake } of valves) {
           const lift = intake ? q.intake : q.exhaust;
           cam.rotation.x = ((q.phase - (intake ? 450 : 270)) * rad) / 2;
@@ -509,6 +501,7 @@ export function engine(scene) {
       });
     }
   }
+  let anchor;
   const update = batch(root, scene);
   return (a, e, selected, cut = false) => {
     shell.visible = !cut;
@@ -518,5 +511,6 @@ export function engine(scene) {
     crank.rotation.x = main.rotation.x = (a - 30) * rad;
     for (const fn of motions) fn(a, e, cut, selected);
     update();
+    return anchor;
   };
 }
