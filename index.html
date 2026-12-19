@@ -29,6 +29,7 @@
     </header>
     <main>
       <div id="stage">
+        <div id="pins" hidden><span></span><span></span></div>
         <div id="marker" hidden><span></span></div>
         <div id="error" hidden>请启用 WebGL 2 后刷新</div>
       </div>
@@ -59,6 +60,51 @@
             </div>
           </div>
         </div>
+        <form id="assistant" hidden>
+          <div class="aiRow">
+            <b>实验导师</b><button type="button" id="fresh">新对话</button
+            ><small id="source"></small
+            ><button type="button" id="hideAI" aria-label="关闭助手并停止引导">
+              ×
+            </button>
+          </div>
+          <div class="aiRow">
+            <button
+              type="button"
+              data-query="帮我拆到活塞连杆组，解释连杆的作用。"
+            >
+              拆解连杆组</button
+            ><button
+              type="button"
+              data-query="为什么一号气缸和七号气缸的运动状态不同？"
+            >
+              对比 1 / 7 缸</button
+            ><button type="button" data-query="回装">回装</button>
+          </div>
+          <div id="context">点选模型提问</div>
+          <div id="log">
+            <p id="answer" role="status">
+              不认识零件？点一下模型，或者描述它怎么动。
+            </p>
+          </div>
+          <div id="choices">
+            <button type="button" data-query="怎么做功的">怎么做功的？</button
+            ><button type="button" data-query="活塞下行就是做功吗">
+              下行就是做功吗？
+            </button>
+          </div>
+          <div id="pair" hidden></div>
+          <div class="aiRow">
+            <input
+              id="question"
+              maxlength="200"
+              required
+              autocomplete="off"
+              aria-label="三维指令"
+              placeholder="想弄明白什么？"
+            /><button id="sendAI">发送</button>
+          </div>
+        </form>
         <aside>
           <div class="line">气缸监测 <small>CYLINDERS</small></div>
           <div id="cylinders"></div>
@@ -73,6 +119,14 @@
         ><button id="cut">剖视</button><button id="expand">拆解</button>
       </nav>
       <div id="tools">
+        <button
+          id="ask"
+          aria-expanded="false"
+          aria-controls="assistant"
+          aria-label="三维助手"
+        >
+          AI
+        </button>
         <button id="reset" title="复位视角" aria-label="复位视角">
           <svg viewBox="0 0 24 24">
             <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />

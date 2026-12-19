@@ -1218,6 +1218,7 @@ export function engine(scene) {
       }
       const valves = [-1, 1].map((j) => {
         const valve = group(head, x, 0, j * 0.3);
+        valve.userData.n = n;
         valve.userData.part = j !== s ? "intakeValve" : "exhaustValve";
         mesh(
           valve,
@@ -1282,6 +1283,7 @@ export function engine(scene) {
           shaft(cam, nitride, 0.139, 0.033, side * 0.117, 0, 0, 48);
           ring(cam, satin, 0.116, 0.007, side * 0.143, 0, 0, true);
         }
+        coil.userData.n = n;
         coil.userData.part = "spring";
         if (j === s)
           details[n] = {

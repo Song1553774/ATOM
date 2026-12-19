@@ -1,0 +1,345 @@
+import { invalidCylinder, coach, validReply, experiment } from "./tutor.js";
+import { catalog } from "./catalog.js";
+import { validate, local, parts } from "./commands.js";
+import { order, state, stages, R, L } from "./engine.js";
+const $ = (id) => document.getElementById(id);
+export function assistant({
+  current,
+  begin,
+  stop,
+  focus,
+  project,
+  snapshot,
+  locate,
+  sample,
+  freeze,
+}) {
+  const panel = $("assistant"),
+    input = $("question"),
+    answer = $("answer"),
+    live = $("pair"),
+    pins = $("pins");
+  const connected =
+    location.protocol === "http:" &&
+    document.documentElement.hasAttribute("data-deepseek");
+  $("source").textContent = connected ? "DeepSeek" : "离线";
+  let ticket = 0,
+    job,
+    pair,
+    waiting = false;
+  function cancel() {
+    ticket++;
+    lesson = null;
+    if (job) stop();
+    if (job || waiting) answer.textContent = "已中止自动操作。";
+    waiting = false;
+    job = null;
+  }
+  $("ask").onclick = () => {
+    panel.hidden = !panel.hidden;
+    $("ask").setAttribute("aria-expanded", !panel.hidden);
+    if (!panel.hidden) input.focus();
+    else cancel();
+  };
+  $("hideAI").onclick = () => {
+    $("ask").click();
+    $("ask").focus();
+  };
+  for (const b of panel.querySelectorAll("[data-query]"))
+    b.onclick = () => {
+      input.value = b.dataset.query;
+      panel.requestSubmit();
+    };
+  function interrupt(ev) {
+    if (ev.type === "pointerdown" && ev.target.closest?.("#auto")) return;
+    if (panel.contains(ev.target) || ev.target.closest?.("#ask")) return;
+    if (ev.type === "click" && ev.target.closest?.("#auto") && job) {
+      job = null;
+      answer.textContent = "已切换为手动控制。";
+    }
+    cancel();
+    if (pair && ev.target.closest?.("nav,#film,#cylinders")) {
+      answer.textContent = "已退出双缸对比。";
+      pair = null;
+      live.replaceChildren();
+    }
+  }
+  for (const event of ["pointerdown", "change", "wheel", "click"])
+    document.addEventListener(event, interrupt, true);
+  const log = $("log"),
+    choices = $("choices"),
+    history = [];
+  let topic = null,
+    lastQuestion = "",
+    seen = "",
+    lesson = null;
+  function entry(kind, text) {
+    const el = document.createElement("div");
+    el.className = kind;
+    el.textContent = text;
+    log.insertBefore(el, answer);
+  }
+  function bottom() {
+    log.scrollTop = log.scrollHeight;
+  }
+  new ResizeObserver(bottom).observe(log);
+  function option(label, fn) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.onclick = fn;
+    choices.append(b);
+  }
+  function ask(text) {
+    input.value = text;
+    panel.requestSubmit();
+  }
+  function clearPair() {
+    pair = null;
+    live.replaceChildren();
+  }
+  function teach(r, n) {
+    choices.replaceChildren();
+    if (r.topic) {
+      topic = r.topic;
+      option("定位 " + catalog[topic][0], () => {
+        cancel();
+        clearPair();
+        locate(r.topic, n);
+      });
+    }
+    if (r.lesson) {
+      const run = () => {
+        cancel();
+        clearPair();
+        begin({ action: "cut" });
+        if (!log.querySelector(".lessonText")) {
+          entry("reply lessonText", answer.textContent);
+        }
+        lesson = { list: r.lesson, index: 0, n, elapsed: 0 };
+        sample(n, r.lesson[0], 0);
+      };
+      option(
+        "▶ " + (r.lesson.length === 1 ? r.lesson[0] + "冲程" : "分步演示"),
+        run,
+      );
+    }
+    if (r.contrast) {
+      const test = experiment(r.contrast, r.a ?? n, r.b);
+      if (!test) answer.textContent += " 当前缸对无法同时满足这两个冲程。";
+      else {
+        const run = () => {
+          cancel();
+          apply({ action: "compare", a: test.a, b: test.b });
+          freeze(test.angle);
+          answer.textContent =
+            r.answer + "\n实验停在 " + test.angle + "°。拖动曲轴观察变化。";
+          bottom();
+        };
+        option(
+          "验证 · " + test.a + " / " + test.b + " 缸 · " + test.angle + "°",
+          run,
+        );
+      }
+    }
+    if (r.next) option(r.next, () => ask(r.next));
+  }
+  $("fresh").onclick = () => {
+    cancel();
+    clearPair();
+    lastQuestion = "";
+    topic = null;
+    history.length = 0;
+    choices.replaceChildren();
+    log.replaceChildren(answer);
+    answer.textContent = "可以点选零件，也可以直接问原理。";
+    input.value = "";
+    input.focus();
+  };
+  panel.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const text = input.value.trim();
+    if (!text) return;
+    const wasGuiding = !!job;
+    cancel();
+    const id = ticket,
+      n = current(),
+      ctx = { ...snapshot(), n, topic, history: history.slice(-6) };
+    if (lastQuestion) {
+      entry("reply", answer.textContent);
+      history.push({
+        question: lastQuestion,
+        answer: answer.textContent.slice(0, 600),
+      });
+    }
+    ctx.history = history.slice(-6);
+    log.querySelector(".lessonText")?.classList.remove("lessonText");
+    lastQuestion = text;
+    entry("question", text);
+    input.value = "";
+    choices.replaceChildren();
+    waiting = true;
+    answer.textContent = "正在结合当前模型分析…";
+    bottom();
+    let r;
+    if (connected && !invalidCylinder(text))
+      try {
+        const res = await fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text, n, ctx }),
+          signal: AbortSignal.timeout(20000),
+        });
+        if (res.ok) r = validReply(await res.json());
+      } catch {}
+    if (id !== ticket) return;
+    waiting = false;
+    $("source").textContent = r
+      ? "DeepSeek"
+      : connected
+        ? "本地回退"
+        : "本地课程";
+    r ??= coach(text, ctx);
+    answer.textContent = r.answer;
+    if (r.tool) {
+      if (wasGuiding && r.tool.action === "pause")
+        answer.textContent = "已暂停拆解。";
+      else {
+        apply(r.tool);
+        if (r.answer) answer.textContent = r.answer + "\n" + answer.textContent;
+      }
+    }
+    teach(r, n);
+    bottom();
+  };
+  function apply(p) {
+    const result = begin(p);
+    answer.textContent = result.message;
+    if (!result.ok) return;
+    input.value = "";
+    if (["pause", "play"].includes(p.action)) return;
+    pair = null;
+    live.replaceChildren();
+    if (p.action === "inspect") job = { ...result, step: parts[p.part] };
+    if (p.action === "compare") {
+      pair = [p.a, p.b];
+      const lag = ((order.indexOf(p.b) - order.indexOf(p.a) + 12) % 12) * 60;
+      answer.textContent =
+        (Math.abs(p.a - p.b) === 6
+          ? "两缸共用曲柄销，缸轴夹角为 60°。"
+          : "四冲程循环 720°，每隔 60° 点火。") +
+        "按点火顺序，" +
+        p.b +
+        " 缸比 " +
+        p.a +
+        " 缸晚 " +
+        lag +
+        "°。活塞随曲轴运动，气门按各缸相位开闭。";
+      for (const [i, n] of pair.entries()) {
+        pins.children[i].textContent = String(n).padStart(2, "0");
+        const row = document.createElement("div");
+        row.innerHTML =
+          '<b></b><span></span><meter min="0" max="1" aria-label="活塞相对高度"></meter><span></span>';
+        live.append(row);
+      }
+    }
+  }
+  return (t, a, position, mode, dt) => {
+    const picked = $("inspection").hidden ? "" : $("name").textContent;
+    if (picked !== seen) {
+      seen = picked;
+      if (picked) {
+        topic =
+          Object.keys(catalog).find(
+            (k) => picked.split(" · ").at(-1) === catalog[k][0],
+          ) || topic;
+        if (!job && !lesson && !waiting && !choices.querySelector("button")) {
+          choices.replaceChildren();
+          option("它有什么用？", () => ask("它有什么用？"));
+        }
+      }
+    }
+    const context = picked || catalog[topic]?.[0] || "点选模型提问";
+    if ($("context").textContent !== context)
+      $("context").textContent = context;
+    if (lesson && position === 0) {
+      const l = lesson,
+        stage = l.list[l.index];
+      l.elapsed += dt;
+      const fraction = Math.min(1, l.elapsed / 5);
+      sample(l.n, stage, l.elapsed === dt ? 0 : fraction);
+      const hints = {
+        进气: "进气门打开，活塞下行吸入新鲜气体。",
+        排气: "排气门打开，活塞上行排出废气。",
+        压缩: "气门关闭，活塞上行压缩混合气。",
+        做功:
+          fraction < 0.3
+            ? "点火后燃气膨胀，推动活塞下行。"
+            : fraction < 0.65
+              ? "观察连杆，它把推力传到曲柄销。"
+              : "曲柄销绕轴心旋转，曲轴输出转矩。",
+      };
+      const line =
+        l.index +
+        1 +
+        " / " +
+        l.list.length +
+        "　" +
+        stage +
+        " · " +
+        hints[stage];
+      if (answer.textContent !== line) {
+        answer.textContent = line;
+        bottom();
+      }
+      if (fraction === 1) {
+        l.elapsed = 0;
+        if (++l.index === l.list.length) {
+          lesson = null;
+          answer.textContent += " 演示结束，可重播。";
+        }
+      }
+    }
+
+    if (job && position === job.step && mode === "expand") {
+      if (!job.until) {
+        if (!focus(job.part, false)) {
+          cancel();
+          return;
+        }
+        job.until = t + 1500;
+      } else if (t >= job.until) {
+        if (!focus(job.part, true)) {
+          cancel();
+          return;
+        }
+        answer.textContent =
+          $("name").textContent +
+          " · " +
+          (job.part.userData.part === "rod"
+            ? "连杆小头通过活塞销连接活塞，大头套在曲柄销上。做功时，活塞推动连杆，让曲轴旋转。压缩时，曲轴通过连杆把活塞推向上止点。"
+            : $("role").textContent);
+        job = null;
+        bottom();
+      }
+    }
+    const hidden = !pair || panel.hidden || mode !== "cut" || position !== 0;
+    if (hidden !== pins.hidden) pins.hidden = live.hidden = hidden;
+    if (hidden) return;
+    pair.forEach((n, i) => {
+      project(n, pins.children[i]);
+      const q = state(a, n),
+        [title, motion, bar, valves] = live.children[i].children;
+      title.textContent =
+        n + " 缸 · " + Math.floor(q.phase) + "° · " + stages[q.stage];
+      motion.textContent =
+        "活塞 " +
+        (q.phase % 180 === 0 ? "止点" : q.phase % 360 < 180 ? "↓" : "↑");
+      bar.value = (q.pin - L + R) / (2 * R);
+      const lift = (x) =>
+        x < 1e-10 ? "闭" : Math.max(1, Math.round((x / 0.16) * 100)) + "%";
+      valves.textContent =
+        "进气门 " + lift(q.intake) + "　排气门 " + lift(q.exhaust);
+    });
+  };
+}

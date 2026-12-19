@@ -859,3 +859,305 @@ dialog::backdrop {
 .sectioned #marker span {
   border-color: #ebb886;
 }
+#tools #ask {
+  color: #ffbb90;
+  border: 1px solid #ff955660;
+  background: #30251f;
+  font: bold 15px Arial;
+}
+#assistant {
+  pointer-events: auto;
+  background: linear-gradient(115deg, #19232ef5, #10161deb);
+  border: 1px solid #ffffff24;
+  border-radius: 12px;
+  padding: 15px;
+  margin-top: 20px;
+}
+.aiRow {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.aiRow:first-child {
+  margin-bottom: 8px;
+}
+.aiRow b {
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+#assistant button {
+  padding: 7px 10px;
+  font-size: 12px;
+  background: #ffffff0c;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+#assistant button:hover {
+  background: #ffffff20;
+}
+#assistant #hideAI {
+  margin-left: auto;
+  font-size: 18px;
+  padding: 0 6px;
+  background: none;
+}
+#assistant #sendAI {
+  background: #ffad79;
+  color: #181311;
+  font-weight: bold;
+}
+#assistant p {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #c9d1dd;
+  margin: 12px 0;
+}
+#question {
+  height: 36px;
+  border: 1px solid #ffffff30;
+  background: #080d13;
+  color: white;
+  padding: 0 10px;
+  cursor: text;
+  min-width: 0;
+  margin: 0;
+}
+#pair > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#pair > div:first-child,
+#pins span:first-child {
+  --c: #ffb47b;
+}
+#pair > div:last-child,
+#pins span:last-child {
+  --c: #8ad4fa;
+}
+#pair b {
+  color: var(--c);
+  font-size: 13px;
+}
+#pair meter {
+  appearance: none;
+  width: 88%;
+  height: 6px;
+}
+#pair meter::-webkit-meter-bar {
+  background: #ffffff1c;
+  border: 0;
+}
+#pair meter::-webkit-meter-optimum-value {
+  background: var(--c);
+}
+#pins span {
+  position: absolute;
+  translate: -50% -50%;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 1px solid var(--c);
+  color: var(--c);
+  background: #0b1018eb;
+  font:
+    bold 12px/26px Consolas,
+    monospace;
+  width: 28px;
+  text-align: center;
+  box-shadow: 0 0 0 4px #0004;
+}
+#pins:not([hidden]) ~ #marker,
+#assistant:not([hidden]) ~ aside {
+  display: none;
+}
+@media (min-width: 901px) {
+  section:has(#assistant:not([hidden])) {
+    width: clamp(290px, 24vw, 370px);
+    max-height: 98%;
+    overflow: auto;
+    pointer-events: auto;
+  }
+  section:has(#assistant:not([hidden])) h1 {
+    font-size: 52px;
+    display: inline-block;
+    margin: 8px 15px 0 0;
+  }
+  section:has(#assistant:not([hidden])) h2 {
+    display: inline-block;
+    font-size: 17px;
+  }
+  section:has(#assistant:not([hidden])) > small {
+    display: block;
+  }
+  section:has(#assistant:not([hidden])) > p {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  main:has(#assistant:not([hidden])) #tools {
+    bottom: 256px;
+  }
+  main:has(#assistant:not([hidden])) #stage {
+    bottom: 286px;
+  }
+  main:has(#assistant:not([hidden])) :is(.director, #inspection) {
+    display: none;
+  }
+  #assistant {
+    position: absolute;
+    bottom: 4px;
+    width: 100%;
+    max-height: 248px;
+    overflow: auto;
+    padding: 10px;
+    z-index: 3;
+  }
+  #assistant p {
+    font-size: 12px;
+    margin: 6px 0;
+    line-height: 1.45;
+  }
+  #assistant button {
+    padding: 5px 7px;
+  }
+  .aiRow:first-child {
+    margin-bottom: 3px;
+  }
+  #pair > div {
+    padding: 4px 0;
+    gap: 1px;
+  }
+  .aiRow b {
+    font-size: 14px;
+  }
+  #pins span {
+    font-size: 10px;
+    line-height: 18px;
+    width: 20px;
+  }
+}
+
+#assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: calc(100dvh - 211px);
+  margin: 0;
+  background: linear-gradient(152deg, #192531, #10161e 72%);
+  border-color: #ffffff29;
+}
+section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
+  display: none;
+}
+#assistant .aiRow {
+  margin: 0;
+}
+#assistant .aiRow:first-child {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+#assistant #source {
+  order: -1;
+  color: #9adbc7;
+  letter-spacing: 0;
+}
+#assistant #fresh {
+  margin-left: auto;
+}
+#assistant #hideAI {
+  margin: 0;
+}
+#context {
+  font-size: 12px;
+  color: #ffb67e;
+}
+#context:before {
+  content: "◎　";
+}
+#log {
+  overflow: auto;
+  min-height: 60px;
+  scrollbar-width: thin;
+  line-height: 1.7;
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#log .question {
+  width: fit-content;
+  max-width: 94%;
+  background: #284461;
+  border-radius: 10px 10px 2px 10px;
+  margin: 10px 0 8px auto;
+  padding: 6px 10px;
+}
+#log .reply {
+  color: #a8bbca;
+}
+#assistant #answer {
+  color: #edf4fa;
+  margin: 4px 0;
+}
+#choices {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#assistant #choices button {
+  color: #abdfff;
+  background: #183348;
+  border: 1px solid #345766;
+  white-space: normal;
+  text-align: left;
+}
+#assistant button:hover {
+  filter: brightness(1.3);
+}
+#question:focus {
+  outline: 1px solid #ffa667;
+}
+@media (min-width: 901px) {
+  section:has(#assistant:not([hidden])) {
+    width: clamp(316px, 26vw, 390px);
+  }
+}
+@media (max-width: 900px) {
+  #assistant {
+    max-height: 248px;
+    gap: 4px;
+  }
+  #assistant .aiRow:nth-child(2),
+  #assistant:has(#pair:not([hidden])) #context {
+    display: none;
+  }
+  #assistant .aiRow:first-child {
+    padding-bottom: 3px;
+  }
+  #assistant #log {
+    min-height: 32px;
+  }
+  #assistant #choices {
+    flex-wrap: nowrap;
+    overflow: auto;
+    flex-shrink: 0;
+  }
+  #assistant #choices button {
+    white-space: nowrap;
+  }
+}
+
+#log > * {
+  white-space: pre-line;
+}
+#assistant:has(.question) .aiRow:nth-child(2) {
+  display: none;
+}
+#assistant #log {
+  overflow-anchor: none;
+}

@@ -1,3 +1,5 @@
+import { assistant } from "./assistant.js";
+import { parts } from "./commands.js";
 import {
   dollyBack,
   returnStart,
@@ -12,7 +14,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio } from "./studio.js";
 import { engine } from "./model.js";
-import { state, colors, stages } from "./engine.js";
+import { state, colors, stages, order } from "./engine.js";
 const $ = (id) => document.getElementById(id),
   host = $("stage"),
   scene = new T.Scene(),
@@ -300,7 +302,8 @@ new ResizeObserver(() => {
   if (filmActive) {
     fit("reset", true);
     buildRail();
-  } else fit(view, true);
+  } else if (inspect.solo || inspect.canFloat) redraw = true;
+  else fit(view, true);
 }).observe(host);
 $("theme").onchange = () => {
   floor.theme($("theme").value);
@@ -737,6 +740,174 @@ let last = performance.now(),
   prev = "",
   status = "",
   lastGeometry = "";
+const updateAssistant = assistant({
+  current: () => selected,
+  snapshot: () => ({
+    angle: a,
+    step: e * lastStep,
+    mode,
+    view,
+    playing,
+    selection: $("inspection").hidden ? null : $("name").textContent,
+  }),
+  freeze(angle) {
+    playing = false;
+    a = angle;
+    redraw = true;
+  },
+  sample(n, stage, fraction) {
+    playing = false;
+    selected = n;
+    a =
+      (order.indexOf(n) * 60 +
+        stages.indexOf(stage) * 180 +
+        fraction * 179.99) %
+      720;
+    if (!fraction)
+      fit(
+        stage === "做功"
+          ? "rodDetail"
+          : stage === "压缩"
+            ? "pistonDetail"
+            : "camDetail",
+      );
+  },
+  locate(kind, n) {
+    stopFilm();
+    slow = pendingBolt = null;
+    orbit(false);
+    selected = n;
+    playing = false;
+    const exterior = ["fly", "belt"].includes(kind);
+    setMode(exterior ? "home" : "cut");
+    if (e !== 0) {
+      e = destination = 0;
+    }
+    anchor = move(a, 0, n, !exterior);
+    lastGeometry = "";
+    let part;
+    for (const batch of scene.children) {
+      for (const obj of batch.userData.source ?? []) {
+        let found, id;
+        for (let parent = obj; parent; parent = parent.parent) {
+          if (parent.userData.part === kind) found = parent;
+          id ??= parent.userData.n;
+        }
+        if (found && (!id || id === n)) {
+          part = found;
+          break;
+        }
+      }
+      if (part) break;
+    }
+    if (!part) return;
+    const hit = inspect.select(part, part.getWorldPosition(new T.Vector3()));
+    if (!hit) return;
+    const eye = new T.Vector3(
+      kind === "fly" ? -1 : n === 1 || n === 7 ? -0.38 : 0.35,
+      0.4,
+      n > 6 ? 1 : -1,
+    ).setLength(Math.max(3, hit.radius * 4.8) / Math.min(camera.aspect, 1));
+    controls.minDistance = 0.5;
+    glide(eye.add(hit.target), hit.target, 950);
+    redraw = true;
+  },
+
+  project(n, pin) {
+    move.details[n].pistonDetail.getWorldPosition(loc).project(camera);
+    pin.hidden =
+      Math.abs(loc.z) > 1 || Math.abs(loc.x) > 1 || Math.abs(loc.y) > 1;
+    pin.style.left = (loc.x + 1) * 50 + "%";
+    pin.style.top = (1 - loc.y) * 50 + "%";
+  },
+  stop() {
+    destination = e * lastStep;
+    guided = false;
+    goal = null;
+  },
+  begin(p) {
+    if (p.action === "pause" || p.action === "play") {
+      if (mode === "expand" || e !== 0)
+        return { message: "拆解期间不能运行曲轴，请先回装。" };
+      playing = p.action === "play";
+      return {
+        ok: true,
+        message: playing
+          ? "已继续运转。"
+          : "曲轴已暂停，可拖动角度查看各缸状态。",
+      };
+    }
+    let part;
+    if (p.action === "inspect") {
+      part = move.paths.find(
+        ({ part }) =>
+          part.userData.part === p.part &&
+          (p.n === null || part.parent.userData.n === p.n),
+      )?.part;
+      if (!part) return { message: "当前模型中未找到该零件。" };
+    }
+    stopFilm();
+    slow = pendingBolt = null;
+    orbit(false);
+    selected = p.n ?? p.a ?? selected;
+    if (part) {
+      setMode("expand");
+      travel(parts[p.part]);
+      return {
+        ok: true,
+        part,
+        message:
+          "正在按装配顺序移动到第 " +
+          parts[p.part] +
+          " 步 · " +
+          steps[parts[p.part]][0] +
+          "。到位后将高亮并悬浮展示。",
+      };
+    }
+    setMode(p.action === "home" ? "home" : "cut");
+    if (p.action === "compare") {
+      // Cylinder axes retain their longitudinal coordinates throughout disassembly.
+      const axisX = (n) =>
+        move.details[n].pistonDetail.getWorldPosition(new T.Vector3()).x;
+      const x1 = axisX(p.a),
+        x2 = axisX(p.b);
+      const samePin = Math.abs(p.a - p.b) === 6;
+      const target = new T.Vector3((x1 + x2) / 2, 2, 0);
+      const eye = samePin
+        ? new T.Vector3(-Math.sign(target.x) * 0.27, 1, 0.08)
+        : new T.Vector3(0.035, 1, 0.43);
+      const distance = Math.max(
+        11.8,
+        (samePin ? 13 : (Math.abs(x1 - x2) + 3.5) * 2.3) / camera.aspect,
+      );
+      controls.maxDistance = Math.max(controls.maxDistance, distance * 1.2);
+      glide(eye.setLength(distance).add(target), target, 1350);
+    }
+    playing = true;
+    return {
+      ok: true,
+      message: p.action === "home" ? "已切回整机。" : "已进入剖视。",
+    };
+  },
+  focus(part, solo) {
+    if (solo) {
+      if (!inspect.canFloat || inspect.solo) return false;
+      floatPart();
+      return true;
+    }
+    const hit = inspect.select(part, part.getWorldPosition(new T.Vector3()));
+    if (!hit || !inspect.canFloat) return false;
+    guided = false;
+    controls.minDistance = 0.28;
+    const eye = new T.Vector3(0.65, 0.24, 1).setLength(
+      Math.max(1, (hit.radius * 5) / Math.min(camera.aspect, 1)),
+    );
+    glide(eye.add(hit.target), hit.target, 1050);
+    redraw = true;
+    return true;
+  },
+});
+
 function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
@@ -890,6 +1061,7 @@ function frame(t) {
       inspect.animate(t);
     redraw = true;
   }
+  updateAssistant(t, a, e * lastStep, mode, dt);
   if (redraw || filmActive) {
     guides(e * lastStep, open && linesOn && !inspect.solo);
     floor.light(

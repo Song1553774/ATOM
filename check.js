@@ -226,6 +226,48 @@ try {
     () => document.querySelector("#timeline").value === "0",
   );
   await page.click("#home");
+  // The assistant must use the same crank angle and assembly controls as manual input.
+  await page.click("#ask");
+  const ask = async (text) => {
+    await page.fill("#question", text);
+    await page.press("#question", "Enter");
+  };
+  await ask("为什么一号气缸和七号气缸的运动状态不同？");
+  await page.waitForSelector("#cut.active");
+  await scrub(390);
+  await page.waitForSelector('#pair b:text("1 缸 · 390° · 进气")');
+  assert.match(await page.innerText("#pair"), /7 缸 · 330° · 排气/);
+  assert.match(await page.innerText("#pair"), /进气门 25%/);
+  assert.match(await page.innerText("#pair"), /排气门 25%/);
+  assert.equal(await page.locator("#pins span:visible").count(), 2);
+  await page.waitForTimeout(1450);
+  await page.screenshot({ path: "dist/ai-pair.png" });
+  await ask("查看十三缸活塞");
+  await page.waitForSelector('#answer:text("无法确认目标")');
+  assert.equal(await page.inputValue("#angle"), "390");
+  await ask("查看三缸活塞销");
+  await page.waitForSelector("#expand.active");
+  await page.waitForFunction(
+    () => +document.getElementById("timeline").value > 0,
+  );
+  await page.click("#auto");
+  await page.waitForSelector('#auto:text("继续")');
+  const stopped = await page.inputValue("#timeline");
+  await ask("播放");
+  await page.waitForSelector('#answer:text("请先回装")');
+  assert.equal(await page.inputValue("#timeline"), stopped);
+  await page.selectOption("#jump", "11");
+  await ask("帮我拆到活塞连杆组，解释连杆的作用。");
+  await page.waitForSelector('#context:text("3 缸 · 连杆")');
+  assert.equal(await page.inputValue("#timeline"), "12");
+  await page.waitForSelector('#float:text("返回装配")');
+  assert.match(await page.innerText("#answer"), /曲柄销/);
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: "dist/ai-rod.png" });
+  await ask("回装");
+  await page.waitForSelector("#home.active");
+  await page.click("#hideAI");
+  await page.waitForTimeout(1750);
   await page.click("#orbit");
   await page.waitForSelector("#orbit.active");
   await page.waitForTimeout(300);
@@ -246,6 +288,19 @@ try {
   await page.click("#help");
   await page.waitForSelector("dialog[open]");
   await page.click("#close");
+  await page.click("#ask");
+  await ask('比较1和7缸');
+  await page.waitForSelector("#pair b");
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: "dist/ai-phone.png" });
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        document.querySelector("#assistant").getBoundingClientRect().top >=
+          document.querySelector("canvas").getBoundingClientRect().bottom,
+    ),
+  );
   assert.equal(errors.length, 0);
   console.log("offline controls passed");
 } finally {
