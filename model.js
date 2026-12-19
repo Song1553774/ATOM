@@ -10,8 +10,19 @@ const steel = metal(0xb6c3d0),
   brass = metal(0xd39549),
   alloy = metal(0xeaeef0, 0.21),
   cast = metal(0x535b63, 0.48, 0.72),
-  red = metal(0xb11206, 0.29, 0.51),
-  bronze = metal(0x997555, 0.26);
+  red = new T.MeshPhysicalMaterial({
+    color: 0x941509,
+    metalness: 0.54,
+    roughness: 0.34,
+    clearcoat: 0.75,
+    clearcoatRoughness: 0.23,
+  }),
+  bronze = new T.MeshStandardMaterial({
+    color: 0xffffff,
+    metalness: 0.94,
+    roughness: 0.3,
+    vertexColors: true,
+  });
 const cache = new Map();
 function geo(key, create) {
   if (!cache.has(key)) cache.set(key, create());
@@ -72,6 +83,38 @@ function ring(p, m, r, t, x, y, z, axis = false) {
 function pipe(p, m, r, points) {
   const line = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
   return mesh(p, new T.TubeGeometry(line, 36, r, 16), m);
+}
+function exhaustHeader(parent, points) {
+  const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
+  const geometry = new T.TubeGeometry(curve, 96, 0.206, 20);
+  const shades = [0x50445c, 0x74677b, 0xa68c73, 0x9f795e, 0x806d63].map(
+    (x) => new T.Color(x),
+  );
+  const colors = [];
+  for (let row = 0; row <= 96; row++) {
+    const t = row / 96,
+      index = Math.min(3, Math.floor(t * 4));
+    const shade = shades[index].clone().lerp(shades[index + 1], t * 4 - index);
+    for (let side = 0; side <= 20; side++)
+      colors.push(shade.r, shade.g, shade.b);
+  }
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  mesh(parent, geometry, bronze);
+  for (const fraction of [0.13, 0.34, 0.69, 0.91]) {
+    const p = curve.getPointAt(fraction),
+      weld = mesh(
+        parent,
+        geo("weld", () => new T.TorusGeometry(0.207, 0.013, 6, 32)),
+        steel,
+        p.x,
+        p.y,
+        p.z,
+      );
+    weld.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 0, 1),
+      curve.getTangentAt(fraction),
+    );
+  }
 }
 function wheel(p, x, y, z, r, count) {
   const w = group(p, x, y, z);
@@ -161,6 +204,15 @@ export function engine(scene) {
   grain.minFilter = T.LinearMipmapLinearFilter;
   grain.magFilter = T.LinearFilter;
   grain.needsUpdate = true;
+  cast.bumpMap = grain;
+  cast.bumpScale = 0.0026;
+  const brushed = grain.clone();
+  brushed.repeat.set(0.45, 29);
+  brushed.needsUpdate = true;
+  steel.roughnessMap = brushed;
+  steel.roughness = 0.48;
+  alloy.roughnessMap = brushed;
+  alloy.roughness = 0.37;
   red.bumpMap = grain;
   red.bumpScale = 0.00055;
   red.roughness = 0.39;
@@ -279,6 +331,16 @@ export function engine(scene) {
         box(cover, alloy, 9.45, 0.037, 0.048, 0, 4.57, k * 0.65 + j * 0.146);
     }
     box(cover, black, 9.49, 0.045, 0.56, 0, 4.46, 0);
+    shaft(cover, steel, 0.085, 9.3, 0, 4.62, s * 0.6);
+    for (let end of [-1, 1]) {
+      shaft(cover, brass, 0.13, 0.19, end * 4.62, 4.62, s * 0.6, 6);
+      pipe(cover, black, 0.075, [
+        [end * 4.73, 4.62, s * 0.6],
+        [end * 4.91, 4.58, s * 0.6],
+        [end * 4.97, 4.27, s * 0.41],
+        [end * 4.96, 4.05, 0],
+      ]);
+    }
     for (let k = 0; k <= 12; k++) {
       const x = 4.62 - k * 0.77;
       tube(cover, steel, 0.071, 0.072, x, 4.49, s * 0.92, 6);
@@ -326,6 +388,16 @@ export function engine(scene) {
       const x = xAt(i),
         n = b + i;
       const cap = group(cover, x);
+      box(cap, black, 0.34, 0.135, 0.19, 0, 4.59, s * 0.19);
+      pipe(cap, black, 0.046, [
+        [0, 4.59, s * 0.19],
+        [0.12, 4.7, s * 0.34],
+        [0.26, 4.7, s * 0.42],
+        [0.39, 4.61, s * 0.56],
+      ]);
+      tube(cap, steel, 0.123, 0.055, 0.39, 4.66, s * 0.6, 6);
+      for (let end of [-1, 1])
+        tube(cap, dark, 0.053, 0.043, end * 0.32, 4.59, s * 0.67, 6);
       cap.userData.n = n;
       tube(cap, cast, 0.218, 0.065, 0, 4.505, 0);
       tube(cap, black, 0.174, 0.077, 0, 4.52, 0, 8);
@@ -405,7 +477,7 @@ export function engine(scene) {
       const k = i % 3;
       const end = xAt(i - k + 2) - 0.47;
       box(h, dark, 0.97, 0.48, 0.16, 0, 3.435, s * 1.04);
-      pipe(ex, bronze, 0.206, [
+      exhaustHeader(ex, [
         [x, 3.42, s * 1.04],
         [x, 3.42, s * 1.47],
         [x - 0.13, 3.18, s * (1.94 + 0.16 * k)],
