@@ -29,12 +29,12 @@ function fit(v, instant = false) {
   view = v;
   const open = mode === "expand";
   const d =
-    Math.max(open ? 17 : 10.9, (open ? 26 : 16.3) / camera.aspect) / 0.554;
+    Math.max(open ? 17.9 : 11.5, (open ? 25 : 15.7) / camera.aspect) / 0.554;
   controls.minDistance = 4;
   controls.maxDistance = d * 2.5;
-  const target = new T.Vector3(0, open ? 2.8 : 1.32, 0);
+  const target = new T.Vector3(0, open ? 2.8 : 1.34, 0);
   const pos = new T.Vector3(
-    ...{ reset: [0.82, 0.49, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v],
+    ...{ reset: [0.96, 0.47, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v],
   )
     .setLength(d)
     .add(target);
@@ -132,7 +132,7 @@ host.onpointerup = (ev) => {
   }
 };
 const desc = [
-  "燃气膨胀推动活塞下行，连杆带动曲轴旋转。",
+  "燃气推动活塞下行，带动曲轴旋转。",
   "排气门开启，活塞上行排出废气。",
   "进气门开启，活塞下行吸入新鲜气体。",
   "两侧气门关闭，活塞上行压缩混合气。",
@@ -166,7 +166,7 @@ function frame(t) {
         $("part").textContent = open ? "分层拆解" : b.title;
         $("part").style.color = open ? "white" : colors[stage];
         $("detail").textContent = open
-          ? "旋转查看进排气、配气机构与曲柄连杆总成。"
+          ? "旋转查看配气机构与曲柄连杆总成。"
           : desc[stage];
       }
     });

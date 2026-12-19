@@ -211,8 +211,8 @@ nav,
   position: absolute;
 }
 nav {
-  top: 3vh;
-  left: 59%;
+  top: -63px;
+  left: 48%;
   transform: translateX(-50%);
 }
 nav button {
@@ -363,17 +363,18 @@ dialog::backdrop {
   h2 {
     font-size: 15px;
     top: 16px;
-    left: 97px;
+    left: 115px;
   }
   section > p {
     font-size: 11px;
-    left: 97px;
+    left: 115px;
     top: 31px;
   }
   #stage {
     inset: 85px 0 150px;
   }
   nav {
+    left: 50%;
     left: 50%;
     top: 68px;
     font-size: 12px;
@@ -442,5 +443,14 @@ dialog::backdrop {
   }
   .range {
     margin: 0 10px 0 0;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1110px) {
+  header small {
+    visibility: hidden;
+  }
+  nav {
+    left: 53%;
   }
 }
