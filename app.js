@@ -15,6 +15,7 @@ const floor = studio(scene, renderer),
   move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
 controls.enablePan = false;
+controls.maxPolarAngle = Math.PI * 0.51;
 controls.enableDamping = true;
 controls.autoRotateSpeed = 1.15;
 let a = 0,
@@ -41,12 +42,51 @@ function fit(v, instant = false) {
   controls.minDistance = 4;
   controls.maxDistance = d * 2.5;
   const target = new T.Vector3(0, open ? 2.8 : 1.34, 0);
+  const shots = {
+    intake: {
+      target: [1.1, 4.6, 1.2],
+      direction: [0.54, 0.65, 1],
+      distance: 8.6,
+    },
+    header: {
+      target: [0.85, 1.55, 3.13],
+      direction: [0.46, 0.13, 1],
+      distance: 8.3,
+    },
+    drive: {
+      target: [5.0, 1.53, 0],
+      direction: [1, 0.21, 0.43],
+      distance: 9.1,
+    },
+  };
+  const close = shots[v];
+  if (close) target.set(...close.target);
   const pos = new T.Vector3(
-    ...{ reset: [0.96, 0.47, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v],
+    ...(close?.direction ??
+      { reset: [0.96, 0.47, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v]),
   )
-    .setLength(d)
+    .setLength(close ? close.distance * Math.max(1, 0.85 / camera.aspect) : d)
     .add(target);
-  goal = { pos, target };
+
+  const from = new T.Spherical().setFromVector3(
+    camera.position.clone().sub(controls.target),
+  );
+  const to = new T.Spherical().setFromVector3(pos.clone().sub(target));
+  to.theta =
+    from.theta +
+    Math.atan2(
+      Math.sin(to.theta - from.theta),
+      Math.cos(to.theta - from.theta),
+    );
+  goal = {
+    from,
+    to,
+    target,
+    start: controls.target.clone(),
+    time: performance.now(),
+  };
+  $("shot").value = v;
+
   if (instant) {
     camera.position.copy(pos);
     controls.target.copy(target);
@@ -63,6 +103,16 @@ new ResizeObserver(() => {
   camera.updateProjectionMatrix();
   fit(view, true);
 }).observe(host);
+$("theme").onchange = () => {
+  floor.theme($("theme").value);
+  redraw = true;
+};
+$("shot").onchange = () => {
+  const shot = $("shot").value;
+  if (mode !== "home" && shot !== "reset") setMode("home");
+  orbit(false);
+  fit(shot);
+};
 controls.addEventListener("start", () => {
   goal = null;
 });
@@ -81,7 +131,7 @@ function setMode(next) {
   mode = next;
   if (mode === "expand") playing = false;
   modes.forEach((id) => $(id).classList.toggle("active", id === mode));
-  fit(view);
+  fit(next === "home" ? view : "reset");
 }
 modes.forEach((id) => ($(id).onclick = () => setMode(id)));
 $("play").onclick = () => {
@@ -187,13 +237,16 @@ function frame(t) {
     $("deg").textContent = status + "°";
   }
   if (goal) {
-    camera.position.lerp(goal.pos, f);
-    controls.target.lerp(goal.target, f);
-    if (camera.position.distanceTo(goal.pos) < 0.08) {
-      camera.position.copy(goal.pos);
-      controls.target.copy(goal.target);
-      goal = null;
-    }
+    const progress = Math.min(1, (t - goal.time) / 1050);
+    const smooth = T.MathUtils.smootherstep(progress, 0, 1);
+    controls.target.lerpVectors(goal.start, goal.target, smooth);
+    const path = new T.Spherical(
+      T.MathUtils.lerp(goal.from.radius, goal.to.radius, smooth),
+      T.MathUtils.lerp(goal.from.phi, goal.to.phi, smooth),
+      T.MathUtils.lerp(goal.from.theta, goal.to.theta, smooth),
+    );
+    camera.position.setFromSpherical(path).add(controls.target);
+    if (progress === 1) goal = null;
   }
   controls.update(dt);
   const geometry = [a, e, selected, mode].join();

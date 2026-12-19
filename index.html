@@ -19,8 +19,7 @@
         <ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(-38 20 18)" />
         <ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(38 20 18)" />
         <circle cx="20" cy="18" r="2" /></svg
-      ><strong>ATOM</strong><span>万物解构</span
-      ><small>POWERTRAIN LAB &nbsp; / &nbsp; 01</small
+      ><strong>ATOM</strong><span>万物解构</span><small>V12 动力实验室</small
       ><button id="help">操作指南</button
       ><button id="full" title="全屏" aria-label="全屏">
         <svg viewBox="0 0 24 24">
@@ -34,7 +33,7 @@
         <div id="error" hidden>请启用 WebGL 2 后刷新</div>
       </div>
       <section>
-        <small><i></i> ENGINE SERIES &nbsp; 01</small>
+        <small><i></i> POWERTRAIN LAB</small>
         <h1>V12</h1>
         <h2>十二缸发动机</h2>
         <p>60° 夹角 &nbsp; / &nbsp; 自然吸气 &nbsp; / &nbsp; 四冲程</p>
@@ -70,7 +69,24 @@
           </svg>
         </button>
       </div>
-      <div id="hint">拖动旋转　 /　 滚轮缩放</div>
+      <div class="director">
+        <label
+          >场景<select id="theme">
+            <option value="lab">冷光试验舱</option>
+            <option value="studio">暗场摄影棚</option>
+            <option value="gallery">暖色展厅</option>
+          </select></label
+        ><label
+          >镜头<select id="shot">
+            <option value="reset">整机全景</option>
+            <option value="intake">进气特写</option>
+            <option value="header">排气焊道</option>
+            <option value="drive">前端传动</option>
+            <option value="front" hidden>正视</option>
+            <option value="top" hidden>俯视</option>
+          </select></label
+        >
+      </div>
     </main>
     <footer>
       <button id="play" aria-label="暂停"></button

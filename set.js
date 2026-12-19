@@ -73,7 +73,7 @@ export function buildSet(scene, platform) {
   grid.material.opacity = 0.36;
   grid.position.y = -3.97;
   scene.add(grid);
-  const fog = new T.FogExp2(0x162432, 0.051);
+  const fog = new T.Fog(0x162432, 28, 65);
   return (theme) => {
     const lab = theme === "lab",
       warm = theme === "gallery";
@@ -82,7 +82,7 @@ export function buildSet(scene, platform) {
     scene.fog = fog;
     fog.color.setHex(lab ? 0x162432 : warm ? 0x282120 : 0x0c1119);
     scene.background = fog.color;
-    fog.density = lab ? 0.048 : 0.065;
+    fog.far = lab ? 59 : 77;
     ground.material.color.setHex(warm ? 0x352c29 : 0x17222d);
     edge.color.setHex(warm ? 0xf4a977 : lab ? 0x82c9ed : 0xbecdd6);
   };

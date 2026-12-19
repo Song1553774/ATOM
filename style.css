@@ -514,3 +514,78 @@ dialog::backdrop {
     padding: 4px 7px;
   }
 }
+
+#stage canvas {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 15%,
+    #000 91%,
+    transparent
+  );
+}
+.director {
+  position: absolute;
+  bottom: 14px;
+  left: 59%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 6px 12px;
+  border: 1px solid #62778b66;
+  border-radius: 7px;
+  background: linear-gradient(110deg, #17232eee, #0b1018f5);
+  box-shadow: 0 5px 20px #0006;
+}
+.director label {
+  gap: 7px;
+  font-size: 11px;
+  color: #a5bacb;
+  white-space: nowrap;
+}
+.director select {
+  font-size: 12px;
+  border: 0;
+  padding: 5px;
+  background: #18232e;
+  color: #f3f6fb;
+  border-radius: 4px;
+}
+#tools {
+  border-radius: 9px;
+}
+#tools button {
+  border-radius: 5px;
+}
+@media (min-width: 901px) {
+  aside {
+    border-left: 2px solid #6da0bd52;
+    padding: 14px 11px;
+    background: linear-gradient(100deg, #1e303e88, transparent);
+  }
+}
+@media (max-width: 900px) {
+  .director {
+    left: 50%;
+    bottom: 189px;
+    gap: 8px;
+    padding: 3px 6px;
+  }
+  .director label {
+    font-size: 0;
+    gap: 0;
+  }
+  .director select {
+    font-size: 11px;
+  }
+  #stage canvas {
+    mask-image: linear-gradient(
+      0deg,
+      transparent,
+      #000 15%,
+      #000 89%,
+      transparent
+    );
+  }
+}
