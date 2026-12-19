@@ -857,6 +857,7 @@ function frame(t) {
     expose(
       Math.max(1, range + focusOffset),
       iris * (1 - T.MathUtils.smootherstep(range, 8, 18)),
+      mode === "cut" || inspect.solo,
     );
 
     anchor.getWorldPosition(loc).project(camera);
