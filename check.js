@@ -37,6 +37,17 @@ try {
   };
   await scrub(35);
   await page.screenshot({ path: "dist/desktop.png" });
+  for (const [theme, shot] of [
+    ["studio", "header"],
+    ["gallery", "intake"],
+    ["lab", "drive"],
+  ]) {
+    await page.selectOption("#theme", theme);
+    await page.selectOption("#shot", shot);
+    await page.waitForTimeout(1250);
+    await page.screenshot({ path: "dist/" + shot + ".png" });
+  }
+  await page.selectOption("#shot", "reset");
   assert.equal(await page.locator("#cylinders button").count(), 12);
   for (let n = 1; n <= 12; n++) {
     await page
