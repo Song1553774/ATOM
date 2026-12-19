@@ -38,15 +38,12 @@ function bore(face, x, y, r) {
 // A hollow skirt and three turned ring lands, with the groove roots under the rings.
 export function skirt() {
   const profile = [
-    [0, 0.092],
-    [0.494, 0.092],
-    [0.524, 0.063],
-    [0.524, -0.282],
-    [0.539, -0.306],
-    [0.578, -0.306],
-    [0.597, -0.282],
-    [0.6, 0.088],
+    [0, 0.215],
+    [0.47, 0.215],
+    [0.524, 0.18],
+    [0.524, 0.104],
   ];
+  profile.push([0.599, 0.104]);
   for (const y of [0.136, 0.229, 0.322]) {
     profile.push(
       [0.6, y - 0.031],
@@ -68,6 +65,95 @@ export function skirt() {
     [0, 0.38],
   );
   return turned(profile, 80);
+}
+// Lower skirt. Each half is parameterised by longitude, split above and
+// below the same X-axis bore. Connecting those boundaries makes a real throat.
+export function piercedSkirt() {
+  const positions = [],
+    normals = [],
+    uv = [],
+    indices = [];
+  const inner = 0.524,
+    outer = 0.6,
+    r = 0.104;
+  function vertex(v, n) {
+    positions.push(...v);
+    normals.push(...n);
+    uv.push(v[2], v[1]);
+  }
+  function strip(samples, A, B, reverse) {
+    let idx = positions.length / 3;
+    for (let i = 0; i < samples.length; i++) {
+      const s = samples[i];
+      vertex(...A(s));
+      vertex(...B(s));
+      if (i) {
+        const a = idx - 2,
+          b = idx - 1,
+          c = idx,
+          d = idx + 1;
+        indices.push(...(reverse ? [a, c, b, c, d, b] : [a, b, c, c, b, d]));
+      }
+      idx += 2;
+    }
+  }
+  for (const sign of [-1, 1]) {
+    for (const radius of [inner, outer]) {
+      const mid = Math.asin(r / radius);
+      const angles = [];
+      for (let i = 0; i < 26; i++)
+        angles.push(-Math.PI / 2 + ((Math.PI / 2 - mid) * i) / 26);
+      for (let i = 0; i <= 36; i++)
+        angles.push(Math.asin((-r * Math.cos((i * Math.PI) / 36)) / radius));
+      for (let i = 1; i <= 26; i++)
+        angles.push(mid + ((Math.PI / 2 - mid) * i) / 26);
+      function surface(a, height) {
+        const x = sign * Math.cos(a),
+          z = Math.sin(a),
+          s = radius === inner ? -1 : 1;
+        return [
+          [radius * x, height, radius * z],
+          [x * s, 0, z * s],
+        ];
+      }
+      const edge = (a) =>
+        Math.sqrt(Math.max(0, r * r - (radius * Math.sin(a)) ** 2));
+      const flip = (radius === inner) !== sign < 0;
+      strip(
+        angles,
+        (a) => surface(a, -0.282),
+        (a) => surface(a, -edge(a)),
+        flip,
+      );
+      strip(
+        angles,
+        (a) => surface(a, edge(a)),
+        (a) => surface(a, 0.105),
+        flip,
+      );
+    }
+    const rim = Array.from({ length: 73 }, (_, i) => (i * Math.PI) / 36);
+    function wall(t, radius) {
+      const y = Math.sin(t),
+        z = -Math.cos(t);
+      return [
+        [sign * Math.sqrt(radius * radius - r * r * z * z), y * r, z * r],
+        [0, -y, -z],
+      ];
+    }
+    strip(
+      rim,
+      (t) => wall(t, inner),
+      (t) => wall(t, outer),
+      sign < 0,
+    );
+  }
+  const g = new T.BufferGeometry();
+  g.setIndex(indices);
+  g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  g.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
+  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+  return g;
 }
 export function crown() {
   const face = new T.Shape();
@@ -119,21 +205,57 @@ export function wheelFace(radius, count) {
   return outline(face, 0.057, 0.009).rotateY(Math.PI / 2);
 }
 
-// Concentric tool marks modulate roughness only, preserving the alloy's base color.
-export function toolMarks() {
-  const n = 512,
-    data = new Uint8Array(n * n * 4);
-  for (let i = 0; i < n * n; i++) {
-    const r = Math.hypot((i % n) - n / 2, Math.floor(i / n) - n / 2);
-    const v = 178 + 36 * Math.sin(r * 1.82) + 12 * Math.sin(r * 0.32);
-    data.set([v, v, v, 255], 4 * i);
-  }
-  const tex = new T.DataTexture(data, n, n);
-  tex.offset.set(0.5, 0.5);
-  tex.magFilter = T.LinearFilter;
-  tex.minFilter = T.LinearMipmapLinearFilter;
-  tex.generateMipmaps = tex.needsUpdate = true;
-  return tex;
+// Ground bearing lands, with narrow undercuts beside the polished journal.
+export function journal() {
+  return turned(
+    [
+      [0.098, -0.123],
+      [0.107, -0.123],
+      [0.111, -0.114],
+      [0.111, -0.108],
+      [0.121, -0.106],
+      [0.126, -0.099],
+      [0.126, -0.012],
+      [0.121, -0.008],
+      [0.121, 0.008],
+      [0.126, 0.012],
+      [0.126, 0.099],
+      [0.121, 0.106],
+      [0.111, 0.108],
+      [0.111, 0.114],
+      [0.107, 0.123],
+      [0.098, 0.123],
+    ],
+    64,
+  ).rotateZ(-Math.PI / 2);
+}
+
+// The web flares into both eyes. Its edge flanges share the same tapered outline.
+export function connectingRod(length) {
+  const face = new T.Shape();
+  face.moveTo(-0.226, 0.2);
+  face.bezierCurveTo(-0.123, 0.36, -0.112, 0.44, -0.103, 0.6);
+  face.lineTo(-0.078, length - 0.36);
+  face.quadraticCurveTo(-0.076, length - 0.199, -0.132, length - 0.112);
+  face.lineTo(0.132, length - 0.112);
+  face.quadraticCurveTo(0.076, length - 0.199, 0.078, length - 0.36);
+  face.lineTo(0.103, 0.6);
+  face.bezierCurveTo(0.112, 0.44, 0.123, 0.36, 0.226, 0.2);
+  face.quadraticCurveTo(0, 0.348, -0.226, 0.2);
+  const lip = new T.Shape();
+  lip.moveTo(0.226, 0.2);
+  lip.bezierCurveTo(0.123, 0.36, 0.112, 0.44, 0.103, 0.6);
+  lip.lineTo(0.078, length - 0.36);
+  lip.quadraticCurveTo(0.076, length - 0.199, 0.132, length - 0.112);
+  lip.lineTo(0.094, length - 0.112);
+  lip.quadraticCurveTo(0.04, length - 0.199, 0.04, length - 0.36);
+  lip.lineTo(0.062, 0.6);
+  lip.bezierCurveTo(0.072, 0.44, 0.087, 0.32, 0.178, 0.217);
+  lip.closePath();
+  return {
+    web: outline(face, 0.079, 0.011).rotateY(Math.PI / 2),
+    lip: outline(lip, 0.188, 0.009).rotateY(Math.PI / 2),
+  };
 }
 
 // Outer common tangents join the circular wrap regions in the Z/Y plane.

@@ -1,3 +1,4 @@
+import { Raycaster, Vector3 } from "three";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Scene } from "three";
@@ -156,4 +157,28 @@ test("one continuous drive belt clears the pulleys before the carrier moves", ()
   assert.ok(at(3.54) > fitted + 0.8);
   assert.ok(at(4) > fitted + 3);
   assert.equal(at(0), fitted);
+});
+
+test("wrist pins, piston bosses and rod bushings have open, aligned bores", () => {
+  const scene = new Scene(),
+    move = engine(scene);
+  move(95, 0, 8, true);
+  for (const { part, stage } of move.paths) {
+    if (![12, 13, 14].includes(stage)) continue;
+    const at = stage === 14 ? 2.04 : 0;
+    const world = (p) => p.applyMatrix4(part.matrixWorld);
+    const sight = new Raycaster(
+      world(new Vector3(1, at, 0)),
+      new Vector3(-1, 0, 0),
+    );
+    assert.equal(
+      sight.intersectObject(part, true).length,
+      0,
+      "blocked " + part.userData.part,
+    );
+    sight.ray.origin.copy(
+      world(new Vector3(1, at, stage === 13 ? 0.082 : 0.155)),
+    );
+    assert.ok(sight.intersectObject(part, true).length > 0);
+  }
 });
