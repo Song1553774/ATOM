@@ -1,21 +1,26 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state, L, R } from "./engine.js";
-test("720 degree cycle, geometry and valves", () => {
+import { state, L, R, rad, bankAngle, order } from "./engine.js";
+const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-9);
+test("V12 • 720 degrees, paired rods share a crank pin in world YZ", () => {
   for (let a = 0; a < 720; a++) {
-    const s = [1, 2, 3, 4].map((n) => state(a, n));
+    const states = Array.from({ length: 12 }, (_, i) => state(a, i + 1));
     assert.equal(
-      s.findIndex((x) => x.stage === 0) + 1,
-      [1, 3, 4, 2][Math.floor(a / 180)],
+      states.findIndex((s) => s.phase === 0) + 1,
+      a % 60 ? 0 : order[a / 60],
     );
-    assert.equal(new Set(s.map((x) => x.stage)).size, 4);
-    for (const [i, x] of s.entries()) {
-      assert.deepEqual(x, state(a + 720, i + 1));
-      assert.ok(Math.abs(x.pin - s[3 - i].pin) < 1e-10);
-      assert.ok(Math.abs(Math.hypot(x.pin - x.y, x.z) - L) < 1e-10);
-      assert.ok(x.pin <= L + R + 1e-10 && x.pin >= L - R - 1e-10);
-      assert.equal(x.intake > 0, x.phase > 360 && x.phase < 540);
-      assert.equal(x.exhaust > 0, x.phase > 180 && x.phase < 360);
+    for (let j = 0; j < 4; j++)
+      assert.equal(states.filter((s) => s.stage === j).length, 3);
+    for (const [i, s] of states.entries()) {
+      assert.deepEqual(s, state(a + 720, i + 1));
+      near(Math.hypot(s.pin - s.y, s.z), L);
+      assert.ok(s.pin <= L + R + 1e-9 && s.pin >= L - R - 1e-9);
+      assert.equal(s.intake > 0, s.phase > 360 && s.phase < 540);
+      assert.equal(s.exhaust > 0, s.phase > 180 && s.phase < 360);
+      const theta = (a - 30 - 120 * [0, 1, 2, 2, 1, 0][i % 6]) * rad;
+      const b = bankAngle(i + 1);
+      near(s.y * Math.cos(b) - s.z * Math.sin(b), R * Math.cos(theta));
+      near(s.y * Math.sin(b) + s.z * Math.cos(b), R * Math.sin(theta));
     }
   }
 });
