@@ -589,3 +589,29 @@ dialog::backdrop {
     );
   }
 }
+
+#film {
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 5px 8px;
+  color: #ffb896;
+  background: #362920;
+  white-space: nowrap;
+}
+.screening #marker {
+  visibility: hidden;
+}
+.screening #stage:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 60px #06070b60;
+  border-block: 10px solid #090c11;
+}
+@media (max-width: 900px) {
+  .director {
+    width: max-content;
+    max-width: 100%;
+  }
+}

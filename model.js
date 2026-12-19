@@ -456,11 +456,11 @@ export function engine(scene) {
       gear.rotation.x = (a * rad) / 2;
       idler.rotation.x = -a * rad * 1.85;
       block.visible = cover.visible = inlet.visible = ex.visible = !cut;
-      block.position.z = s * e * 2.5;
-      cover.position.y = e * 3.36;
-      head.position.y = e * 2.35;
-      inlet.position.y = e * 4.4;
-      ex.position.z = s * e * 3.3;
+      block.position.z = s * T.MathUtils.smootherstep(e, 0.36, 1) * 2.5;
+      cover.position.y = T.MathUtils.smootherstep(e, 0.13, 0.81) * 3.36;
+      head.position.y = T.MathUtils.smootherstep(e, 0.26, 0.92) * 2.35;
+      inlet.position.y = T.MathUtils.smootherstep(e, 0, 0.65) * 4.4;
+      ex.position.z = s * T.MathUtils.smootherstep(e, 0.06, 0.84) * 3.3;
     });
     for (let i = 0; i < 6; i++) {
       const x = xAt(i),

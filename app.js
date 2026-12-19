@@ -30,8 +30,43 @@ const tag = $("marker"),
 let anchor,
   redraw = true;
 controls.addEventListener("change", () => (redraw = true));
+let filmTimers = [],
+  filmActive = false;
+function stopFilm() {
+  filmActive = false;
+  for (const timer of filmTimers) clearTimeout(timer);
+  filmTimers = [];
+  $("film").textContent = "播放开场";
+  document.body.classList.remove("screening");
+  goal = null;
+}
+function playFilm() {
+  stopFilm();
+  filmActive = true;
+  document.body.classList.add("screening");
+  $("film").textContent = "结束开场";
+  $("theme").value = "studio";
+  floor.theme("studio");
+  redraw = true;
+  orbit(false);
+  setMode("home");
+  fit("reset", true);
+  const cue = (ms, fn) => filmTimers.push(setTimeout(fn, ms));
+  cue(900, () => fit("header", false, 3300));
+  cue(5300, () => fit("loom", false, 2750));
+  cue(9250, stopFilm);
+}
+$("film").onclick = () => (filmActive ? stopFilm() : playFilm());
+for (const event of ["pointerdown", "wheel", "keydown", "change"])
+  document.addEventListener(
+    event,
+    (ev) => {
+      if (filmActive && ev.target !== $("film")) stopFilm();
+    },
+    { capture: true, passive: true },
+  );
 const modes = ["home", "cut", "expand"];
-function fit(v, instant = false) {
+function fit(v, instant = false, duration = 1050) {
   view = v;
   const open = mode === "expand";
   const d =
@@ -40,9 +75,14 @@ function fit(v, instant = false) {
       (open ? 25 : 15.7) / camera.aspect,
     ) / 0.554;
   controls.minDistance = 4;
-  controls.maxDistance = Math.max(d,Math.min(48,d*2));
+  controls.maxDistance = Math.max(d, Math.min(48, d * 2));
   const target = new T.Vector3(0, open ? 2.8 : 1.34, 0);
   const shots = {
+    loom: {
+      target: [1.05, 3.72, 2.82],
+      direction: [0.18, 0.65, 1],
+      distance: 4.2,
+    },
     intake: {
       target: [1.1, 4.6, 1.2],
       direction: [0.54, 0.65, 1],
@@ -59,6 +99,26 @@ function fit(v, instant = false) {
       distance: 9.1,
     },
   };
+  const cut = mode === "cut";
+  if (cut) {
+    shots.loom.target = [1, 3.45, 2];
+    shots.header.target = [1, 0.23, 0.64];
+    shots.intake.target = [1, 3.6, 2.15];
+  }
+  if (open) {
+    shots.intake.target = [1.1, 8.41, 3.4];
+    shots.header.target = [0.85, -0.1, 5.99];
+    shots.loom.target = [1.05, 6.63, 4.5];
+    shots.drive.target[0] += 2.21;
+  }
+  const labels = {
+    loom: cut ? "气门弹簧" : "线束与紧固件",
+    intake: cut ? "凸轮机构" : "进气特写",
+    header: cut ? "曲柄连杆" : "排气焊道",
+  };
+  for (const [value, label] of Object.entries(labels))
+    $("shot").querySelector('option[value="' + value + '"]').textContent =
+      label;
   const close = shots[v];
   if (close) target.set(...close.target);
   const pos = new T.Vector3(
@@ -83,6 +143,7 @@ function fit(v, instant = false) {
     to,
     target,
     start: controls.target.clone(),
+    duration,
     time: performance.now(),
   };
   $("shot").value = v;
@@ -109,7 +170,7 @@ $("theme").onchange = () => {
 };
 $("shot").onchange = () => {
   const shot = $("shot").value;
-  if (mode !== "home" && shot !== "reset") setMode("home");
+
   orbit(false);
   fit(shot);
 };
@@ -131,7 +192,7 @@ function setMode(next) {
   mode = next;
   if (mode === "expand") playing = false;
   modes.forEach((id) => $(id).classList.toggle("active", id === mode));
-  fit(next === "home" ? view : "reset");
+  fit(view, false, 1650);
 }
 modes.forEach((id) => ($(id).onclick = () => setMode(id)));
 $("play").onclick = () => {
@@ -205,7 +266,7 @@ function frame(t) {
   last = t;
   const f = 1 - Math.exp(-dt * 6),
     open = mode === "expand";
-  e += ((open ? 1 : 0) - e) * f;
+  e = T.MathUtils.clamp(e + ((open ? 1 : -1) * dt) / 1.65, 0, 1);
   if (Math.abs(e - Number(open)) < 0.002) e = Number(open);
   if (playing && e === 0) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
   const key = [Math.floor(a / 60), selected, playing, mode].join();
@@ -237,7 +298,7 @@ function frame(t) {
     $("deg").textContent = status + "°";
   }
   if (goal) {
-    const progress = Math.min(1, (t - goal.time) / 1050);
+    const progress = Math.min(1, (t - goal.time) / goal.duration);
     const smooth = T.MathUtils.smootherstep(progress, 0, 1);
     controls.target.lerpVectors(goal.start, goal.target, smooth);
     const path = new T.Spherical(
@@ -281,3 +342,5 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+  requestAnimationFrame(playFilm);
