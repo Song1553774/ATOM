@@ -1,3 +1,5 @@
+import { inspector } from "./inspect.js";
+import { steps, lastStep, layout } from "./assembly.js";
 import { lens } from "./lens.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -27,6 +29,10 @@ let a = 0,
   e = 0,
   view = "reset",
   goal = null;
+const inspect = inspector(scene);
+let destination = 0,
+  guided = false,
+  previousStage = -1;
 const tag = $("marker"),
   loc = new T.Vector3();
 let anchor,
@@ -126,6 +132,9 @@ for (const event of ["pointerdown", "wheel", "keydown", "change"])
   );
 const modes = ["home", "cut", "expand"];
 function fit(v, instant = false, duration = 1050) {
+  inspect.clear();
+  redraw = true;
+  guided = false;
   pickedPoint = null;
   view = v;
   const open = mode === "expand";
@@ -166,10 +175,14 @@ function fit(v, instant = false, duration = 1050) {
     shots.intake.target = [1, 3.6, 2.15];
   }
   if (open) {
-    shots.intake.target = [1.1, 8.41, 3.4];
-    shots.header.target = [0.85, -0.1, 5.99];
-    shots.loom.target = [1.05, 6.63, 4.5];
-    shots.drive.target[0] += 2.21;
+    const p = layout(e);
+    shots.intake.target[1] += 3.81 * p.intake;
+    shots.intake.target[2] += 2.2 * p.intake;
+    shots.header.target[1] -= 1.65 * p.exhaust;
+    shots.header.target[2] += 2.86 * p.exhaust;
+    shots.loom.target[1] += 2.91 * p.cover + 0.72 * p.loom;
+    shots.loom.target[2] += 1.68 * p.cover + 1.66 * p.loom;
+    shots.drive.target[0] += 2.21 * p.drive;
   }
   const labels = {
     loom: cut ? "气门弹簧" : "线束与紧固件",
@@ -188,6 +201,10 @@ function fit(v, instant = false, duration = 1050) {
     .setLength(close ? close.distance * Math.max(1, 0.85 / camera.aspect) : d)
     .add(target);
 
+  $("shot").value = v;
+  glide(pos, target, duration, instant);
+}
+function glide(pos, target, duration, instant = false) {
   const from = new T.Spherical().setFromVector3(
     camera.position.clone().sub(controls.target),
   );
@@ -206,7 +223,6 @@ function fit(v, instant = false, duration = 1050) {
     duration,
     time: performance.now(),
   };
-  $("shot").value = v;
 
   if (instant) {
     camera.position.copy(pos);
@@ -230,11 +246,13 @@ $("theme").onchange = () => {
 };
 $("shot").onchange = () => {
   const shot = $("shot").value;
+  if (mode === "expand") destination = e * lastStep;
 
   orbit(false);
   fit(shot);
 };
 controls.addEventListener("start", () => {
+  guided = false;
   goal = null;
 });
 for (const v of ["reset", "front", "top"])
@@ -248,24 +266,114 @@ function orbit(value) {
   $("orbit").classList.toggle("active", value);
 }
 $("orbit").onclick = () => orbit(!controls.autoRotate);
+
+const stageShots = [
+  [
+    [0, 1.4, 0],
+    [13, 8, 16],
+  ],
+  [
+    [1, 4.1, 3.1],
+    [1.4, 4, 6.4],
+  ],
+  [
+    [0, 5.8, 0],
+    [10, 6, 12],
+  ],
+  [
+    [1, 2, 4.45],
+    [3, 1.7, 10],
+  ],
+  [
+    [5.9, 1.8, 0],
+    [12, 3, 5],
+  ],
+  [
+    [1, 3.66, 3.14],
+    [1.8, 4.4, 5.7],
+  ],
+  [
+    [0, 4.5, 2.8],
+    [10, 5, 14],
+  ],
+  [
+    [0, 3.85, 1.9],
+    [7, 4, 12],
+  ],
+  [
+    [0, 2.8, 0],
+    [18, 10, 20],
+  ],
+];
+function guide(stage) {
+  const [at, offset] = stageShots[stage];
+  const target = new T.Vector3(...at);
+  const pos = new T.Vector3(...offset)
+    .multiplyScalar(Math.max(1, 1.34 / camera.aspect))
+    .add(target);
+  glide(pos, target, stage === 1 || stage === 5 ? 1300 : 1550);
+}
+function travel(to) {
+  inspect.clear();
+  orbit(false);
+  pickedPoint = null;
+  redraw = true;
+  guided = true;
+  previousStage = -1;
+  destination = T.MathUtils.clamp(to, 0, lastStep);
+}
 function setMode(next) {
   mode = next;
-  if (mode === "expand") playing = false;
+  const open = mode === "expand";
+  $("procedure").hidden = !open;
+  document.querySelector("footer").hidden = open;
+  if (open) playing = false;
   modes.forEach((id) => $(id).classList.toggle("active", id === mode));
-  fit(view, false, 1650);
+  fit("reset", false, 1350);
+  if (open) travel(lastStep);
+  else destination = 0;
 }
+$("auto").onclick = () => {
+  if (Math.abs(destination - e * lastStep) > 0.0001) {
+    destination = e * lastStep;
+    goal = null;
+    guided = false;
+  } else {
+    if (e === 1) e = 0;
+    travel(lastStep);
+  }
+};
+$("next").onclick = () => travel(Math.floor(e * lastStep + 0.0001) + 1);
+$("back").onclick = () => travel(Math.ceil(e * lastStep - 0.0001) - 1);
+$("reverse").onclick = () => travel(0);
+$("timeline").oninput = () => {
+  inspect.clear();
+  goal = null;
+  guided = false;
+  destination = +$("timeline").value;
+  e = destination / lastStep;
+  redraw = true;
+};
+$("dismiss").onclick = () => fit("reset");
+
 modes.forEach((id) => ($(id).onclick = () => setMode(id)));
 $("play").onclick = () => {
+  inspect.clear();
+  redraw = true;
   if (mode === "expand") setMode("cut");
   playing = !playing;
 };
 $("step").onclick = () => {
   playing = false;
+  inspect.clear();
+  redraw = true;
   if (mode === "expand") setMode("cut");
   a = (Math.floor(a / 60) * 60 + 60) % 720;
 };
 $("angle").oninput = () => {
   playing = false;
+  inspect.clear();
+  redraw = true;
   if (mode === "expand") setMode("cut");
   a = +$("angle").value;
 };
@@ -279,7 +387,11 @@ $("full").onclick = () =>
 const buttons = Array.from({ length: 12 }, (_, i) => {
   const b = document.createElement("button");
   b.textContent = String(i + 1).padStart(2, "0");
-  b.onclick = () => (selected = i + 1);
+  b.onclick = () => {
+    inspect.clear();
+    redraw = true;
+    selected = i + 1;
+  };
   $("cylinders").append(b);
   return b;
 });
@@ -301,18 +413,31 @@ host.onpointerup = (ev) => {
     scene.children.filter((o) => o.visible && o.isInstancedMesh),
     false,
   );
-  pickedPoint = hits[0]?.point.clone() ?? null;
   redraw = true;
-  for (const hit of hits) {
-    let o = hit.object.userData.source[hit.instanceId];
-    while (o) {
-      if (o.userData.n) {
-        selected = o.userData.n;
-        return;
-      }
-      o = o.parent;
-    }
+  if (!hits.length) {
+    inspect.clear();
+    pickedPoint = null;
+    return;
   }
+  const result = inspect.pick(hits[0]);
+  if (!result) return;
+  playing = false;
+  orbit(false);
+  guided = false;
+  destination = mode === "expand" ? e * lastStep : 0;
+  selected = result.cylinder ?? selected;
+  const { target, radius } = result;
+  const direction = camera.position.clone().sub(target);
+  const distance = Math.max(
+    2.25,
+    Math.min(
+      direction.length() * 0.82,
+      Math.min(10, 4.5 * radius) / Math.min(camera.aspect, 1),
+    ),
+  );
+  controls.minDistance = 1.1;
+  pickedPoint = hits[0].point.clone();
+  glide(direction.setLength(distance).add(target), target, 1100);
 };
 const desc = [
   "燃气推动活塞下行，带动曲轴旋转。",
@@ -328,8 +453,35 @@ function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
   const open = mode === "expand";
-  e = T.MathUtils.clamp(e + ((open ? 1 : -1) * dt) / 1.65, 0, 1);
-  if (Math.abs(e - Number(open)) < 0.002) e = Number(open);
+  const position = e * lastStep;
+  const delta = destination - position;
+  const stage = delta < 0 ? Math.ceil(position) : Math.floor(position) + 1;
+  if (open && guided && delta !== 0 && stage !== previousStage) {
+    previousStage = stage;
+    guide(stage);
+  }
+  const speed = open
+    ? dt / ([1, 3.6, 2.65, 3.2, 2.65, 4, 2.75, 3.15, 2.8][stage] || 3)
+    : (dt * lastStep) / 1.65;
+  e =
+    (Math.abs(delta) <= speed
+      ? destination
+      : position + Math.sign(delta) * speed) / lastStep;
+  if (open) {
+    const value = e * lastStep,
+      moving = value !== destination;
+    const current = Math.ceil(value);
+    $("stepName").textContent =
+      current + " / " + lastStep + "　" + steps[current][0];
+    $("stepNote").textContent =
+      delta < 0 ? "逆序回装 · " + steps[current][0] : steps[current][1];
+    $("timeline").value = value;
+    $("timeline").style.setProperty("--progress", e * 100 + "%");
+    $("back").disabled = $("reverse").disabled = e === 0;
+    $("next").disabled = e === 1;
+    $("auto").textContent = moving ? "暂停" : e === 1 ? "重播" : "继续";
+  }
+
   if (playing && e === 0) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
   const key = [Math.floor(a / 60), selected, playing, mode].join();
   if (key !== prev) {
@@ -383,7 +535,7 @@ function frame(t) {
   camera.updateMatrixWorld();
   const geometry = [a, e, selected, mode].join();
   if (geometry !== lastGeometry) {
-    anchor = move(a, e, selected, mode === "cut");
+    anchor = move(a, e, selected, mode === "cut" && e === 0);
     redraw = true;
     floor.position(e);
     lastGeometry = geometry;
@@ -412,6 +564,7 @@ function frame(t) {
     const x = ((loc.x + 1) * host.clientWidth) / 2,
       y = ((1 - loc.y) * host.clientHeight) / 2;
     tag.hidden =
+      !$("inspection").hidden ||
       open ||
       e > 0 ||
       y < 69 ||

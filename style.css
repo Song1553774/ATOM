@@ -615,3 +615,96 @@ dialog::backdrop {
     max-width: 100%;
   }
 }
+
+[hidden] {
+  display: none !important;
+}
+#inspection {
+  pointer-events: auto;
+  margin-top: 24px;
+  padding: 18px 12px;
+  border-left: 2px solid var(--fire);
+  background: #131c26ee;
+}
+#inspection:not([hidden]) ~ aside {
+  display: none;
+}
+#name {
+  font-size: 17px;
+}
+#dismiss {
+  float: right;
+  padding: 0 7px;
+  font-size: 20px;
+}
+#material {
+  color: #ff945c;
+}
+#procedure,
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#procedure {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+.sequence {
+  flex: 1;
+  max-width: 58vw;
+}
+#stepName {
+  color: #ff8853;
+  margin-right: 18px;
+}
+#stepNote {
+  color: #c3cad4;
+  font-size: 13px;
+}
+.transport button {
+  border: 1px solid #405062;
+  white-space: nowrap;
+}
+.transport button:disabled {
+  opacity: 0.4;
+}
+#auto {
+  background: #ff622b;
+  color: #fff;
+}
+#timeline {
+  margin-top: 17px;
+}
+@media (max-width: 900px) {
+  body:has(#procedure:not([hidden])) {
+    grid-template-rows: 60px 1fr 116px;
+  }
+  #inspection {
+    grid-row: 3;
+    margin-top: 12px;
+    z-index: 2;
+  }
+  #procedure {
+    display: block;
+    padding-top: 6px;
+  }
+  .sequence {
+    max-width: none;
+  }
+  #stepNote {
+    display: block;
+    font-size: 11px;
+  }
+  #timeline {
+    margin: 12px 0;
+  }
+  .transport {
+    gap: 6px;
+    justify-content: center;
+  }
+  .transport button {
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+}

@@ -35,6 +35,12 @@ try {
   await page.waitForSelector("body:not(.screening)", { timeout: 15000 });
   await page.screenshot({ path: "dist/loom.png" });
   await page.mouse.click(810, 352);
+  await page.waitForSelector("#inspection:not([hidden])");
+  assert.ok((await page.textContent("#material")).length > 0);
+  assert.ok((await page.textContent("#role")).length > 0);
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: "dist/inspect.png" });
+  await page.click("#dismiss");
   await page.waitForTimeout(400);
   await page.click("#reset");
   await page.locator("#play").click();
@@ -102,6 +108,21 @@ try {
   await page.selectOption("#shot", "header");
   await page.waitForSelector("#cut.active");
   await page.click("#expand");
+  const progress = async (n) =>
+    page.locator("#timeline").evaluate((el, n) => {
+      el.value = n;
+      el.dispatchEvent(new Event("input"));
+    }, n);
+  await progress(5);
+  await page.click("#next");
+  await page.waitForFunction(
+    () => document.querySelector("#timeline").value === "6",
+  );
+  await page.click("#back");
+  await page.waitForFunction(
+    () => document.querySelector("#timeline").value === "5",
+  );
+  await progress(8);
   await page.selectOption("#shot", "loom");
   await page.waitForSelector("#expand.active");
   await page.waitForTimeout(1800);
@@ -110,6 +131,11 @@ try {
   await page.waitForSelector("#expand.active");
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "dist/open.png" });
+  await progress(0.2);
+  await page.click("#reverse");
+  await page.waitForFunction(
+    () => document.querySelector("#timeline").value === "0",
+  );
   await page.click("#home");
   await page.click("#orbit");
   await page.waitForSelector("#orbit.active");

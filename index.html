@@ -37,6 +37,11 @@
         <h1>V12</h1>
         <h2>十二缸发动机</h2>
         <p>60° 夹角 &nbsp; / &nbsp; 自然吸气 &nbsp; / &nbsp; 四冲程</p>
+        <div id="inspection" hidden>
+          <button id="dismiss" aria-label="取消选中">×</button><b id="name"></b>
+          <p id="material"></p>
+          <p id="role"></p>
+        </div>
         <aside>
           <div class="line">气缸监测 <small>CYLINDERS</small></div>
           <div id="cylinders"></div>
@@ -91,6 +96,24 @@
         >
       </div>
     </main>
+    <div id="procedure" hidden>
+      <div class="sequence">
+        <b id="stepName"></b><span id="stepNote"></span>
+        <input
+          id="timeline"
+          type="range"
+          min="0"
+          max="8"
+          step=".01"
+          value="0"
+          aria-label="拆解进度"
+        />
+      </div>
+      <div class="transport">
+        <button id="back">上一步</button><button id="auto">暂停</button
+        ><button id="next">下一步</button><button id="reverse">组装</button>
+      </div>
+    </div>
     <footer>
       <button id="play" aria-label="暂停"></button
       ><button id="step" title="下次点火" aria-label="下次点火">
@@ -123,7 +146,7 @@
     <dialog>
       <h2>探索 V12</h2>
       <p>
-        拖动旋转，滚轮或双指缩放。右侧最下方的按钮开启环绕镜头。整机特写中点击零件可转移焦点，双击模型区域复位。
+        拖动旋转，滚轮或双指缩放。右侧最下方的按钮开启环绕镜头。点击零件可暂停、聚焦并查看材质与作用，双击模型区域复位。
       </p>
       <p>
         切换剖视观察曲轴。选择气缸编号或点击进气口、活塞，橙环标出所选气缸。上排
@@ -133,7 +156,9 @@
         曲轴每转 60° 有一缸开始做功。点火顺序为 1 → 7 → 5 → 11 → 3 → 9 → 6 → 12
         → 2 → 8 → 4 → 10。暂停旁的单步键跳到下次点火。
       </p>
-      <p>拆解会暂停运动。采用理想配气与教学慢放，外部轮系和燃烧光效仅示意。</p>
+      <p>
+        进入拆解后可暂停、拖动进度或逐步回装。模型按教学依赖顺序分解，末段为内部结构展示。材质为设计设定。采用理想配气与教学慢放，外部轮系和燃烧光效仅示意。
+      </p>
       <button id="close">返回实验</button>
     </dialog>
     <script>
