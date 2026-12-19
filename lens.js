@@ -10,7 +10,7 @@ export function lens(renderer, scene, camera) {
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: depth,
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
-    samples: hdr ? 2 : 0,
+    samples: Math.min(4, renderer.capabilities.maxSamples),
   });
   const uniforms = {
     image: { value: target.texture },

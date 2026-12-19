@@ -117,6 +117,12 @@ export function studio(scene, renderer) {
   const original = scene.environment,
     generator = new T.PMREMGenerator(renderer);
   const softboxes = generator.fromScene(room, 0.016).texture;
+  // Narrow neutral reflectors and low bounce recover the cylindrical silhouettes.
+  card(-1, 0.4, -6, 9.6, 0.48, 0xe5efff, 4.4);
+  card(0, -4, 2, 9, 1.45, 0xf1ede8, 0.46);
+  card(4.3, 1.3, 4.6, 0.55, 5, 0xf8fbff, 3.7);
+  card(-5.2, 1.7, -1.4, 1.15, 6, 0xe4eaff, 2.2);
+  const sectionBoxes = generator.fromScene(room, 0.012).texture;
   generator.dispose();
   room.children.forEach((m) => {
     m.geometry.dispose();
@@ -124,22 +130,29 @@ export function studio(scene, renderer) {
   });
   const dark = obsidian(scene);
   const setTheme = buildSet(scene, floor);
+  let sectioned = false,
+    activeTheme;
   const theme = (value) => {
+    activeTheme = value;
     setTheme(value);
     const black = value === "obsidian";
-    scene.environment = black ? softboxes : original;
+    scene.environment = black
+      ? sectioned
+        ? sectionBoxes
+        : softboxes
+      : original;
     dark.floor.visible = dark.sweep.visible = black;
     floor.visible = !black;
     orange.visible = !black;
     if (black) scene.background = dark.sky;
     key.intensity = black ? 1.17 : 2.85;
     rim.intensity = black ? 3.1 : 4;
-    scene.environmentIntensity = black ? 1.04 : 0.64;
+    scene.environmentIntensity = black ? (sectioned ? 0.87 : 1.04) : 0.64;
     if (black) {
       renderer.toneMappingExposure = 0.93;
-      key.color.setHex(0xfff2da);
-      rim.color.setHex(0x9accff);
-      scene.environmentRotation.y = 1.36;
+      key.color.setHex(sectioned ? 0xfffaf4 : 0xfff2da);
+      rim.color.setHex(sectioned ? 0xd4e5fd : 0x9accff);
+      scene.environmentRotation.y = sectioned ? 1.23 : 1.36;
       return;
     }
     renderer.toneMappingExposure = value === "gallery" ? 0.94 : 0.98;
@@ -159,6 +172,12 @@ export function studio(scene, renderer) {
   return {
     position,
     theme,
+    section(on) {
+      if (sectioned !== on) {
+        sectioned = on;
+        theme(activeTheme);
+      }
+    },
     light(time) {
       if (!dark.sweep.visible) return;
       dark.sweep.target.position.set(Math.sin(time * 0.00055) * 6, 2, 0);

@@ -179,9 +179,14 @@ function fit(v, instant = false, duration = 1050) {
   };
   const cut = mode === "cut";
   if (cut) {
-    shots.loom.target = [1, 3.45, 2];
+    shots.loom.target = [0.98, 3.07, 1.96];
+    shots.loom.direction = [0.36, 0.05, 1];
+    shots.loom.distance = 4.95;
+    shots.drive.distance = 11.6;
+    shots.drive.direction = [1, 0.2, 0.52];
     shots.header.target = [1, 0.23, 0.64];
-    shots.intake.target = [1, 3.6, 2.15];
+    shots.intake.target = [1, 3.5, 2.15];
+    shots.intake.distance = 6.7;
   }
   if (open) {
     const p = layout(e);
@@ -462,6 +467,7 @@ function travel(to) {
 function setMode(next) {
   mode = next;
   document.body.classList.toggle("sectioned", next === "cut");
+  floor.section(next === "cut");
   const open = mode === "expand";
   $("procedure").hidden = !open;
   document.querySelector("footer").hidden = open;
