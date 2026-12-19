@@ -16,7 +16,7 @@ export function studio(scene, renderer) {
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(source).texture;
   scene.environmentRotation.y = 0.8;
-  scene.environmentIntensity = 0.52;
+  scene.environmentIntensity = 0.64;
   source.dispose();
   pmrem.dispose();
   renderer.shadowMap.enabled = true;
@@ -39,7 +39,7 @@ export function studio(scene, renderer) {
   const rim = new T.DirectionalLight(0xaedaff, 4);
   rim.position.set(-4, 6, -6);
   scene.add(rim);
-  const orange = new T.PointLight(0xff5410, 16, 8);
+  const orange = new T.PointLight(0xff7131, 7, 8);
   orange.position.set(-3, -1.2, 3);
   scene.add(orange);
   const floor = new T.Group();

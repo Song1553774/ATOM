@@ -4,19 +4,13 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { state, bankAngle, colors, rad, L, R, order } from "./engine.js";
 const metal = (color, roughness = 0.3, metalness = 0.88) =>
   new T.MeshStandardMaterial({ color, roughness, metalness });
-const steel = metal(0xb6c3d0),
-  dark = metal(0x333b46),
+const steel = metal(0xbac1c6),
+  dark = metal(0x44494f),
   black = metal(0x0a0d11, 0.44, 0.48),
   brass = metal(0xd39549),
-  alloy = metal(0xeaeef0, 0.21),
-  cast = metal(0x535b63, 0.48, 0.72),
-  red = new T.MeshPhysicalMaterial({
-    color: 0x941509,
-    metalness: 0.54,
-    roughness: 0.34,
-    clearcoat: 0.75,
-    clearcoatRoughness: 0.23,
-  }),
+  alloy = metal(0xc4c9cc, 0.23, 0.98),
+  cast = metal(0x777a79, 0.42, 0.93),
+  magnesium = metal(0x9c988d, 0.34, 0.96),
   bronze = new T.MeshStandardMaterial({
     color: 0xffffff,
     metalness: 0.94,
@@ -61,7 +55,13 @@ function box(p, m, w, h, d, ...xyz) {
     geo(
       key,
       () =>
-        new RoundedBoxGeometry(w, h, d, 1, Math.min(0.07, w / 4, h / 4, d / 4)),
+        new RoundedBoxGeometry(
+          w,
+          h,
+          d,
+          1,
+          Math.min(0.105, w / 4, h / 4, d / 4),
+        ),
     ),
     m,
     ...xyz,
@@ -272,7 +272,8 @@ export function engine(scene) {
   let seed = 79;
   for (let i = 0; i < data.length; i += 4) {
     seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    data[i] = data[i + 1] = data[i + 2] = seed >>> 24;
+    data[i] = data[i + 2] = seed >>> 24;
+    data[i + 1] = 120 + (seed >>> 25);
     data[i + 3] = 255;
   }
   const grain = new T.DataTexture(data, 256, 256);
@@ -288,12 +289,15 @@ export function engine(scene) {
   brushed.repeat.set(0.45, 29);
   brushed.needsUpdate = true;
   steel.roughnessMap = brushed;
-  steel.roughness = 0.62;
+  steel.roughness = 0.39;
   alloy.roughnessMap = brushed;
-  alloy.roughness = 0.51;
-  red.bumpMap = grain;
-  red.bumpScale = 0.00055;
-  red.roughness = 0.39;
+  alloy.roughness = 0.32;
+  magnesium.bumpMap = grain;
+  magnesium.bumpScale = 0.0016;
+  magnesium.roughnessMap = brushed;
+  magnesium.roughness = 0.49;
+  bronze.roughnessMap = brushed;
+  bronze.roughness = 0.43;
   const root = new T.Group(),
     crank = group(root),
     shell = group(root),
@@ -402,9 +406,9 @@ export function engine(scene) {
         box(block, dark, 9.65, 0.112, 0.12, 0, y, k * 0.832);
     box(cover, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
     box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
-    box(cover, red, 9.78, 0.69, 2.01, 0, 4.105, 0);
+    box(cover, magnesium, 9.78, 0.69, 2.01, 0, 4.105, 0);
     for (let k of [-1, 1]) {
-      box(cover, red, 9.68, 0.24, 0.61, 0, 4.45, k * 0.64);
+      box(cover, magnesium, 9.68, 0.24, 0.61, 0, 4.45, k * 0.64);
       for (let j = -1; j <= 1; j++)
         box(cover, alloy, 9.45, 0.037, 0.048, 0, 4.57, k * 0.65 + j * 0.146);
     }
