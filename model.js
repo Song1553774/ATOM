@@ -1,3 +1,4 @@
+import { encodeReflectance } from "./lighting.js";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { cutMetal } from "./finish.js";
 import { beltLoop, idlerZ } from "./precision.js";
@@ -422,6 +423,7 @@ function batch(root, scene) {
   const sets = [...map.values()].map((list) => {
     const first = list[0],
       o = new T.InstancedMesh(first.geometry, first.material, list.length);
+    encodeReflectance(first.material);
     o.frustumCulled = false;
     o.castShadow = o.receiveShadow =
       first.material.isMeshStandardMaterial === true;

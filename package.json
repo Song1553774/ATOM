@@ -1,11 +1,12 @@
 {
   "name": "wanwu",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "",
   "scripts": {
     "test": "node --test engine.test.js assembly.test.js",
     "build": "node build.js",
-    "check": "node check.js"
+    "check": "node check.js",
+    "bench": "node benchmark.js"
   },
   "keywords": [],
   "license": "UNLICENSED",

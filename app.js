@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id),
 $("error").hidden = false;
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
 host.append(renderer.domElement);
-renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+
 const floor = studio(scene, renderer),
   move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
@@ -290,6 +290,10 @@ new ResizeObserver(() => {
   const w = host.clientWidth,
     h = host.clientHeight;
   redraw = true;
+  // Limit HDR/MSAA allocation on high-DPI displays without reducing 1080p playback.
+  renderer.setPixelRatio(
+    Math.min(1.75, devicePixelRatio, Math.sqrt(3200000 / Math.max(1, w * h))),
+  );
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
@@ -888,7 +892,11 @@ function frame(t) {
   }
   if (redraw || filmActive) {
     guides(e * lastStep, open && linesOn && !inspect.solo);
-    floor.light(t, a, [mode, e, selected, inspect.solo, playing].join());
+    floor.light(
+      t,
+      a,
+      [mode, e, selected, inspect.solo, playing ? true : a].join(),
+    );
     const range = camera.position.distanceTo(controls.target);
     const desired = tracking
       ? 0.016

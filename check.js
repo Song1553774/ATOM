@@ -37,6 +37,12 @@ try {
   await page.waitForSelector("body:not(.screening)", { timeout: 18000 });
   assert.equal(await page.inputValue("#shot"), "reset");
   await page.screenshot({ path: "dist/wide-end.png" });
+  await page.click("#film");
+  await page.waitForSelector("body.screening");
+  await page.click("#film");
+  await page.waitForSelector("body:not(.screening)");
+  await page.click("#reset");
+  await page.waitForTimeout(1200);
   await page.mouse.click(810, 352);
   await page.waitForSelector("#inspection:not([hidden])");
   assert.ok((await page.textContent("#material")).length > 0);
