@@ -404,7 +404,15 @@ function wheel(p, x, y, z, r, count) {
 // Submit a single draw per shared geometry and finish. Keep logical groups for picking.
 function batch(root, scene) {
   const map = new Map();
+  const live = new Set(),
+    animatedRoots = [];
+  const carriers = new Set(["crank", "fly", "drive", "head"]);
   root.traverse((o) => {
+    if (live.has(o.parent)) live.add(o);
+    else if (carriers.has(o.userData.part) || o.userData.animated) {
+      live.add(o);
+      animatedRoots.push(o);
+    }
     if (o.isMesh) {
       const key = o.geometry.id + "-" + o.material.id;
       if (!map.has(key)) map.set(key, []);
@@ -419,14 +427,19 @@ function batch(root, scene) {
       first.material.isMeshStandardMaterial === true;
     o.userData.source = [];
     scene.add(o);
-    return { list, o };
+    return { list, o, animated: list.some((part) => live.has(part)) };
   });
   function visible(g) {
     return !g || (g.visible && visible(g.parent));
   }
-  return () => {
-    root.updateMatrixWorld();
-    for (const { list, o } of sets) {
+  return (angleOnly) => {
+    // At fixed assembly progress, the parent transforms and visibility of the
+    // parked assemblies are unchanged. Mixed batches still upload together.
+    if (angleOnly)
+      for (const part of animatedRoots) part.updateMatrixWorld(true);
+    else root.updateMatrixWorld();
+    for (const { list, o, animated } of sets) {
+      if (angleOnly && !animated) continue;
       o.count = 0;
       for (const part of list)
         if (visible(part)) {
@@ -1017,6 +1030,7 @@ export function engine(scene) {
 
       const unit = group(bank, x + offset);
       unit.userData.n = n;
+      unit.userData.animated = true;
       const piston = group(unit),
         rod = group(unit);
       piston.userData.part = "piston";
@@ -1343,6 +1357,7 @@ export function engine(scene) {
   }
   let anchor;
   const update = batch(root, scene);
+  let lastE, lastSelected, lastCut;
   const move = (a, e, selected, cut = false) => {
     shell.visible = !cut;
     const locks = {};
@@ -1361,7 +1376,10 @@ export function engine(scene) {
     drive.position.x = p.drive * 2.21;
     crank.rotation.x = main.rotation.x = (a - 30) * rad;
     for (const fn of motions) fn(a, e, cut, selected);
-    update();
+    update(e === lastE && selected === lastSelected && cut === lastCut);
+    lastE = e;
+    lastSelected = selected;
+    lastCut = cut;
     return anchor;
   };
   move.joints = joints;

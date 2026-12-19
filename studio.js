@@ -22,6 +22,9 @@ export function studio(scene, renderer) {
   source.dispose();
   pmrem.dispose();
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowAngle = -Infinity,
+    shadowState;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const key = new T.DirectionalLight(0xfff4e5, 2.85);
   key.position.set(5, 11, 4);
@@ -178,7 +181,15 @@ export function studio(scene, renderer) {
         theme(activeTheme);
       }
     },
-    light(time) {
+    light(time, angle, signature) {
+      const state = activeTheme + signature;
+      // The key is fixed in world space. Camera motion alone does not move a shadow.
+      if (shadowState !== state || Math.abs(angle - shadowAngle) >= 1.25) {
+        shadowAngle = angle;
+        shadowState = state;
+        renderer.shadowMap.needsUpdate = true;
+      }
+      dark.prepare(time, state);
       if (!dark.sweep.visible) return;
       dark.sweep.target.position.set(Math.sin(time * 0.00055) * 6, 2, 0);
       dark.sweep.position.x = Math.cos(time * 0.00055) * 6;

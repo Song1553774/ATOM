@@ -888,7 +888,7 @@ function frame(t) {
   }
   if (redraw || filmActive) {
     guides(e * lastStep, open && linesOn && !inspect.solo);
-    floor.light(t);
+    floor.light(t, a, [mode, e, selected, inspect.solo, playing].join());
     const range = camera.position.distanceTo(controls.target);
     const desired = tracking
       ? 0.016

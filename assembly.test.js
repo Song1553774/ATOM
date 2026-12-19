@@ -215,3 +215,29 @@ test("opening pulls back continuously and settles at the exact wide pose", () =>
     }
   }
 });
+
+test("angle-only uploads agree with full pose evaluation including transitions", () => {
+  const scene = new Scene(),
+    move = engine(scene);
+  for (const [e, cut] of [
+    [0, false],
+    [0, true],
+    [0.45, false],
+    [1, false],
+  ]) {
+    move(10, e, 4, cut);
+    move(237, e, 4, cut);
+    const saved = scene.children.map((m) =>
+      m.instanceMatrix.array.slice(0, 16 * m.count),
+    );
+    move(237, e, 7, cut);
+    move(237, e, 4, cut);
+    scene.children.forEach((m, k) =>
+      assert.deepEqual(
+        m.instanceMatrix.array.slice(0, 16 * m.count),
+        saved[k],
+        "batch " + k,
+      ),
+    );
+  }
+});

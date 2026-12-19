@@ -26,6 +26,37 @@ export function obsidian(scene) {
     shader,
   });
   floor.rotation.x = -Math.PI / 2;
+  // A soft floor reflection tolerates a lower cadence when the eye is fixed.
+  // Never reuse a projection across camera changes, resize or teardown.
+  const drawReflection = floor.onBeforeRender;
+  let previousTime = -Infinity,
+    previousHeight,
+    previousState;
+  const previousCamera = new T.Matrix4(),
+    previousProjection = new T.Matrix4();
+  let time = 0,
+    state = "";
+  floor.onBeforeRender = function (renderer, scene, camera, ...args) {
+    if (
+      previousState === state &&
+      previousHeight === this.position.y &&
+      time - previousTime < 60 &&
+      time >= previousTime &&
+      camera.matrixWorld.equals(previousCamera) &&
+      camera.projectionMatrix.equals(previousProjection)
+    )
+      return;
+    previousTime = time;
+    previousHeight = this.position.y;
+    previousState = state;
+    previousCamera.copy(camera.matrixWorld);
+    previousProjection.copy(camera.projectionMatrix);
+    drawReflection.call(this, renderer, scene, camera, ...args);
+  };
+  function prepare(t, signature) {
+    time = t;
+    state = signature;
+  }
   const c = document.createElement("canvas");
   c.width = 1024;
   c.height = 512;
@@ -42,5 +73,5 @@ export function obsidian(scene) {
   const sweep = new T.SpotLight(0xd5eaff, 170, 29, 0.41, 0.88, 2);
   sweep.position.set(4, 10, 4);
   scene.add(floor, sweep, sweep.target);
-  return { floor, sky, sweep };
+  return { floor, sky, sweep, prepare };
 }
