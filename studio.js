@@ -4,7 +4,7 @@ import * as T from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import environmentBytes from "./assets/studio-small-03.hdr";
 export function studio(scene, renderer) {
-  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMapping = T.AgXToneMapping;
   renderer.toneMappingExposure = 1.0;
   const { data, width, height, type } = new HDRLoader().parse(
     environmentBytes.buffer,
@@ -92,20 +92,50 @@ export function studio(scene, renderer) {
   }
   strokes(marks, 0xa1bcd7, 0.24);
   strokes(accent, 0xff6225, 0.9);
+
+  // Long studio cards yield connected specular bands on the castings.
+  const room = new T.Scene();
+  room.background = new T.Color(0.035, 0.038, 0.044);
+  function card(x, y, z, w, h, tint, power) {
+    const o = new T.Mesh(
+      new T.PlaneGeometry(w, h),
+      new T.MeshBasicMaterial({
+        color: new T.Color(tint).multiplyScalar(power),
+        side: T.DoubleSide,
+      }),
+    );
+    o.position.set(x, y, z);
+    o.lookAt(0, 0, 0);
+    room.add(o);
+  }
+  card(1, 6, 2, 10, 1.6, 0xffebce, 5);
+  card(-1, 5, -4, 11, 1.05, 0xbee0ff, 11);
+  card(6, 2, 1, 2.2, 6, 0xf1f7ff, 4.8);
+  card(-6, 1, 4, 1.6, 4, 0xffddbb, 3.5);
+  card(0, 1, 7, 9, 0.42, 0xfff4e3, 3);
+  const original = scene.environment,
+    generator = new T.PMREMGenerator(renderer);
+  const softboxes = generator.fromScene(room, 0.016).texture;
+  generator.dispose();
+  room.children.forEach((m) => {
+    m.geometry.dispose();
+    m.material.dispose();
+  });
   const dark = obsidian(scene);
   const setTheme = buildSet(scene, floor);
   const theme = (value) => {
     setTheme(value);
     const black = value === "obsidian";
+    scene.environment = black ? softboxes : original;
     dark.floor.visible = dark.sweep.visible = black;
     floor.visible = !black;
     orange.visible = !black;
     if (black) scene.background = dark.sky;
     key.intensity = black ? 1.6 : 2.85;
     rim.intensity = black ? 3.8 : 4;
-    scene.environmentIntensity = black ? 0.49 : 0.64;
+    scene.environmentIntensity = black ? 1.04 : 0.64;
     if (black) {
-      renderer.toneMappingExposure = 0.95;
+      renderer.toneMappingExposure = 1.12;
       key.color.setHex(0xfff2da);
       rim.color.setHex(0x9accff);
       scene.environmentRotation.y = 1.36;

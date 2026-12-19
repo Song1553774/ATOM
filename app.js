@@ -1,3 +1,4 @@
+import { lens } from "./lens.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio } from "./studio.js";
@@ -14,6 +15,7 @@ renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
 const floor = studio(scene, renderer),
   move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
+const expose = lens(renderer, scene, camera);
 controls.enablePan = false;
 controls.maxPolarAngle = Math.PI * 0.492;
 controls.enableDamping = true;
@@ -33,6 +35,8 @@ controls.addEventListener("change", () => (redraw = true));
 let filmActive = false,
   filmStart = 0,
   rail;
+let focusOffset = 0,
+  iris = 0;
 function stopFilm() {
   filmActive = false;
 
@@ -76,6 +80,14 @@ function playFilm() {
 }
 function advanceFilm(t) {
   const elapsed = Math.max(0, (t - filmStart) / 1000);
+  // Pull from the rear header onto the nearest weld, then up to the harness.
+  const ramp = (a, b) => T.MathUtils.smootherstep(elapsed, a, b);
+  focusOffset =
+    1.15 * ramp(1.8, 3.4) -
+    1.22 * ramp(3.7, 5.3) +
+    0.74 * ramp(6, 7.3) -
+    0.96 * ramp(7.6, 9.8) +
+    0.29 * ramp(9.9, 11);
   // Cubic Hermite timing: ease into the macro shot, drift across it and rise toward the loom.
   const keys = [
     [0, 0, 0],
@@ -368,7 +380,15 @@ function frame(t) {
   }
   if (redraw) {
     floor.light(t);
-    renderer.render(scene, camera);
+    const range = camera.position.distanceTo(controls.target);
+    const desired = filmActive ? 0.19 : mode === "home" ? 0.082 : 0;
+    iris += (desired - iris) * (1 - Math.exp(-dt * 6));
+    if (!filmActive) focusOffset *= Math.exp(-dt * 6);
+    expose(
+      Math.max(1, range + focusOffset),
+      iris * (1 - T.MathUtils.smootherstep(range, 8, 18)),
+    );
+
     anchor.getWorldPosition(loc).project(camera);
     const x = ((loc.x + 1) * host.clientWidth) / 2,
       y = ((1 - loc.y) * host.clientHeight) / 2;
@@ -386,7 +406,7 @@ function frame(t) {
       String(selected).padStart(2, "0") +
       "  /  " +
       stages[state(a, selected).stage];
-    redraw = false;
+    redraw = Math.abs(iris - desired) > 0.001 || Math.abs(focusOffset) > 0.005;
   }
   $("error").hidden = true;
   requestAnimationFrame(frame);
