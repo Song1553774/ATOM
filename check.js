@@ -32,8 +32,11 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#shot").value === "loom",
   );
-  await page.waitForSelector("body:not(.screening)", { timeout: 15000 });
+  await page.waitForTimeout(2400);
   await page.screenshot({ path: "dist/loom.png" });
+  await page.waitForSelector("body:not(.screening)", { timeout: 18000 });
+  assert.equal(await page.inputValue("#shot"), "reset");
+  await page.screenshot({ path: "dist/wide-end.png" });
   await page.mouse.click(810, 352);
   await page.waitForSelector("#inspection:not([hidden])");
   assert.ok((await page.textContent("#material")).length > 0);

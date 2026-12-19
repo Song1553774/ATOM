@@ -1,3 +1,9 @@
+import {
+  dollyBack,
+  returnStart,
+  wideArrival,
+  filmDuration,
+} from "./opening.js";
 import { Raycaster, Vector3 } from "three";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -180,5 +186,32 @@ test("wrist pins, piston bosses and rod bushings have open, aligned bores", () =
       world(new Vector3(1, at, stage === 13 ? 0.082 : 0.155)),
     );
     assert.ok(sight.intersectObject(part, true).length > 0);
+  }
+});
+
+test("opening pulls back continuously and settles at the exact wide pose", () => {
+  const start = new Vector3(1.7, 6.12, 6.47),
+    focus = new Vector3(1.05, 3.72, 2.82);
+  for (const scale of [1, 2.4]) {
+    const wide = new Vector3(0, 1.34, 0),
+      end = new Vector3(14, 7, 15).multiplyScalar(scale).add(wide);
+    const position = new Vector3(),
+      target = new Vector3(),
+      move = dollyBack(start, focus, end, wide);
+    move(returnStart, position, target);
+    assert.ok(position.distanceTo(start) < 1e-8);
+    assert.deepEqual(target, focus);
+    let radius = position.distanceTo(target);
+    for (let t = returnStart; t < filmDuration; t += 1 / 60) {
+      move(t, position, target);
+      const next = position.distanceTo(target);
+      assert.ok(next >= radius - 1e-7 && next < radius * 1.04);
+      radius = next;
+    }
+    for (const t of [wideArrival, filmDuration]) {
+      move(t, position, target);
+      assert.deepEqual(position, end);
+      assert.deepEqual(target, wide);
+    }
   }
 });

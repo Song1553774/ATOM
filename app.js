@@ -1,3 +1,9 @@
+import {
+  dollyBack,
+  returnStart,
+  wideArrival,
+  filmDuration,
+} from "./opening.js";
 import { assemblyGuides } from "./guides.js";
 import { inspector } from "./inspect.js";
 import { steps, lastStep, layout } from "./assembly.js";
@@ -41,7 +47,8 @@ let anchor,
 controls.addEventListener("change", () => (redraw = true));
 let filmActive = false,
   filmStart = 0,
-  rail;
+  rail,
+  returnWide;
 let pickedPoint = null;
 let focusOffset = 0,
   iris = 0;
@@ -65,7 +72,10 @@ function playFilm() {
   e = 0;
   fit("reset", true);
 
-  filmStart = performance.now();
+  filmStart = null;
+  buildRail();
+}
+function buildRail() {
   const initial = camera.position.clone();
   const wide = controls.target.clone();
   const scale = Math.max(1, 0.85 / camera.aspect);
@@ -85,12 +95,22 @@ function playFilm() {
       new T.Vector3(1.05, 3.72, 2.82),
     ],
   ];
+  returnWide = dollyBack(...shots[shots.length - 1], initial, wide);
   rail = [0, 1].map(
     (i) => new T.CatmullRomCurve3(shots.map((pair) => pair[i])),
   );
 }
 function advanceFilm(t) {
+  filmStart ??= t;
   const elapsed = Math.max(0, (t - filmStart) / 1000);
+  if (elapsed >= returnStart) {
+    returnWide(elapsed, camera.position, controls.target);
+    focusOffset = 0;
+    view = elapsed >= wideArrival - 0.6 ? "reset" : "loom";
+    $("shot").value = view;
+    if (elapsed >= filmDuration) stopFilm();
+    return;
+  }
   // Pull from the rear header onto the nearest weld, then up to the harness.
   const ramp = (a, b) => T.MathUtils.smootherstep(elapsed, a, b);
   focusOffset =
@@ -120,7 +140,6 @@ function advanceFilm(t) {
   rail[1].getPoint(progress, controls.target);
   view = elapsed < 2 ? "reset" : elapsed < 6.7 ? "header" : "loom";
   $("shot").value = view;
-  if (elapsed >= 11) stopFilm();
 }
 $("film").onclick = () => (filmActive ? stopFilm() : playFilm());
 for (const event of ["pointerdown", "wheel", "keydown", "change"])
@@ -274,7 +293,10 @@ new ResizeObserver(() => {
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  fit(view, true);
+  if (filmActive) {
+    fit("reset", true);
+    buildRail();
+  } else fit(view, true);
 }).observe(host);
 $("theme").onchange = () => {
   floor.theme($("theme").value);
