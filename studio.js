@@ -2,7 +2,7 @@ import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 export function studio(scene, renderer) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.0;
   const room = new RoomEnvironment();
   const panel = (color, scale, position, intensity) => {
     const o = new T.Mesh(
@@ -21,7 +21,7 @@ export function studio(scene, renderer) {
   panel(0xaccaff, [5, 0.4], [0, 1, 3], 6);
   const pmrem = new T.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(room, 0.013).texture;
-  scene.environmentIntensity = 0.52;
+  scene.environmentIntensity = 0.36;
   room.dispose();
   pmrem.dispose();
   renderer.shadowMap.enabled = true;

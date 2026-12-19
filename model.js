@@ -9,8 +9,8 @@ const steel = metal(0xb6c3d0),
   brass = metal(0xd39549),
   alloy = metal(0xeaeef0, 0.21),
   cast = metal(0x535b63, 0.48, 0.72),
-  red = metal(0xe2280b, 0.29, 0.51),
-  bronze = metal(0xbf9373, 0.26);
+  red = metal(0xb11206, 0.29, 0.51),
+  bronze = metal(0x997555, 0.26);
 const cache = new Map();
 function geo(key, create) {
   if (!cache.has(key)) cache.set(key, create());
@@ -144,6 +144,24 @@ function batch(root, scene) {
   };
 }
 export function engine(scene) {
+  // Micro-grain on the painted magnesium covers
+  const data = new Uint8Array(256 * 256 * 4);
+  let seed = 79;
+  for (let i = 0; i < data.length; i += 4) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    data[i] = data[i + 1] = data[i + 2] = seed >>> 24;
+    data[i + 3] = 255;
+  }
+  const grain = new T.DataTexture(data, 256, 256);
+  grain.wrapS = grain.wrapT = T.RepeatWrapping;
+  grain.repeat.set(4, 1);
+  grain.generateMipmaps = true;
+  grain.minFilter = T.LinearMipmapLinearFilter;
+  grain.magFilter = T.LinearFilter;
+  grain.needsUpdate = true;
+  red.bumpMap = grain;
+  red.bumpScale = 0.00055;
+  red.roughness = 0.39;
   const root = new T.Group(),
     crank = group(root),
     shell = group(root),
@@ -204,9 +222,52 @@ export function engine(scene) {
       head = group(bank, offset),
       ex = group(bank, offset),
       inlet = group(bank, offset);
-    box(block, cast, 9.53, 2.25, 1.63, 0, 2.06, 0);
+
+    dark.side = T.DoubleSide;
+    const deck = geo("bored", () => {
+      const shape = new T.Shape();
+      shape.moveTo(-4.76, -0.815);
+      shape.lineTo(4.76, -0.815);
+      shape.lineTo(4.76, 0.815);
+      shape.lineTo(-4.76, 0.815);
+      shape.closePath();
+      for (let i = 0; i < 6; i++) {
+        const bore = new T.Path();
+        bore.absarc(xAt(i), 0, 0.666, 0, Math.PI * 2, true);
+        shape.holes.push(bore);
+      }
+      return new T.ExtrudeGeometry(shape, {
+        depth: 2.21,
+        bevelEnabled: true,
+        bevelThickness: 0.02,
+        bevelSize: 0.02,
+        bevelSegments: 2,
+        curveSegments: 20,
+      });
+    });
+    mesh(block, deck, cast, 0, 0.95, 0).rotation.x = -Math.PI / 2;
+    for (let i = 0; i < 6; i++) {
+      const x = xAt(i);
+      ring(block, alloy, 0.65, 0.03, x, 3.185, 0);
+      mesh(
+        block,
+        geo(
+          "lining",
+          () => new T.CylinderGeometry(0.637, 0.637, 2.25, 48, 1, true),
+        ),
+        dark,
+        x,
+        2.06,
+        0,
+      );
+      for (let k of [-1, 1]) {
+        tube(block, steel, 0.063, 0.065, x + k * 0.69, 3.2, s * 0.67, 6);
+        tube(block, black, 0.04, 0.071, x + k * 0.69, 3.2, s * 0.67, 6);
+      }
+    }
     for (let y of [1.01, 2.94, 3.15])
-      box(block, dark, 9.65, 0.13, 1.76, 0, y, 0);
+      for (let k of [-1, 1])
+        box(block, dark, 9.65, 0.112, 0.12, 0, y, k * 0.832);
     box(cover, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
     box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
     box(cover, red, 9.78, 0.69, 2.01, 0, 4.105, 0);
@@ -297,7 +358,40 @@ export function engine(scene) {
         ),
         alloy,
       );
-      tube(bell, black, 0.283, 0.34, 0, 4.72, 0);
+
+      tube(bell, black, 0.274, 0.24, 0, 4.66, 0);
+      for (let j = -3; j <= 3; j++)
+        box(
+          bell,
+          cast,
+          Math.sqrt(0.068 - j * j * 0.0049) * 2,
+          0.012,
+          0.019,
+          0,
+          4.8,
+          j * 0.07,
+        );
+      ring(bell, brass, 0.315, 0.018, 0, 4.57, 0);
+      for (let k of [-1, 1]) {
+        const bolt = group(cover, x + k * 0.55, 3.44, s * 1.046);
+        tube(bolt, alloy, 0.081, 0.118, 0, 0, 0, 6).rotation.x = Math.PI / 2;
+        tube(bolt, black, 0.04, 0.122, 0, 0, 0, 6).rotation.x = Math.PI / 2;
+      }
+      for (let k of [-1, 1])
+        box(cover, black, 0.066, 0.18, 0.076, x + k * 0.625, 4.01, s * 1.009);
+      box(cover, dark, 1.13, 0.175, 0.047, x, 4.055, s * 1.005);
+      for (let j = -4; j <= 4; j++)
+        box(
+          cover,
+          black,
+          0.067,
+          0.14,
+          0.054,
+          x + j * 0.11,
+          4.055,
+          s * 1.01,
+        ).rotation.z = 0.3;
+
       for (let y of [3.89, 4.34, 4.48]) ring(bell, dark, 0.33, 0.042, 0, y, 0);
       pipe(inlet, cast, 0.28, [
         [x, 3.4, -s * 0.76],
@@ -309,21 +403,21 @@ export function engine(scene) {
       const k = i % 3;
       const end = xAt(i - k + 2) - 0.47;
       box(h, dark, 0.97, 0.48, 0.16, 0, 3.435, s * 1.04);
-      pipe(ex, bronze, 0.225, [
+      pipe(ex, bronze, 0.206, [
         [x, 3.42, s * 1.04],
         [x, 3.42, s * 1.47],
         [x - 0.13, 3.18, s * (1.94 + 0.16 * k)],
         [x - 0.32, 2.44, s * (2.18 + 0.2 * k)],
         [x - 0.55, 1.76, s * (2.13 + 0.22 * k)],
-        [end + 0.14, 1.02 + k * 0.32, s * 2.27],
-        [end - 0.38, 1.02 + k * 0.32, s * 2.27],
+        [end + 0.14, 0.91 + k * 0.43, s * 2.27],
+        [end - 0.38, 0.91 + k * 0.43, s * 2.27],
       ]);
       for (const d of [1.19, 1.31])
         tube(h, steel, 0.247, 0.064, 0, 3.42, s * d).rotation.x = Math.PI / 2;
       if (k === 2) {
-        shaft(ex, dark, 0.57, 1.03, end - 0.85, 1.34, s * 2.27);
+        shaft(ex, dark, 0.65, 1.03, end - 0.85, 1.34, s * 2.27);
         for (let j = 0; j < 3; j++)
-          shaft(ex, steel, 0.58, 0.049, end - 0.48 - j * 0.36, 1.34, s * 2.27);
+          shaft(ex, steel, 0.67, 0.049, end - 0.48 - j * 0.36, 1.34, s * 2.27);
       }
 
       const unit = group(bank, x + offset);
@@ -345,7 +439,8 @@ export function engine(scene) {
         0.39,
         0,
       );
-      const halo = ring(cap, marker.material, 0.244, 0.028, 0, 4.55, 0);
+      const halo = ring(cap, marker.material, 0.244, 0.036, 0, 4.58, 0);
+      const rim = ring(bell, marker.material, 0.51, 0.032, 0, 5.236, 0);
       const gas = tube(
         unit,
         new T.MeshBasicMaterial({
@@ -400,7 +495,7 @@ export function engine(scene) {
         piston.position.y = q.pin + e * 1.17;
         rod.position.set(0, q.y, q.z);
         rod.rotation.x = Math.atan2(-q.z, q.pin - q.y);
-        marker.visible = halo.visible = selected === n;
+        rim.visible = marker.visible = halo.visible = selected === n;
         gas.visible = cut;
         gas.scale.y = 3.21 - q.pin - 0.44;
         gas.position.y = 3.21 - gas.scale.y / 2;
