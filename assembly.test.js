@@ -117,3 +117,20 @@ test("internal release order and wrist pin alignment in both banks", () => {
     }
   }
 });
+
+test("cutaway shows only one ignition cue, restricted to the selected power stroke", () => {
+  const scene = new Scene(),
+    move = engine(scene);
+  const lit = () =>
+    scene.children
+      .filter((m) => m.material?.uniforms?.phase)
+      .reduce((n, m) => n + m.count, 0);
+  move(35, 0, 1, true);
+  assert.equal(lit(), 1);
+  move(35, 0, 2, true);
+  assert.equal(lit(), 0);
+  move(135, 0, 1, true);
+  assert.equal(lit(), 0);
+  move(35, 0, 1, false);
+  assert.equal(lit(), 0);
+});

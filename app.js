@@ -139,7 +139,12 @@ function fit(v, instant = false, duration = 1050) {
   pickedPoint = null;
   view = v;
   const open = mode === "expand";
-  const spread = open && e * lastStep > 9 ? 1.48 : 1;
+  const spread =
+    open && e * lastStep > 9
+      ? 1.48
+      : mode === "cut" && v === "reset"
+        ? 0.88
+        : 1;
   const d =
     (spread *
       Math.max(
@@ -456,6 +461,7 @@ function travel(to) {
 }
 function setMode(next) {
   mode = next;
+  document.body.classList.toggle("sectioned", next === "cut");
   const open = mode === "expand";
   $("procedure").hidden = !open;
   document.querySelector("footer").hidden = open;
@@ -742,10 +748,23 @@ function frame(t) {
       const { stage } = state(a, i + 1);
       b.classList.toggle("active", i + 1 === selected);
       b.title = i + 1 + " 缸 · " + stages[stage];
-      b.style.setProperty("--c", colors[stage]);
+      b.style.setProperty(
+        "--c",
+        mode === "cut"
+          ? i + 1 === selected
+            ? "#efb47d"
+            : "#83909d"
+          : colors[stage],
+      );
+      b.style.setProperty("--stroke", (stage + 1) * 4 + "px");
+      b.setAttribute("aria-label", b.title);
       if (i + 1 === selected) {
         $("part").textContent = open ? "零件观察" : b.title;
-        $("part").style.color = open ? "white" : colors[stage];
+        $("part").style.color = open
+          ? "white"
+          : mode === "cut"
+            ? "#efbe92"
+            : colors[stage];
         $("detail").textContent = open
           ? "点击零件，查看名称、材质和作用。"
           : desc[stage];

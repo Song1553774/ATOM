@@ -842,3 +842,20 @@ dialog::backdrop {
     gap: 3px;
   }
 }
+
+.sectioned #cylinders button:after {
+  width: var(--stroke);
+  height: 1px;
+}
+.sectioned #cylinders button.active {
+  border-color: #d7a578;
+  background: #e8b68112;
+}
+.sectioned #marker {
+  background: #ecaa69;
+  box-shadow: 0 0 0 4px #ebb2772b;
+  border-color: #ffe6ca;
+}
+.sectioned #marker span {
+  border-color: #ebb886;
+}

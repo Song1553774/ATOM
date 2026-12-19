@@ -1,11 +1,11 @@
 import * as T from "three";
-// Phase-driven teaching overlay. The turbulence is illustrative, not CFD.
+// Only the selected chamber gets a low-energy ignition cue.
 export function chamber() {
   return new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
-    uniforms: { phase: { value: 0 }, tint: { value: new T.Color() } },
+    uniforms: { phase: { value: 0 } },
     vertexShader: `
  varying vec3 local;
  varying float edge;
@@ -18,20 +18,17 @@ export function chamber() {
  }`,
     fragmentShader: `
  uniform float phase;
- uniform vec3 tint;
+
  varying vec3 local;
  varying float edge;
  void main(){
- float h=local.y+.5;
- float angle=atan(local.z,local.x+.0001);
- float fire=1.-smoothstep(0.,165.,phase);
- float curl=sin(6.*angle+phase*.08+sin(h*6.))+sin(11.*angle-h*13.+phase*.06);
- float turbulence=.5+.5*sin(h*13.+curl*1.6-phase*.15);
- float plume=smoothstep(.24,.96,h+.18*curl)*fire;
- vec3 light=mix(tint,vec3(1.,.87,.39),plume);
- float halo=pow(edge,2.)+.36*pow(abs(local.y)*2.,8.);
- float strength=.12+.52*halo+fire*(.48+turbulence*.42);
- gl_FragColor=vec4(light,strength);
+
+ // The flash falls off along the wall so the crown stays visible.
+ float h=clamp(local.y+.5,0.,1.);
+ float burn=smoothstep(0.,9.,phase)*(1.-smoothstep(14.,105.,phase));
+ float wall=pow(clamp(edge,0.,1.),2.7);
+ float falloff=1.-smoothstep(.05,.84,h);
+ gl_FragColor=vec4(vec3(1.,.63,.30),burn*falloff*(.055+.30*wall));
  #include <colorspace_fragment>
  }`,
   });

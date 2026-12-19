@@ -10,9 +10,10 @@ import parts from "./assets/machined.json" with { type: "json" };
 import { chamber } from "./combustion.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { state, bankAngle, colors, rad, L, R, order } from "./engine.js";
+import { state, bankAngle, rad, L, R, order } from "./engine.js";
 const metal = (color, roughness = 0.3, metalness = 0.88) =>
   new T.MeshStandardMaterial({ color, roughness, metalness });
+const springSteel = metal(0x85888c, 0.225, 0.96);
 const steel = metal(0xbac1c6),
   dark = metal(0x44494f),
   black = metal(0x0a0d11, 0.44, 0.48),
@@ -347,7 +348,7 @@ function wheel(p, x, y, z, r, count) {
         n,
       );
   }
-  shaft(w, brass, 0.105, 0.085, 0.3, 0, 0, 6);
+  shaft(w, steel, 0.105, 0.085, 0.3, 0, 0, 6);
   return w;
 }
 // Submit a single draw per shared geometry and finish. Keep logical groups for picking.
@@ -984,7 +985,7 @@ export function engine(scene) {
       shaft(wrist, steel, 0.101, 1.23, 0, 0, 0);
       for (const d of [-1, 1]) {
         shaft(wrist, black, 0.061, 0.01, d * 0.615, 0, 0);
-        ring(clips, brass, 0.114, 0.012, d * 0.62, 0, 0, true);
+        ring(clips, springSteel, 0.114, 0.012, d * 0.62, 0, 0, true);
         box(big, cast, 0.27, 0.135, 0.105, 0, -0.082, d * 0.298);
         tube(capBolts, steel, 0.028, 0.28, 0, -0.049, d * 0.3);
         tube(capBolts, dark, 0.054, 0.06, 0, -0.179, d * 0.3, 6);
@@ -998,9 +999,9 @@ export function engine(scene) {
       track(14, rod, group(piston, 0, -L));
       const marker = ring(
         piston,
-        new T.MeshBasicMaterial({ color: 0xff601c }),
-        0.623,
-        0.039,
+        new T.MeshBasicMaterial({ color: 0xf5a360 }),
+        0.616,
+        0.009,
         0,
         0.39,
         0,
@@ -1042,7 +1043,7 @@ export function engine(scene) {
             );
             return new T.TubeGeometry(curve, 72, 0.015, 6);
           }),
-          brass,
+          springSteel,
           x,
           3.32,
           j * 0.3,
@@ -1096,11 +1097,11 @@ export function engine(scene) {
           marker.visible =
           halo.visible =
             selected === n && e * lastStep < 7;
-        gas.visible = cut;
+        gas.visible = cut && selected === n && q.phase < 105;
         gas.scale.y = 3.21 - q.pin - 0.44;
         gas.position.y = 3.21 - gas.scale.y / 2;
         gas.material.uniforms.phase.value = q.phase;
-        gas.material.uniforms.tint.value.set(colors[q.stage]);
+
         if (selected === n) anchor = cut ? marker : rim;
         for (const { cam, valve, coil, locks, retainer, intake } of valves) {
           const lift = (intake ? q.intake : q.exhaust) * (1 - p.cams);
