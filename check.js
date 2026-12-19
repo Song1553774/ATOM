@@ -15,10 +15,45 @@ try {
     errors.push(err);
     console.error(err);
   });
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      errors.push(msg.text());
+      console.error(msg.text());
+    }
+  });
   await page.goto(pathToFileURL("dist/ATOM-V12.html").href);
   await page.waitForSelector("canvas");
   await page.locator("#play").click();
+
+  const scrub = async (a) => {
+    await page.locator("#angle").evaluate((el, v) => {
+      el.value = v;
+      el.dispatchEvent(new Event("input"));
+    }, a);
+    await page.waitForFunction(
+      (v) => document.querySelector("#deg").textContent === v + "°",
+      a,
+    );
+  };
+  await scrub(35);
   await page.screenshot({ path: "dist/desktop.png" });
+  assert.equal(await page.locator("#cylinders button").count(), 12);
+  for (let n = 1; n <= 12; n++) {
+    await page
+      .locator("#cylinders button")
+      .nth(n - 1)
+      .click();
+    await page.waitForFunction(
+      (n) => document.querySelector("#part").textContent.startsWith(n + " 缸"),
+      n,
+    );
+  }
+  await scrub(720);
+  await page.click("#step");
+  await page.waitForFunction(
+    () => document.querySelector("#deg").textContent === "60°",
+  );
+  await scrub(35);
   await page.locator("#step").click();
   await page.waitForFunction(
     () => document.querySelector("#angle").value % 60 === 0,
@@ -26,6 +61,7 @@ try {
   await page.locator("#cylinders button").nth(2).click();
   await page.waitForSelector('#part:text("3 缸")');
   await page.click("#cut");
+  await scrub(95);
   await page.waitForTimeout(500);
   await page.screenshot({ path: "dist/cut.png" });
   await page.click("#expand");
@@ -33,9 +69,26 @@ try {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "dist/open.png" });
   await page.click("#home");
+  await page.click("#orbit");
+  await page.waitForSelector("#orbit.active");
+  await page.waitForTimeout(300);
+  await page.click("#top");
+  await page.waitForSelector("#orbit:not(.active)");
+  await page.waitForTimeout(1100);
+  await page.screenshot({ path: "dist/top.png" });
+  await page.click("#reset");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(1100);
   await page.screenshot({ path: "dist/mobile.png" });
+  assert.equal(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    true,
+  );
+  await page.click("#help");
+  await page.waitForSelector("dialog[open]");
+  await page.click("#close");
   assert.equal(errors.length, 0);
   console.log("offline controls passed");
 } finally {

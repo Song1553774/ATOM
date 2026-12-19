@@ -34,7 +34,10 @@ function fit(v, instant = false) {
   view = v;
   const open = mode === "expand";
   const d =
-    Math.max(open ? 17.9 : 11.5, (open ? 25 : 15.7) / camera.aspect) / 0.554;
+    Math.max(
+      open ? 17.9 : v === "top" ? 12.8 : 11.5,
+      (open ? 25 : 15.7) / camera.aspect,
+    ) / 0.554;
   controls.minDistance = 4;
   controls.maxDistance = d * 2.5;
   const target = new T.Vector3(0, open ? 2.8 : 1.34, 0);
@@ -186,7 +189,11 @@ function frame(t) {
   if (goal) {
     camera.position.lerp(goal.pos, f);
     controls.target.lerp(goal.target, f);
-    if (camera.position.distanceTo(goal.pos) < 0.04) goal = null;
+    if (camera.position.distanceTo(goal.pos) < 0.08) {
+      camera.position.copy(goal.pos);
+      controls.target.copy(goal.target);
+      goal = null;
+    }
   }
   controls.update(dt);
   const geometry = [a, e, selected, mode].join();
