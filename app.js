@@ -30,12 +30,12 @@ const tag = $("marker"),
 let anchor,
   redraw = true;
 controls.addEventListener("change", () => (redraw = true));
-let filmTimers = [],
-  filmActive = false;
+let filmActive = false,
+  filmStart = 0,
+  rail;
 function stopFilm() {
   filmActive = false;
-  for (const timer of filmTimers) clearTimeout(timer);
-  filmTimers = [];
+
   $("film").textContent = "播放开场";
   document.body.classList.remove("screening");
   goal = null;
@@ -50,11 +50,53 @@ function playFilm() {
   redraw = true;
   orbit(false);
   setMode("home");
+  e = 0;
   fit("reset", true);
-  const cue = (ms, fn) => filmTimers.push(setTimeout(fn, ms));
-  cue(900, () => fit("header", false, 3300));
-  cue(5300, () => fit("loom", false, 2750));
-  cue(9250, stopFilm);
+
+  filmStart = performance.now();
+  const initial = camera.position.clone();
+  const wide = controls.target.clone();
+  const scale = Math.max(1, 0.85 / camera.aspect);
+  const shot = (target, offset) =>
+    new T.Vector3(...target).addScaledVector(new T.Vector3(...offset), scale);
+  const shots = [
+    [initial, wide],
+    [shot([0.3, 1.45, 1.4], [6, 3.5, 11]), new T.Vector3(0.3, 1.45, 1.4)],
+    [shot([1, 1.7, 3.2], [2, 0.9, 5.3]), new T.Vector3(1, 1.7, 3.2)],
+    [shot([0.45, 1.95, 3.2], [0.7, 0.65, 4.8]), new T.Vector3(0.45, 1.95, 3.2)],
+    [shot([0.7, 3.55, 2.9], [0.75, 2.75, 5.2]), new T.Vector3(0.7, 3.55, 2.9)],
+    [
+      shot([1.05, 3.72, 2.82], [0.65, 2.4, 3.65]),
+      new T.Vector3(1.05, 3.72, 2.82),
+    ],
+  ];
+  rail = [0, 1].map(
+    (i) => new T.CatmullRomCurve3(shots.map((pair) => pair[i])),
+  );
+}
+function advanceFilm(t) {
+  const elapsed = Math.max(0, (t - filmStart) / 1000);
+  // Cubic Hermite timing: ease into the macro shot, drift across it and rise toward the loom.
+  const keys = [
+    [0, 0, 0],
+    [3.9, 0.4, 0.065],
+    [6, 0.6, 0.07],
+    [9, 0.92, 0.068],
+    [11, 1, 0],
+  ];
+  let i = 1;
+  while (i < keys.length - 1 && elapsed > keys[i][0]) i++;
+  const [a, x, u] = keys[i - 1],
+    [b, y, v] = keys[i],
+    h = b - a,
+    r = Math.min(1, (elapsed - a) / h);
+  const progress =
+    x + (y - x) * r * r * (3 - 2 * r) + h * r * (1 - r) * (u * (1 - r) - v * r);
+  rail[0].getPoint(progress, camera.position);
+  rail[1].getPoint(progress, controls.target);
+  view = elapsed < 2 ? "reset" : elapsed < 6.7 ? "header" : "loom";
+  $("shot").value = view;
+  if (elapsed >= 11) stopFilm();
 }
 $("film").onclick = () => (filmActive ? stopFilm() : playFilm());
 for (const event of ["pointerdown", "wheel", "keydown", "change"])
@@ -305,9 +347,17 @@ function frame(t) {
       T.MathUtils.lerp(goal.from.phi, goal.to.phi, smooth),
       T.MathUtils.lerp(goal.from.theta, goal.to.theta, smooth),
     );
+    // Pull away on large angular changes to clear the intake and exhaust banks.
+    const sweep =
+      Math.abs(goal.to.theta - goal.from.theta) +
+      Math.abs(goal.to.phi - goal.from.phi);
+    const lift = Math.sin(Math.PI * smooth) * Math.min(1, sweep);
+    path.radius += lift * 1.15;
+    path.phi = Math.max(0.001, path.phi - 0.09 * lift);
     camera.position.setFromSpherical(path).add(controls.target);
     if (progress === 1) goal = null;
   }
+  if (filmActive) advanceFilm(t);
   controls.update(dt);
   const geometry = [a, e, selected, mode].join();
   if (geometry !== lastGeometry) {

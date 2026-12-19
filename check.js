@@ -25,6 +25,11 @@ try {
   await page.waitForSelector("canvas");
   await page.waitForSelector("body.screening");
   await page.waitForFunction(
+    () => document.querySelector("#shot").value === "header",
+  );
+  await page.waitForTimeout(2400);
+  await page.screenshot({ path: "dist/macro.png" });
+  await page.waitForFunction(
     () => document.querySelector("#shot").value === "loom",
   );
   await page.waitForSelector("body:not(.screening)", { timeout: 15000 });
