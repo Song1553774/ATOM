@@ -1,3 +1,4 @@
+import parts from "./assets/machined.json";
 import { chamber } from "./combustion.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -9,8 +10,8 @@ const steel = metal(0xbac1c6),
   black = metal(0x0a0d11, 0.44, 0.48),
   brass = metal(0xd39549),
   alloy = metal(0xc4c9cc, 0.23, 0.98),
-  cast = metal(0x777a79, 0.42, 0.93),
-  magnesium = metal(0x9c988d, 0.34, 0.96),
+  cast = metal(0x666866, 0.42, 0.93),
+  magnesium = metal(0x918c81, 0.34, 0.97),
   bronze = new T.MeshStandardMaterial({
     color: 0xffffff,
     metalness: 0.94,
@@ -21,6 +22,19 @@ const cache = new Map();
 function geo(key, create) {
   if (!cache.has(key)) cache.set(key, create());
   return cache.get(key);
+}
+function machined(parent, name, material, ...position) {
+  const geometry = geo(name, () => {
+    const g = new T.BufferGeometry();
+    for (const key of ["position", "normal", "uv"])
+      g.setAttribute(
+        key,
+        new T.Float32BufferAttribute(parts[name][key], key === "uv" ? 2 : 3),
+      );
+    g.setIndex(parts[name].index);
+    return g;
+  });
+  return mesh(parent, geometry, material, ...position);
 }
 function add(p, o, x = 0, y = 0, z = 0) {
   p.add(o);
@@ -286,7 +300,7 @@ export function engine(scene) {
   cast.bumpMap = grain;
   cast.bumpScale = 0.0026;
   const brushed = grain.clone();
-  brushed.repeat.set(0.45, 29);
+  brushed.repeat.set(0.18, 12);
   brushed.needsUpdate = true;
   steel.roughnessMap = brushed;
   steel.roughness = 0.39;
@@ -295,7 +309,7 @@ export function engine(scene) {
   magnesium.bumpMap = grain;
   magnesium.bumpScale = 0.0016;
   magnesium.roughnessMap = brushed;
-  magnesium.roughness = 0.49;
+  magnesium.roughness = 0.43;
   bronze.roughnessMap = brushed;
   bronze.roughness = 0.43;
   const root = new T.Group(),
@@ -346,6 +360,18 @@ export function engine(scene) {
       box(shell, dark, 0.088, 1.55, 0.19, x, 0, s * 1.17);
       tube(shell, steel, 0.072, 0.1, x, -0.76, s * 1.22, 6);
     }
+  }
+  const plate = machined(shell, "timing", cast, 4.97, 0, 0);
+  plate.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 8; j++) {
+      const y = 0.28 + j * 0.39,
+        z = side * (0.84 + y * 0.49);
+      shaft(shell, dark, 0.103, 0.084, 5.046, y, z, 24);
+      shaft(shell, steel, 0.075, 0.11, 5.055, y, z, 6);
+    }
+    const brace = box(shell, dark, 0.07, 2.69, 0.092, 5.04, 1.92, side * 1.18);
+    brace.rotation.x = side * 0.51;
   }
   const main = wheel(drive, 5.24, 0, 0, 0.88, 8);
   for (const s of [-1, 1]) {
@@ -406,9 +432,9 @@ export function engine(scene) {
         box(block, dark, 9.65, 0.112, 0.12, 0, y, k * 0.832);
     box(cover, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
     box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
-    box(cover, magnesium, 9.78, 0.69, 2.01, 0, 4.105, 0);
+    machined(cover, "housing", magnesium, 0, 4.105, 0);
     for (let k of [-1, 1]) {
-      box(cover, magnesium, 9.68, 0.24, 0.61, 0, 4.45, k * 0.64);
+      machined(cover, "rail", magnesium, 0, 4.45, k * 0.64);
       for (let j = -1; j <= 1; j++)
         box(cover, alloy, 9.45, 0.037, 0.048, 0, 4.57, k * 0.65 + j * 0.146);
     }
@@ -486,35 +512,7 @@ export function engine(scene) {
       ring(cap, brass, 0.134, 0.014, 0, 4.56, 0);
       const bell = group(inlet, x, 0, -s * 1.44);
       bell.userData.n = n;
-      const profile = [
-        [0.24, 3.55],
-        [0.31, 3.72],
-        [0.31, 4.64],
-        [0.33, 4.84],
-        [0.38, 5.01],
-        [0.48, 5.11],
-        [0.54, 5.14],
-        [0.55, 5.2],
-        [0.52, 5.24],
-        [0.47, 5.21],
-        [0.39, 5.13],
-        [0.31, 5.01],
-        [0.27, 4.87],
-        [0.24, 4.61],
-      ];
-      mesh(
-        bell,
-        geo(
-          "bell",
-          () =>
-            new T.LatheGeometry(
-              profile.map((v) => new T.Vector2(...v)),
-              48,
-            ),
-        ),
-        alloy,
-      );
-
+      machined(bell, "trumpet", alloy);
       tube(bell, black, 0.274, 0.24, 0, 4.66, 0);
       for (let j = -3; j <= 3; j++)
         box(
@@ -596,7 +594,7 @@ export function engine(scene) {
         0,
       );
       const halo = ring(cap, marker.material, 0.244, 0.036, 0, 4.58, 0);
-      const rim = ring(bell, marker.material, 0.51, 0.032, 0, 5.236, 0);
+      const rim = ring(bell, marker.material, 0.513, 0.021, 0, 5.261, 0);
       const gas = tube(unit, chamber(), 0.59, 1, 0, 0, 0);
       box(rod, steel, 0.21, L, 0.22, 0, L / 2, 0);
       box(rod, cast, 0.216, L - 0.49, 0.127, 0, L / 2, 0);
