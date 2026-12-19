@@ -66,6 +66,16 @@ export function buildSet(scene, platform) {
   grid.position.y = -3.97;
   scene.add(grid);
   const fog = new T.Fog(0x162432, 28, 65);
+  // Keep the far half of the cyclorama behind the specimen at every zoom.
+  scene.onBeforeRender=(_renderer,_scene,camera)=>{
+    for(const bay of wall.children){
+      const a=bay.rotation.y
+      bay.visible=-Math.sin(a)*camera.position.x-Math.cos(a)*camera.position.z<0
+    }
+    const distance=camera.position.length()
+    fog.near=Math.max(28,distance+11)
+    fog.far=fog.near+38
+  }
   return (theme) => {
     const lab = theme === "lab",
       warm = theme === "gallery";

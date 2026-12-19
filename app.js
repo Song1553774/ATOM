@@ -6,7 +6,7 @@ import { state, colors, stages } from "./engine.js";
 const $ = (id) => document.getElementById(id),
   host = $("stage"),
   scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(31, 1, 0.1, 150);
+  camera = new T.PerspectiveCamera(31, 1, 0.1, 320);
 $("error").hidden = false;
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
 host.append(renderer.domElement);
@@ -15,7 +15,7 @@ const floor = studio(scene, renderer),
   move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
 controls.enablePan = false;
-controls.maxPolarAngle = Math.PI * 0.51;
+controls.maxPolarAngle = Math.PI * 0.492;
 controls.enableDamping = true;
 controls.autoRotateSpeed = 1.15;
 let a = 0,
@@ -40,7 +40,7 @@ function fit(v, instant = false) {
       (open ? 25 : 15.7) / camera.aspect,
     ) / 0.554;
   controls.minDistance = 4;
-  controls.maxDistance = d * 2.5;
+  controls.maxDistance = Math.max(d,Math.min(48,d*2));
   const target = new T.Vector3(0, open ? 2.8 : 1.34, 0);
   const shots = {
     intake: {
