@@ -4,6 +4,8 @@ from pathlib import Path
 from mathutils import Vector
 
 root = Path(__file__).resolve().parent
+bpy.ops.wm.read_factory_settings(use_empty=True)
+(root/'dist').mkdir(exist_ok=True)
 parts = {}
 def finish(name, obj, bevel=0):
     obj.name = name

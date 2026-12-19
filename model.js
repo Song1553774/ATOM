@@ -1,4 +1,4 @@
-import parts from "./assets/machined.json";
+import parts from "./assets/machined.json" with { type: "json" };
 import { chamber } from "./combustion.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
