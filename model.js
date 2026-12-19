@@ -176,6 +176,11 @@ function threadedBolt(
   const seat = mesh(fastener, bore, black, 0, -0.015 - r * 0.085, 0);
   seat.scale.set(r, 1, r);
   seat.userData.part = "seat";
+  // Recessed counterbore around the guide, with a dark bottom for contact shadow.
+  const boss = mesh(seat, bore, cast, 0, -0.09, 0);
+  boss.scale.set(1, 6, 1);
+  tube(seat, black, 0.56, 0.003, 0, -0.065, 0);
+
   box(screw, brass, 0.032, 0.006, 0.012, r * 0.72, r * 0.71, 0);
   let owner = parent;
   while (!["loom", "header", "head", "cover"].includes(owner.userData.part))
@@ -739,11 +744,12 @@ export function engine(scene) {
         [0.26, 4.7, s * 0.42],
         [0.39, 4.61, s * 0.56],
       ]);
+      box(plug, steel, 0.18, 0.065, 0.23, 0.56, 4.615, s * 0.48);
       threadedBolt(
         plug,
-        0.39,
+        0.56,
         4.69,
-        s * 0.6,
+        s * 0.36,
         0.114,
         joints,
         i * 0.016,
@@ -817,7 +823,7 @@ export function engine(scene) {
       groupForPipe.userData.part = "runner";
       const k = i % 3;
       const end = xAt(i - k + 2) - 0.47;
-      box(h, dark, 0.97, 0.48, 0.16, 0, 3.435, s * 1.04);
+      box(h, dark, 1.34, 0.48, 0.16, 0, 3.435, s * 1.04);
       exhaustHeader(groupForPipe, [
         [x, 3.42, s * 1.04],
         [x, 3.42, s * 1.47],
