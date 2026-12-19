@@ -23,7 +23,22 @@ try {
   });
   await page.goto(pathToFileURL("dist/ATOM-V12.html").href);
   await page.waitForSelector("canvas");
+  await page.waitForSelector("body.screening");
+  await page.waitForFunction(
+    () => document.querySelector("#shot").value === "loom",
+  );
+  await page.waitForSelector("body:not(.screening)", { timeout: 15000 });
+  await page.screenshot({ path: "dist/loom.png" });
+  await page.click("#reset");
   await page.locator("#play").click();
+  await page.selectOption("#theme", "lab");
+  await page.waitForTimeout(1100);
+  await page.mouse.move(880, 380);
+  for (let i = 0; i < 9; i++) await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "dist/distant.png" });
+  await page.click("#reset");
+  await page.waitForTimeout(1100);
 
   const scrub = async (a) => {
     await page.locator("#angle").evaluate((el, v) => {
@@ -75,7 +90,14 @@ try {
   await scrub(95);
   await page.waitForTimeout(500);
   await page.screenshot({ path: "dist/cut.png" });
+  await page.selectOption("#shot", "header");
+  await page.waitForSelector("#cut.active");
   await page.click("#expand");
+  await page.selectOption("#shot", "loom");
+  await page.waitForSelector("#expand.active");
+  await page.waitForTimeout(1800);
+  await page.screenshot({ path: "dist/expanded-loom.png" });
+  await page.selectOption("#shot", "reset");
   await page.waitForSelector("#expand.active");
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "dist/open.png" });

@@ -264,8 +264,7 @@ let last = performance.now(),
 function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
-  const f = 1 - Math.exp(-dt * 6),
-    open = mode === "expand";
+  const open = mode === "expand";
   e = T.MathUtils.clamp(e + ((open ? 1 : -1) * dt) / 1.65, 0, 1);
   if (Math.abs(e - Number(open)) < 0.002) e = Number(open);
   if (playing && e === 0) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
