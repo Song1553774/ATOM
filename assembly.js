@@ -14,14 +14,35 @@ export const lastStep = steps.length - 1;
 export function phase(e, start, end) {
   return MathUtils.smootherstep(e * lastStep, start, end);
 }
-export function layout(e) {
+// Model units. The threaded tip engages for three revolutions below the guide bore.
+export const pitch = 0.0348,
+  shank = 0.33;
+export function jointPose(time, { start, end, travel }) {
+  const u = (time - start) / (end - start);
+  const release = MathUtils.smootherstep(u, 0, 0.18);
+  const turns = 0.06 * release + 2.94 * MathUtils.smootherstep(u, 0.18, 0.72);
+  const lift =
+    turns * pitch + (travel - 3 * pitch) * MathUtils.smootherstep(u, 0.72, 1);
+  // Relative teaching curve only, independent of playback direction.
+  const resistance = MathUtils.clamp(
+    1 - 0.88 * release - 0.12 * MathUtils.smootherstep(u, 0.62, 0.72),
+    0,
+    1,
+  );
+  return { turns, lift, resistance, clear: lift >= shank };
+}
+export function layout(e, locks = {}) {
   return {
-    loom: phase(e, 0.45, 1),
+    loom: locks.loom ? 0 : phase(e, 0.66, 1),
+    unplug: locks.loom ? 0 : phase(e, 0.46, 0.66),
+    latch: phase(e, 0.27, 0.45),
+    tension: phase(e, 3, 3.24),
+    belt: phase(e, 3.25, 3.54),
     intake: phase(e, 1, 2),
-    exhaust: phase(e, 2.5, 3),
-    drive: phase(e, 3.28, 4),
-    cover: phase(e, 5, 6),
-    head: phase(e, 6.47, 7),
+    exhaust: locks.exhaust ? 0 : phase(e, 2.5, 3),
+    drive: phase(e, 3.55, 4),
+    cover: locks.cover ? 0 : phase(e, 5, 6),
+    head: locks.head ? 0 : phase(e, 6.47, 7),
     base: phase(e, 7, 8),
   };
 }

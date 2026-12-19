@@ -1,4 +1,4 @@
-import { phase, layout } from "./assembly.js";
+import { jointPose, pitch, shank, lastStep, layout } from "./assembly.js";
 import parts from "./assets/machined.json" with { type: "json" };
 import { chamber } from "./combustion.js";
 import * as T from "three";
@@ -135,7 +135,7 @@ function threadedBolt(
   y,
   z,
   r,
-  motions,
+  joints,
   start,
   end,
   travel,
@@ -146,7 +146,7 @@ function threadedBolt(
   if (side) fastener.rotation.x = (side * Math.PI) / 2;
   const screw = group(fastener);
   socketScrew(screw, 0, 0, 0, r);
-  tube(screw, steel, r * 0.46, 0.33, 0, -0.165, 0, 16);
+  tube(screw, steel, r * 0.46, shank, 0, -shank / 2, 0, 16);
   const thread = geo("thread", () => {
     const curve = new T.CatmullRomCurve3(
       Array.from(
@@ -154,24 +154,37 @@ function threadedBolt(
         (_, i) =>
           new T.Vector3(
             0.043 * Math.cos((i * Math.PI) / 6),
-            -0.325 + i * 0.0029,
-            0.043 * Math.sin((i * Math.PI) / 6),
+            -shank + 0.007 + (i * pitch) / 12,
+            -0.043 * Math.sin((i * Math.PI) / 6),
           ),
       ),
     );
     return new T.TubeGeometry(curve, 96, 0.007, 4);
   });
   mesh(screw, thread, dark).scale.set(r / 0.1, 1, r / 0.1);
-  const seat = tube(fastener, black, r * 0.72, 0.015, 0, -0.004, 0, 16);
+  const bore = geo("boltBore", () => {
+    const shape = new T.Shape(),
+      hole = new T.Path();
+    shape.absarc(0, 0, 0.85, 0, 2 * Math.PI, false);
+    hole.absarc(0, 0, 0.56, 0, 2 * Math.PI, true);
+    shape.holes.push(hole);
+    return new T.ExtrudeGeometry(shape, {
+      depth: 0.015,
+      bevelEnabled: false,
+    }).rotateX(-Math.PI / 2);
+  });
+  const seat = mesh(fastener, bore, black, 0, -0.015 - r * 0.085, 0);
+  seat.scale.set(r, 1, r);
   seat.userData.part = "seat";
   box(screw, brass, 0.032, 0.006, 0.012, r * 0.72, r * 0.71, 0);
-  motions.push((a, e) => {
-    const turn = phase(e, start, start + (end - start) * 0.72);
-    screw.rotation.y = turn * Math.PI * 6;
-    screw.position.y =
-      0.117 * turn +
-      (travel - 0.117) * phase(e, start + (end - start) * 0.68, end);
-  });
+  let owner = parent;
+  while (!["loom", "header", "head", "cover"].includes(owner.userData.part))
+    owner = owner.parent;
+  const key =
+    owner.userData.part === "header" ? "exhaust" : owner.userData.part;
+  const joint = { key, start, end, travel, screw, fastener };
+  joints.push(joint);
+  fastener.userData.joint = joint;
   return fastener;
 }
 function socketScrew(parent, x, y, z, r) {
@@ -400,7 +413,9 @@ export function engine(scene) {
     shell = group(root),
     fly = group(crank, -5.08),
     drive = group(root);
-  const motions = [];
+  const motions = [],
+    joints = [];
+  let pose;
   crank.userData.part = "crank";
   shell.userData.part = "case";
   fly.userData.part = "fly";
@@ -540,7 +555,7 @@ export function engine(scene) {
         3.72,
         s * 0.76,
         0.092,
-        motions,
+        joints,
         start,
         start + 0.24,
         0.76,
@@ -619,7 +634,7 @@ export function engine(scene) {
         4.56,
         s * 0.91,
         0.081,
-        motions,
+        joints,
         4 + delay,
         4.53 + delay,
         0.82,
@@ -683,7 +698,7 @@ export function engine(scene) {
       );
       belt.userData.part = "belt";
       motions.push((a, e) => {
-        belt.position.x = 5.2 + 0.82 * phase(e, 3.14, 3.48);
+        belt.position.x = 5.2 + 0.82 * pose.belt;
       });
       belt.rotation.x = (s * Math.PI) / 6;
     }
@@ -697,10 +712,10 @@ export function engine(scene) {
         inlet.visible =
         ex.visible =
           !cut;
-      const p = layout(e);
-      idler.position.z = s * (1.18 - 0.18 * phase(e, 3, 3.28));
-      loom.position.y = 0.33 * phase(e, 0.3, 0.53) + 2.08 * p.loom;
-      loom.position.z = s * (0.18 * phase(e, 0.3, 0.54) + 2.84 * p.loom);
+      const p = pose;
+      idler.position.z = s * (1.18 - 0.18 * p.tension);
+      loom.position.y = 0.33 * p.unplug + 2.08 * p.loom;
+      loom.position.z = s * (0.18 * p.loom + 2.84 * p.loom);
       block.position.z = s * p.base * 2.5;
       cover.position.y = p.cover * 3.36;
       head.position.y = p.head * 2.35;
@@ -715,7 +730,7 @@ export function engine(scene) {
       plug.userData.n = n;
       const latch = box(plug, steel, 0.15, 0.03, 0.14, 0, 4.67, s * 0.2);
       motions.push((a, e) => {
-        latch.position.y = 4.67 + 0.06 * phase(e, 0.17, 0.3);
+        latch.position.y = 4.67 + 0.06 * pose.latch;
       });
       box(plug, black, 0.34, 0.135, 0.19, 0, 4.59, s * 0.19);
       braidedLead(plug, [
@@ -730,7 +745,7 @@ export function engine(scene) {
         4.69,
         s * 0.6,
         0.114,
-        motions,
+        joints,
         i * 0.016,
         0.36 + i * 0.016,
         0.48,
@@ -766,7 +781,7 @@ export function engine(scene) {
           3.44,
           s * 1.13,
           0.09,
-          motions,
+          joints,
           2 + i * 0.026,
           2.36 + i * 0.026,
           0.66,
@@ -886,7 +901,7 @@ export function engine(scene) {
         const q = state(a, n);
         unit.visible = cut || e > 0;
         casting.visible = !cut;
-        piston.position.y = q.pin + layout(e).base * 1.17;
+        piston.position.y = q.pin + pose.base * 1.17;
         rod.position.set(0, q.y, q.z);
         rod.rotation.x = Math.atan2(-q.z, q.pin - q.y);
         rim.visible = marker.visible = halo.visible = selected === n;
@@ -907,9 +922,17 @@ export function engine(scene) {
   }
   let anchor;
   const update = batch(root, scene);
-  return (a, e, selected, cut = false) => {
+  const move = (a, e, selected, cut = false) => {
     shell.visible = !cut;
-    const p = layout(e);
+    const locks = {};
+    for (const j of joints) {
+      const state = jointPose(e * lastStep, j);
+      j.screw.rotation.y = state.turns * 2 * Math.PI;
+      j.screw.position.y = state.lift;
+      if (!state.clear) locks[j.key] = true;
+      j.state = state;
+    }
+    const p = (pose = layout(e, locks));
     shell.position.y = -p.base * 1.64;
     fly.position.x = -5.08 - p.base * 1.92;
     drive.position.x = p.drive * 2.21;
@@ -918,4 +941,6 @@ export function engine(scene) {
     update();
     return anchor;
   };
+  move.joints = joints;
+  return move;
 }

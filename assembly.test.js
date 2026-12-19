@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Scene } from "three";
 import { engine } from "./model.js";
-import { layout, lastStep } from "./assembly.js";
+import { jointPose, pitch, shank, layout, lastStep } from "./assembly.js";
 
 test("reversing each assembly step restores every visible instance", () => {
   const scene = new Scene(),
@@ -47,4 +47,35 @@ test("cover bolts rotate and rise while the harness stays parked", () => {
   const parked = pose(1, "loom");
   assert.ok(parked.length > 0);
   assert.deepEqual(parked, pose(8, "loom"));
+});
+
+test("all 76 fasteners follow the helix before axial extraction", () => {
+  const move = engine(new Scene());
+  assert.equal(move.joints.length, 76);
+  for (const j of move.joints) {
+    for (let k = 0; k <= 100; k++) {
+      const state = jointPose(j.start + ((j.end - j.start) * k) / 100, j);
+      if (k <= 72) assert.ok(Math.abs(state.lift - state.turns * pitch) < 1e-9);
+      else assert.ok(Math.abs(state.turns - 3) < 1e-9);
+      assert.equal(state.clear, state.lift >= shank);
+      assert.ok(state.resistance >= 0 && state.resistance <= 1);
+    }
+    assert.equal(layout(1, { [j.key]: true })[j.key], 0);
+  }
+});
+test("carrier motion waits for bolt tips, connector latch and belt relief", () => {
+  const move = engine(new Scene());
+  for (let i = 0; i <= 400; i++) {
+    const e = i / 400,
+      p = layout(e);
+    move(0, e, 1);
+    for (const j of move.joints) {
+      if (p[j.key] > 0 || (j.key === "loom" && p.unplug > 0))
+        assert.ok(j.screw.position.y >= shank);
+    }
+    if (p.unplug > 0) assert.equal(p.latch, 1);
+    if (p.loom > 0) assert.equal(p.unplug, 1);
+    if (p.belt > 0) assert.equal(p.tension, 1);
+    if (p.drive > 0) assert.equal(p.belt, 1);
+  }
 });
