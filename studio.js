@@ -1,3 +1,4 @@
+import { lastStep } from "./assembly.js";
 import { obsidian } from "./obsidian.js";
 import { buildSet } from "./set.js";
 import * as T from "three";
@@ -135,7 +136,7 @@ export function studio(scene, renderer) {
     rim.intensity = black ? 3.1 : 4;
     scene.environmentIntensity = black ? 1.04 : 0.64;
     if (black) {
-      renderer.toneMappingExposure = .93;
+      renderer.toneMappingExposure = 0.93;
       key.color.setHex(0xfff2da);
       rim.color.setHex(0x9accff);
       scene.environmentRotation.y = 1.36;
@@ -150,8 +151,9 @@ export function studio(scene, renderer) {
   };
   theme("obsidian");
   const position = (e) => {
-    dark.floor.position.y = -1.98 - e * 1.73;
-    floor.position.y = -1.67 - e * 1.65;
+    const descent = 2.9 * T.MathUtils.smootherstep(e * lastStep, 9, 10);
+    dark.floor.position.y = -1.98 - e * 1.73 - descent;
+    floor.position.y = -1.67 - e * 1.65 - descent;
     floor.scale.setScalar(1 + e * 0.46);
   };
   return {

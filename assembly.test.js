@@ -13,8 +13,11 @@ test("reversing each assembly step restores every visible instance", () => {
       m.instanceMatrix.array.slice(0, m.count * 16),
     );
   }
-  const poses = Array.from({ length: 17 }, (_, i) => sample(i / 2));
-  for (let i = 16; i >= 0; i--) assert.deepEqual(sample(i / 2), poses[i]);
+  const poses = Array.from({ length: 2 * lastStep + 1 }, (_, i) =>
+    sample(i / 2),
+  );
+  for (let i = 2 * lastStep; i >= 0; i--)
+    assert.deepEqual(sample(i / 2), poses[i]);
   assert.equal(layout(5 / lastStep).cover, 0);
   assert.equal(layout(6 / lastStep).head, 0);
   assert.equal(layout(7 / lastStep).base, 0);
@@ -77,5 +80,39 @@ test("carrier motion waits for bolt tips, connector latch and belt relief", () =
     if (p.loom > 0) assert.equal(p.unplug, 1);
     if (p.belt > 0) assert.equal(p.tension, 1);
     if (p.drive > 0) assert.equal(p.belt, 1);
+  }
+});
+
+test("internal release order and wrist pin alignment in both banks", () => {
+  const move = engine(new Scene());
+  const parts = (stage) => move.paths.filter((x) => x.stage === stage);
+  assert.deepEqual(
+    Array.from({ length: 9 }, (_, i) => parts(i + 8).length),
+    [4, 24, 1, 12, 12, 12, 12, 7, 1],
+  );
+  const pistons = parts(12),
+    rods = parts(14);
+  for (const a of [0, 35, 173, 348]) {
+    for (let i = 70; i <= 160; i++) {
+      const e = i / 10 / lastStep,
+        p = layout(e);
+      move(a, e, 1);
+      if (p.cams > 0) assert.equal(p.camCaps, 1);
+      if (p.springs > 0) assert.equal(p.retainers, 1);
+      if (p.pull > 0) assert.equal(p.rodCaps, 1);
+      if (p.split > 0) assert.equal(p.pin, 1);
+      if (p.crank > 0) assert.equal(p.mains, 1);
+      if (i <= 130)
+        rods.forEach(({ part: r }, k) => {
+          const pos = pistons[k].part.position;
+          assert.ok(
+            Math.abs(r.position.y + 2.04 * Math.cos(r.rotation.x) - pos.y) <
+              1e-6,
+          );
+          assert.ok(
+            Math.abs(r.position.z + 2.04 * Math.sin(r.rotation.x)) < 1e-6,
+          );
+        });
+    }
   }
 });
