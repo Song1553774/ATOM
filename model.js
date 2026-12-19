@@ -84,6 +84,59 @@ function pipe(p, m, r, points) {
   const line = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
   return mesh(p, new T.TubeGeometry(line, 36, r, 16), m);
 }
+function weldBead() {
+  const g = new T.TorusGeometry(0.207, 0.016, 10, 240),
+    pos = g.attributes.position;
+  const color = [];
+  for (let i = 0; i < pos.count; i++) {
+    const a = Math.atan2(pos.getY(i), pos.getX(i));
+    const z = pos.getZ(i),
+      ridge = 0.5 + 0.5 * Math.cos(a * 46 + z * 93 + Math.sin(a * 7) * 0.55);
+    const r =
+      Math.hypot(pos.getX(i), pos.getY(i)) +
+      0.006 * ridge +
+      0.0018 * Math.sin(a * 13);
+    pos.setXYZ(
+      i,
+      r * Math.cos(a),
+      r * Math.sin(a),
+      z * (0.93 + 0.19 * Math.sin(a * 3)),
+    );
+    color.push(0.48 + 0.26 * ridge, 0.39 + 0.23 * ridge, 0.36 + 0.21 * ridge);
+  }
+  g.setAttribute("color", new T.Float32BufferAttribute(color, 3));
+  g.computeVertexNormals();
+  return g;
+}
+const weldFinish = new T.MeshStandardMaterial({
+  metalness: 0.88,
+  roughness: 0.38,
+  vertexColors: true,
+});
+function socketScrew(parent, x, y, z, r) {
+  const g = geo("socketHead", () => {
+    const shape = new T.Shape(),
+      hole = new T.Path();
+    shape.absarc(0, 0, 1, 0, Math.PI * 2, false);
+    for (let j = 0; j <= 6; j++) {
+      const a = (-j * Math.PI) / 3;
+      j
+        ? hole.lineTo(0.48 * Math.cos(a), 0.48 * Math.sin(a))
+        : hole.moveTo(0.48, 0);
+    }
+    shape.holes.push(hole);
+    return new T.ExtrudeGeometry(shape, {
+      depth: 0.56,
+      bevelSize: 0.045,
+      bevelThickness: 0.045,
+      bevelSegments: 2,
+      curveSegments: 12,
+    }).rotateX(-Math.PI / 2);
+  });
+  tube(parent, dark, r * 1.2, r * 0.17, x, y, z);
+  mesh(parent, g, steel, x, y + r * 0.09, z).scale.setScalar(r);
+  tube(parent, black, r * 0.49, r * 0.07, x, y + r * 0.13, z, 6);
+}
 function exhaustHeader(parent, points) {
   const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
   const geometry = new T.TubeGeometry(curve, 96, 0.206, 20);
@@ -102,17 +155,42 @@ function exhaustHeader(parent, points) {
   mesh(parent, geometry, bronze);
   for (const fraction of [0.13, 0.34, 0.69, 0.91]) {
     const p = curve.getPointAt(fraction),
-      weld = mesh(
-        parent,
-        geo("weld", () => new T.TorusGeometry(0.207, 0.013, 6, 32)),
-        steel,
-        p.x,
-        p.y,
-        p.z,
-      );
+      weld = mesh(parent, geo("weld", weldBead), weldFinish, p.x, p.y, p.z);
     weld.quaternion.setFromUnitVectors(
       new T.Vector3(0, 0, 1),
       curve.getTangentAt(fraction),
+    );
+  }
+}
+function braidedLead(parent, points) {
+  const line = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
+  mesh(parent, new T.TubeGeometry(line, 28, 0.047, 12), black);
+  const steps = 88,
+    frames = line.computeFrenetFrames(steps, false);
+  for (const direction of [-1, 1]) {
+    const path = [];
+    for (let j = 0; j <= steps; j++) {
+      const u = j / steps,
+        a = u * 2 * Math.PI * 7 * direction;
+      path.push(
+        line
+          .getPointAt(u)
+          .addScaledVector(frames.normals[j], 0.045 * Math.cos(a))
+          .addScaledVector(frames.binormals[j], 0.045 * Math.sin(a)),
+      );
+    }
+    mesh(
+      parent,
+      new T.TubeGeometry(new T.CatmullRomCurve3(path), steps, 0.006, 4),
+      dark,
+    );
+  }
+  for (const u of [0.12, 0.18, 0.84, 0.9]) {
+    const p = line.getPointAt(u),
+      boot = tube(parent, black, 0.061, 0.03, p.x, p.y, p.z);
+    boot.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      line.getTangentAt(u),
     );
   }
 }
@@ -343,7 +421,7 @@ export function engine(scene) {
     }
     for (let k = 0; k <= 12; k++) {
       const x = 4.62 - k * 0.77;
-      tube(cover, steel, 0.071, 0.072, x, 4.49, s * 0.92, 6);
+      socketScrew(cover, x, 4.49, s * 0.92, 0.081);
       shaft(cover, dark, 0.08, 0.08, 4.89, 3.5, (k - 6) * 0.14, 6);
       box(block, dark, 0.084, 1.86, 0.14, x, 2, s * 0.83);
     }
@@ -389,13 +467,13 @@ export function engine(scene) {
         n = b + i;
       const cap = group(cover, x);
       box(cap, black, 0.34, 0.135, 0.19, 0, 4.59, s * 0.19);
-      pipe(cap, black, 0.046, [
+      braidedLead(cap, [
         [0, 4.59, s * 0.19],
         [0.12, 4.7, s * 0.34],
         [0.26, 4.7, s * 0.42],
         [0.39, 4.61, s * 0.56],
       ]);
-      tube(cap, steel, 0.123, 0.055, 0.39, 4.66, s * 0.6, 6);
+      socketScrew(cap, 0.39, 4.66, s * 0.6, 0.114);
       for (let end of [-1, 1])
         tube(cap, dark, 0.053, 0.043, end * 0.32, 4.59, s * 0.67, 6);
       cap.userData.n = n;
