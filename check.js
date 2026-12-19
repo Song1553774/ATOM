@@ -105,9 +105,34 @@ try {
   await scrub(95);
   await page.waitForTimeout(500);
   await page.screenshot({ path: "dist/cut.png" });
+  await page.selectOption("#theme", "obsidian");
+  for (const [i, view] of [
+    "pistonDetail",
+    "camDetail",
+    "rodDetail",
+  ].entries()) {
+    await page.selectOption("#shot", view);
+    await page
+      .locator("#cylinders button")
+      .nth(i === 1 ? 2 : 7)
+      .click();
+    await scrub(95);
+    await page.waitForTimeout(1450);
+    assert.equal(await page.inputValue("#shot"), view);
+    await page.screenshot({ path: "dist/" + view + ".png" });
+    await scrub(420);
+    await scrub(95);
+  }
+  await page.selectOption("#theme", "lab");
   await page.selectOption("#shot", "header");
   await page.waitForSelector("#cut.active");
   await page.click("#expand");
+  assert.equal(
+    await page
+      .locator('#shot option[value="rodDetail"]')
+      .evaluate((el) => el.hidden),
+    true,
+  );
   const progress = async (n) =>
     page.locator("#timeline").evaluate((el, n) => {
       el.value = n;

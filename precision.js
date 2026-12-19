@@ -157,7 +157,7 @@ export function piercedSkirt() {
 }
 export function crown() {
   const face = new T.Shape();
-  face.absarc(0, 0, 0.499, 0, Math.PI * 2, false);
+  face.absarc(0, 0, 0.495, 0, Math.PI * 2, false);
   for (const sign of [-1, 1]) bore(face, 0, 0.246 * sign, 0.197);
   return outline(face, 0.041, 0.005).rotateX(-Math.PI / 2);
 }

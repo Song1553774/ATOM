@@ -1,3 +1,4 @@
+import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { cutMetal } from "./finish.js";
 import { beltLoop, idlerZ } from "./precision.js";
 import {
@@ -454,9 +455,9 @@ function bearing(parent, inner, outer, width, upper) {
         bevelThickness: 0.005,
         bevelSize: 0.004,
         bevelSegments: 2,
-        curveSegments: 28,
+        curveSegments: 48,
       });
-      return g
+      return toCreasedNormals(g, Math.PI / 6)
         .translate(0, 0, -width / 2)
         .rotateY(Math.PI / 2)
         .rotateX(upper ? 0 : Math.PI);
@@ -503,7 +504,8 @@ export function engine(scene) {
     shell = group(root),
     fly = group(root, -5.08),
     drive = group(root);
-  const paths = [];
+  const paths = [],
+    details = [];
   const track = (stage, part, base) => paths.push({ stage, part, base });
   const motions = [],
     joints = [];
@@ -1122,7 +1124,9 @@ export function engine(scene) {
       );
       for (const d of [-1, 1]) {
         ring(clips, springSteel, 0.114, 0.012, d * 0.62, 0, 0, true);
-        box(big, cast, 0.27, 0.135, 0.105, 0, -0.082, d * 0.298);
+        // Keep the parting faces seated; the lower lip follows the removable cap.
+        box(big, forged, 0.27, 0.14, 0.115, 0, -0.076, d * 0.298);
+        box(big, nitride, 0.246, 0.006, 0.109, 0, -0.003, d * 0.298);
         tube(capBolts, steel, 0.028, 0.28, 0, -0.049, d * 0.3);
         tube(capBolts, dark, 0.054, 0.06, 0, -0.179, d * 0.3, 6);
       }
@@ -1150,7 +1154,8 @@ export function engine(scene) {
       for (const side of [-1, 1]) {
         mesh(rod, rodGeometry.lip, beam).rotation.y = side < 0 ? Math.PI : 0;
         box(rod, forged, 0.271, 0.132, 0.115, 0, 0.066, side * 0.298);
-        tube(rod, steel, 0.03, 0.058, 0, 0.135, side * 0.298);
+        ring(rod, ground, 0.036, 0.006, 0, 0.131, side * 0.298);
+        tube(rod, nitride, 0.029, 0.006, 0, 0.132, side * 0.298, 28);
       }
       bearing(rod, 0.198, 0.308, 0.315, true);
 
@@ -1262,6 +1267,12 @@ export function engine(scene) {
           ring(cam, satin, 0.116, 0.007, side * 0.143, 0, 0, true);
         }
         coil.userData.part = "spring";
+        if (j === s)
+          details[n] = {
+            pistonDetail: group(piston, 0, 0.117),
+            rodDetail: group(rod, 0, 0.74),
+            camDetail: cam,
+          };
         return { cam, valve, coil, locks, retainer, intake: j !== s };
       });
       motions.push((a, e, cut, selected) => {
@@ -1355,5 +1366,6 @@ export function engine(scene) {
   };
   move.joints = joints;
   move.paths = paths;
+  move.details = details;
   return move;
 }

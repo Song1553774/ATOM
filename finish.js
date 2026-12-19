@@ -31,7 +31,7 @@ const passes = {
     mapping: `
       float r=length(p.xz);
       float feed=r;
-      vec2 grainUV=p.xz;
+      vec2 grainUV=vec2(r,p.z+.22*p.x);
       float ringEdge=abs(length(vec2(p.x,abs(p.z)-.246))-.197);
       float seat=min(ringEdge,abs(r-.5));
       float relief=1.-smoothstep(.004,.024,seat);
@@ -116,8 +116,8 @@ export function cutMetal(type, color, roughness, anisotropy) {
       ${mapping}
       vec3 grainSample=texture2D(stockNoise,grainUV*vec2(1.46,.049)).rgb-.5;
       vec3 speckle=texture2D(stockNoise,(p.xy+p.zy*vec2(.73,.41))*1.17).rgb-.5;
-      float cut=tracePass(feed*96.+grainSample.r*.13);
-      float fineCut=tracePass(feed*184.+grainSample.g*.12);
+      float cut=tracePass(feed*96.+grainSample.r*.09);
+      float fineCut=tracePass(feed*223.+grainSample.g*.1);
       float marks=(cut*.31+fineCut*.29+grainSample.b*.84)*${type === "grind" ? ".48" : type === "beam" ? ".53" : ".92"};
       roughnessFactor=clamp(roughnessFactor+.088*marks+.045*speckle.r,.125,.64);
       vec3 axis=vFeed-normal*dot(normal,vFeed);

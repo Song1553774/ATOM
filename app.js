@@ -132,6 +132,9 @@ for (const event of ["pointerdown", "wheel", "keydown", "change"])
     { capture: true, passive: true },
   );
 const modes = ["home", "cut", "expand"];
+let tracking = null;
+const detailCenter = new T.Vector3(),
+  followDelta = new T.Vector3();
 function fit(v, instant = false, duration = 1050) {
   inspect.clear();
   redraw = true;
@@ -178,6 +181,24 @@ function fit(v, instant = false, duration = 1050) {
     },
   };
   const cut = mode === "cut";
+  tracking = cut ? move.details[selected]?.[v] : null;
+  for (const opt of $("shot").options)
+    if (opt.value.endsWith("Detail")) opt.hidden = !cut;
+  if (tracking) {
+    const side = selected > 6 ? 1 : -1;
+    const towardCenter = (selected - 1) % 6 < 3 ? -1 : 1;
+    const [direction, distance] = {
+      pistonDetail: [[towardCenter * 0.52, 0.31, side], 2.96],
+      camDetail: [[towardCenter * 0.48, 0.18, side], 1.95],
+      rodDetail: [[towardCenter * 0.23, 0.015, side], 3.7],
+    }[v];
+    controls.minDistance = 0.96;
+    shots[v] = {
+      target: tracking.getWorldPosition(detailCenter).toArray(),
+      direction,
+      distance,
+    };
+  }
   if (cut) {
     shots.loom.target = [0.98, 3.07, 1.96];
     shots.loom.direction = [0.36, 0.05, 1];
@@ -539,6 +560,7 @@ const buttons = Array.from({ length: 12 }, (_, i) => {
     inspect.clear();
     redraw = true;
     selected = i + 1;
+    if (tracking) fit(view, false, 1150);
   };
   $("cylinders").append(b);
   return b;
@@ -570,6 +592,7 @@ host.onpointerup = (ev) => {
     pickedPoint = null;
     return;
   }
+  tracking = null;
   const result = inspect.pick(hits[0]);
   if (result && inspect.joint && mode === "expand") {
     closeup(inspect.joint);
@@ -783,6 +806,24 @@ function frame(t) {
     $("angle").style.setProperty("--progress", status / 7.2 + "%");
     $("deg").textContent = status + "°";
   }
+  const geometry = [a, e, selected, mode].join();
+  if (geometry !== lastGeometry) {
+    anchor = move(a, e, selected, mode === "cut" && e === 0);
+    redraw = true;
+    floor.position(e);
+    lastGeometry = geometry;
+  }
+
+  if (tracking) {
+    // Translate both ends of the viewing ray. Orbit and wheel zoom remain user-controlled.
+    tracking.getWorldPosition(detailCenter);
+    if (goal) goal.target.copy(detailCenter);
+    else {
+      followDelta.subVectors(detailCenter, controls.target);
+      camera.position.add(followDelta);
+      controls.target.copy(detailCenter);
+    }
+  }
   if (goal) {
     const progress = Math.min(1, (t - goal.time) / goal.duration);
     const smooth = T.MathUtils.smootherstep(progress, 0, goal.arrival ?? 1);
@@ -812,13 +853,6 @@ function frame(t) {
   if (filmActive) advanceFilm(t);
   controls.update(dt);
   camera.updateMatrixWorld();
-  const geometry = [a, e, selected, mode].join();
-  if (geometry !== lastGeometry) {
-    anchor = move(a, e, selected, mode === "cut" && e === 0);
-    redraw = true;
-    floor.position(e);
-    lastGeometry = geometry;
-  }
   if (!open || !guided) pendingBolt = null;
   if (pendingBolt && destination === e * lastStep) closeup(pendingBolt);
   if (redraw && open && inspect.joint) {
@@ -834,15 +868,17 @@ function frame(t) {
     guides(e * lastStep, open && linesOn && !inspect.solo);
     floor.light(t);
     const range = camera.position.distanceTo(controls.target);
-    const desired = inspect.solo
-      ? 0.03
-      : filmActive
-        ? 0.16
-        : mode === "home"
-          ? 0.082
-          : open && guided
-            ? 0.058
-            : 0;
+    const desired = tracking
+      ? 0.016
+      : inspect.solo
+        ? 0.03
+        : filmActive
+          ? 0.16
+          : mode === "home"
+            ? 0.082
+            : open && guided
+              ? 0.058
+              : 0;
     iris += (desired - iris) * (1 - Math.exp(-dt * 6));
     const selectedDepth = pickedPoint
       ? -pickedPoint.clone().applyMatrix4(camera.matrixWorldInverse).z
@@ -864,6 +900,7 @@ function frame(t) {
     const x = ((loc.x + 1) * host.clientWidth) / 2,
       y = ((1 - loc.y) * host.clientHeight) / 2;
     tag.hidden =
+      !!tracking ||
       !$("inspection").hidden ||
       open ||
       e > 0 ||
