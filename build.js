@@ -9,7 +9,7 @@ const result = await build({
 });
 mkdirSync("dist", { recursive: true });
 writeFileSync(
-  "dist/ATOM-I4.html",
+  "dist/ATOM-V12.html",
   read("index.html")
     .replace("CSS_HERE", () => read("style.css"))
     .replace(
@@ -21,4 +21,3 @@ writeFileSync(
         "\n*/\n",
     ),
 );
-

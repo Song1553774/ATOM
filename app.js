@@ -1,47 +1,50 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { studio } from "./studio.js";
 import { engine } from "./model.js";
 import { state, colors, stages } from "./engine.js";
-const $ = (id) => document.getElementById(id);
-const host = $("stage"),
+const $ = (id) => document.getElementById(id),
+  host = $("stage"),
   scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
+  camera = new T.PerspectiveCamera(31, 1, 0.1, 150);
 $("error").hidden = false;
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
 host.append(renderer.domElement);
-renderer.setPixelRatio(Math.min(2, devicePixelRatio));
-renderer.toneMapping = T.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.3;
-scene.environment = new T.PMREMGenerator(renderer).fromScene(
-  new RoomEnvironment(),
-  0.035,
-).texture;
-const light = new T.DirectionalLight(0xccedff, 2.1);
-light.position.set(4, 6, 3);
-scene.add(light);
-const move = engine(scene),
+renderer.setPixelRatio(Math.min(1.75, devicePixelRatio));
+const floor = studio(scene, renderer),
+  move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
 controls.enablePan = false;
-let a = 54,
+controls.enableDamping = true;
+controls.autoRotateSpeed = 1.15;
+let a = 0,
   playing = true,
   selected = 1,
-  exploded = false,
+  mode = "home",
   e = 0,
-  view = "home";
-function fit(mode) {
-  view = mode;
-  const d = (exploded ? 12 : 8.9) / (0.573 * Math.min(camera.aspect, 1.04));
-  controls.minDistance = 3;
-  controls.maxDistance = d * 3;
-  controls.target.set(0, exploded ? 2.65 : 1.42, 0);
-  camera.position
-    .set(
-      ...{ home: [0.58, 0.37, 1], front: [0, 0, 1], top: [0, 1, 0.0001] }[mode],
-    )
+  view = "reset",
+  goal = null;
+const modes = ["home", "cut", "expand"];
+function fit(v, instant = false) {
+  view = v;
+  const open = mode === "expand";
+  const d =
+    Math.max(open ? 17 : 10.9, (open ? 26 : 16.3) / camera.aspect) / 0.554;
+  controls.minDistance = 4;
+  controls.maxDistance = d * 2.5;
+  const target = new T.Vector3(0, open ? 2.8 : 1.32, 0);
+  const pos = new T.Vector3(
+    ...{ reset: [0.82, 0.49, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v],
+  )
     .setLength(d)
-    .add(controls.target);
-  controls.update();
+    .add(target);
+  goal = { pos, target };
+  if (instant) {
+    camera.position.copy(pos);
+    controls.target.copy(target);
+    controls.update();
+    goal = null;
+  }
 }
 new ResizeObserver(() => {
   const w = host.clientWidth,
@@ -49,42 +52,54 @@ new ResizeObserver(() => {
   renderer.setSize(w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  fit(view);
+  fit(view, true);
 }).observe(host);
-for (const id of ["home", "front", "top"]) $(id).onclick = () => fit(id);
-function pause() {
-  playing = false;
+controls.addEventListener("start", () => {
+  goal = null;
+});
+for (const v of ["reset", "front", "top"])
+  $(v).onclick = () => {
+    orbit(false);
+    fit(v);
+  };
+host.ondblclick = () => $("reset").click();
+function orbit(value) {
+  controls.autoRotate = value;
+  $("orbit").classList.toggle("active", value);
 }
-function assemble() {
-  exploded = false;
+$("orbit").onclick = () => orbit(!controls.autoRotate);
+function setMode(next) {
+  mode = next;
+  if (mode === "expand") playing = false;
+  modes.forEach((id) => $(id).classList.toggle("active", id === mode));
   fit(view);
 }
-$("expand").onclick = () => {
-  pause();
-  exploded = !exploded;
-  fit(view);
-};
+modes.forEach((id) => ($(id).onclick = () => setMode(id)));
 $("play").onclick = () => {
-  if (exploded) assemble();
+  if (mode === "expand") setMode("cut");
   playing = !playing;
 };
 $("step").onclick = () => {
-  pause();
-  if (exploded) assemble();
-  a = (Math.floor(a / 180) * 180 + 180) % 720;
+  playing = false;
+  if (mode === "expand") setMode("cut");
+  a = (Math.floor(a / 60) * 60 + 60) % 720;
 };
 $("angle").oninput = () => {
-  pause();
-  if (exploded) assemble();
+  playing = false;
+  if (mode === "expand") setMode("cut");
   a = +$("angle").value;
 };
 const dialog = document.querySelector("dialog");
 $("help").onclick = () => dialog.showModal();
 $("close").onclick = () => dialog.close();
-const buttons = [1, 2, 3, 4].map((n) => {
+$("full").onclick = () =>
+  document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen();
+const buttons = Array.from({ length: 12 }, (_, i) => {
   const b = document.createElement("button");
-  b.innerHTML = "0" + n + " 缸<span></span>";
-  b.onclick = () => (selected = n);
+  b.textContent = String(i + 1).padStart(2, "0");
+  b.onclick = () => (selected = i + 1);
   $("cylinders").append(b);
   return b;
 });
@@ -102,9 +117,11 @@ host.onpointerup = (ev) => {
     },
     camera,
   );
-  for (const hit of ray.intersectObjects(scene.children)) {
-    let o = hit.object;
-    if (!o.visible) continue;
+  for (const hit of ray.intersectObjects(
+    scene.children.filter((o) => o.visible && o.isInstancedMesh),
+    false,
+  )) {
+    let o = hit.object.userData.source[hit.instanceId];
     while (o) {
       if (o.userData.n) {
         selected = o.userData.n;
@@ -121,35 +138,57 @@ const desc = [
   "两侧气门关闭，活塞上行压缩混合气。",
 ];
 let last = performance.now(),
-  prev = "";
+  prev = "",
+  status = "",
+  lastGeometry = "";
 function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
-  e += ((exploded ? 1 : 0) - e) * (1 - Math.exp(-dt * 8));
-  if (playing && e < 0.01) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
-  const key = [a, selected, playing, exploded].join();
+  const f = 1 - Math.exp(-dt * 6),
+    open = mode === "expand";
+  e += ((open ? 1 : 0) - e) * f;
+  if (Math.abs(e - Number(open)) < 0.002) e = Number(open);
+  if (playing && e === 0) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
+  const key = [Math.floor(a / 60), selected, playing, mode].join();
   if (key !== prev) {
     prev = key;
-    $("play").textContent = playing ? "暂停" : "播放";
-    $("expand").textContent = exploded ? "重新组装" : "拆解视图";
-    $("angle").value = Math.floor(a);
-    $("deg").textContent = Math.floor(a) + "° / 720°";
+    $("play").setAttribute("aria-label", playing ? "暂停" : "播放");
+    $("play").innerHTML =
+      '<svg viewBox="0 0 24 24"><path d="' +
+      (playing ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3L21 12L6 21Z") +
+      '"/></svg>';
     buttons.forEach((b, i) => {
       const { stage } = state(a, i + 1);
       b.classList.toggle("active", i + 1 === selected);
-      b.lastChild.textContent = stages[stage];
+      b.title = i + 1 + " 缸 · " + stages[stage];
       b.style.setProperty("--c", colors[stage]);
       if (i + 1 === selected) {
-        $("part").textContent = exploded
-          ? "拆解观察"
-          : selected + " 缸 · " + stages[stage];
-        $("detail").textContent = exploded
-          ? "从上到下观察双凸轮轴、气门、活塞和曲柄连杆机构。"
+        $("part").textContent = open ? "分层拆解" : b.title;
+        $("part").style.color = open ? "white" : colors[stage];
+        $("detail").textContent = open
+          ? "旋转查看进排气、配气机构与曲柄连杆总成。"
           : desc[stage];
       }
     });
   }
-  move(a, e, selected);
+  if (status !== Math.floor(a)) {
+    status = Math.floor(a);
+    $("angle").value = status;
+    $("angle").style.setProperty("--progress", status / 7.2 + "%");
+    $("deg").textContent = status + "°";
+  }
+  if (goal) {
+    camera.position.lerp(goal.pos, f);
+    controls.target.lerp(goal.target, f);
+    if (camera.position.distanceTo(goal.pos) < 0.04) goal = null;
+  }
+  controls.update(dt);
+  const geometry = [a, e, selected, mode].join();
+  if (geometry !== lastGeometry) {
+    move(a, e, selected, mode === "cut");
+    floor(e);
+    lastGeometry = geometry;
+  }
   renderer.render(scene, camera);
   $("error").hidden = true;
   requestAnimationFrame(frame);

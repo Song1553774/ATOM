@@ -3,81 +3,115 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>ATOM · 万物解构</title>
-  <style>
+  /><title>ATOM · V12 动力实验室</title
+  ><style>
     CSS_HERE
   </style>
   <body>
     <header>
       <svg
-        viewBox="0 0 40 40"
-        width="38"
-        stroke="currentColor"
+        viewBox="0 0 40 36"
+        width="34"
         fill="none"
-        stroke-width="2"
+        stroke="currentColor"
+        stroke-width="2.3"
       >
-        <ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(-45 20 20)" />
-        <ellipse cx="20" cy="20" rx="18" ry="7" transform="rotate(45 20 20)" />
-        <circle cx="20" cy="20" r="2" fill="currentColor" /></svg
-      ><strong>ATOM</strong>万物解构 <small>机械实验室 &nbsp; / &nbsp; 01</small
-      ><button id="help">操作指南</button>
+        <ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(-38 20 18)" />
+        <ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(38 20 18)" />
+        <circle cx="20" cy="18" r="2" /></svg
+      ><strong>ATOM</strong><span>万物解构</span
+      ><small>POWERTRAIN LAB &nbsp; / &nbsp; 01</small
+      ><button id="help">操作指南</button
+      ><button id="full" title="全屏" aria-label="全屏">
+        <svg viewBox="0 0 24 24">
+          <path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15" />
+        </svg>
+      </button>
     </header>
     <main>
+      <div id="stage"><div id="error" hidden>请启用 WebGL 2 后刷新</div></div>
       <section>
-        <label>INLINE FOUR &nbsp; / &nbsp; I4</label>
-        <h1>直列四缸发动机</h1>
-        <p>四冲程汽油机 · 点火顺序 1 → 3 → 4 → 2</p>
-        <div id="cylinders"></div>
-        <article>
-          <b id="part"></b>
-          <p id="detail"></p>
-        </article>
+        <small><i></i> ENGINE SERIES &nbsp; 01</small>
+        <h1>V12</h1>
+        <h2>十二缸发动机</h2>
+        <p>60° 夹角 &nbsp; / &nbsp; 自然吸气 &nbsp; / &nbsp; 四冲程</p>
+        <aside>
+          <div class="line">气缸监测 <small>CYLINDERS</small></div>
+          <div id="cylinders"></div>
+          <article>
+            <b id="part"></b>
+            <p id="detail"></p>
+          </article>
+        </aside>
       </section>
-      <div id="stage">
-        <div id="error" hidden>
-          无法启动三维视图，请在浏览器中启用 WebGL 2 后刷新。
-        </div>
-      </div>
       <nav>
-        <button id="expand">拆解视图</button><button id="front">正视</button
-        ><button id="top">俯视</button><button id="home">复位视角</button>
+        <button id="home" class="active">整机</button
+        ><button id="cut">剖视</button><button id="expand">拆解</button>
       </nav>
+      <div id="tools">
+        <button id="reset" title="复位视角" aria-label="复位视角">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+          </svg></button
+        ><button id="front">正视</button><button id="top">俯视</button
+        ><button id="orbit" title="环绕镜头" aria-label="环绕镜头">
+          <svg viewBox="0 0 24 24">
+            <ellipse
+              cx="12"
+              cy="12"
+              rx="10"
+              ry="5"
+              transform="rotate(-26 12 12)"
+            />
+            <circle cx="12" cy="12" r="2" />
+          </svg>
+        </button>
+      </div>
+      <div id="hint">拖动旋转　 /　 滚轮缩放</div>
     </main>
     <footer>
-      <div class="row">
-        <button id="play">暂停</button><button id="step">下一冲程</button
-        ><label for="speed">教学慢放</label
-        ><select id="speed">
+      <button id="play" aria-label="暂停"></button
+      ><button id="step" title="下次点火" aria-label="下次点火">
+        <svg viewBox="0 0 24 24"><path d="M5 5L16 12L5 19Z M19 5V19" /></svg>
+      </button>
+      <div class="range">
+        <div class="line">曲轴转角 <output id="deg"></output></div>
+        <input
+          id="angle"
+          type="range"
+          min="0"
+          max="720"
+          step="1"
+          aria-label="曲轴转角"
+        />
+        <div class="ticks">
+          <span>0°</span><span>180°</span><span>360°</span><span>540°</span
+          ><span>720°</span>
+        </div>
+      </div>
+      <label
+        >教学慢放<select id="speed">
           <option>3 RPM</option>
           <option selected>6 RPM</option>
           <option>12 RPM</option>
-          <option>30 RPM</option></select
-        ><output id="deg"></output>
-      </div>
-      <input
-        id="angle"
-        type="range"
-        min="0"
-        max="720"
-        step="1"
-        aria-label="曲轴角度"
-      />
-      <div class="ticks">
-        <span>0°</span><span>180°</span><span>360°</span><span>540°</span
-        ><span>720°</span>
-      </div>
+          <option>30 RPM</option>
+        </select></label
+      >
     </footer>
     <dialog>
-      <h2>探索四冲程</h2>
+      <h2>探索 V12</h2>
       <p>
-        拖动模型旋转，滚轮或双指缩放。点击活塞或左侧气缸，查看对应冲程。金色标出所选活塞。
+        拖动旋转，滚轮或双指缩放。右侧最下方的按钮开启环绕镜头。双击模型区域复位。
       </p>
       <p>
-        拖动时间轴暂停观察。曲轴转两圈，凸轮轴转一圈，每个气缸做功一次。颜色表示当前冲程。
+        切换剖视观察曲轴。选择气缸编号或点击进气口、活塞，橙环标出所选气缸。上排
+        01–06 与下排 07–12 分属两列。
       </p>
       <p>
-        拆解时暂停，分离气门机构、活塞、缸套与两端轮组。模型采用理想配气时序，转速为演示速度。
+        曲轴每转 60° 有一缸开始做功。点火顺序为 1 → 7 → 5 → 11 → 3 → 9 → 6 → 12
+        → 2 → 8 → 4 → 10。暂停旁的单步键跳到下次点火。
       </p>
+      <p>拆解会暂停运动。采用理想配气与教学慢放，外部轮系仅示意。</p>
       <button id="close">返回实验</button>
     </dialog>
     <script>
