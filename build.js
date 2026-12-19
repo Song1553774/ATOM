@@ -4,6 +4,7 @@ const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const result = await build({
   entryPoints: ["app.js"],
   bundle: true,
+  loader: { ".hdr": "binary" },
   minify: true,
   write: false,
 });

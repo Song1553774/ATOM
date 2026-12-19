@@ -210,9 +210,9 @@ export function engine(scene) {
   brushed.repeat.set(0.45, 29);
   brushed.needsUpdate = true;
   steel.roughnessMap = brushed;
-  steel.roughness = 0.48;
+  steel.roughness = 0.62;
   alloy.roughnessMap = brushed;
-  alloy.roughness = 0.37;
+  alloy.roughness = 0.51;
   red.bumpMap = grain;
   red.bumpScale = 0.00055;
   red.roughness = 0.39;

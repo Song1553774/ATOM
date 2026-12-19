@@ -1,29 +1,23 @@
 import { buildSet } from "./set.js";
 import * as T from "three";
-import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import environmentBytes from "./assets/studio-small-03.hdr";
 export function studio(scene, renderer) {
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
-  const room = new RoomEnvironment();
-  const panel = (color, scale, position, intensity) => {
-    const o = new T.Mesh(
-      new T.PlaneGeometry(...scale),
-      new T.MeshBasicMaterial({
-        color: new T.Color(color).multiplyScalar(intensity),
-        side: T.DoubleSide,
-      }),
-    );
-    o.position.set(...position);
-    o.lookAt(0, 0, 0);
-    room.add(o);
-  };
-  panel(0xddeeff, [8, 1], [-1, 3, -3], 14);
-  panel(0xffeedf, [1, 5], [3, 1, 2], 8);
-  panel(0xaccaff, [5, 0.4], [0, 1, 3], 6);
+  const { data, width, height, type } = new HDRLoader().parse(
+    environmentBytes.buffer,
+  );
+  const source = new T.DataTexture(data, width, height, T.RGBAFormat, type);
+  source.colorSpace = T.LinearSRGBColorSpace;
+  source.mapping = T.EquirectangularReflectionMapping;
+  source.flipY = true;
+  source.needsUpdate = true;
   const pmrem = new T.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(room, 0.013).texture;
-  scene.environmentIntensity = 0.36;
-  room.dispose();
+  scene.environment = pmrem.fromEquirectangular(source).texture;
+  scene.environmentRotation.y = 0.8;
+  scene.environmentIntensity = 0.52;
+  source.dispose();
   pmrem.dispose();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -97,7 +91,16 @@ export function studio(scene, renderer) {
   }
   strokes(marks, 0xa1bcd7, 0.24);
   strokes(accent, 0xff6225, 0.9);
-  const theme = buildSet(scene, floor);
+  const setTheme = buildSet(scene, floor);
+  const theme = (value) => {
+    setTheme(value);
+    renderer.toneMappingExposure = value === "gallery" ? 0.94 : 0.98;
+    key.color.setHex(value === "gallery" ? 0xffcb99 : 0xfff4e5);
+    rim.color.setHex(
+      value === "lab" ? 0x9ccaf5 : value === "gallery" ? 0xffd8b0 : 0xe2e6ef,
+    );
+    scene.environmentRotation.y = value === "studio" ? 1.65 : 0.8;
+  };
   theme("lab");
   const position = (e) => {
     floor.position.y = -1.67 - e * 1.65;

@@ -1,11 +1,7 @@
 import * as T from "three";
 // The scenery is built locally so all camera angles work offline.
 export function buildSet(scene, platform) {
-  const brushed = new T.MeshStandardMaterial({
-    color: 0x242d35,
-    metalness: 0.72,
-    roughness: 0.45,
-  });
+  const brushed = new T.MeshLambertMaterial({ color: 0x212b34 });
   function disc(radius, height, y, material) {
     const o = new T.Mesh(
       new T.CylinderGeometry(radius, radius, height, 144),
@@ -59,18 +55,14 @@ export function buildSet(scene, platform) {
   }
   const ground = new T.Mesh(
     new T.CircleGeometry(43, 96),
-    new T.MeshStandardMaterial({
-      color: 0x17222d,
-      roughness: 0.61,
-      metalness: 0.6,
-    }),
+    new T.MeshLambertMaterial({ color: 0x17222d }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -3.99;
   scene.add(ground);
   const grid = new T.GridHelper(76, 38, 0x304453, 0x304453);
   grid.material.transparent = true;
-  grid.material.opacity = 0.36;
+  grid.material.opacity = 0.18;
   grid.position.y = -3.97;
   scene.add(grid);
   const fog = new T.Fog(0x162432, 28, 65);
