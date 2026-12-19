@@ -665,7 +665,36 @@ export function engine(scene) {
     for (let y of [1.01, 2.94, 3.15])
       for (let k of [-1, 1])
         box(block, dark, 9.65, 0.112, 0.12, 0, y, k * 0.832);
-    box(casting, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
+    // Counterbored deck: spring seats stay in the head as the coils lift away.
+    const seatDeck = geo("headDeck", () => {
+      const face = new T.Shape();
+      face.moveTo(-4.865, -0.98);
+      face.lineTo(4.865, -0.98);
+      face.lineTo(4.865, 0.98);
+      face.lineTo(-4.865, 0.98);
+      face.closePath();
+      for (let i = 0; i < 6; i++)
+        for (const z of [-0.3, 0.3]) {
+          const hole = new T.Path();
+          hole.absarc(xAt(i), z, 0.174, 0, Math.PI * 2, true);
+          face.holes.push(hole);
+        }
+      return new T.ExtrudeGeometry(face, {
+        depth: 0.35,
+        bevelSize: 0.009,
+        bevelThickness: 0.009,
+        bevelSegments: 2,
+        curveSegments: 16,
+      }).rotateX(-Math.PI / 2);
+    });
+    mesh(casting, seatDeck, steel, 0, 3.315, 0);
+    box(casting, cast, 9.73, 0.128, 1.96, 0, 3.249, 0);
+    for (let i = 0; i < 6; i++)
+      for (const z of [-0.3, 0.3]) {
+        tube(casting, dark, 0.17, 0.016, xAt(i), 3.315, z);
+        ring(casting, alloy, 0.175, 0.011, xAt(i), 3.671, z);
+        tube(casting, brass, 0.066, 0.146, xAt(i), 3.39, z);
+      }
     box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
     machined(cover, "housing", magnesium, 0, 4.105, 0);
     for (let k of [-1, 1]) {
@@ -725,6 +754,13 @@ export function engine(scene) {
         shaft(axle, alloy, 0.126, 0.22, x, 0, 0);
         const cap = group(caps, x);
         bearing(cap, 0.131, 0.185, 0.16, true);
+        const bed = group(casting, x, 4.04, j * 0.3);
+        bearing(bed, 0.131, 0.185, 0.16, false);
+        box(bed, cast, 0.178, 0.22, 0.252, 0, -0.27, 0);
+        for (const d of [-1, 1]) {
+          box(bed, cast, 0.164, 0.26, 0.068, 0, -0.13, d * 0.162);
+          tube(bed, black, 0.024, 0.005, 0, 0, d * 0.16);
+        }
         for (const d of [-1, 1])
           tube(cap, dark, 0.043, 0.065, 0, 0.13, d * 0.141, 6);
       }

@@ -327,8 +327,8 @@ const stageShots = [
     [7, 6, 15],
   ],
   [
-    [1.2, 5.55, 3.2],
-    [1.6, 2.8, 7],
+    [1.2, 5.55, 3.45],
+    [2.1, 0.32, 7.2],
   ],
   [
     [0, 4.1, 2.7],
@@ -343,13 +343,28 @@ const stageShots = [
     [4, 1.3, 12.5],
   ],
 ];
-function guide(stage) {
+const durations = [
+  1, 3.6, 2.65, 3.2, 2.65, 4, 2.75, 3.65, 4.6, 5.6, 4.8, 4.2, 5.2, 4.1, 4.2,
+  4.1, 5,
+];
+function guide(stage, remaining = 0) {
   const [at, offset] = stageShots[stage];
   const target = new T.Vector3(...at);
   const pos = new T.Vector3(...offset)
     .multiplyScalar(Math.max(1, 1.34 / camera.aspect))
     .add(target);
-  glide(pos, target, stage === 1 || stage === 5 ? 1300 : 1550);
+  const seconds = remaining * durations[stage];
+  if (stage >= 8 && seconds > 1.7) {
+    // Establish the next working plane, then carry a smaller push through the release.
+    glide(pos, target, seconds * 1000);
+    goal.arrival = Math.min(
+      0.76,
+      (stage === 10 || stage === 12 ? 1.9 : 1.42) / seconds,
+    );
+    goal.follow =
+      (destination < e * lastStep ? -1 : 1) *
+      (stage === 12 ? 1.16 : stage === 16 ? -0.75 : 0);
+  } else glide(pos, target, stage === 1 || stage === 5 ? 1300 : 1550);
 }
 const guides = assemblyGuides(scene, move.paths);
 let linesOn = true;
@@ -392,7 +407,7 @@ function floatPart() {
   const pool = move.paths.filter((p) => p.stage === stage);
   if (!inspect.canFloat) {
     const chosen =
-      pool.find((p) => p.part.parent.userData.n === 9) ??
+      pool.find((p) => p.part.parent.userData.n === selected) ??
       pool[Math.floor(pool.length / 2)];
     if (!chosen) return;
     inspect.select(chosen.part, chosen.part.getWorldPosition(new T.Vector3()));
@@ -681,15 +696,15 @@ function frame(t) {
   const stage = delta < 0 ? Math.ceil(position) : Math.floor(position) + 1;
   if (open && guided && delta !== 0 && stage !== previousStage) {
     previousStage = stage;
-    guide(stage);
+    guide(
+      stage,
+      Math.min(
+        Math.abs(delta),
+        delta > 0 ? stage - position : position - stage + 1,
+      ),
+    );
   }
-  const speed = open
-    ? dt /
-      ([
-        1, 3.6, 2.65, 3.2, 2.65, 4, 2.75, 3.65, 4.2, 4.8, 4, 3.9, 4.7, 3.6, 3.8,
-        3.8, 4.7,
-      ][stage] || 3)
-    : (dt * lastStep) / 1.65;
+  const speed = open ? dt / (durations[stage] || 3) : (dt * lastStep) / 1.65;
   e =
     (Math.abs(delta) <= speed
       ? destination
@@ -745,7 +760,7 @@ function frame(t) {
   }
   if (goal) {
     const progress = Math.min(1, (t - goal.time) / goal.duration);
-    const smooth = T.MathUtils.smootherstep(progress, 0, 1);
+    const smooth = T.MathUtils.smootherstep(progress, 0, goal.arrival ?? 1);
     controls.target.lerpVectors(goal.start, goal.target, smooth);
     const path = new T.Spherical(
       T.MathUtils.lerp(goal.from.radius, goal.to.radius, smooth),
@@ -759,6 +774,13 @@ function frame(t) {
     const lift = Math.sin(Math.PI * smooth) * Math.min(1, sweep);
     path.radius += lift * 1.15;
     path.phi = Math.max(0.001, path.phi - 0.09 * lift);
+    if (goal.arrival) {
+      const drift = T.MathUtils.smootherstep(progress, 0, 1);
+      const carry = smooth - drift;
+      path.radius += goal.to.radius * 0.13 * carry;
+      path.theta -= 0.105 * carry;
+      controls.target.y -= goal.follow * carry;
+    }
     camera.position.setFromSpherical(path).add(controls.target);
     if (progress === 1) goal = null;
   }

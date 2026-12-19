@@ -150,6 +150,42 @@ try {
   await page.waitForSelector("#expand.active");
   await page.waitForTimeout(1200);
   await page.screenshot({ path: "dist/open.png" });
+
+  for (const [step, label] of [
+    [8, "凸轮轴"],
+    [9, "气门弹簧"],
+    [11, "连杆大头盖"],
+    [12, "活塞"],
+    [13, "活塞销"],
+    [14, "连杆"],
+    [15, "主轴承盖"],
+    [16, "曲轴"],
+  ]) {
+    await page.selectOption("#jump", String(step));
+    await page.waitForFunction(
+      (n) => Number(document.querySelector("#timeline").value) === n,
+      step,
+    );
+    await page.click("#float");
+    await page.waitForSelector('#float:text("返回装配")');
+    assert.ok((await page.innerText("#name")).includes(label));
+    if (step === 16) {
+      await page.waitForTimeout(1450);
+      await page.screenshot({ path: "dist/crank.jpg" });
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#inspection", { state: "hidden" });
+  }
+  await page.click("#lines");
+  assert.equal(await page.getAttribute("#lines", "aria-pressed"), "false");
+  await page.click("#lines");
+  await page.click("#back");
+  await page.waitForFunction(
+    () => document.querySelector("#timeline").value === "15",
+  );
+  await page.selectOption("#jump", "12");
+  await page.waitForTimeout(1750);
+  await page.screenshot({ path: "dist/pistons.jpg" });
   await progress(0.2);
   await page.click("#reverse");
   await page.waitForFunction(
