@@ -43,3 +43,18 @@ npm run check
 ## v0.6 合金外观与连续变速镜头
 
 11 秒开场沿连续曲线移动，先靠近排气焊道，再上移至点火线束。使用分段三次插值调节速度。网页端使用缎面合金、拉丝钢与粗糙铸件。独立 Blender 5.3.1 静态场景从整机几何生成，经过硬表面、铝材质和 Cycles OptiX 渲染验证。网页运行只需浏览器。
+
+## v0.7 深空黑曜实验室
+
+默认场景加入低亮度平面倒影和动态冷光。首次运行只需打开 dist/ATOM-V12.html。Blender 制作的盖体、加强条、进气喇叭口与正时壳网格已随源码提供。模型沿用项目自己的六组曲柄销和十二缸布局。
+
+可选的美术复现流程使用 Blender 5.3.1 和 Node 24。在项目根目录依次执行以下命令，替换本机 Blender 的安装路径。第一条重新生成网页使用的零件网格，后两条把整机在 35° 的状态转换为静态摄影棚工程。动画与可拆解层级由网页控制。
+
+```powershell
+& $env:BLENDER_EXE -b --factory-startup --python machine.py
+node export-scene.js
+& $env:BLENDER_EXE -b --factory-startup --python packshot.py
+npm run build
+```
+
+静帧使用 Cycles、OptiX、2560 × 1440 和 96 采样。网页版优先保证交互，反射和粗糙度与离线渲染存在差别。
