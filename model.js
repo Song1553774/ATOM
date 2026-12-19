@@ -154,7 +154,7 @@ function socketScrew(parent, x, y, z, r) {
 function exhaustHeader(parent, points) {
   const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
   const geometry = new T.TubeGeometry(curve, 96, 0.206, 20);
-  const shades = [0x50445c, 0x74677b, 0xa68c73, 0x9f795e, 0x806d63].map(
+  const shades = [0x665450, 0x857068, 0x98806b, 0x907560, 0x806d63].map(
     (x) => new T.Color(x),
   );
   const colors = [];

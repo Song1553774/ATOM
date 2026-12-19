@@ -131,11 +131,11 @@ export function studio(scene, renderer) {
     floor.visible = !black;
     orange.visible = !black;
     if (black) scene.background = dark.sky;
-    key.intensity = black ? 1.6 : 2.85;
-    rim.intensity = black ? 3.8 : 4;
+    key.intensity = black ? 1.17 : 2.85;
+    rim.intensity = black ? 3.1 : 4;
     scene.environmentIntensity = black ? 1.04 : 0.64;
     if (black) {
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = .93;
       key.color.setHex(0xfff2da);
       rim.color.setHex(0x9accff);
       scene.environmentRotation.y = 1.36;
