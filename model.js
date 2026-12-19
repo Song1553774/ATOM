@@ -1,198 +1,426 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { state, colors, rad, L, R } from "./engine.js";
-const metal = (color, roughness = 0.26, metalness = 0.86) =>
+import { state, bankAngle, colors, rad, L, R, order } from "./engine.js";
+const metal = (color, roughness = 0.3, metalness = 0.88) =>
   new T.MeshStandardMaterial({ color, roughness, metalness });
-const steel = metal(0xc1ccd4),
-  dark = metal(0x374458),
-  black = metal(0x171e28, 0.4),
-  brass = metal(0xf4af59),
-  alloy = metal(0xe4eff8, 0.3, 0.72);
-const glass = new T.MeshBasicMaterial({
-  color: 0x93dfff,
-  transparent: true,
-  opacity: 0.085,
-  depthWrite: false,
-});
-function add(p, obj, x = 0, y = 0, z = 0) {
-  p.add(obj);
-  obj.position.set(x, y, z);
-  return obj;
+const steel = metal(0xb6c3d0),
+  dark = metal(0x333b46),
+  black = metal(0x0a0d11, 0.44, 0.48),
+  brass = metal(0xd39549),
+  alloy = metal(0xeaeef0, 0.21),
+  cast = metal(0x535b63, 0.48, 0.72),
+  red = metal(0xe2280b, 0.29, 0.51),
+  bronze = metal(0xbf9373, 0.26);
+const cache = new Map();
+function geo(key, create) {
+  if (!cache.has(key)) cache.set(key, create());
+  return cache.get(key);
+}
+function add(p, o, x = 0, y = 0, z = 0) {
+  p.add(o);
+  o.position.set(x, y, z);
+  return o;
 }
 const group = (p, ...xyz) => add(p, new T.Group(), ...xyz);
 const mesh = (p, g, m, ...xyz) => add(p, new T.Mesh(g, m), ...xyz);
-const cyl = (p, m, r, h, x, y, z, n = 48) =>
-  mesh(p, new T.CylinderGeometry(r, r, h, n), m, x, y, z);
+const cyl = (p, m, r, h, x, y, z, n = 32) =>
+  mesh(
+    p,
+    geo("c" + n, () => new T.CylinderGeometry(1, 1, 1, n)),
+    m,
+    x,
+    y,
+    z,
+  );
+function tube(p, m, r, h, x, y, z, n) {
+  let o = cyl(p, m, r, h, x, y, z, n);
+  o.scale.set(r, h, r);
+  return o;
+}
 function shaft(...args) {
-  let o = cyl(...args);
+  let o = tube(...args);
   o.rotation.z = Math.PI / 2;
   return o;
 }
-const block = (p, m, w, h, d, x, y, z) =>
-  mesh(p, new RoundedBoxGeometry(w, h, d, 2, 0.045), m, x, y, z);
+function box(p, m, w, h, d, ...xyz) {
+  const key = [w, h, d].join();
+  return mesh(
+    p,
+    geo(
+      key,
+      () =>
+        new RoundedBoxGeometry(w, h, d, 1, Math.min(0.07, w / 4, h / 4, d / 4)),
+    ),
+    m,
+    ...xyz,
+  );
+}
 function ring(p, m, r, t, x, y, z, axis = false) {
-  let o = mesh(p, new T.TorusGeometry(r, t, 8, 64), m, x, y, z);
+  const o = mesh(
+    p,
+    geo("r" + [r, t], () => new T.TorusGeometry(r, t, 8, 48)),
+    m,
+    x,
+    y,
+    z,
+  );
   if (axis) o.rotation.y = Math.PI / 2;
   else o.rotation.x = Math.PI / 2;
   return o;
 }
+function pipe(p, m, r, points) {
+  const line = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
+  return mesh(p, new T.TubeGeometry(line, 36, r, 16), m);
+}
+function wheel(p, x, y, z, r, count) {
+  const w = group(p, x, y, z);
+  shaft(w, black, r, 0.36, 0, 0, 0, 64);
+  for (let i = -2; i <= 2; i++)
+    shaft(w, cast, r + 0.014, 0.027, i * 0.073, 0, 0, 64);
+  for (let [size, m, a] of [
+    [1, steel, 0.18],
+    [0.91, dark, 0.204],
+    [0.47, cast, 0.22],
+    [0.31, steel, 0.25],
+    [0.19, black, 0.27],
+  ])
+    shaft(w, m, r * size, 0.05, a, 0, 0, 48);
+  ring(w, alloy, r * 0.95, 0.02, 0.205, 0, 0, true);
+  for (let i = 0; i < count; i++) {
+    const a = (i * Math.PI * 2) / count;
+    for (let [size, m, k, d, n] of [
+      [0.155, black, 0.69, 0.237, 24],
+      [0.072, alloy, 0.39, 0.26, 6],
+    ])
+      shaft(
+        w,
+        m,
+        r * size,
+        0.04,
+        d,
+        k * r * Math.cos(a),
+        k * r * Math.sin(a),
+        n,
+      );
+  }
+  shaft(w, brass, 0.105, 0.085, 0.3, 0, 0, 6);
+  return w;
+}
+// Submit a single draw per shared geometry and finish. Keep logical groups for picking.
+function batch(root, scene) {
+  const map = new Map();
+  root.traverse((o) => {
+    if (o.isMesh) {
+      const key = o.geometry.id + "-" + o.material.id;
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(o);
+    }
+  });
+  const sets = [...map.values()].map((list) => {
+    const first = list[0],
+      o = new T.InstancedMesh(first.geometry, first.material, list.length);
+    o.frustumCulled = false;
+    o.userData.source = [];
+    scene.add(o);
+    return { list, o };
+  });
+  function visible(g) {
+    return !g || (g.visible && visible(g.parent));
+  }
+  return () => {
+    root.updateMatrixWorld();
+    for (const { list, o } of sets) {
+      o.count = 0;
+      for (const part of list)
+        if (visible(part)) {
+          o.userData.source[o.count] = part;
+          o.setMatrixAt(o.count++, part.matrixWorld);
+        }
+      o.visible = o.count > 0;
+      o.instanceMatrix.needsUpdate = true;
+      o.boundingSphere = null;
+    }
+  };
+}
 export function engine(scene) {
-  const base = group(scene),
-    crank = group(base),
-    head = group(base),
-    sleeves = group(base);
-  const fly = group(crank, 3.39),
-    pulley = group(crank, -3.36);
-  shaft(fly, dark, 1.33, 0.27, 0, 0, 0);
-  shaft(fly, steel, 1.17, 0.32, 0, 0, 0);
-  shaft(fly, dark, 0.94, 0.34, 0, 0, 0);
-  shaft(fly, steel, 0.48, 0.43, 0, 0, 0);
-  ring(fly, alloy, 1.25, 0.04, 0.15, 0, 0, true);
-  for (let i = 0; i < 72; i++) {
-    let a = (i * Math.PI) / 36;
-    block(
+  const root = new T.Group(),
+    crank = group(root),
+    shell = group(root),
+    fly = group(crank, -5.08),
+    drive = group(root);
+  const motions = [];
+  const xAt = (i) => (2.5 - i) * 1.58;
+  for (let i = 0; i <= 6; i++) {
+    let x = xAt(i) + 0.79;
+    shaft(crank, steel, 0.24, 0.72, x, 0, 0);
+    if (i === 6) break;
+    const arm = group(crank, xAt(i));
+    arm.rotation.x = -order.indexOf(i + 1) * 60 * rad;
+    shaft(arm, steel, 0.195, 1.1, 0, R, 0);
+    for (let sign of [-1, 1]) {
+      let offset = sign * 0.49;
+      box(arm, dark, 0.23, 1.42, 0.49, offset, 0.08, 0);
+      shaft(arm, cast, 0.42, 0.235, offset, -0.55, 0);
+      shaft(arm, cast, 0.25, 0.24, offset, R, 0);
+      shaft(arm, steel, 0.1, 0.25, offset, -0.61, 0, 6);
+    }
+  }
+  shaft(fly, cast, 1.49, 0.33, 0, 0, 0, 80);
+  shaft(fly, dark, 1.24, 0.38, 0, 0, 0, 80);
+  for (let i = 0; i < 84; i++) {
+    const a = (i * Math.PI) / 42;
+    box(
       fly,
       steel,
-      0.24,
-      0.125,
-      0.082,
+      0.29,
+      0.1,
+      0.065,
       0,
-      1.36 * Math.cos(a),
-      1.36 * Math.sin(a),
+      1.51 * Math.cos(a),
+      1.51 * Math.sin(a),
     ).rotation.x = a;
   }
-  for (let i = 0; i < 10; i++) {
-    let a = (i * Math.PI) / 5;
-    shaft(fly, black, 0.135, 0.36, 0, 0.73 * Math.cos(a), 0.73 * Math.sin(a));
-    shaft(
-      fly,
-      brass,
-      0.063,
-      0.48,
-      0,
-      0.35 * Math.cos(a),
-      0.35 * Math.sin(a),
-      6,
-    );
+  box(shell, cast, 9.75, 1.78, 2.36, 0, 0.02, 0);
+  box(shell, black, 9.69, 0.13, 2.44, 0, -0.9, 0);
+  box(shell, dark, 9.58, 0.54, 2.18, 0, -1.22, 0);
+  for (let i = -4; i <= 4; i++)
+    box(shell, cast, 9.45, 0.1, 0.08, 0, -1.5, i * 0.22);
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 24; i++) {
+      const x = 4.6 - i * 0.4;
+      box(shell, dark, 0.088, 1.55, 0.19, x, 0, s * 1.17);
+      tube(shell, steel, 0.072, 0.1, x, -0.76, s * 1.22, 6);
+    }
   }
-  shaft(pulley, black, 0.67, 0.46, 0, 0, 0);
-  for (let i = -2; i <= 2; i++)
-    shaft(pulley, steel, 0.69, 0.035, i * 0.1, 0, 0);
-  shaft(pulley, steel, 0.27, 0.62, 0, 0, 0);
-  shaft(pulley, brass, 0.155, 0.69, 0, 0, 0, 6);
-  for (let i = -2; i <= 2; i++)
-    shaft(crank, steel, 0.235, 0.85, i * 1.55, 0, 0);
-  const cams = [-0.29, 0.29].map((z) => {
-    const cam = group(head, 0, 4.06, z);
-    shaft(cam, steel, 0.095, 6.5, 0, 0, 0);
-    shaft(cam, dark, 0.272, 0.14, -3.23, 0, 0);
-    shaft(cam, brass, 0.13, 0.2, -3.23, 0, 0, 6);
-    for (let i = -2; i <= 2; i++) {
-      let x = i * 1.55;
-      shaft(cam, brass, 0.14, 0.19, x, 0, 0);
-      block(head, dark, 0.16, 0.74, 0.22, x, 3.61, z);
-    }
-    return cam;
-  });
-  const parts = Array.from({ length: 4 }, (_, i) => {
-    const x = (i - 1.5) * 1.55,
-      s = i === 0 || i === 3 ? 1 : -1;
-    const unit = group(base, x);
-    unit.userData.n = i + 1;
-    const piston = group(unit),
-      rod = group(unit);
-    const liner = group(sleeves, x);
-    liner.userData.n = i + 1;
-    cyl(liner, glass, 0.68, 2.23, 0, 2.13, 0);
-    for (let y of [1.02, 3.22]) ring(liner, steel, 0.66, 0.035, 0, y, 0);
-    for (let y of [1.08, 3.15]) ring(liner, dark, 0.66, 0.018, 0, y, 0);
-    cyl(piston, alloy, 0.603, 0.74, 0, 0.055, 0);
-    for (let y of [0.18, 0.27, 0.36]) cyl(piston, black, 0.61, 0.044, 0, y, 0);
-    cyl(piston, steel, 0.615, 0.05, 0, 0.415, 0);
-    cyl(piston, dark, 0.5, 0.012, 0, 0.442, 0);
-    shaft(piston, dark, 0.145, 1.225, 0, 0, 0);
-    shaft(piston, steel, 0.107, 1.24, 0, 0, 0);
-    const gas = cyl(
-      unit,
-      new T.MeshBasicMaterial({
-        transparent: true,
-        opacity: 0.35,
-        depthWrite: false,
-      }),
-      0.59,
-      1,
-      0,
-      0,
-      0,
-    );
-    block(rod, steel, 0.22, L, 0.23, 0, L / 2, 0);
-    for (let k of [-1, 1])
-      block(rod, dark, 0.025, L - 0.52, 0.115, 0.11 * k, L / 2, 0);
-    shaft(rod, alloy, 0.313, 0.36, 0, 0, 0);
-    shaft(rod, brass, 0.238, 0.38, 0, 0, 0);
-    shaft(crank, steel, 0.19, 0.87, x, s * R, 0);
+  const main = wheel(drive, 5.24, 0, 0, 0.88, 8);
+  for (const s of [-1, 1]) {
+    const bank = group(root),
+      b = s < 0 ? 1 : 7;
+    bank.rotation.x = bankAngle(b);
+    const offset = s * 0.195;
+    const cover = group(bank, offset),
+      block = group(bank, offset),
+      head = group(bank, offset),
+      ex = group(bank, offset),
+      inlet = group(bank, offset);
+    box(block, cast, 9.53, 2.25, 1.63, 0, 2.06, 0);
+    for (let y of [1.01, 2.94, 3.15])
+      box(block, dark, 9.65, 0.13, 1.76, 0, y, 0);
+    box(cover, steel, 9.73, 0.49, 1.96, 0, 3.43, 0);
+    box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
+    box(cover, red, 9.78, 0.69, 2.01, 0, 4.105, 0);
     for (let k of [-1, 1]) {
-      const web = group(crank, x + k * 0.34);
-      block(web, dark, 0.215, 1.46, 0.49, 0, s * 0.08, 0);
-      shaft(web, dark, 0.25, 0.218, 0, s * R, 0);
-      shaft(web, dark, 0.44, 0.22, 0, -s * 0.51, 0);
-      shaft(web, steel, 0.105, 0.226, 0, -s * 0.57, 0, 6);
+      box(cover, red, 9.68, 0.24, 0.61, 0, 4.45, k * 0.64);
+      for (let j = -1; j <= 1; j++)
+        box(cover, alloy, 9.45, 0.037, 0.048, 0, 4.57, k * 0.65 + j * 0.146);
     }
-    const valves = cams.map((cam, j) => {
-      const valve = group(head, x, 0, j ? 0.29 : -0.29);
-      cyl(valve, steel, 0.208, 0.05, 0, 3.23, 0);
-      cyl(valve, steel, 0.037, 0.68, 0, 3.56, 0);
-      cyl(valve, alloy, 0.126, 0.046, 0, 3.87, 0);
-      const spring = new T.CatmullRomCurve3(
-        Array.from(
-          { length: 81 },
-          (_, k) =>
-            new T.Vector3(
-              0.091 * Math.cos(k * 0.47),
-              k / 80,
-              0.091 * Math.sin(k * 0.47),
+    box(cover, black, 9.49, 0.045, 0.56, 0, 4.46, 0);
+    for (let k = 0; k <= 12; k++) {
+      const x = 4.62 - k * 0.77;
+      tube(cover, steel, 0.071, 0.072, x, 4.49, s * 0.92, 6);
+      shaft(cover, dark, 0.08, 0.08, 4.89, 3.5, (k - 6) * 0.14, 6);
+      box(block, dark, 0.084, 1.86, 0.14, x, 2, s * 0.83);
+    }
+    for (let k = 0; k < 5; k++)
+      box(
+        cover,
+        k === 2 ? alloy : dark,
+        9.48,
+        0.045,
+        0.05,
+        0,
+        3.28 + 0.075 * k,
+        s * 0.984,
+      );
+    for (let z of [-0.3, 0.3]) shaft(head, steel, 0.102, 9.54, 0, 4.04, z);
+    const gear = wheel(drive, 5.21, 3.39, s * 1.96, 0.74, 8),
+      idler = wheel(drive, 5.2, 1.64, s * 1.18, 0.47, 6);
+    for (let k of [-1, 1]) {
+      const belt = box(
+        drive,
+        black,
+        0.27,
+        3.96,
+        0.075,
+        5.2,
+        1.69,
+        s * 0.98 + k * 0.92,
+      );
+      belt.rotation.x = (s * Math.PI) / 6;
+    }
+    motions.push((a, e, cut) => {
+      gear.rotation.x = (a * rad) / 2;
+      idler.rotation.x = -a * rad * 1.85;
+      block.visible = cover.visible = inlet.visible = ex.visible = !cut;
+      block.position.z = s * e * 2.5;
+      cover.position.y = e * 3.36;
+      head.position.y = e * 2.35;
+      inlet.position.y = e * 4.4;
+      ex.position.z = s * e * 3.3;
+    });
+    for (let i = 0; i < 6; i++) {
+      const x = xAt(i),
+        n = b + i;
+      const cap = group(cover, x);
+      cap.userData.n = n;
+      tube(cap, cast, 0.218, 0.065, 0, 4.505, 0);
+      tube(cap, black, 0.174, 0.077, 0, 4.52, 0, 8);
+      ring(cap, brass, 0.134, 0.014, 0, 4.56, 0);
+      const bell = group(inlet, x, 0, -s * 1.44);
+      bell.userData.n = n;
+      const profile = [
+        [0.24, 3.55],
+        [0.31, 3.72],
+        [0.31, 4.64],
+        [0.33, 4.84],
+        [0.38, 5.01],
+        [0.48, 5.11],
+        [0.54, 5.14],
+        [0.55, 5.2],
+        [0.52, 5.24],
+        [0.47, 5.21],
+        [0.39, 5.13],
+        [0.31, 5.01],
+        [0.27, 4.87],
+        [0.24, 4.61],
+      ];
+      mesh(
+        bell,
+        geo(
+          "bell",
+          () =>
+            new T.LatheGeometry(
+              profile.map((v) => new T.Vector2(...v)),
+              48,
             ),
         ),
+        alloy,
       );
-      const coil = mesh(
-        head,
-        new T.TubeGeometry(spring, 80, 0.016, 6),
-        brass,
-        x,
-        3.36,
-        j ? 0.29 : -0.29,
+      tube(bell, black, 0.283, 0.34, 0, 4.72, 0);
+      for (let y of [3.89, 4.34, 4.48]) ring(bell, dark, 0.33, 0.042, 0, y, 0);
+      pipe(inlet, cast, 0.28, [
+        [x, 3.4, -s * 0.76],
+        [x, 3.43, -s * 1.28],
+        [x, 3.75, -s * 1.44],
+      ]);
+      const h = group(ex, x);
+      h.userData.n = n;
+      const k = i % 3;
+      const end = xAt(i - k + 2) - 0.47;
+      box(h, dark, 0.97, 0.48, 0.16, 0, 3.435, s * 1.04);
+      pipe(ex, bronze, 0.225, [
+        [x, 3.42, s * 1.04],
+        [x, 3.42, s * 1.47],
+        [x - 0.13, 3.18, s * (1.94 + 0.16 * k)],
+        [x - 0.32, 2.44, s * (2.18 + 0.2 * k)],
+        [x - 0.55, 1.76, s * (2.13 + 0.22 * k)],
+        [end + 0.14, 1.02 + k * 0.32, s * 2.27],
+        [end - 0.38, 1.02 + k * 0.32, s * 2.27],
+      ]);
+      for (const d of [1.19, 1.31])
+        tube(h, steel, 0.247, 0.064, 0, 3.42, s * d).rotation.x = Math.PI / 2;
+      if (k === 2) {
+        shaft(ex, dark, 0.57, 1.03, end - 0.85, 1.34, s * 2.27);
+        for (let j = 0; j < 3; j++)
+          shaft(ex, steel, 0.58, 0.049, end - 0.48 - j * 0.36, 1.34, s * 2.27);
+      }
+
+      const unit = group(bank, x + offset);
+      unit.userData.n = n;
+      const piston = group(unit),
+        rod = group(unit);
+      tube(piston, alloy, 0.6, 0.73, 0, 0.055, 0);
+      for (let y of [0.16, 0.26, 0.36])
+        tube(piston, dark, 0.607, 0.045, 0, y, 0);
+      tube(piston, steel, 0.615, 0.043, 0, 0.41, 0);
+      shaft(piston, black, 0.135, 1.21, 0, 0, 0);
+      shaft(piston, brass, 0.095, 1.23, 0, 0, 0);
+      const marker = ring(
+        piston,
+        new T.MeshBasicMaterial({ color: 0xff601c }),
+        0.623,
+        0.039,
+        0,
+        0.39,
+        0,
       );
-      const lobe = group(cam, x);
-      shaft(lobe, dark, 0.18, 0.22, 0, 0, 0);
-      shaft(lobe, steel, 0.122, 0.214, 0, -0.218, 0);
-      block(lobe, steel, 0.21, 0.205, 0.243, 0, -0.12, 0);
-      return { valve, lobe, coil };
-    });
-    return (angle, e, selected) => {
-      const q = state(angle, i + 1);
-      piston.position.y = q.pin + e * 1.23;
-      piston.children[0].material = selected === i + 1 ? brass : alloy;
-      rod.position.set(0, q.y, q.z);
-      rod.rotation.x = Math.atan2(-q.z, q.pin - q.y);
-      gas.visible = e < 0.05;
-      gas.scale.y = 3.2 - q.pin - 0.44;
-      gas.position.y = 3.2 - gas.scale.y / 2;
-      gas.material.color.set(colors[q.stage]);
-      gas.material.opacity = q.phase < 60 ? 0.8 : 0.38;
-      valves.forEach(({ valve, lobe, coil }, j) => {
-        const lift = j ? q.intake : q.exhaust;
-        valve.position.y = -lift;
-        coil.scale.y = 0.49 - lift;
-        lobe.rotation.x = ((q.phase - (j ? 450 : 270)) * rad) / 2;
+      const halo = ring(cap, marker.material, 0.244, 0.028, 0, 4.55, 0);
+      const gas = tube(
+        unit,
+        new T.MeshBasicMaterial({
+          transparent: true,
+          opacity: 0.46,
+          depthWrite: false,
+        }),
+        0.59,
+        1,
+        0,
+        0,
+        0,
+      );
+      box(rod, steel, 0.21, L, 0.22, 0, L / 2, 0);
+      box(rod, cast, 0.216, L - 0.49, 0.127, 0, L / 2, 0);
+      shaft(rod, steel, 0.31, 0.316, 0, 0, 0);
+      shaft(rod, brass, 0.238, 0.33, 0, 0, 0);
+      const valves = [-1, 1].map((j) => {
+        const valve = group(head, x, 0, j * 0.3);
+        tube(valve, steel, 0.213, 0.04, 0, 3.235, 0);
+        tube(valve, alloy, 0.043, 0.63, 0, 3.555, 0);
+        tube(valve, dark, 0.127, 0.043, 0, 3.85, 0);
+        const coil = mesh(
+          head,
+          geo("coil", () => {
+            const curve = new T.CatmullRomCurve3(
+              Array.from(
+                { length: 73 },
+                (_, k) =>
+                  new T.Vector3(
+                    0.098 * Math.cos(k * 0.52),
+                    k / 72,
+                    0.098 * Math.sin(k * 0.52),
+                  ),
+              ),
+            );
+            return new T.TubeGeometry(curve, 72, 0.015, 6);
+          }),
+          brass,
+          x,
+          3.32,
+          j * 0.3,
+        );
+        const cam = group(head, x, 4.04, j * 0.3);
+        shaft(cam, dark, 0.17, 0.24, 0, 0, 0);
+        shaft(cam, steel, 0.133, 0.22, 0, -0.2, 0);
+        return { cam, valve, coil, intake: j !== s };
       });
-    };
-  });
-  return (angle, e, selected) => {
-    crank.rotation.x = angle * rad;
-    head.position.y = e * 2.38;
-    sleeves.position.z = -e * 2.2;
-    fly.position.x = 3.39 + e * 1.14;
-    pulley.position.x = -3.36 - e;
-    parts.forEach((fn) => fn(angle, e, selected));
+      motions.push((a, e, cut, selected) => {
+        const q = state(a, n);
+        unit.visible = head.visible = cut || e > 0;
+        piston.position.y = q.pin + e * 1.17;
+        rod.position.set(0, q.y, q.z);
+        rod.rotation.x = Math.atan2(-q.z, q.pin - q.y);
+        marker.visible = halo.visible = selected === n;
+        gas.visible = cut;
+        gas.scale.y = 3.21 - q.pin - 0.44;
+        gas.position.y = 3.21 - gas.scale.y / 2;
+        gas.material.color.set(colors[q.stage]);
+        for (const { cam, valve, coil, intake } of valves) {
+          const lift = intake ? q.intake : q.exhaust;
+          cam.rotation.x = ((q.phase - (intake ? 450 : 270)) * rad) / 2;
+          valve.position.y = -lift;
+          coil.scale.y = 0.51 - lift;
+        }
+      });
+    }
+  }
+  const update = batch(root, scene);
+  return (a, e, selected, cut = false) => {
+    shell.visible = !cut;
+    shell.position.y = -e * 1.64;
+    fly.position.x = -5.08 - e * 1.92;
+    drive.position.x = e * 2.21;
+    crank.rotation.x = main.rotation.x = (a - 30) * rad;
+    for (const fn of motions) fn(a, e, cut, selected);
+    update();
   };
 }
