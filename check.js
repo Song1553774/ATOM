@@ -34,6 +34,8 @@ try {
   );
   await page.waitForSelector("body:not(.screening)", { timeout: 15000 });
   await page.screenshot({ path: "dist/loom.png" });
+  await page.mouse.click(810, 352);
+  await page.waitForTimeout(400);
   await page.click("#reset");
   await page.locator("#play").click();
   await page.selectOption("#theme", "lab");

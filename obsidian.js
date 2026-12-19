@@ -15,7 +15,7 @@ export function obsidian(scene) {
  radiance+=texture2D(tDiffuse,uv+vec2(0.,y*.003)).rgb*(5.-abs(y))*.04;
  }
  float pool=exp(-6.*dot(uv-.5,uv-.5));
- gl_FragColor=vec4(vec3(.003,.005,.009)+pool*vec3(.009,.015,.022)+radiance*.105,1.);
+ gl_FragColor=vec4(vec3(.003,.004,.005)+pool*vec3(.004,.006,.009)+radiance*.085,1.);
  `,
     ),
   };

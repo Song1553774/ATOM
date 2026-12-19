@@ -35,6 +35,7 @@ controls.addEventListener("change", () => (redraw = true));
 let filmActive = false,
   filmStart = 0,
   rail;
+let pickedPoint = null;
 let focusOffset = 0,
   iris = 0;
 function stopFilm() {
@@ -65,9 +66,12 @@ function playFilm() {
     new T.Vector3(...target).addScaledVector(new T.Vector3(...offset), scale);
   const shots = [
     [initial, wide],
-    [shot([0.3, 1.45, 1.4], [6, 3.5, 11]), new T.Vector3(0.3, 1.45, 1.4)],
+    [shot([0.3, 1.45, 1.4], [7.6, 3.7, 10]), new T.Vector3(0.3, 1.45, 1.4)],
     [shot([1, 1.7, 3.2], [2, 0.9, 5.3]), new T.Vector3(1, 1.7, 3.2)],
-    [shot([0.45, 1.95, 3.2], [0.7, 0.65, 4.8]), new T.Vector3(0.45, 1.95, 3.2)],
+    [
+      shot([0.45, 1.95, 3.2], [0.42, 0.45, 4.25]),
+      new T.Vector3(0.45, 1.95, 3.2),
+    ],
     [shot([0.7, 3.55, 2.9], [0.75, 2.75, 5.2]), new T.Vector3(0.7, 3.55, 2.9)],
     [
       shot([1.05, 3.72, 2.82], [0.65, 2.4, 3.65]),
@@ -84,16 +88,17 @@ function advanceFilm(t) {
   const ramp = (a, b) => T.MathUtils.smootherstep(elapsed, a, b);
   focusOffset =
     1.15 * ramp(1.8, 3.4) -
-    1.22 * ramp(3.7, 5.3) +
-    0.74 * ramp(6, 7.3) -
+    1.36 * ramp(3.2, 4.65) +
+    0.88 * ramp(6.5, 7.7) -
     0.96 * ramp(7.6, 9.8) +
     0.29 * ramp(9.9, 11);
   // Cubic Hermite timing: ease into the macro shot, drift across it and rise toward the loom.
   const keys = [
     [0, 0, 0],
-    [3.9, 0.4, 0.065],
-    [6, 0.6, 0.07],
-    [9, 0.92, 0.068],
+    [3.6, 0.4, 0.08],
+    [5.25, 0.52, 0.038],
+    [6.6, 0.6, 0.09],
+    [8.8, 0.9, 0.092],
     [11, 1, 0],
   ];
   let i = 1;
@@ -121,6 +126,7 @@ for (const event of ["pointerdown", "wheel", "keydown", "change"])
   );
 const modes = ["home", "cut", "expand"];
 function fit(v, instant = false, duration = 1050) {
+  pickedPoint = null;
   view = v;
   const open = mode === "expand";
   const d =
@@ -291,10 +297,13 @@ host.onpointerup = (ev) => {
     },
     camera,
   );
-  for (const hit of ray.intersectObjects(
+  const hits = ray.intersectObjects(
     scene.children.filter((o) => o.visible && o.isInstancedMesh),
     false,
-  )) {
+  );
+  pickedPoint = hits[0]?.point.clone() ?? null;
+  redraw = true;
+  for (const hit of hits) {
     let o = hit.object.userData.source[hit.instanceId];
     while (o) {
       if (o.userData.n) {
@@ -371,6 +380,7 @@ function frame(t) {
   }
   if (filmActive) advanceFilm(t);
   controls.update(dt);
+  camera.updateMatrixWorld();
   const geometry = [a, e, selected, mode].join();
   if (geometry !== lastGeometry) {
     anchor = move(a, e, selected, mode === "cut");
@@ -378,12 +388,21 @@ function frame(t) {
     floor.position(e);
     lastGeometry = geometry;
   }
-  if (redraw) {
+  if (redraw || filmActive) {
     floor.light(t);
     const range = camera.position.distanceTo(controls.target);
-    const desired = filmActive ? 0.19 : mode === "home" ? 0.082 : 0;
+    const desired = filmActive ? 0.16 : mode === "home" ? 0.082 : 0;
     iris += (desired - iris) * (1 - Math.exp(-dt * 6));
-    if (!filmActive) focusOffset *= Math.exp(-dt * 6);
+    const selectedDepth = pickedPoint
+      ? -pickedPoint.clone().applyMatrix4(camera.matrixWorldInverse).z
+      : range;
+    const targetOffset = selectedDepth - range;
+    if (!filmActive)
+      focusOffset = T.MathUtils.lerp(
+        focusOffset,
+        targetOffset,
+        1 - Math.exp(-dt * 6),
+      );
     expose(
       Math.max(1, range + focusOffset),
       iris * (1 - T.MathUtils.smootherstep(range, 8, 18)),
@@ -406,7 +425,9 @@ function frame(t) {
       String(selected).padStart(2, "0") +
       "  /  " +
       stages[state(a, selected).stage];
-    redraw = Math.abs(iris - desired) > 0.001 || Math.abs(focusOffset) > 0.005;
+    redraw =
+      Math.abs(iris - desired) > 0.001 ||
+      Math.abs(focusOffset - targetOffset) > 0.005;
   }
   $("error").hidden = true;
   requestAnimationFrame(frame);
