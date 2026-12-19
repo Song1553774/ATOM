@@ -521,7 +521,7 @@ export function engine(scene) {
       ex = group(bank, offset),
       inlet = group(bank, offset);
 
-    const loom = group(cover),
+    const loom = group(bank, offset),
       casting = group(head);
     loom.userData.part = "loom";
     for (const [part, name] of [
@@ -533,7 +533,7 @@ export function engine(scene) {
     ])
       part.userData.part = name;
     for (let j = 0; j < 7; j++) {
-      const start = 6 + Math.min(j, 6 - j) * 0.05;
+      const start = 6.08 + Math.min(j, 6 - j) * 0.05;
       threadedBolt(
         casting,
         (j - 3) * 1.5,
@@ -542,7 +542,7 @@ export function engine(scene) {
         0.092,
         motions,
         start,
-        start + 0.32,
+        start + 0.24,
         0.76,
       );
     }
@@ -612,7 +612,7 @@ export function engine(scene) {
     }
     for (let k = 0; k <= 12; k++) {
       const x = 4.62 - k * 0.77;
-      const delay = Math.min(k, 12 - k) * 0.062 + (k > 6 ? 0.03 : 0);
+      const delay = 0.18 + Math.min(k, 12 - k) * 0.04 + (k > 6 ? 0.03 : 0);
       threadedBolt(
         cover,
         x,
@@ -621,7 +621,7 @@ export function engine(scene) {
         0.081,
         motions,
         4 + delay,
-        4.56 + delay,
+        4.53 + delay,
         0.82,
       );
       shaft(casting, dark, 0.08, 0.08, 4.89, 3.5, (k - 6) * 0.14, 6);
@@ -682,17 +682,25 @@ export function engine(scene) {
         s * 0.98 + k * 0.92,
       );
       belt.userData.part = "belt";
+      motions.push((a, e) => {
+        belt.position.x = 5.2 + 0.82 * phase(e, 3.14, 3.48);
+      });
       belt.rotation.x = (s * Math.PI) / 6;
     }
 
     motions.push((a, e, cut) => {
       gear.rotation.x = (a * rad) / 2;
       idler.rotation.x = -a * rad * 1.85;
-      block.visible = cover.visible = inlet.visible = ex.visible = !cut;
+      loom.visible =
+        block.visible =
+        cover.visible =
+        inlet.visible =
+        ex.visible =
+          !cut;
       const p = layout(e);
       idler.position.z = s * (1.18 - 0.18 * phase(e, 3, 3.28));
-      loom.position.y = 0.33 * phase(e, 0.3, 0.53) + 1.13 * p.loom;
-      loom.position.z = s * (0.18 * phase(e, 0.3, 0.54) + 0.9 * p.loom);
+      loom.position.y = 0.33 * phase(e, 0.3, 0.53) + 2.08 * p.loom;
+      loom.position.z = s * (0.18 * phase(e, 0.3, 0.54) + 2.84 * p.loom);
       block.position.z = s * p.base * 2.5;
       cover.position.y = p.cover * 3.36;
       head.position.y = p.head * 2.35;

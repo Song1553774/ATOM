@@ -180,8 +180,8 @@ function fit(v, instant = false, duration = 1050) {
     shots.intake.target[2] += 2.2 * p.intake;
     shots.header.target[1] -= 1.65 * p.exhaust;
     shots.header.target[2] += 2.86 * p.exhaust;
-    shots.loom.target[1] += 2.91 * p.cover + 0.72 * p.loom;
-    shots.loom.target[2] += 1.68 * p.cover + 1.66 * p.loom;
+    shots.loom.target[1] += 0.58 * p.loom;
+    shots.loom.target[2] += 3.82 * p.loom;
     shots.drive.target[0] += 2.21 * p.drive;
   }
   const labels = {
@@ -273,7 +273,7 @@ const stageShots = [
     [13, 8, 16],
   ],
   [
-    [1, 4.1, 3.1],
+    [1, 4.1, 3.5],
     [1.4, 4, 6.4],
   ],
   [
@@ -290,7 +290,7 @@ const stageShots = [
   ],
   [
     [1, 3.66, 3.14],
-    [1.8, 4.4, 5.7],
+    [1.55, 2.28, 4.18],
   ],
   [
     [0, 4.5, 2.8],
@@ -318,6 +318,7 @@ function travel(to) {
   orbit(false);
   pickedPoint = null;
   redraw = true;
+  $("shot").value = "reset";
   guided = true;
   previousStage = -1;
   destination = T.MathUtils.clamp(to, 0, lastStep);
@@ -330,7 +331,8 @@ function setMode(next) {
   if (open) playing = false;
   modes.forEach((id) => $(id).classList.toggle("active", id === mode));
   fit("reset", false, 1350);
-  if (open) travel(lastStep);
+  if (open && e < 1) travel(lastStep);
+  else if (open) destination = lastStep;
   else destination = 0;
 }
 $("auto").onclick = () => {
@@ -497,10 +499,10 @@ function frame(t) {
       b.title = i + 1 + " 缸 · " + stages[stage];
       b.style.setProperty("--c", colors[stage]);
       if (i + 1 === selected) {
-        $("part").textContent = open ? "分层拆解" : b.title;
+        $("part").textContent = open ? "零件观察" : b.title;
         $("part").style.color = open ? "white" : colors[stage];
         $("detail").textContent = open
-          ? "旋转查看配气机构与曲柄连杆总成。"
+          ? "点击零件，查看名称、材质和作用。"
           : desc[stage];
       }
     });
@@ -543,7 +545,13 @@ function frame(t) {
   if (redraw || filmActive) {
     floor.light(t);
     const range = camera.position.distanceTo(controls.target);
-    const desired = filmActive ? 0.16 : mode === "home" ? 0.082 : 0;
+    const desired = filmActive
+      ? 0.16
+      : mode === "home"
+        ? 0.082
+        : open && guided
+          ? 0.058
+          : 0;
     iris += (desired - iris) * (1 - Math.exp(-dt * 6));
     const selectedDepth = pickedPoint
       ? -pickedPoint.clone().applyMatrix4(camera.matrixWorldInverse).z
