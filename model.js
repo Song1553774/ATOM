@@ -208,6 +208,40 @@ function braidedLead(parent, points) {
     );
   }
 }
+// Ferrules and clamps share the centreline tangent of the formed tube.
+function plumbing(parent, material, radius, points, clamps) {
+  const route = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
+  mesh(parent, new T.TubeGeometry(route, 56, radius, 16), material);
+  function collar(t, finish, width, size, sides = 24) {
+    const at = route.getPointAt(t);
+    const fitting = tube(
+      parent,
+      finish,
+      radius * size,
+      width,
+      at.x,
+      at.y,
+      at.z,
+      sides,
+    );
+    fitting.quaternion.setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      route.getTangentAt(t),
+    );
+  }
+  for (const t of clamps) {
+    collar(t, steel, 0.092, 1.21);
+    collar(t, black, 0.045, 1.24);
+  }
+  for (const dir of [1, -1]) {
+    const end = dir === 1 ? 0 : 1;
+    const byDistance = (d) => end + (dir * d) / route.getLength();
+    collar(byDistance(0.07), brass, 0.14, 1.54, 6);
+    collar(byDistance(0.18), steel, 0.085, 1.31);
+    collar(byDistance(0.28), dark, 0.15, 1.18);
+    collar(byDistance(0.36), alloy, 0.028, 1.2);
+  }
+}
 function wheel(p, x, y, z, r, count) {
   const w = group(p, x, y, z);
   shaft(w, black, r, 0.36, 0, 0, 0, 64);
@@ -361,6 +395,54 @@ export function engine(scene) {
       tube(shell, steel, 0.072, 0.1, x, -0.76, s * 1.22, 6);
     }
   }
+
+  for (const side of [-1, 1]) {
+    // Oil galleries and return pipes attach to the crankcase during separation.
+    for (const lane of [0, 1]) {
+      const y = -0.57 + lane * 0.245;
+      const z = side * (1.47 + lane * 0.1);
+      plumbing(
+        shell,
+        lane ? steel : dark,
+        0.078,
+        [
+          [-4.35, y + 0.35, side * 1.1],
+          [-4.35, y + 0.35, z],
+          [-3.86, y, z],
+          [3.44, y, z],
+          [4.07, y + 0.09, z],
+          [4.41, y + 0.46, z],
+          [4.41, y + 0.46, side * 1.1],
+        ],
+        [0.21, 0.5, 0.78],
+      );
+    }
+    for (const x of [-3.04, 0, 3.04]) {
+      box(shell, cast, 0.21, 0.61, 0.48, x, -0.44, side * 1.35);
+      box(shell, steel, 0.103, 0.61, 0.07, x, -0.44, side * 1.67);
+      for (const y of [-0.71, -0.18])
+        tube(shell, dark, 0.065, 0.12, x, y, side * 1.72, 6).rotation.x =
+          Math.PI / 2;
+    }
+    // Front coolant union with a flexible elbow and bolted mounting flange.
+    const z = side * 1.96;
+    box(shell, cast, 0.61, 0.76, 0.63, 4.44, 0.29, side * 1.37);
+    shaft(shell, dark, 0.32, 0.25, 4.67, 0.34, side * 1.42);
+    plumbing(
+      shell,
+      black,
+      0.128,
+      [
+        [4.62, 0.37, side * 1.36],
+        [4.61, 0.38, z],
+        [4.12, 0.49, z],
+        [3.2, 0.54, z],
+        [2.62, 0.61, side * 1.86],
+        [2.49, 0.42, side * 1.08],
+      ],
+      [0.24, 0.66],
+    );
+  }
   const plate = machined(shell, "timing", cast, 4.97, 0, 0);
   plate.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
   for (const side of [-1, 1]) {
@@ -467,6 +549,32 @@ export function engine(scene) {
         s * 0.984,
       );
     for (let z of [-0.3, 0.3]) shaft(head, steel, 0.102, 9.54, 0, 4.04, z);
+
+    // The feed rail and six short branches travel with their inlet bank.
+    shaft(inlet, cast, 0.107, 9.35, 0, 4.03, -s * 1.84);
+    for (const sign of [-1, 1]) {
+      shaft(inlet, brass, 0.148, 0.19, sign * 4.63, 4.03, -s * 1.84, 6);
+      plumbing(
+        inlet,
+        black,
+        0.07,
+        [
+          [sign * 4.7, 4.03, -s * 1.84],
+          [sign * 4.94, 3.98, -s * 1.84],
+          [sign * 4.92, 3.57, -s * 1.65],
+          [sign * 4.5, 3.51, -s * 1.35],
+          [sign * 3.95, 3.51, -s * 1.32],
+        ],
+        [],
+      );
+    }
+    for (let i = 0; i < 6; i++) {
+      const x = xAt(i);
+      tube(inlet, steel, 0.133, 0.45, x, 3.82, -s * 1.82);
+      tube(inlet, brass, 0.15, 0.083, x, 3.94, -s * 1.82, 6);
+      box(inlet, dark, 0.27, 0.2, 0.42, x, 3.66, -s * 1.63);
+      box(inlet, cast, 0.17, 0.12, 0.33, x, 4.02, -s * 1.7);
+    }
     const gear = wheel(drive, 5.21, 3.39, s * 1.96, 0.74, 8),
       idler = wheel(drive, 5.2, 1.64, s * 1.18, 0.47, 6);
     for (let k of [-1, 1]) {
