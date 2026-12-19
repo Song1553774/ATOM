@@ -797,6 +797,9 @@ export function engine(scene) {
       idler.position.z = s * (1.18 - 0.18 * p.tension);
       loom.position.y = 0.33 * p.unplug + 2.08 * p.loom;
       loom.position.z = s * (0.18 * p.loom + 2.84 * p.loom);
+      // Park finished subassemblies at the ends of the bench outside the work area.
+      head.position.x = offset + s * 13 * p.stow;
+      ex.position.x = offset + s * 14 * p.stow;
       head.position.z = s * 4.05 * p.park;
       cover.position.y = p.cover * 3.36 + p.park * 2.75;
       head.position.y = p.head * 2.35;
@@ -927,7 +930,13 @@ export function engine(scene) {
       for (let y of [0.16, 0.26, 0.36])
         tube(piston, dark, 0.607, 0.045, 0, y, 0);
       tube(piston, steel, 0.615, 0.043, 0, 0.41, 0);
-      shaft(piston, black, 0.135, 1.21, 0, 0, 0);
+
+      tube(piston, cast, 0.49, 0.014, 0, 0.435, 0, 64);
+      ring(piston, alloy, 0.488, 0.009, 0, 0.444, 0);
+      for (const end of [-1, 1]) {
+        shaft(piston, black, 0.135, 0.028, end * 0.59, 0, 0);
+        ring(piston, steel, 0.132, 0.014, end * 0.6, 0, 0, true);
+      }
 
       const wrist = group(unit),
         clips = group(unit),
@@ -1028,9 +1037,11 @@ export function engine(scene) {
         // Keep the small-end eye coincident with its pin as the rod straightens.
         const pull = phase(e, 11 + 0.024 * i, 11.84 + 0.024 * i);
         const height = T.MathUtils.lerp(q.pin, 6.12 + (i % 2) * 0.97, pull);
-        piston.position.y = height;
-        wrist.position.set(1.39 * p.pin, height, 0);
-        clips.position.y = height;
+        // Offset adjacent pairs only once both big ends have cleared the deck.
+        const lane = (i % 2 ? 1 : -1) * 0.34 * phase(e, 11.87, 12.09);
+        piston.position.set(0, height, lane);
+        wrist.position.set(1.39 * p.pin, height, lane);
+        clips.position.set(0, height, lane);
         clips.children.forEach((c, k) =>
           c.position.set(
             (k ? 1 : -1) * (0.62 + 0.12 * p.clips),
@@ -1038,11 +1049,11 @@ export function engine(scene) {
             0.37 * p.clips ** 2,
           ),
         );
-        rod.rotation.x = tilt * (1 - Math.min(1, 2 * pull));
+        rod.rotation.x = tilt * (1 - T.MathUtils.smootherstep(pull, 0, 0.46));
         rod.position.set(
           0,
           height - L * Math.cos(rod.rotation.x) - 0.94 * p.split,
-          -L * Math.sin(rod.rotation.x),
+          lane - L * Math.sin(rod.rotation.x),
         );
 
         rim.visible =

@@ -110,7 +110,8 @@ test("internal release order and wrist pin alignment in both banks", () => {
               1e-6,
           );
           assert.ok(
-            Math.abs(r.position.z + 2.04 * Math.sin(r.rotation.x)) < 1e-6,
+            Math.abs(r.position.z + 2.04 * Math.sin(r.rotation.x) - pos.z) <
+              1e-6,
           );
         });
     }

@@ -115,7 +115,16 @@
     </main>
     <div id="procedure" hidden>
       <div class="sequence">
-        <button id="macro">螺栓特写</button><b id="stepName"></b
+        <div class="study">
+          <button id="macro">螺栓特写</button>
+          <button id="lines" aria-pressed="true" hidden>引导线</button>
+          <button id="float" hidden>悬浮特写</button>
+        </div>
+        <span class="stepChooser"
+          ><b id="stepName"></b>⌄<select
+            id="jump"
+            aria-label="跳至拆解步骤"
+          ></select></span
         ><span id="stepNote"></span>
         <input
           id="timeline"

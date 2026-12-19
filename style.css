@@ -780,3 +780,65 @@ dialog::backdrop {
 #fine button:disabled {
   opacity: 0.48;
 }
+
+.study {
+  float: right;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.study button {
+  margin: 0 !important;
+  padding: 4px 9px;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #e5eaf2;
+  border: 1px solid #526578;
+}
+#lines[aria-pressed="true"] {
+  color: #9de3ff;
+  border-color: #3d819e;
+  background: #15333e;
+}
+#float {
+  background: #342720;
+  color: #ffb184;
+  border-color: #8c5235;
+}
+.stepChooser {
+  position: relative;
+  color: #ff985f;
+  margin-right: 12px;
+  white-space: nowrap;
+}
+.stepChooser:focus-within {
+  outline: 1px solid currentColor;
+}
+#stepName {
+  margin-right: 5px;
+}
+#jump {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+}
+@media (max-width: 1160px) {
+  #stepNote {
+    display: block;
+    font-size: 11px;
+    margin-top: 3px;
+  }
+}
+@media (max-width: 900px) {
+  .study button {
+    padding: 2px 5px;
+    font-size: 11px;
+  }
+  #stepNote {
+    clear: both;
+  }
+  .study {
+    gap: 3px;
+  }
+}

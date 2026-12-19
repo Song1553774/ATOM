@@ -1,3 +1,4 @@
+import { assemblyGuides } from "./guides.js";
 import { inspector } from "./inspect.js";
 import { steps, lastStep, layout } from "./assembly.js";
 import { lens } from "./lens.js";
@@ -138,11 +139,14 @@ function fit(v, instant = false, duration = 1050) {
   pickedPoint = null;
   view = v;
   const open = mode === "expand";
+  const spread = open && e * lastStep > 9 ? 1.48 : 1;
   const d =
-    Math.max(
-      open ? 18.4 : v === "top" ? 12.8 : 12.5,
-      (open ? 25 : 15.7) / camera.aspect,
-    ) / 0.554;
+    (spread *
+      Math.max(
+        open ? 18.4 : v === "top" ? 12.8 : 12.5,
+        (open ? 25 : 15.7) / camera.aspect,
+      )) /
+    0.554;
   controls.minDistance = 4;
   controls.maxDistance = Math.max(d, Math.min(48, d * 2));
   const target = new T.Vector3(0, open ? 2.8 : 1.34, 0);
@@ -178,6 +182,7 @@ function fit(v, instant = false, duration = 1050) {
     const p = layout(e);
     shots.intake.target[1] += 3.81 * p.intake;
     shots.intake.target[2] += 2.2 * p.intake;
+    shots.header.target[0] += 14 * p.stow;
     shots.header.target[1] -= 1.65 * p.exhaust;
     shots.header.target[2] += 2.86 * p.exhaust;
     shots.loom.target[1] += 0.58 * p.loom;
@@ -302,12 +307,12 @@ const stageShots = [
     [7, 4, 12],
   ],
   [
-    [0, 5.4, 6.6],
+    [0, 4.13, 6.7],
     [5, 4, 11],
   ],
   [
-    [1, 5.2, 6.7],
-    [1.35, 1.9, 5.6],
+    [1, 3.76, 6.88],
+    [1.15, 0.95, 4.1],
   ],
   [
     [0, -0.6, 0],
@@ -315,7 +320,7 @@ const stageShots = [
   ],
   [
     [0, -1, 0],
-    [2.5, 0.7, 9],
+    [2.5, -1.7, 9],
   ],
   [
     [0, 3.3, 1.8],
@@ -334,8 +339,8 @@ const stageShots = [
     [4, 0.9, 13],
   ],
   [
-    [0, -1.8, 0],
-    [5, 2, 14],
+    [0, -1.55, 0],
+    [4, 1.3, 12.5],
   ],
 ];
 function guide(stage) {
@@ -346,6 +351,82 @@ function guide(stage) {
     .add(target);
   glide(pos, target, stage === 1 || stage === 5 ? 1300 : 1550);
 }
+const guides = assemblyGuides(scene, move.paths);
+let linesOn = true;
+$("lines").onclick = () => {
+  linesOn = !linesOn;
+  $("lines").setAttribute("aria-pressed", linesOn);
+  redraw = true;
+};
+steps.forEach(([label], i) => $("jump").add(new Option(i + "　" + label, i)));
+$("jump").onchange = () => {
+  const step = +$("jump").value;
+  $("shot").value = "reset";
+  $("jump").blur();
+  curtain();
+  inspect.clear();
+  orbit(false);
+  guided = false;
+  e = step / lastStep;
+  destination = step;
+  pickedPoint = null;
+  redraw = true;
+  guide(step);
+};
+function curtain() {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+    renderer.domElement.animate(
+      [
+        { opacity: 0.1, filter: "blur(9px)" },
+        { opacity: 1, filter: "blur(0px)" },
+      ],
+      { duration: 580, easing: "ease-out" },
+    );
+}
+function floatPart() {
+  if (inspect.solo) {
+    returnFromSolo();
+    return;
+  }
+  const stage = Math.max(8, Math.ceil(e * lastStep));
+  const pool = move.paths.filter((p) => p.stage === stage);
+  if (!inspect.canFloat) {
+    const chosen =
+      pool.find((p) => p.part.parent.userData.n === 9) ??
+      pool[Math.floor(pool.length / 2)];
+    if (!chosen) return;
+    inspect.select(chosen.part, chosen.part.getWorldPosition(new T.Vector3()));
+  }
+  destination = e * lastStep;
+  guided = false;
+  orbit(false);
+  pickedPoint = null;
+  const { radius: size, wide } = inspect.isolate();
+  const at = new T.Vector3(0, 2, 0);
+  const dist = Math.max(
+    0.64,
+    (size * 4.55) / Math.min(wide ? 1.8 : 1, camera.aspect),
+  );
+  controls.minDistance = 0.28;
+  controls.maxDistance = Math.max(48, dist * 1.4);
+  const offset = new T.Vector3(wide ? 0.42 : 0.88, 0.26, 1).setLength(dist);
+  glide(at.clone().add(offset.clone().multiplyScalar(1.36)), at, 0, true);
+  glide(at.clone().add(offset), at, 1200);
+  curtain();
+  redraw = true;
+}
+function returnFromSolo() {
+  inspect.clear();
+  controls.minDistance = 1.1;
+  guide(Math.ceil(e * lastStep));
+  curtain();
+  redraw = true;
+}
+$("float").onclick = floatPart;
+window.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && inspect.solo) returnFromSolo();
+});
+
 let pendingBolt = null;
 function travel(to) {
   pendingBolt = null;
@@ -363,6 +444,7 @@ function setMode(next) {
   const open = mode === "expand";
   $("procedure").hidden = !open;
   document.querySelector("footer").hidden = open;
+  controls.maxPolarAngle = Math.PI * (open ? 0.62 : 0.492);
   if (open) playing = false;
   modes.forEach((id) => $(id).classList.toggle("active", id === mode));
   fit("reset", false, 1350);
@@ -384,14 +466,16 @@ $("next").onclick = () => travel(Math.floor(e * lastStep + 0.0001) + 1);
 $("back").onclick = () => travel(Math.ceil(e * lastStep - 0.0001) - 1);
 $("reverse").onclick = () => travel(0);
 $("timeline").oninput = () => {
+  const wasSolo = inspect.solo;
   inspect.clear();
   goal = null;
   guided = false;
   destination = +$("timeline").value;
   e = destination / lastStep;
+  if (wasSolo) guide(Math.ceil(destination));
   redraw = true;
 };
-$("dismiss").onclick = () => fit("reset");
+$("dismiss").onclick = () => (inspect.solo ? returnFromSolo() : fit("reset"));
 
 modes.forEach((id) => ($(id).onclick = () => setMode(id)));
 $("play").onclick = () => {
@@ -436,6 +520,7 @@ const ray = new T.Raycaster();
 let start;
 host.onpointerdown = (ev) => (start = [ev.clientX, ev.clientY]);
 host.onpointerup = (ev) => {
+  if (inspect.solo) return;
   if (!start || Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4)
     return;
   const r = host.getBoundingClientRect();
@@ -447,7 +532,9 @@ host.onpointerup = (ev) => {
     camera,
   );
   const hits = ray.intersectObjects(
-    scene.children.filter((o) => o.visible && o.isInstancedMesh),
+    scene.children.filter(
+      (o) => o.visible && o.isInstancedMesh && o.userData.source,
+    ),
     false,
   );
   redraw = true;
@@ -615,6 +702,11 @@ function frame(t) {
       current + " / " + lastStep + "　" + steps[current][0];
     $("stepNote").textContent =
       delta < 0 ? "逆序回装 · " + steps[current][0] : steps[current][1];
+    if (document.activeElement !== $("jump")) $("jump").value = current;
+    $("macro").hidden = current >= 8;
+    $("lines").hidden = current < 8;
+    $("float").hidden = current < 8 && !inspect.canFloat;
+    $("float").textContent = inspect.solo ? "返回装配" : "悬浮特写";
     $("timeline").value = value;
     $("timeline").style.setProperty("--progress", e * 100 + "%");
     $("back").disabled = $("reverse").disabled = e === 0;
@@ -686,16 +778,24 @@ function frame(t) {
     inspect.sync();
     showBolt(inspect.joint);
   }
+  if (inspect.solo) {
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      inspect.animate(t);
+    redraw = true;
+  }
   if (redraw || filmActive) {
+    guides(e * lastStep, open && linesOn && !inspect.solo);
     floor.light(t);
     const range = camera.position.distanceTo(controls.target);
-    const desired = filmActive
-      ? 0.16
-      : mode === "home"
-        ? 0.082
-        : open && guided
-          ? 0.058
-          : 0;
+    const desired = inspect.solo
+      ? 0.03
+      : filmActive
+        ? 0.16
+        : mode === "home"
+          ? 0.082
+          : open && guided
+            ? 0.058
+            : 0;
     iris += (desired - iris) * (1 - Math.exp(-dt * 6));
     const selectedDepth = pickedPoint
       ? -pickedPoint.clone().applyMatrix4(camera.matrixWorldInverse).z
