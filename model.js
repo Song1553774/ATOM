@@ -120,6 +120,7 @@ function batch(root, scene) {
     const first = list[0],
       o = new T.InstancedMesh(first.geometry, first.material, list.length);
     o.frustumCulled = false;
+    o.castShadow = o.receiveShadow = !first.material.isMeshBasicMaterial;
     o.userData.source = [];
     scene.add(o);
     return { list, o };
