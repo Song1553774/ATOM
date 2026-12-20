@@ -142,11 +142,12 @@ npm run build
 
 ## 方案 C 第一阶段 · 单缸失火
 
-1. 点「实验」，观察同一缸的两个状态。首次默认 7 缸，左侧正常，右侧失火。慢放到本缸相位 125° 自动停下。系统启用减少动态效果时直接显示 115° 静帧，可手动重播。
-2. 看上方，正常缸内橙色燃气推动活塞，右侧蓝叉表示缺少这次燃烧。看下方，两侧活塞位置相同，失火侧曲轴仍通过连杆带动活塞。点「恢复正常」或「模拟失火」在原角度切换右侧。点缸号换缸，点「重播做功冲程」回看关键片段。底部播放和拖动可自由探索完整周期。
-3. 点「查看 V12 整机剖面」保留故障和角度，查看气门和做功顺序。7 缸在 60° 缺失时，1 缸到 5 缸的间隔从两段 60° 合为 120°。返回同缸对照会重新演示。关闭实验、切换整机或拆解、进入导师都会清除故障。
+1. 点「实验」先观察正常的 V12 剖面。首次选择 7 缸。橙光表示燃烧，金线沿当前做功缸的活塞、连杆、曲轴到达飞轮。两个图层可独立关闭。
+2. 点「模拟 7 缸失火」。镜头转向两列气缸，从目标做功前 32° 开始慢放，到本缸相位 48° 停下。7 缸在曲轴 60° 缺失做功，停帧在 108°。红叉跟随机构，目标缸没有橙光及本次金线，其他缸继续工作。底部 07 位置留下虚线缺口，1 缸到 5 缸的有效做功间隔变成 120°。
+3. 点「重看失火」回看过程，或拖动底部转角自由观察，点「定位缺口」回到关键帧。点脉冲图缸号更换对象，故障随之转移。点「恢复正常」在同角度查看橙光、金线和脉冲恢复，点「播放整机」继续。
+4. 点选中缸的标签或「查看局部对照」并排观察同一缸。左侧正常，右侧可切换条件，慢放到本缸相位 125° 停住。点「查看 V12 整机剖面」保留当前角度和故障返回。关闭实验、切换整机或拆解、进入导师都会清除故障。
 
-时序图统计一个 720° 周期内的有效做功事件，持续单缸失火为 11/12。对照视图复用装配模型的活塞连杆，缸壁、曲柄、燃气和箭头是教学示意。模型按选定播放速度推进，不求解缸压、转矩、功率或转速下降。
+开启系统减少动态效果时，自动观察直接显示整机 48° 或局部 115° 的本缸静帧，仍可手动播放。脉冲图的每格对应 60°，峰形仅表示做功事件，金线在该格内依次标出传递路径。其他缸的做功冲程可重叠。11/12 表示每 720° 的有效事件数。未求解真实缸压、扭矩、功率、机械振动和转速变化。
 
 ### 本地教学控制接口
 
@@ -156,13 +157,12 @@ npm run build
 const lab = window.ATOMLab
 lab.command({action:"select", n:7})
 lab.command({action:"misfire"})
-lab.command({action:"replay"}) // 从本缸做功起点开始并排慢放
+lab.command({action:"observe"}) // 整机慢放，跨过缺失事件
 const evidence = lab.read()
 console.log(evidence.events.filter(e => e.missing), evidence.gap)
-lab.command({action:"restore"})
-lab.command({action:"exit"})
+// 演示异步推进。观察后可分别调用 restore 恢复、exit 退出。
 ```
 
-- command 成功返回 true，未知动作、额外字段、非法缸号返回 false。只接受 open、select、locate、misfire、restore、play、pause、replay、overview、exit。只有 select 需要额外字段 n，整数 1 至 12。除 exit 外，未打开实验时会自动进入。select 和 locate 定位并暂停；misfire 与 restore 在实验中保持当前角度及播放状态。选缸时故障跟随新目标。replay 保留当前故障开关并重播对照，overview 原角度暂停并回到整机剖面。单独调用 open 从整机剖面开始。
-- read 返回独立快照。comparing 表示同缸对照，demo 表示正在自动演示。active、playing、target、failed 表示实验与播放状态、目标缸、故障开关。angle、phase、start、gap 均以曲轴度数计。stroke 为计划冲程，失火时需结合 failed 和 events 判断。pin 是活塞销相对高度，intake 和 exhaust 是理想气门升程，均为模型尺度。previous、next 为相邻计划缸号，count 为周期有效次数，events 含 n、angle、missing。
+- command 成功返回 true，未知动作、额外字段、非法缸号返回 false。只接受 open、select、locate、misfire、restore、play、pause、observe、replay、overview、exit。只有 select 需要额外字段 n，整数 1 至 12。除 exit 外，未打开实验时会自动进入。select 和 locate 定位并暂停；misfire 与 restore 在实验中保持当前角度及播放状态。选缸时故障跟随新目标。observe 回到整机并慢放目标事件。replay 保留当前故障开关并重播对照，overview 原角度暂停并回到整机剖面。单独调用 open 从整机剖面开始。
+- read 返回独立快照。comparing 表示同缸对照，demo 表示局部自动演示，observing 表示整机事件慢放。event 是当前 60° 时段的计划缸号，burn 和 flow 是整机燃烧和动力图层开关。active、playing、target、failed 表示实验与播放状态、目标缸、故障开关。angle、phase、start、gap 均以曲轴度数计。stroke 为计划冲程，失火时需结合 failed 和 events 判断。pin 是活塞销相对高度，intake 和 exhaust 是理想气门升程，均为模型尺度。previous、next 为相邻计划缸号，count 为周期有效次数，events 含 n、angle、missing。
 - 先执行 npm run build，再运行 node lab.check.js 进行离线专项验收。测试使用 Edge，桌面和移动视口截图保存在 dist。
