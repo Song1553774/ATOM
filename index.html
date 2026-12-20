@@ -37,6 +37,13 @@
         <div id="marker" hidden><span></span></div>
         <div id="error" hidden>请启用 WebGL 2 后刷新</div>
       </div>
+      <div id="pulsePanel">
+        <div class="labLine">
+          <span>做功脉冲 · 点缸号切换</span
+          ><output id="eventNow" aria-live="off"></output>
+        </div>
+        <div id="pulseSlots"><div id="pulseCursor"></div></div>
+      </div>
       <section>
         <small><i></i> POWERTRAIN LAB</small>
         <h1>V12</h1>
@@ -126,12 +133,7 @@
             <button id="normal" data-action="restore">恢复正常</button
             ><button id="failed" data-action="misfire">模拟失火</button>
           </div>
-          <div class="labLine labCaption">
-            选缸 · 按做功顺序排列<button
-              id="seekStart"
-              data-action="locate"
-            ></button>
-          </div>
+          <div class="labLine labCaption">选缸 · 按做功顺序排列</div>
           <div class="labChart">
             <div class="labAxis">
               <span>缸号</span><span>正常</span><span id="rowName">实验</span>
@@ -148,6 +150,11 @@
           </div>
           <div class="labLine heightLine">
             活塞高度<meter id="pistonHeight" aria-label="活塞相对高度"></meter>
+          </div>
+          <div id="layers">
+            <label><input type="checkbox" id="burn" checked />燃烧显示</label>
+            <label><input type="checkbox" id="flow" checked />动力传递</label>
+            <button id="seekStart">慢放本缸</button>
           </div>
           <p id="labResult" role="status"></p>
           <button id="switchLab"></button>
@@ -292,8 +299,8 @@
         01–06 与下排 07–12 分属两列。
       </p>
       <p>
-        点「实验」并排看同一缸。左侧正常做功，右侧可切换失火和恢复。橙色与直箭头表示燃气推动活塞，蓝叉表示这次没有燃烧。点缸号换缸，点「查看
-        V12 整机剖面」观察整机时序。
+        点「实验」观察
+        V12。橙光表示燃烧，金线沿活塞、连杆、曲轴传至飞轮。点击「模拟失火」慢放，比较红叉与脉冲缺口。点图下缸号换缸，点模型上的目标标签查看局部对照。「恢复正常」可在原角度验证变化。脉冲和动力路径仅作示意。
       </p>
       <p>
         曲轴每转 60° 有一缸开始做功。点火顺序为 1 → 7 → 5 → 11 → 3 → 9 → 6 → 12

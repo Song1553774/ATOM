@@ -1,10 +1,12 @@
+import { transferTrace } from "./transfer.js";
 import * as T from "three";
 import { order, state } from "./engine.js";
 
 // Local coordinates use the actual bank transform, including the rod offset.
-export function firingDisplay(scene, details) {
+export function firingDisplay(scene, details, flywheel) {
   const root = new T.Group();
   scene.add(root);
+  const transfer = transferTrace(root);
   const volume = new T.CylinderGeometry(0.59, 0.59, 1, 48);
   const ring = new T.TorusGeometry(0.62, 0.026, 8, 64);
   const slash = new T.BoxGeometry(0.078, 0.62, 0.078);
@@ -87,6 +89,7 @@ export function firingDisplay(scene, details) {
   return (angle, fault, settings, camera) => {
     root.visible = !!settings;
     if (!settings) return;
+    transfer(null);
     for (const light of lights) light.intensity = 0;
     for (const { n, frame, gas, band, cross, halo } of chambers) {
       const q = state(angle, n),
@@ -94,6 +97,8 @@ export function firingDisplay(scene, details) {
         power = q.phase < 180;
       frame.matrix.copy(details[n].pistonDetail.parent.parent.matrixWorld);
       frame.matrixWorldNeedsUpdate = true;
+      if (!miss && settings.flow && q.phase < 60)
+        transfer(frame.matrix, q, flywheel);
       const top = q.pin + 0.44;
       gas.scale.y = 3.21 - top;
       gas.position.y = top + gas.scale.y * 0.5;
@@ -102,7 +107,7 @@ export function firingDisplay(scene, details) {
       gas.material.uniforms.missing.value = miss;
       halo.visible = gas.visible && !miss;
       halo.position.copy(gas.position);
-      halo.material.opacity = 0.8 * (1 - q.phase / 180);
+      halo.material.opacity = 0.57 * (1 - q.phase / 180);
       band.visible = miss || (gas.visible && q.phase < 105);
       band.position.y = top - 0.04;
       band.material.color.set(miss ? 0xff4433 : 0xffaa45);
@@ -113,7 +118,7 @@ export function firingDisplay(scene, details) {
       if (miss) {
         cross.position.set(0, gas.position.y, 0).applyMatrix4(frame.matrix);
         cross.quaternion.copy(camera.quaternion);
-        cross.scale.setScalar(power ? 1.15 : 0.76);
+        cross.scale.setScalar(power ? 1.08 : 0.66);
       } else if (gas.visible && q.phase < 120) {
         const light = lights[Math.floor(q.phase / 60)];
         light.position.set(0, top + 0.24, 0).applyMatrix4(frame.matrix);

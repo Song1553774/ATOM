@@ -609,6 +609,20 @@ host.onpointerup = (ev) => {
   if (!start || Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4)
     return;
   const r = host.getBoundingClientRect();
+  if (lab.active) {
+    anchor.getWorldPosition(loc).project(camera);
+    const dist = Math.hypot(
+      ev.clientX - r.x - ((loc.x + 1) * r.width) / 2,
+      ev.clientY - r.y - ((1 - loc.y) * r.height) / 2,
+    );
+    if (
+      dist <
+      Math.max(13, r.height / camera.position.distanceTo(controls.target))
+    ) {
+      lab.inspectCylinder(selected);
+      return;
+    }
+  }
   ray.setFromCamera(
     {
       x: ((ev.clientX - r.x) * 2) / r.width - 1,
@@ -1162,7 +1176,8 @@ function frame(t) {
         targetOffset,
         1 - Math.exp(-dt * 6),
       );
-    if (overview) showFiring ??= firingDisplay(scene, move.details);
+    if (overview)
+      showFiring ??= firingDisplay(scene, move.details, move.flywheel);
     showFiring?.(a, lab.fault, overview ? lab.settings : null, camera);
     if (lab.comparing) {
       compareScene ??= createComparison(renderer, scene, move.details);

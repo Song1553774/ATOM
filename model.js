@@ -1396,5 +1396,6 @@ export function engine(scene) {
   move.joints = joints;
   move.paths = paths;
   move.details = details;
+  move.flywheel = fly;
   return move;
 }

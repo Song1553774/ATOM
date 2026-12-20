@@ -3,7 +3,7 @@ import { order, L, R } from "./engine.js";
 const $ = (id) => document.getElementById(id);
 export function mountLab({ snapshot, enter, update, focus }) {
   const lab = createExperiment();
-  const settings = { burn: true };
+  const settings = { burn: true, flow: true };
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   let observing = false;
   let last = -1;
@@ -30,7 +30,10 @@ export function mountLab({ snapshot, enter, update, focus }) {
       setCompare(false);
       update(target, null, false);
     }
-    if (active && !was) enter();
+    if (active && !was) {
+      setCompare(false);
+      enter();
+    }
     $("labPanel").hidden = !active;
     $("lab").setAttribute("aria-pressed", String(active));
     document.body.classList.toggle("inLab", active);
@@ -124,13 +127,31 @@ export function mountLab({ snapshot, enter, update, focus }) {
     if (!comparing) observe(true);
   };
   $("normal").onclick = () => {
+    if (!comparing && !lab.fault) {
+      command({ action: read().playing ? "pause" : "play" });
+      return;
+    }
     command({ action: "restore" });
     if (!comparing) focus(false);
   };
-  $("seekStart").onclick = () => command({ action: "observe" });
+  $("seekStart").onclick = () => {
+    if (!lab.fault) return command({ action: "observe" });
+    command({ action: "pause" });
+    const s = read();
+    update(s.target, (s.start + 48) % 720, false);
+    focus(true);
+  };
   $("marker").onclick = () => {
     if (lab.active && !comparing) replay(true);
   };
+  for (const id of ["flow", "burn"]) {
+    $(id).onchange = () => {
+      settings[id] = $(id).checked;
+      update(read().target, null, null);
+      draw();
+    };
+  }
+  const pulses = [];
   const cells = order.map((n, i) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -142,6 +163,16 @@ export function mountLab({ snapshot, enter, update, focus }) {
       if (comparing) replay(true);
       else observe(true);
     };
+    const pulse = document.createElement("button");
+    pulse.type = "button";
+    pulse.innerHTML =
+      '<svg viewBox="0 0 80 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 H17 C30 28 29 3 39 3 S48 28 64 28 H80"/></svg><span>' +
+      String(n).padStart(2, "0") +
+      "</span>";
+    pulse.onclick = button.onclick;
+    pulse.title = button.title;
+    pulses.push(pulse);
+    $("pulseSlots").append(pulse);
     $("tracks").append(button);
     return button;
   });
@@ -153,13 +184,17 @@ export function mountLab({ snapshot, enter, update, focus }) {
     $("failed").setAttribute("aria-pressed", s.failed);
     $("labCount").textContent = s.count + " / 12";
     $("labGap").textContent = s.gap + "°";
-    $("seekStart").textContent = "慢放本缸";
+    $("seekStart").textContent = s.failed ? "定位缺口" : "慢放本缸";
     $("failed").textContent = comparing
       ? "模拟失火"
       : s.failed
         ? "重看失火"
         : "模拟 " + s.target + " 缸失火";
-    $("normal").textContent = s.failed ? "恢复正常" : "正常运行";
+    $("normal").textContent = s.failed
+      ? "恢复正常"
+      : comparing
+        ? "正常"
+        : "播放整机";
     $("rowName").textContent = comparing ? "右侧" : "实验";
     $("labQuestion").textContent = comparing
       ? "失火了，活塞为什么还在动？"
@@ -172,12 +207,18 @@ export function mountLab({ snapshot, enter, update, focus }) {
         : "两侧都能正常做功。点「模拟失火」，对比做功时的橙色燃气和活塞位置。"
       : s.failed
         ? s.target +
-          " 缸缺少一次做功，" +
+          " 缸在 " +
+          s.start +
+          "° 缺少一次做功。" +
           s.previous +
           " 缸到 " +
           s.next +
-          " 缸的间隔从两段 60° 变成 120°。"
-        : "橙光表示燃烧。每隔 60° 有一缸开始做功。点击模拟失火，观察哪一次橙光消失。";
+          " 缸间隔变为 120°，红叉处的活塞仍在动。"
+        : "每隔 60° 有一缸开始做功。" +
+          (settings.burn ? "橙光表示燃烧。" : "") +
+          (settings.flow
+            ? "金线沿连杆和曲轴传至飞轮。"
+            : "点缸号可切换观察目标。");
     s.events.forEach(({ n, missing, angle }, i) => {
       const b = cells[i];
       b.setAttribute("aria-pressed", n === s.target);
@@ -185,6 +226,10 @@ export function mountLab({ snapshot, enter, update, focus }) {
         "aria-label",
         n + " 缸 " + angle + "° " + (missing ? "缺失" : "正常"),
       );
+      const pulse = pulses[i];
+      pulse.classList.toggle("missing", missing);
+      pulse.setAttribute("aria-pressed", n === s.target);
+      pulse.setAttribute("aria-label", b.getAttribute("aria-label"));
       b.classList.toggle("missing", missing);
       b.lastChild.textContent = missing ? "×" : "";
     });
@@ -206,6 +251,22 @@ export function mountLab({ snapshot, enter, update, focus }) {
           : "燃气推动活塞"
         : s.stroke + "冲程";
       $("replayLab").textContent = demo ? "慢放中 · 从头播放" : "重播做功冲程";
+    }
+    if (!comparing) {
+      if (!s.failed)
+        $("normal").textContent = s.playing ? "暂停整机" : "播放整机";
+      const gap = s.failed && s.event === s.target;
+      $("eventNow").textContent =
+        (observing ? "慢放 · " : "") +
+        s.event +
+        " 缸" +
+        (gap ? " · 缺失做功" : " · 做功");
+      $("eventNow").classList.toggle("gap", gap);
+      $("pulseCursor").style.transform =
+        "translateX(" + (angle % 720) / 7.2 + "%)";
+      pulses.forEach((p, i) =>
+        p.classList.toggle("current", order[i] === s.event),
+      );
     }
     $("sweep").style.left = 4 + angle / 7.5 + "%";
     $("pistonHeight").value = (s.pin - L + R) / (2 * R);

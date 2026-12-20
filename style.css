@@ -1521,7 +1521,7 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 @media (max-width: 900px) {
   .inLab:not(.comparing) #stage {
     top: 58px;
-    bottom: 374px;
+    bottom: 359px;
   }
 }
 
@@ -1535,11 +1535,200 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   display: none;
 }
 .inLab:not(.comparing) #stage canvas {
-  mask-image: linear-gradient(
-    90deg,
-    transparent,
-    #000 6%,
-    #000 96%,
-    transparent
-  );
+  mask-composite: intersect;
+  mask-image:
+    linear-gradient(transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(90deg, transparent, #000 6%, #000 96%, transparent);
+}
+#pulsePanel,
+.comparing #layers,
+.inLab:not(.comparing) :is(.labChart, .labScale, .labCaption) {
+  display: none;
+}
+.inLab:not(.comparing) #pulsePanel {
+  display: block;
+  position: absolute;
+  bottom: 9px;
+  left: clamp(365px, 29vw, 446px);
+  right: 5%;
+  font:
+    12px "Microsoft YaHei",
+    sans-serif;
+  color: #bdd0df;
+}
+#eventNow {
+  letter-spacing: 0.04em;
+  color: #ffcc95;
+  font-size: 12px;
+}
+#eventNow.gap {
+  color: #ff9184;
+}
+#pulseSlots {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  margin-top: 6px;
+}
+#pulseSlots button {
+  flex-direction: column;
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #b2c6d7;
+  font:
+    12px Consolas,
+    monospace;
+}
+#pulseSlots button svg {
+  display: block;
+  width: 100%;
+  height: 29px;
+  fill: none;
+  stroke: #bb9872;
+  margin-bottom: 3px;
+}
+#pulseSlots path {
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1.5px;
+}
+#pulseSlots button.current {
+  color: #ffcd8b;
+  background: linear-gradient(0deg, #ffb85317, transparent);
+}
+#pulseSlots button.current svg {
+  stroke: #ffc481;
+  filter: drop-shadow(0 0 4px #ffa14688);
+}
+#pulseSlots button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px #93d5ff77;
+}
+#pulseSlots button.missing {
+  color: #ffa599;
+  box-shadow: inset 0 0 0 1px #f6746155;
+  background: #ff664d16;
+}
+#pulseSlots button.missing svg {
+  stroke: #cf685e;
+  stroke-dasharray: 3 4;
+  opacity: 0.65;
+  filter: none;
+}
+#pulseSlots button.missing::before {
+  content: "×";
+  position: absolute;
+  inset: 0 0 auto;
+  font: 700 18px/26px Arial;
+  border-bottom: 2px solid #ed7560;
+}
+#pulseCursor {
+  position: absolute;
+  inset: 0 0 19px;
+  pointer-events: none;
+  border-left: 1px solid #fff;
+  z-index: 1;
+}
+#layers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#layers label {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #d7e6f5;
+  cursor: pointer;
+  padding-block: 6px;
+}
+#layers input {
+  appearance: none;
+  margin: 0;
+  border-radius: 12px;
+  width: 26px;
+  height: 15px;
+  background: #3d4a56;
+  cursor: pointer;
+}
+#layers input::before {
+  content: "";
+  display: block;
+  background: #cedee9;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  margin: 2px;
+  transition: transform 0.2s;
+}
+#layers input:checked {
+  background: #9fcdee;
+}
+#layers input:checked::before {
+  background: #152a39;
+  transform: translateX(11px);
+}
+.inLab:not(.comparing) #labPanel {
+  gap: 14px;
+}
+.inLab:not(.comparing) #conditions {
+  background: none;
+  border: 0;
+  padding: 0;
+  gap: 8px;
+}
+.inLab:not(.comparing) #conditions button {
+  background: #263647;
+  color: #c2d4e5;
+  padding: 11px 3px;
+}
+.inLab:not(.comparing) #conditions button[aria-pressed="false"] {
+  color: #1d1711;
+  background: #ffc38d;
+}
+.inLab:not(.comparing) #conditions #normal[aria-pressed="false"] {
+  background: #a9defe;
+}
+#labPanel button:hover,
+#pulseSlots button:hover {
+  filter: brightness(1.18);
+}
+#pulseSlots button:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-width: 900px) {
+  .inLab:not(.comparing) #pulsePanel {
+    bottom: 278px;
+    left: 0;
+    right: 0;
+  }
+  .inLab:not(.comparing) #tools {
+    bottom: 235px;
+  }
+  .inLab:not(.comparing) #labPanel {
+    gap: 4px;
+    max-height: 232px;
+    padding-block: 5px;
+  }
+  .inLab:not(.comparing) #layers label {
+    padding-block: 3px;
+  }
+  .inLab:not(.comparing) #labResult {
+    line-height: 1.45;
+  }
+  .inLab:not(.comparing) #labQuestion {
+    display: none;
+  }
+  .inLab:not(.comparing) #conditions button,
+  .inLab:not(.comparing) #labPanel #switchLab {
+    padding: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #layers input::before {
+    transition: none;
+  }
 }

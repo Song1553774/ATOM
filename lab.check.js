@@ -25,15 +25,40 @@ try {
   const read = () => p.evaluate(() => window.ATOMLab.read());
   assert.equal((await read()).failed, false);
   assert.equal((await read()).comparing, false);
+  assert.equal(await p.innerText("#switchLab"), "查看局部对照");
   await p.screenshot({ path: "dist/v12-normal.png" });
+  for (const id of ["burn", "flow"]) {
+    await p.click("#" + id);
+    assert.equal((await read())[id], false);
+    await p.click("#" + id);
+    assert.equal((await read())[id], true);
+  }
   await p.click("#failed");
   assert.equal((await read()).event, 7);
   assert.equal((await read()).phase, 48);
+  await p.waitForSelector("#pulseSlots .current.missing");
+  assert.equal(await p.innerText("#pulseSlots .missing"), "07");
+  await p.waitForTimeout(350);
   await p.screenshot({ path: "dist/v12-missing.png" });
   await p.click("#normal");
   assert.equal((await read()).phase, 48);
   assert.equal((await read()).gap, 60);
+  assert.equal(await p.locator("#pulseSlots .missing").count(), 0);
+  await p.click("#pulseSlots button:first-of-type");
+  await p.click("#seekStart");
+  await p.waitForFunction(() => window.ATOMLab.read().observing);
+  await p.waitForFunction(() => !window.ATOMLab.read().observing, null, {
+    timeout: 25000,
+  });
+  assert.equal((await read()).angle, 48);
+  assert.equal((await read()).playing, false);
+  await p.click("#pulseSlots button:nth-of-type(2)");
   await p.click("#failed");
+  await p.click("#play");
+  await p.waitForFunction(() => window.ATOMLab.read().event !== 7);
+  await p.click("#seekStart");
+  assert.equal((await read()).angle, 108);
+  assert.equal((await read()).playing, false);
   await p.click("#marker");
   await p.waitForTimeout(500);
   await p.screenshot({ path: "dist/misfire.png" });
@@ -71,6 +96,18 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(800);
   await p.screenshot({ path: "dist/v12-mobile.png" });
+  assert.ok(
+    await p
+      .locator("#flow")
+      .evaluate(
+        (el) => parseFloat(getComputedStyle(el.parentNode).fontSize) > 0,
+      ),
+  );
+  assert.ok(
+    await p
+      .locator("#labPanel")
+      .evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+  );
   await p.click("#switchLab");
   await p.waitForTimeout(450);
   await p.screenshot({ path: "dist/misfire-mobile.png" });

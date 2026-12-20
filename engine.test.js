@@ -63,3 +63,23 @@ test("single misfire retains phase and valve motion, misses one event and resets
   assert.equal(lab.active, false);
   assert.equal(lab.fault, 0);
 });
+
+test("each pulse keeps its 60 degree slot across a missing event and the 720 degree boundary", () => {
+  const lab = createExperiment();
+  for (const [i, n] of order.entries()) {
+    lab.command({ action: "select", n });
+    lab.command({ action: "misfire" });
+    const start = i * 60;
+    for (const offset of [0, 48, 59.9, 720]) {
+      const snapshot = lab.read(start + offset);
+      assert.equal(snapshot.event, n);
+      assert.ok(snapshot.events[i].missing);
+    }
+    assert.equal(lab.read(start - 1).event, order[(i + 11) % 12]);
+    assert.equal(lab.read(start + 60).event, order[(i + 1) % 12]);
+    lab.command({ action: "restore" });
+    assert.equal(lab.read(start).events[i].missing, false);
+  }
+  assert.equal(lab.command({ action: "observe", angle: 30 }), false);
+  assert.equal(lab.command({ action: "observe" }), true);
+});
