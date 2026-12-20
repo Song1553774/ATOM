@@ -9,8 +9,8 @@ ATOM · 万物解构：一个可离线运行的三维机械原理教学实验台
 
 ## 当前阶段
 
-- 方案 C 第二阶段（AI 实验导师）**离线版与模拟接口已完成并通过离线验收**。
-- 普通助手已有可选服务端。实验导师的适配、学生回答驱动的实验设计与模拟验收由 [TASK-003](tasks/BOARD.md) 安排。真实 API 调用仍暂停。
+- 方案 C 第二阶段（AI 实验导师）**离线版已完成；v2 教学设计协议与在线适配器已实现，假上游端到端验证通过，真实 API 未联调**，见 [TASK-003 交接](handoff/TASK-003.md)。
+- 普通助手已有可选服务端。实验导师默认关闭，需密钥与 `ATOM_LESSON_ONLINE=1` 双开关；关闭时完全离线。真实 API 调用仍暂停（TASK-004）。
 - 方案 C 第三阶段（故障诊断挑战）**未开始**，待用户确认。
 - 国赛提交截止 **2026-12-27**，硬性材料（公开仓库、对话导出、演示视频、技术 PDF）尚未完成。
 
@@ -47,10 +47,11 @@ Node.js 24、原生 ES Module、Three.js 0.180.0、WebGL 2、esbuild 0.25.12、p
 | `model.js` | 几何 | `engine(scene)` 返回 `move(angle, e, selected, cut, fault, overview)` |
 | `experiment.js` | 失火状态机 | 纯逻辑，可 Node 直接测 |
 | `lab.js` | 实验 UI | 暴露 `window.ATOMLab.read() / command()` |
-| `lesson.js` | 教学决策协议 | `move/goal/n` 三字段，5 秒超时，非法即回退 |
-| `lesson-ui.js` | 导师面板 | 暴露 `window.ATOMTeaching.snapshot() / useMock()` |
-| `assistant.js` | 助手面板 | 联网请求、来源标注、本地回退 |
-| `assistant-server.js` | 可选服务 | 唯一接触密钥的地方，监听 `127.0.0.1:4173` |
+| `lesson.js` | 教学决策入口 | 旧 `move/goal/n` 协议保留，新增 `decideDesign()` |
+| `lesson-protocol.js` | v2 设计协议 | 七字段枚举、20 条拒绝规则、计划预览文本，纯逻辑 |
+| `lesson-ui.js` | 导师面板 | 计划预览与执行器，暴露 `window.ATOMTeaching.snapshot() / useMock()` |
+| `assistant.js` | 助手面板 | 联网请求、来源标注（初始「在线就绪」）、本地回退 |
+| `assistant-server.js` | 可选服务 | 唯一接触密钥的地方，`/api/plan` 与默认关闭的 `/api/lesson` |
 
 完整索引见 [architecture/MODULES.md](architecture/MODULES.md)。
 
@@ -63,15 +64,16 @@ Node.js 24、原生 ES Module、Three.js 0.180.0、WebGL 2、esbuild 0.25.12、p
 ## 常用验证命令
 
 ```powershell
-npm test                 # 23 项单元测试，约 1 秒
+npm test                 # 39 项单元测试，约 1 秒
 npm run build            # 生成单文件产物
 npm run check            # Edge 离线验收（需先 build）
 node lab.check.js        # 实验专项
-node lesson.check.js     # 导师专项
+node lesson.check.js     # 导师专项（离线）
+node lesson.online.check.js  # 导师在线链路（本机假上游，不访问真实端点）
 node questions.check.js  # 推荐问题专项
 ```
 
-2026-12-20 实测：以上六项全部通过。`npm run bench` 本次未运行。
+2026-12-21 实测：以上七项全部通过（含新增的在线链路专项）。`npm run bench` 本次未运行。在线专项会自行启动本地服务与假上游，测试结束自动关闭。
 
 ## Git 要求
 

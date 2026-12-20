@@ -14,7 +14,7 @@
 
 ## 方案 C 的教学目标
 
-以单缸失火为主线，让学习者提出猜想、改变一个条件、比较证据并解释结果。本地模型负责机械状态和判定，离线导师依据规则和学习者回答选择观察重点，未来由模型提供受限决策。开发协作记录和产品内的在线推理分别验收。
+以单缸失火为主线，让学习者提出猜想、改变一个条件、比较证据并解释结果。本地模型负责机械状态和判定；离线导师依据规则选择观察重点，在线时由模型在受校验的七字段协议内安排观察顺序与追问（默认关闭；假上游已验证，真实联调未进行）。开发协作记录和产品内的在线推理分别验收。
 
 ## 视觉和交互方向
 
@@ -35,8 +35,8 @@
 | 机械与几何 | [engine.js](engine.js)、[model.js](model.js)、[combustion.js](combustion.js) | 相位、连杆运动、理想升程、几何和点火示意 |
 | 拆解与点选 | [assembly.js](assembly.js)、[guides.js](guides.js)、[inspect.js](inspect.js)、[catalog.js](catalog.js) | 工序、引导线、拾取、高亮、零件资料 |
 | 单缸失火实验 | [experiment.js](experiment.js)、[lab.js](lab.js)、[firing.js](firing.js)、[transfer.js](transfer.js)、[comparison.js](comparison.js)、[lab.check.js](lab.check.js) | 整机分缸燃烧、动力路径、做功脉冲、同缸同步对照、时序与故障判定、受限控制接口、离线交互验收 |
-| 方案 C 引导 | [lesson.js](lesson.js)、[lesson-ui.js](lesson-ui.js)、[lesson.check.js](lesson.check.js) | 教学决策协议、离线分支、实测对照、换缸验证和复盘 |
-| 实验导师 | [assistant.js](assistant.js)、[tutor.js](tutor.js)、[commands.js](commands.js)、[assistant-server.js](assistant-server.js) | 对话、实验搜索、指令校验、可选在线推理 |
+| 方案 C 引导 | [lesson.js](lesson.js)、[lesson-protocol.js](lesson-protocol.js)、[lesson-ui.js](lesson-ui.js)、[lesson.check.js](lesson.check.js) | 教学决策入口、v2 设计协议、计划执行、实测对照、换缸验证和复盘 |
+| 实验导师 | [assistant.js](assistant.js)、[tutor.js](tutor.js)、[commands.js](commands.js)、[assistant-server.js](assistant-server.js)、[lesson.online.check.js](lesson.online.check.js) | 对话、实验搜索、指令校验、默认关闭的在线推理与假上游验收 |
 | 画面与开场 | [studio.js](studio.js)、[lighting.js](lighting.js)、[lens.js](lens.js)、[opening.js](opening.js) | 场景、光照、镜头与开场轨迹 |
 | 构建和复现 | [build.js](build.js)、[package.json](package.json)、[README.md](README.md) | Node.js 24、Three.js、esbuild、Edge 验收与可选 Blender 工作流 |
 

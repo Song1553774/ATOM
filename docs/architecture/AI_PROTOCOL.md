@@ -1,22 +1,30 @@
 # AI 协议
 
-最后核对：2026-12-20（R1 返工） · 基线 `974a3ba` · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-ui.js`、`app.js`（`begin()` 第 904–967 行），并核对 `engine.test.js`、`lesson.check.js` 的实际断言
+最后核对：2026-12-21（TASK-003） · 基线 `de0bdf0` · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`lab.js`、`experiment.js`、`app.js`，并核对 `engine.test.js`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js` 的实际断言
 
-本文只写**代码里真实存在**的行为。真实 DeepSeek API 仍处于暂停状态（`DECISIONS.md` D07、D16），仓库无密钥、无联调记录。
+本文只写**代码里真实存在**的行为。真实 DeepSeek API 仍处于暂停状态（`DECISIONS.md` D07、D16、D18）：在线适配代码已实现，用受控假上游做过端到端验证，但从未向真实端点发送请求，仓库无密钥、无联调记录。
+
+## 零、三种状态必须分开说
+
+| 状态 | 含义 | 证据位置 |
+| --- | --- | --- |
+| 已实现 | 代码在仓库里，默认关闭或必须显式启用 | `lesson-protocol.js`、`lesson-ui.js`、`assistant-server.js` |
+| 假上游已验证 | 用本地 HTTP 假上游跑通请求、校验、执行全链路 | `lesson-adapter.test.js`、`lesson.online.check.js` |
+| 真实联调未进行 | 没有向 `api.deepseek.com` 发过请求，无真实模型回复记录 | 无 |
 
 ## 一、两条独立链路
 
 | | 链路 A · 普通助手 | 链路 B · 实验导师 |
 | --- | --- | --- |
 | 入口 | 右侧「AI」面板、点选零件后提问 | 实验内「实验导师」、输入「第七缸失火会怎样」 |
-| 调用方式 | 浏览器 `fetch('/api/plan')` → 本地 Node 服务 → 上游 API | 进程内函数调用 `decide(ctx, provider, signal)` |
-| 模型返回 | `answer` + 可选 `next/tool/topic/lesson/contrast/a/b` | 只有 `move/goal/n` |
-| 校验 | `validReply()` + `commands.validate()` | `validPlan()` |
-| 生产适配器 | **有**（`assistant-server.js` 调 DeepSeek），真实效果未验收 | **没有**，只有 `useMock()` 注入 |
-| 默认行为 | 无密钥/离线时走 `coach()` 本地课程 | 走 `localPlan()` 离线引导 |
-| 影响范围 | 可以触发界面动作（剖视、定位、对照、暂停/播放） | 只能选择教学分支，动作由调用方执行 |
+| 调用方式 | 浏览器 `fetch('/api/plan')` → 本地 Node 服务 → 上游 API | 浏览器 `fetch('/api/lesson')` → 本地 Node 服务 → 上游 API；进程内也可 `decideDesign(ctx, provider, signal)` |
+| 模型返回 | `answer` + 可选 `next/tool/topic/lesson/contrast/a/b` | 只有 v2 七字段 `version/goal/n/hypothesis/observations/move/questionFocus` |
+| 校验 | `validReply()` + `commands.validate()` | `validateDesign()`（同一函数在服务端与浏览器各跑一次） |
+| 生产适配器 | **有**（`assistant-server.js` 调 DeepSeek），真实效果未验收 | **有**（`/api/lesson` + `lessonPlan()`），需密钥与 `ATOM_LESSON_ONLINE=1` 双开关；假上游已验证，真实未联调 |
+| 默认行为 | 无密钥/离线时走 `coach()` 本地课程 | 开关关闭或无密钥时前端不发请求，走 `localPlan()` + `designFromLegacy()` 离线引导 |
+| 影响范围 | 可以触发界面动作（剖视、定位、对照、暂停/播放） | 只能选择教学分支与观察顺序，动作由本地执行器调用 `ATOMLab.command()` |
 
-两条链路**不共享**返回值格式、不共享校验器、不共享回退函数。不存在「所有 AI 请求统一经过三层校验」这样的设计。
+两条链路**不共享**返回值格式、不共享校验器、不共享回退函数；服务端只用同一个 `key` 判断「有没有密钥」，但两个接口的开关、提示词、参数、状态码都独立。不存在「所有 AI 请求统一经过三层校验」这样的设计。
 
 ## 二、链路 A：普通助手
 
@@ -123,13 +131,13 @@ Content-Type: application/json
 
 | 标注 | 出现时机 | 能证明什么 |
 | --- | --- | --- |
-| `DeepSeek`（**初始**） | `assistant.js:28`，页面加载时 `connected` 为真 | **只证明页面具备连接条件**，不能证明发生过任何一次模型请求 |
+| `在线就绪`（**初始**） | `assistant.js` 初始化，`connected` 为真 | **只证明页面具备连接条件**，不能证明发生过任何一次模型请求 |
 | `DeepSeek`（**请求后**） | 请求成功且 `validReply` 通过 | 这一次确实收到了通过校验的模型回复 |
 | `本地回退` | `connected` 为真，但请求失败/超时/被拒/校验不通过 | 走了 `coach()` |
 | `本地课程` | `connected` 为 false，或本次是推荐问题的离线回答 | 走 `coach()` / 本地题库 |
 | `离线` | 页面加载时 `connected` 为 false | 与「本地课程」同义，只是初始态 |
 
-初始态显示 `DeepSeek` 是一个**真实存在的展示风险**：页面刚加载、尚未提问时就会显示该标签。评委若截图取证，可能误读为「已在线运行」。这属于界面行为，本轮不修改代码，登记为待办。
+初始态在 TASK-003 已由 `DeepSeek` 改为 `在线就绪`：页面刚加载时只表示「有密钥、可用服务端」，不再暗示已经发生过模型调用。`lesson.online.check.js` 断言了该初始文案。
 
 `coach()` 的本地能力：先查零件专项回答 → 再匹配本地中文指令 `commands.local()` → 再落到相位读数与四冲程固定讲解 → 无法判断时给澄清句。**没有通用语言理解**。
 
@@ -137,93 +145,174 @@ Content-Type: application/json
 
 ### 3.1 session 结构
 
-`lesson-ui.js` 的 `reset()` 初始化 9 个字段：
+`lesson-ui.js` 的 `reset()` 初始化 12 个字段：
 
 | 字段 | 初始值 | 含义 |
 | --- | --- | --- |
 | `stage` | `predict` | 当前阶段（7 个阶段之一） |
-| `goal` | `null` | 探究目标，`null` 表示未选 |
-| `prediction` | `null` | 学习者的预测选项 |
+| `goal` | `motion` | 探究目标，来自最近一次被采纳的设计 |
+| `prediction` | `""` | 学习者点选或输入的预测（≤60 字进入请求） |
+| `hypothesis` | `"unknown"` | 最近一次被采纳设计里的学生假设 |
+| `design` | `null` | 当前生效的 v2 设计（未经校验的模型输出永不写入） |
+| `runs` | `[]` | 本轮按计划实际完成的观察记录 |
 | `history` | `[]` | 教学历史，上限 60 条 |
 | `rows` | `[]` | 证据行，来自 `lesson.evidence()` |
 | `hint` | `0` | 已用提示次数 |
-| `attempts` | `[]` | 评分尝试 `{n, num, ok}` |
+| `attempts` | `[]` | 换缸作答 `{n, num, ok, label}` |
 | `source` | `"离线引导"` | 决策来源 |
-| `reason` | `""` | 学习者填写的理由 |
+| `reason` | 固定首句 | 面向学生的「为什么这样安排」 |
 
-**教学过程中动态出现**的字段（`reset()` 里没有，只在走到对应分支时写入）：
+**教学过程中动态出现**的字段（`reset()` 里没有，只在走到对应分支时写入）：`assisted`（看过讲解）、`reasoned`（自己给出过解释）、`rejected`（本次回退原因）。
 
-| 字段 | 写入位置 | 含义 |
-| --- | --- | --- |
-| `normal` | `lesson-ui.js:184` | 未失火时的基线证据快照 |
-| `assisted` / `reasoned` | 156（初始化 false）、347、513（置 true） | 是否用过讲解、是否填写过理由 |
-| `rhythm` | 280 | 是否执行过节奏类实验 |
-| `repeated` | 308 | 是否做过换缸重复验证 |
+`window.ATOMTeaching.snapshot()` 返回 `{...session, open}` 的深拷贝，`lesson.check.js` 与 `lesson.online.check.js` 依赖 `stage`、`design`、`runs`、`rows`、`attempts`、`source`、`rejected`。
 
-`window.ATOMTeaching.snapshot()` 返回的是 `{...session, open}` 的深拷贝。它可能带也可能不带上述 5 个动态字段，`lesson.check.js` 只依赖 `stage`、`rows`、`attempts`、`source` 这些确定字段。
+### 3.2 版本化教学决策协议（v2）
 
-### 3.2 调用与协议
-
-```js
-const ctx = { ...session, text, lab: read() };
-const p = await decide(ctx, provider, controller.signal);
-```
-
-返回只有三个字段：
+`lesson-protocol.js` 是纯函数模块：无 DOM、无网络、无模型。模型只能在这些枚举里选，执行由本地映射。
 
 ```json
-{ "move": "compare", "goal": "motion", "n": 7 }
+{ "version": 2, "goal": "motion", "n": 7, "hypothesis": "motion_stops",
+  "observations": ["combustion_marker", "piston_height"],
+  "move": "design", "questionFocus": "evidence_of_combustion" }
 ```
 
-`move` ∈ `design/compare/rhythm/repeat/explain/hint/transfer/limits/clarify`；`goal` ∈ `motion/rhythm/repeat`；`n` 为合法缸号。
+- `goal`：`motion` / `rhythm` / `repeat`
+- `hypothesis`：`motion_stops`、`motion_proves_burn`、`crank_drives_piston`、`rhythm_unchanged`、`rhythm_gap_doubles`、`fault_local`、`fault_cylinder_specific`、`unknown`
+- `observations`：`combustion_marker`、`paired_motion`、`piston_height`、`event_gap`、`pulse_timeline`、`adjacent_events`、`valve_state`，1–3 项且不重复
+- `move`：`design/compare/rhythm/repeat/explain/hint/transfer/limits/clarify`
+- `questionFocus`：`evidence_of_combustion/motion_source/gap_arithmetic/transfer_difference/limits/clarify`
 
-`validPlan(p, ctx)` 七条必须同时满足：
+`validateDesign(plan, ctx)` 全部通过才返回 `{ok:true, plan}`，否则 `{ok:false, reason}`。拒绝原因是稳定的中文字符串，测试逐条断言：
 
-1. 键集合恰好 `goal,move,n`；
-2. `goal` 属于 `goals` 且是 string；
-3. `move` 属于 `moves`；
-4. `n` 属于 `order`；
-5. `n === parseTarget(ctx.text, ctx.lab.target)`（用户文本没提别的缸时，模型不能擅自换缸）；
-6. `n === 当前缸` 或 `move === "design"`；
-7. `move === "transfer"` 只能出现在 `review` 阶段。
+| 检查 | `reason` |
+| --- | --- |
+| 非对象 | 不是对象 |
+| 键集合不等于七字段 | 字段集合不符 |
+| `version !== 2` | 协议版本不符 |
+| `goal` 不在枚举 | 未知探究目标 |
+| `move` 不在枚举 | 未知教学动作 |
+| `hypothesis` 不在枚举 | 未知学生假设 |
+| `questionFocus` 不在枚举 | 未知追问方向 |
+| `n` 非 1–12 整数 | 缸号越界 |
+| 文本提到了非法缸号 | 提问中的缸号无效 |
+| `n !== parseTarget(text, 当前缸)` | 缸号与提问不一致 |
+| 换缸但 `move !== "design"` | 未切换缸号却改变目标缸 |
+| `observations` 非数组 | 观察不是数组 |
+| 数量不在 1–3 | 观察数量越界 |
+| 有重复项 | 观察重复 |
+| 有未知 id | 未知观察 |
+| 没有一项属于该 goal | 观察与探究目标不匹配 |
+| `move:"transfer"` 但阶段不是 `review` | 换缸验证阶段不符 |
+| `move:"limits"` 但追问不是 `limits` | 能力边界须配边界追问 |
+| `move:"clarify"` 但追问不是 `clarify` | 澄清须配澄清追问 |
+| 普通动作配了 `limits`/`clarify` 追问 | 追问方向与动作冲突 |
 
-`decide()`：先算 `localPlan(ctx)`；存在 provider 且兜底不是 `limits` 时，用 5000 ms 定时器与 `signal` 三方竞速；通过校验返回 `source: "模拟模型"`，否则返回 `source: provider ? "本地回退" : "离线引导"`。
+`goal` 与观察的对应：`motion` 只能选 `combustion_marker/paired_motion/piston_height/valve_state`；`rhythm` 与 `repeat` 只能选 `event_gap/pulse_timeline/adjacent_events`。
 
-`request` 是 `structuredClone(ctx)` + `schema` 枚举，因此 provider 修改自己的入参不会影响页面状态——`engine.test.js:113–123` 用「provider 把 `lab.target` 改成 5」的用例断言了这一点。
+旧协议**保持不变**：`validPlan(p, ctx)` 仍只接受 `{goal, move, n}` 三字段、`n` 必须与文本一致、`transfer` 只能在 `review`，由 `engine.test.js` 继续断言。
 
-### 3.3 页面接口
+### 3.3 决策入口 `decideDesign()`
+
+```js
+const result = await decideDesign(ctx, transport, controller.signal, timeout);
+// → { design, source } 或 { design, source, rejected }
+```
+
+1. 先算 `localPlan(ctx)` → `designFromLegacy(plan, ctx)` 作为本地兜底，任何分支都保证有一份合法设计。
+2. 无 provider（离线）→ `source:"离线引导"`，不发请求。
+3. `legacy.move === "limits"` → 不发请求，`source:"本地回退"`（能力边界只由本地回答）。
+4. 否则 `Promise.race([provider(providerRequest(ctx), signal), 定时器/abort])`，**一次交互最多一次上游请求**。
+5. 返回 `version === 2` → `validateDesign`：通过则 `source:"模拟模型"`；不通过则回退并带 `rejected` 原因。
+6. 返回旧三字段且 `validPlan` 通过 → `designFromLegacy`，`source:"模拟模型"`。
+7. 传输层自报拒绝（`{rejected:"…"}`，服务端 400/204/502 时前端这样返回）→ 回退并记录原因。
+8. `null`（超时/取消）→ `rejected:"超时或已取消"`；其他杂形 → `rejected:"结构不符"`；抛错 → `rejected:"异常"`。
+
+`providerRequest(ctx)` 只给模型必要且有界的信息：`text`（≤200）、`stage`、`goal`、`n`、`prediction`（≤60）、`hypothesis`、`observed`（最近 4 项）、`hint`、`attempts`（次数）、`lab{target, angle, phase, failed, count, gap}` 和枚举 `schema`。**不含**命令、读数、正确答案、来源、日志、密钥、端点、模型名，`lesson-protocol.test.js` 逐键断言。
+
+### 3.4 服务端适配器 `POST /api/lesson`
+
+与 `/api/plan` 同进程、同监听、同 Host/Origin/Content-Type/体积限制，但独立开关与独立提示词。
+
+| 检查 | 结果 |
+| --- | --- |
+| `Host` 不是 `127.0.0.1:4173` | 403 |
+| 方法/路径/`Origin`/`Content-Type` 不符 | 404 |
+| 无 `DEEPSEEK_API_KEY` | 204（前端按回退处理） |
+| 有密钥但 `ATOM_LESSON_ONLINE !== "1"` | 204 |
+| 请求体 > 12000 字符 | 413 |
+| JSON 解析失败 | 400 |
+| `validLessonRequest()` 不通过 | 502（`lessonPlan` 返回 `null`） |
+| 上游异常、非 2xx、`finish_reason !== "stop"`、content 空或 >2000、JSON 解析失败、`validateDesign` 不通过 | 502 |
+
+`validLessonRequest()` 白名单化上下文：`text` 去空格 ≤200；`stage` 必须是 7 阶段之一；`goal` 合法；`prediction` ≤60；`hypothesis` 不合法则 `unknown`；`hint`/`attempts` 夹在 0–9；`observed` 过滤后保留最近 4 项；`lab` 只保留 `angle/phase/target/failed/count/gap/start/pin`。未知字段一律丢弃，客户端无法覆盖密钥、端点、模型或系统提示词。
+
+上游参数固定：`model = DEEPSEEK_MODEL || "deepseek-flash"`、`thinking:{type:"disabled"}`、`temperature:0.2`、`max_tokens:400`、`response_format:{type:"json_object"}`、15 秒超时、`Authorization: Bearer <key>`。系统提示词由 `lessonPrompt` 构造，包含全部枚举、目标与观察的对应、禁止项与一个示例。
+
+`DEEPSEEK_API_URL` 只是**服务端**测试钩子（默认 `https://api.deepseek.com/chat/completions`），浏览器无法设置。
+
+### 3.5 本地执行器：设计如何真正影响三维实验
+
+`lesson-ui.js` 的 `runDesign(design)` 严格按 `design.observations` 的顺序执行，每一步都通过 `ATOMLab.command()` 调用既有动作，再用 `read()` 读回真实状态：
+
+| 观察 | 实际动作 | 读回的读数 |
+| --- | --- | --- |
+| `combustion_marker` | 剖面 → 必要时注入失火 → 采样 | 缸号、角度、`failed`、相位、次数、间隔 |
+| `paired_motion` | 剖面 → 失火 → `replay` 同步对照，等待动画结束 | 停帧角度、`comparing`、相位、销高 |
+| `piston_height` | 采样 + 局部静帧 | 两个角度的 `pin`，比较后判断是否位移 |
+| `event_gap` | 采样 | `count`、`gap`、`start` |
+| `pulse_timeline` | 剖面 + 失火 | 缺失缸列表、`gap` |
+| `adjacent_events` | 采样 | 缺口前后事件的缸号与起点角度 |
+| `valve_state` | 采样 | `intake`、`exhaust` 升程 |
+
+执行前先把计划写成预览卡（`#planWhy` 理由 + `#planSteps` 顺序列表），执行中逐步标记，保证「预览与执行一致」。若 `design.n` 与当前缸不同且 `move === "design"`，先 `select(n)` 再执行。
+
+减少动态效果时（`prefers-reduced-motion: reduce`），`paired_motion` 用「采样 + 静帧」两个相位的销高代替动画，记录里标记 `substitutedFrom:"paired_motion"`，不把一张静帧解释成运动证据。
+
+动画完成不能靠命令返回值：`replay` 之后 `waitFor(() => !read().demo, 6000)`，超时即交还控制，不拼接过期证据。
+
+### 3.6 取消、过期与接管
+
+新提问、点预测、切缸、拖动曲轴、手动接管、重新探究、收起导师、退出实验都会 `cancel()`：置 token、`abort()` 在途请求、清等待器。回包时若 `pending !== controller` 或面板已关，直接丢弃，**不补执行离线方案**。
+
+`lesson.check.js` 覆盖：关面板后晚到回复不生效；新问题覆盖旧问题，晚到的旧设计不生效；拖动转角触发接管并清空计划卡。
+
+### 3.7 来源标注（导师）
+
+| 标注 | 含义 |
+| --- | --- |
+| `离线引导` | 页面无 `data-lesson`，全部由本地规则生成 |
+| `在线适配器` | 经 `/api/lesson` 收到并通过校验的回复，且未注入 mock |
+| `模拟模型` | `ATOMTeaching.useMock()` 注入的 provider 返回并通过校验 |
+| `本地回退` | 有传输通道但调用失败/超时/被服务端拒绝/校验不通过 |
+
+回退原因写入 `session.rejected` 并显示在历史日志里，不显示模型原始 JSON。
+
+### 3.8 页面接口
 
 ```js
 window.ATOMTeaching.snapshot();               // 深拷贝快照
-window.ATOMTeaching.useMock(async (ctx, signal) => ({ move: "compare", goal: "motion", n: 7 }));
-window.ATOMTeaching.useMock(null);            // 恢复本地规则
+window.ATOMTeaching.useMock(fn);              // 注入受控 provider，返回布尔
+window.ATOMTeaching.useMock(null);            // 恢复离线规则
+window.ATOMLab.read();                        // 只读机械状态
+window.ATOMLab.command({ action, n });        // 唯一能改变实验的入口
 ```
 
-`useMock(fn)` 返回布尔：既不是函数也不是 `null` 时返回 `false` 且不改现状；注入前会 `cancel()` 在途请求。
+`useMock(fn)` 既不是函数也不是 `null` 时返回 `false` 且不改现状；注入前 `cancel()` 在途请求。mock 永远不会进入真实上游：`provider` 优先于在线传输，且 `lesson-adapter.test.js` 断言请求体里不出现密钥、session 或日志。
 
 `stage` 七个阶段：`predict`（提出假设）、`plan`（实验设计）、`normal`（观察正常）、`observe`（对照实验）、`review`（分析现象）、`transfer`（换缸验证）、`report`（实验复盘）。
-
-### 3.4 生产适配器不存在
-
-仓库内没有把 `decide()` 接到真实模型的代码。实验导师的「在线」只存在于接口形状：只要注入一个 provider 就能工作。
-
-因此：
-
-- 可以说「实验导师是离线教学状态机 + 可注入决策接口」；
-- **不可以**说「实验导师已实现在线推理」，即使普通助手已经能连上服务端——两者不是同一条链路。
 
 ## 四、两条链路的校验对照
 
 | 检查对象 | 普通助手 | 实验导师 |
 | --- | --- | --- |
-| 字段集合 | `validReply` 未知字段整条作废 | `validPlan` 键集合必须恰好三个 |
-| 枚举 | `topic`/`lesson`/`contrast` 查表 | `move`/`goal` 查表 |
-| 缸号 | `a`/`b` 必须合法 | `n` 必须合法且与用户文本一致 |
-| 动作 | `commands.validate()` 白名单 | 无动作字段，只有 `move` |
-| 本地事实 | `tutor.experiment()` 搜索可行角度 | `lab.read()` 快照 + `checkPair()` 比对 |
-| 上下文隔离 | `ctx` 由前端构造后序列化 | `structuredClone` + 只读使用 |
+| 字段集合 | `validReply` 未知字段整条作废 | v2 `validateDesign` 键集合必须恰好七个；v1 `validPlan` 恰好三个 |
+| 枚举 | `topic`/`lesson`/`contrast` 查表 | `goal`/`move`/`hypothesis`/`observations`/`questionFocus` 查表 |
+| 缸号 | `a`/`b` 必须合法 | `n` 必须合法且与用户文本一致；换缸只允许 `move:"design"` |
+| 动作 | `commands.validate()` 白名单 | 无动作字段：观察 id 由本地映射到 `ATOMLab.command()` |
+| 本地事实 | `tutor.experiment()` 搜索可行角度 | 执行前后 `lab.read()` 读数比对；动画要等 `demo` 结束 |
+| 上下文隔离 | `ctx` 由前端构造后序列化 | `providerRequest()` 只读有界摘要；服务端再白名单化一次 |
 
-注意：导师链路没有 `tool` 字段，也不可能让模型操作实验；实验只能由 `window.ATOMLab.command()` 改变。
+注意：导师链路没有 `tool` 字段，也不可能让模型操作实验；实验只能由 `window.ATOMLab.command()` 改变。模型给的观察顺序**确实会改变**实际动作序列，这是本轮的核心变化。
 
 ## 五、校验能力的真实边界
 
@@ -231,11 +320,11 @@ window.ATOMTeaching.useMock(null);            // 恢复本地规则
 
 | 类别 | 覆盖内容 | 例子 |
 | --- | --- | --- |
-| **结构校验**（代码强制） | 字段集合、类型、枚举、缸号、长度、阶段约束 | `validReply`、`validPlan`、`commands.validate` |
+| **结构校验**（代码强制） | 字段集合、类型、枚举、缸号、长度、阶段约束、观察与目标匹配 | `validReply`、`validPlan`、`validateDesign`、`commands.validate` |
 | **本地事实校验**（代码强制） | 事件的缸号/角度/缺失、相位、冲程、间隔、证据比对 | `experiment.read()`、`engine.state()`、`checkPair()` |
-| **仅提示词约束**（无强制） | 回答的自然语言内容是否准确、是否真的「不捏造功率」 | `teaching` 系统提示词里的「不得捏造测量、功率、执行结果」 |
+| **仅提示词约束**（无强制） | 教学设计是否真的适合这个学生、追问措辞是否恰当 | `lessonPrompt` 里的教学目标与禁止项 |
 
-换句话说：模型说「这一缸的活塞在上行」不会被任何代码核对；能保证的只是它拿到的是本地算好的 `phase`/`stroke`，以及它不能说出一台 13 缸发动机。
+换句话说：模型说「这一缸的活塞在上行」不会被任何代码核对；能保证的只是它拿到的是本地算好的 `phase`/`stroke`，它不能说出一台 13 缸发动机，也不能指定任意命令或读数。「模型选出的观察顺序更懂学生」目前只有受控模拟证据，没有真实模型证据。
 
 ## 六、超时、取消、过期、回退
 
@@ -245,37 +334,41 @@ window.ATOMTeaching.useMock(null);            // 恢复本地规则
 | 服务端上游 15 秒超时 | `AbortSignal.timeout(15000)` | **无** |
 | 助手请求过期丢弃 | `ticket` 自增，返回后 `id !== ticket` 即丢弃 | **无**直接用例；逻辑在 `assistant.js:188、224` |
 | 助手切面板取消 | 关闭面板调 `cancel()`，在途请求结果被丢弃 | **无** |
-| 导师 5 秒竞速 | `decide()` 内 `Promise.race` | **无**（`engine.test.js` 用的是立即返回/立即抛错的 provider） |
-| 导师过期丢弃 | `pending !== controller` 或面板关闭即丢弃 | **有**：`lesson.check.js:87–90` 注入挂起 promise，关闭面板后再 resolve，断言未生效 |
-| 导师本地回退 | `source` 为 `本地回退`/`离线引导` | **有**：`engine.test.js` 五组非法返回全部断言为 `本地回退` |
+| 导师 5 秒竞速（mock）/ 12 秒（在线） | `decideDesign()` 内 `Promise.race`，超时返回 `rejected:"超时或已取消"` | **有**：`lesson-protocol.test.js` 用永不 resolve 的 provider 断言超时、abort、抛错、离线四种回退 |
+| 导师过期丢弃 | `pending !== controller` 或面板关闭即丢弃 | **有**：`lesson.check.js` 关面板后 resolve、新问题覆盖旧问题两个用例 |
+| 导师本地回退 | `source` 为 `本地回退`/`离线引导` | **有**：`lesson-protocol.test.js` 20 组非法设计 + `engine.test.js` 旧协议用例 |
+| 导师在线失败回退 | 429/500/空 content/截断/非 JSON → 502 → 前端回退 | **有**：`lesson-adapter.test.js` 8 组、`lesson.online.check.js` 错误/空/截断三态 |
 | 助手本地回退 | `coach()` | 部分：`commands.test.js` 覆盖 `coach()` 的分支，未覆盖浏览器来源标注 |
 
 「有实现、无测试」的项已在 [../agents/QA_ENGINEER.md](../agents/QA_ENGINEER.md) 的覆盖表中标注，任何材料引用前应先补测试或明确标注。
 
 ## 七、安全与合规
 
-1. 密钥只在 `assistant-server.js` 进程内读取（`process.env.DEEPSEEK_API_KEY`），不写文件、不进前端。
-2. 服务端只监听 `127.0.0.1` 并校验 `Host`/`Origin`，不是开放代理。
-3. 模型输出必须过白名单；本地不执行模型提供的任何代码。
+1. 密钥只在 `assistant-server.js` 进程内读取（`process.env.DEEPSEEK_API_KEY`），不写文件、不进前端、不进 dist、不进日志。
+2. 服务端只监听 `127.0.0.1` 并校验 `Host`/`Origin`，不是开放代理；客户端无法覆盖密钥、上游地址、模型或系统提示词。
+3. 模型输出必须过白名单；本地不执行模型提供的任何代码。导师的 `/api/lesson` 只在服务端口回传通过 `validateDesign` 的设计。
 4. 读数一律来自 `engine.js` / `experiment.js`。
-5. 五种来源（初始连接标志、真实请求成功、本地回退、本地课程、推荐问题离线回答）在界面与文档中都必须分开表述。
+5. 六种来源（初始连接标志、真实请求成功、导师在线适配器、模拟模型、本地回退、本地课程）在界面与文档中都必须分开表述。
+6. 导师在线默认关闭，需要服务端同时具备密钥与 `ATOM_LESSON_ONLINE=1`；关闭状态下前端不发任何请求。
 
-## 八、未来恢复联调时的验收步骤（未执行）
+## 八、恢复真实联调时的验收步骤（未执行）
 
-1. 设置密钥后 `npm run assistant`，确认页面出现 `DeepSeek` 标注——注意这只是连接条件，需真正提交一次提问后再截图。
-2. 「怎么做功的？」应无零件名也能回答，且不触发长拆解。
-3. 点选零件后连续追问、再切件，检查 `topic` 指代是否更新。
-4. 换起始缸，验证模型提出的冲程条件能被 `tutor.experiment()` 搜索实现；无法成立的缸对必须给出说明。
-5. 构造非法返回（未知字段、越界缸号、`contrast` 只有一个元素）确认被拒绝并回退。
-6. 断网验证 20 秒超时与「本地回退」标注。
-7. 全量回归：`npm test`、`npm run build`、`npm run check`、`node lab.check.js`、`node lesson.check.js`、`node questions.check.js`。
-8. 记录真实对话与失败修复过程作为证据（见 [../competition/EVIDENCE.md](../competition/EVIDENCE.md)）。
+下列步骤**一次都没有执行过**，TASK-004 恢复联调时才做：
 
-## 九、已登记、未修改的实现风险
+1. 设置密钥与 `ATOM_LESSON_ONLINE=1` 后 `npm run assistant`，确认页面出现 `data-lesson`、导师来源显示「在线适配器」，并真正提交一次提问后再截图。
+2. 用同一现场的两个不同学生回答（例如「活塞肯定停了」与「它还动，所以没失火」）各提问一次，确认模型给出的 `observations` 顺序确实不同，并截图。
+3. 构造非法返回（未知观察、越界缸号、多余字段）确认整条丢弃并回退到本地设计。
+4. 断网与超时验证：确认 12 秒后回退、`rejected` 有原因、旧动画不继续。
+5. 检查真实回复的 JSON 合规率与延迟，记录失败样本。
+6. 全量回归：`npm test`、`npm run build`、`npm run check`、`node lab.check.js`、`node lesson.check.js`、`node questions.check.js`、`node lesson.online.check.js`。
+7. 记录真实对话与失败修复过程作为证据（见 [../competition/EVIDENCE.md](../competition/EVIDENCE.md)）。
+
+## 九、已登记的实现风险
 
 | 风险 | 表现 | 影响 |
 | --- | --- | --- |
-| 初始来源标注 | 页面刚加载就显示 `DeepSeek` | 截图可能被误读为已在线运行 |
-| 超时无测试 | 20 秒 / 15 秒 / 5 秒竞速均无直接用例 | 改动超时逻辑时没有回归保护 |
-| 导师动态字段 | `snapshot()` 字段随进度变化 | 外部脚本若断言字段集合会误判 |
+| 真实模型未联调 | 全部在线证据来自假上游 | 不能声称「真实模型理解准确」或给准确率 |
+| 导师设计质量 | 枚举合法不等于教学设计合理 | 合法但重复的观察顺序仍可能低效 |
+| 动态字段 | `snapshot()` 字段随进度变化 | 外部脚本若断言字段集合会误判 |
 | 拆解期间动作 | `pause`/`play` 被 `begin()` 拒绝，但 `ATOMLab.command({action:"play"})` 不受限 | 两条通路的限制不一致 |
+| 减少动态效果替代 | `paired_motion` 降级为两个静帧 | 只能证明位移，不能展示连续运动 |

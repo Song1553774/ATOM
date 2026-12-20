@@ -2,11 +2,11 @@
 
 ## 下一位接手者先看这里
 
-- **当前任务**：见[任务看板](docs/tasks/BOARD.md)的 TASK-003。已登记完整执行提示词（`ea3a0d7`），待外部 DeepSeek 执行。要让学生的回答改变实验方案、实际观察顺序、追问和换缸验证。本次派单未改产品代码。
-- **接入边界**：普通助手已有可选服务端，实验导师目前仅有离线规则和模拟接口。TASK-003 开发可选导师适配器，以本机假上游验收。真实调用待用户明确恢复，公开仓库暂缓。诊断挑战尚未实施。
-- **最近完成**：状态联动提问 `7793406`，替代 `9252f8a` 的固定问题。普通助手使用 [part-questions.js](part-questions.js) 的本地问题库。
-- **实验导师**：第二阶段离线教学决策与证据校验 `e8603c0`，导师与实验联动 `89c92ee`，三种目标与节奏重试 `c48694b`。此前整机 `526c769`、`78326b7` 和同缸对照 `5a2d000` 保留。
-- **功能基线**：派单前为 `025440d`，最近一次功能变更为 `7793406`。包版本仍为 `0.14.0`。接手时用 `git status --short --branch` 和 `git log -5 --oneline` 核实实际分支、最新提交及未提交工作。
+- **当前任务**：TASK-003 已实现并提交，等待 Codex 验收，任务书在 [docs/tasks/review/TASK-003.md](docs/tasks/review/TASK-003.md)，交接在 [docs/handoff/TASK-003.md](docs/handoff/TASK-003.md)。它让学生的回答经由 v2 教学设计改变实际观察顺序、追问和换缸验证。
+- **接入边界**：普通助手与实验导师都有可选服务端适配，但**实验导师默认关闭**（需密钥 + `ATOM_LESSON_ONLINE=1`），且只用本机假上游验证过，真实调用待用户明确恢复（TASK-004）。诊断挑战尚未实施。
+- **最近完成**：TASK-003（`a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`、docs 提交），把固定教学分支改为「模型给设计、本地执行并核验」。此前状态联动提问 `7793406`，普通助手使用 [part-questions.js](part-questions.js)。
+- **实验导师**：v2 协议 [lesson-protocol.js](lesson-protocol.js)，执行器 [lesson-ui.js](lesson-ui.js)，服务端 `/api/lesson` [assistant-server.js](assistant-server.js)。此前离线决策与证据校验 `e8603c0`、导师与实验联动 `89c92ee`、三种目标与节奏重试 `c48694b` 保留。
+- **功能基线**：派单前为 `025440d`，最近一次功能变更 `7793406`（TASK-002 前的动手版本）。包版本仍为 `0.14.0`。接手时用 `git status --short --branch` 和 `git log -5 --oneline` 核实实际分支、最新提交及未提交工作。
 
 ## 可运行内容
 
@@ -16,11 +16,14 @@
 | 装配 | 16 步可逆拆装、76 枚紧固件、装配引导、悬浮特写 | 第 0 步是整机。第 12 步推出活塞连杆组，第 13 步抽销，第 14 步分离连杆 |
 | 实验 | 整机十二缸燃烧、缺失慢放、脉冲、动力路径、同缸对照与恢复 | 浏览器接口 window.ATOMLab，见 README。实验中用时序选缸，关闭后恢复普通点选 |
 | 外观 | 多场景、可跳过开场、三种剖视微距、实时光照与局部反射 | 实时显示和 Blender 静帧存在差异 |
-| 实验引导 | 三类探究、预测、对照、提示、换缸核验、复盘 | [lesson-ui.js](lesson-ui.js)、[lesson.js](lesson.js)，仅本次会话 |
+| 实验引导 | 三类探究、计划预览、按设计执行、分级提示、换缸核验、复盘 | [lesson-ui.js](lesson-ui.js)、[lesson.js](lesson.js)、[lesson-protocol.js](lesson-protocol.js)，仅本次会话 |
 | 离线导师 | 预设课程、部分外观描述和指代、点选提问、分步演示、双缸实验 | 本地规则有覆盖范围，不能当成真实模型推理 |
-| 在线导师 | 已实现服务端适配、最近六轮问答和场景上下文、结构化教学回答 | 仅验证过模拟响应。真实 API 效果待联调 |
+| 在线导师 | 普通助手：服务端适配、最近六轮问答、结构化教学回答 | 仅验证过模拟响应。真实 API 效果待联调 |
+| 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游端到端已验证；默认关闭；真实模型未联调 |
 
 ## 验证记录
+
+TASK-003（2026-12-21）在 `0553bd3`/`de0bdf0` 上实测：`npm test` 39 项通过（新增 `lesson-protocol.test.js` 9 项、`lesson-adapter.test.js` 7 项），`npm run build` 通过，`npm run check` 输出 `offline controls passed`，`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`，`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 6 · external: 0` 与 `lesson adapter disabled by default passed`。在线链路全部指向本机假上游，未访问真实端点。视口 1600×900、1366×768、390×844 与减少动态效果均实测；**未测实体手机**。
 
 状态联动版通过 23 项单元测试、离线构建、npm run check、node questions.check.js、node lesson.check.js 和 node lab.check.js。零件专项验证相位变化、切换零件、草稿、手机视口、启动动画和停止。使用本地运动学与预设教学内容，未调用真实 API。
 

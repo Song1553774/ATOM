@@ -21,5 +21,6 @@
 | D15 | 用户确认 P0、P1 | 更新 D14 的默认入口。先在原 V12 剖面观察正常燃烧，再注入故障、查看脉冲缺口、进入局部对照并恢复。金线与脉冲作教学示意。保留 D07、D13，暂不加入振动和转速求解。 | [firing.js](firing.js)、[transfer.js](transfer.js)、[lab.js](lab.js) |
 | D16 | 用户确认 | 更新 D07、D12 的暂停范围。开展方案 C 第二阶段 P0 和 P1 离线教学与模拟接口测试，继续暂停真实 API。实验内打开导师保留现场，读数与数值正误由本地核验，模拟决策和本地规则分别标注。 | [lesson.js](lesson.js)、[README.md](README.md) |
 | D17 | 用户指定重点，Codex 规划分工 | 暂缓公开仓库。TASK-003 由 DeepSeek 实现根据学生回答调整的实验设计、教学引导及可选服务端适配，Codex 审查。先用假上游验证决策是否改变实际三维操作。沿用 D16 的真实调用暂停安排，需单独授权联调。 | [任务看板](docs/tasks/BOARD.md)、[路线图](ROADMAP.md) |
+| D18 | TASK-003 实现选择 | 教学决策升级为版本化协议：模型只选七个字段（目标、缸号、学生假设、1–3 个观察、教学动作、追问方向），服务端与浏览器各校验一次，非法整条丢弃。观察由本地执行器映射到既有 `ATOMLab.command()`，读数只来自本地。在线导师默认关闭，需密钥与 `ATOM_LESSON_ONLINE=1` 双开关；只用本机假上游验收。真实联调另列 TASK-004，仍需用户明确授权。 | [lesson-protocol.js](lesson-protocol.js)、[assistant-server.js](assistant-server.js)、[AI_PROTOCOL](docs/architecture/AI_PROTOCOL.md) |
 
 后续新增决策时记录来源、影响和依据。若决定发生变化，注明哪一条被替代，保留原来的背景。

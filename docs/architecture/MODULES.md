@@ -73,9 +73,10 @@ Get-ChildItem -Filter *.js |
 | `tutor.js` | 离线讲解：零件主题表、对照实验搜索、回复校验、`coach()` 主入口 | `topics`、`experiment()`、`validReply()`、`invalidCylinder()`、`coach()` | `part-questions.js`、`engine.js`、`catalog.js`、`commands.js` | `assistant.js`、`assistant-server.js` | `commands.test.js` | AI 工程 | 中高：正则分支顺序敏感 |
 | `part-questions.js` | 按零件/相位/工序生成 3 条推荐问题与离线回答 | `prompts(key, ctx)`、`partReply(text, key, ctx)` | `assembly.js`、`engine.js`、`catalog.js` | `assistant.js`、`tutor.js` | `questions.check.js`、`commands.test.js` | AI 工程 | 中：推荐逻辑变了要同步 `README` 与 `AI_PROTOCOL.md` |
 | `assistant.js` | 助手面板：提交、联网请求、来源标注、回退、演示联动、双缸面板 | `assistant({teachLab,current,snapshot,freeze,sample,locate,...})` → `update()` | `part-questions.js`、`lesson.js`、`tutor.js`、`catalog.js`、`commands.js`、`engine.js`、`index.html` 的 id | `app.js` | `questions.check.js`、`check.js` | AI 工程 | **高**：一个模块里有 UI、网络、动画编排三种职责 |
-| `assistant-server.js` | 可选本地服务：静态托管 `dist` 并代理 `/api/plan` | `plan(text,n,send,ctx)`；直接运行时监听 `127.0.0.1:4173` | `tutor.js`、`catalog.js`、`engine.js`、`commands.js` | 浏览器 `fetch`、`commands.test.js` | `commands.test.js` | AI 工程 | 中高：密钥只在进程内读取，**任何改动不得把密钥带进前端** |
-| `lesson.js` | 教学决策协议：目标、动作枚举、本地规则、模拟提供者校验、5 秒超时、证据比对 | `experimentQuery`、`goals`、`moves`、`parseTarget`、`localPlan`、`validPlan`、`decide`、`evidence`、`summarize`、`checkPair` | `engine.js` | `lesson-ui.js`、`assistant.js` | `engine.test.js`、`lesson.check.js` | AI 工程 | **高**：协议字段是外部模型的契约 |
-| `lesson-ui.js` | 导师面板：阶段流转、预测、观察、对照、换缸、复盘、操作记录、`window.ATOMTeaching` | `mountLesson({read,command})` → `start`、`toggle`、`change`、`tick` | `lesson.js`、`engine.js` | `lab.js` | `lesson.check.js` | AI + UI | **高**：601 行，阶段机与 DOM 强耦合 |
+| `assistant-server.js` | 可选本地服务：静态托管 `dist`，代理 `/api/plan` 与默认关闭的 `/api/lesson` | `plan()`、`lessonPlan()`、`validLessonRequest()`、`lessonPrompt`；直接运行时监听 `127.0.0.1:4173` | `tutor.js`、`catalog.js`、`engine.js`、`commands.js`、`lesson-protocol.js` | 浏览器 `fetch`、`commands.test.js`、`lesson-adapter.test.js`、`lesson.online.check.js` | `commands.test.js`、`lesson-adapter.test.js` | AI 工程 | 中高：密钥只在进程内读取，**任何改动不得把密钥带进前端**；两个接口开关独立 |
+| `lesson.js` | 教学决策入口：旧三字段协议、本地规则、证据比对、v2 决策编排 | `experimentQuery`、`goals`、`moves`、`parseTarget`（再导出）、`localPlan`、`validPlan`、`decide`、`decideDesign`、`evidence`、`summarize`、`checkPair` | `engine.js`、`lesson-protocol.js` | `lesson-ui.js`、`assistant.js` | `engine.test.js`、`lesson-protocol.test.js`、`lesson.check.js` | AI 工程 | **高**：两条协议的字段都是外部模型契约 |
+| `lesson-protocol.js` | v2 教学设计协议：七字段枚举、观察映射、20 条拒绝规则、计划预览与追问文本、`providerRequest` | `VERSION`、`goalIds`、`moveIds`、`hypothesisIds`、`observations`、`focusIds`、`parseTarget`、`hypothesisFor`、`designFromLegacy`、`validateDesign`、`planPreview`、`questionFor`、`transferFor`、`providerRequest` | 无（纯逻辑） | `lesson.js`、`lesson-ui.js`、`assistant-server.js` | `lesson-protocol.test.js`、`lesson-adapter.test.js` | AI + UI | 中：枚举改动需同步服务端提示词与 `AI_PROTOCOL.md` |
+| `lesson-ui.js` | 导师面板与计划执行器：预览、按观察顺序执行、分级提示、换缸、复盘、取消与接管、`window.ATOMTeaching` | `mountLesson({read,command})` → `start`、`toggle`、`change`、`tick` | `lesson.js`、`lesson-protocol.js`、`engine.js` | `lab.js` | `lesson.check.js` | AI + UI | **高**：阶段机、DOM 与动画等待耦合，改动必须跑两条导师专项 |
 
 ## 六、测试与工具
 
@@ -84,9 +85,12 @@ Get-ChildItem -Filter *.js |
 | `engine.test.js` | Node 单元测试 | 运动学、失火事件、脉冲时序、教学决策 | `npm test` |
 | `assembly.test.js` | Node 单元测试 | 关节轨迹、皮带避让、销孔对齐、开场回程、批次上传 | `npm test` |
 | `commands.test.js` | Node 单元测试 | 离线指令、DeepSeek 契约、零件映射、缸号、导师分支、实验搜索、推荐问题 | `npm test` |
+| `lesson-protocol.test.js` | Node 单元测试 | v2 七字段合法/拒绝、20 条规则、旧协议转换、超时/取消/异常、请求体无密钥 | `npm test` |
+| `lesson-adapter.test.js` | Node 单元测试 | `/api/lesson` 适配：无密钥静默、请求有界、响应校验、429/5xx/截断、白名单 | `npm test` |
 | `check.js` | Edge + Playwright | 离线页面加载、十二缸切换、单步、视角、分层、控制台错误、截图 | `npm run check` |
 | `lab.check.js` | Edge + Playwright | 实验入口、失火/恢复、慢放回绕、缺失定位、对照、移动视口 | `node lab.check.js` |
-| `lesson.check.js` | Edge + Playwright | 导师阶段流转、模拟决策、非法返回、过期丢弃、接管 | `node lesson.check.js` |
+| `lesson.check.js` | Edge + Playwright | 计划预览、按设计顺序执行、分级提示、非法回退、过期丢弃、接管、视口 | `node lesson.check.js` |
+| `lesson.online.check.js` | Edge + Playwright + 本机服务 | 假上游全链路、失败回退、默认关闭返回 204、无外部请求 | `node lesson.online.check.js` |
 | `questions.check.js` | Edge + Playwright | 推荐题随相位/零件变化、草稿保留、移动布局、演示中止 | `node questions.check.js` |
 | `benchmark.js` | Edge + Playwright | 开场/整机/剖视/微距帧率与像素回读 | `npm run bench` |
 | `build.js` | esbuild | 单文件打包 | `npm run build` |
@@ -103,7 +107,7 @@ Get-ChildItem -Filter *.js |
 | --- | --- | --- | --- |
 | 三维模型与运动学 | 三维工程 | `engine.js`、`model.js`、`assembly.js`、`precision.js`、`finish.js`、`combustion.js`、`firing.js`、`comparison.js` | `style.css`、`lesson.js` |
 | 视觉与交互 | 视觉设计 | `style.css`（需授权）、`studio.js`、`lighting.js`、`lens.js`、`opening.js`、`index.html` 的结构（需授权） | `engine.js` 的数值 |
-| AI 与教学 | AI 工程 | `assistant.js`、`tutor.js`、`commands.js`、`part-questions.js`、`lesson.js`、`lesson-ui.js`、`assistant-server.js` | `experiment.js` 的机械判定 |
+| AI 与教学 | AI 工程 | `assistant.js`、`tutor.js`、`commands.js`、`part-questions.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`assistant-server.js` | `experiment.js` 的机械判定 |
 | 实验协议 | AI/实验 | `experiment.js`、`lab.js`、`transfer.js` | `engine.js` 的相位定义 |
 | 接线 | 任务书指定者 | `app.js`（需授权） | 未获授权时任何人不得修改 |
 

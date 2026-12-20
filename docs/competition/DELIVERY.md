@@ -22,7 +22,7 @@
 | 独立克隆复现 | ✅ 已做 | [REPRODUCTION.md](REPRODUCTION.md) 第 3 节 |
 | 核心路径耗时 | 9.1 s（`npm ci` 5.5 s + `npm test` 2.1 s + `npm run build` 0.6 s） | 同上 |
 | 离线首次打开 | 3.4 s（Edge，`file://`，WebGL 2 正常） | 同上 |
-| 完整回归 | 139.1 s，四个浏览器脚本全部退出码 0 | 同上 |
+| 完整回归 | 139.1 s，当时四个浏览器脚本全部退出码 0 | 同上；TASK-003 新增第五个脚本 `lesson.online.check.js`（需 4173/4174 端口），该次克隆实测未包含它 |
 | 构建产物 | `dist/ATOM-V12.html`，4,173,371 字节，SHA256 已记录 | 同上 |
 | 环境变量模板 | ✅ README 与复现指南都给了不含密钥的块 | 无 `.env.example`（`.env*` 被忽略，属已知取舍） |
 | 无 Blender 路径 | ✅ 网页产品完全不需要 Blender | REPRODUCTION 第 7 节 |

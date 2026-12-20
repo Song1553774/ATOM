@@ -35,7 +35,7 @@ flowchart TD
   APP --> AIL[AI 交互层]
   AIL --> ASST[assistant.js · tutor.js · part-questions.js<br/>离线问答与受限指令]
   AIL --> CMD[commands.js<br/>动作白名单校验]
-  AIL --> LESSON[lesson-ui.js · lesson.js<br/>实验导师与教学决策校验]
+  AIL --> LESSON[lesson-ui.js · lesson.js · lesson-protocol.js<br/>实验导师与教学决策校验]
 
   ASST -.可选.-> SRV[assistant-server.js<br/>本地 127.0.0.1:4173]
   SRV -.HTTPS.-> DS[DeepSeek API<br/>当前暂停，未联调]
@@ -64,6 +64,7 @@ flowchart TD
 3. 自然语言输入走 `assistant.js`：先判断是否命中实验入口正则 `experimentQuery`，命中则转给实验导师；否则在联网模式下 POST `/api/plan`，失败或离线时落到 `tutor.js` 的 `coach()`。
 4. 模型或本地规则返回的建议统一经 `commands.js` 的 `validate()` 白名单校验，才允许 `app.js` 执行。读数、角度、几何都由本地 `engine.js` 计算。
 5. 实验面板由 `lab.js` 驱动，它内部持有 `experiment.js` 的状态机，并把 `read()`/`command()` 冻结成 `window.ATOMLab` 供同页控制器和教学模块复用。
+6. 教学决策由 `lesson.js` 的 `decideDesign()` 产生：离线走 `localPlan()` + `designFromLegacy()`；在线（需双开关）POST `/api/lesson`。两条路都经 `lesson-protocol.js` 的 `validateDesign()` 校验，再由 `lesson-ui.js` 按 `observations` 顺序调用 `ATOMLab.command()` 并读回真实读数。
 
 ## 已实现 / 未实现
 
@@ -74,7 +75,9 @@ flowchart TD
 | 深空黑曜场景、实时反射、开场运镜、三种微距 | 已实现 | `studio.js`、`lens.js`、`opening.js` |
 | 单缸失火实验与 `window.ATOMLab` | 已实现（离线） | `experiment.js`、`lab.js`、`lab.check.js` |
 | 实验导师离线分支与 `window.ATOMTeaching` 模拟接口 | 已实现（离线、模拟） | `lesson.js`、`lesson-ui.js`、`lesson.check.js` |
-| DeepSeek 服务端适配 | 已实现代码，未联调真实 API | `assistant-server.js`、`README.md` |
+| v2 教学设计协议与计划执行器 | 已实现，假上游已验证 | `lesson-protocol.js`、`lesson-ui.js`、`lesson-protocol.test.js` |
+| 导师在线适配 `/api/lesson` | 已实现代码，默认关闭，**未联调真实 API** | `assistant-server.js`、`lesson-adapter.test.js`、`lesson.online.check.js` |
+| DeepSeek 服务端适配（普通助手） | 已实现代码，未联调真实 API | `assistant-server.js`、`README.md` |
 | 真实在线模型推理、真实教学验收 | 未实现 / 暂停 | 全仓库无密钥、无联调记录 |
 | 真实燃烧、缸压、扭矩、振动、碰撞求解 | 未实现（也不在计划内） | `PROJECT.md` 能力边界 |
 | 故障诊断挑战（方案 C 第三阶段） | 未开始，待确认 | `ROADMAP.md` |

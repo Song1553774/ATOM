@@ -7,7 +7,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-001 | 建立多智能体协作体系与文档基线（含 R1 返工） | P1 | DeepSeek 执行智能体 | REVIEW | `bc0b000` | `docs/**`、`AGENTS.md`、五份根目录记忆 | 见 [review/TASK-001.md](review/TASK-001.md) |
 | TASK-002 | 国赛复现与 AI 协作证据准备 | P0 | DeepSeek 执行智能体 | REVIEW | `d9dbfd4` | `README.md`、`docs/competition/**` | 见 [review/TASK-002.md](review/TASK-002.md) |
-| TASK-003 | 单缸失火实验设计、动态教学与可选 DeepSeek 适配 | P0 | DeepSeek 执行智能体 | ACTIVE | `025440d` | 导师、服务端、局部 UI、测试、记忆文档 | [完整执行提示词与验收要求](active/TASK-003.md) |
+| TASK-003 | 单缸失火实验设计、动态教学与可选 DeepSeek 适配 | P0 | DeepSeek 执行智能体 | REVIEW | `025440d` | 导师协议、服务端适配、局部 UI、测试、记忆文档 | 见 [review/TASK-003.md](review/TASK-003.md)、[交接](../handoff/TASK-003.md) |
 
 ## 候选方向（未授权，不得自行开始）
 
@@ -15,9 +15,9 @@
 
 | 方向 | 状态 | 前置条件 | 备注 |
 | --- | --- | --- | --- |
-| 真实 DeepSeek API 联调 | 暂停 | 用户明确恢复 + 密钥授权 | `DECISIONS.md` D07、D16 仍有效 |
-| AI 教学语言理解能力优化 | 待确认 | 依赖联调结论 | 当前为规则系统，见 [../agents/AI_ENGINEER.md](../agents/AI_ENGINEER.md) |
-| 实验导师真实模型验收 | 暂停 | 同联调 | 模拟接口已验证，真实推理未做 |
+| 真实 DeepSeek API 联调 | 暂停 | 用户明确恢复 + 密钥授权 | `DECISIONS.md` D07、D16、D18 仍有效；建议单列 TASK-004 |
+| AI 教学语言理解能力优化 | 待确认 | 依赖联调结论 | 当前为规则系统 + 受控设计协议，见 [../agents/AI_ENGINEER.md](../agents/AI_ENGINEER.md) |
+| 实验导师真实模型验收 | 暂停 | 同联调 | 适配器已实现、假上游已验证，真实推理未做 |
 | 方案 C 第三阶段故障诊断挑战 | 待确认 | 用户确认范围 | `ROADMAP.md` 有设计意图，未实现 |
 | 项目整体体验优化 | 待确认 | 需明确优化目标 | 避免无验收标准的「优化」 |
 | 性能优化 | 待确认 | 需 `npm run bench` 基线数据 | 历史卡顿未测量归因 |

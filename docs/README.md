@@ -92,11 +92,12 @@ COMPLETED（任务书移到 tasks/completed/）
 ```powershell
 Set-Location -LiteralPath 'E:\wanwu'
 
-npm test                 # 23 项单元测试（2026-12-20 实测）
+npm test                 # 39 项单元测试（2026-12-21 实测）
 npm run build            # 生成 dist/ATOM-V12.html
 npm run check            # Edge 离线验收
 node lab.check.js        # 实验专项
-node lesson.check.js     # 导师专项
+node lesson.check.js     # 导师专项（离线）
+node lesson.online.check.js  # 导师在线链路（本机假上游）
 node questions.check.js  # 推荐问题专项
 npm run bench            # 性能基准（可选 -- --full --sync）
 

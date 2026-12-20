@@ -25,7 +25,8 @@
 - 事件数、最大间隔、缺失标记：`experiment.read()`。
 - 两缸对照的可行角度搜索：`tutor.experiment()` 遍历 720 个整数角度。
 - 证据比对：`lesson.checkPair()`、`lesson.evidence()`。
-- 模型能返回的，只有 `move` / `goal` / `n`（导师）或 `answer` / `next` / `topic` / `lesson` / `contrast` / `tool`（助手）。
+- 模型能返回的，只有七字段教学设计（`version`/`goal`/`n`/`hypothesis`/`observations`/`move`/`questionFocus`，导师）或 `answer` / `next` / `topic` / `lesson` / `contrast` / `tool`（助手）。旧三字段 `move` / `goal` / `n` 仍被接受。
+- 观察 id 由本地执行器映射到 `ATOMLab.command()`，模型不能给命令、角度或读数。
 
 任何「让模型直接给读数」的设计都是错的，必须拒绝。
 
@@ -34,8 +35,9 @@
 | 能力 | 模型可以做 | 本地必须做 |
 | --- | --- | --- |
 | 选择教学分支 | ✅ `move` | — |
-| 选择探究目标 | ✅ `goal` | — |
-| 指定缸号 | ✅ `n`（受 `validPlan` 二次校验） | 校验用户文本里确实提到该缸 |
+| 选择探究目标 | ✅ `goal` | 校验 `goal` 与观察匹配 |
+| 选择观察顺序 | ✅ `observations`（1–3 项） | 校验枚举、去重、与目标匹配、按序执行 |
+| 指定缸号 | ✅ `n`（受 `validateDesign` 二次校验） | 校验用户文本里确实提到该缸；换缸只允许 `move:"design"` |
 | 描述现象、给提示 | ✅ `answer` | 事实核对 |
 | 指定观察冲程 | ✅ `lesson` / `contrast` | 搜索可行角度、生成镜头 |
 | 执行界面操作 | ✅ 通过 `tool` 白名单 | 白名单校验、执行、状态回写 |
@@ -65,20 +67,21 @@
 ### 离线路径
 
 ```powershell
-npm test                     # 覆盖 validReply、validPlan、coach、experiment 搜索
+npm test                     # validReply、validPlan、v2 validateDesign、适配器、coach、experiment 搜索
 npm run build
 node questions.check.js      # 推荐题随相位/零件变化、草稿、移动布局、演示中止
-node lesson.check.js         # 导师阶段流转、模拟决策、非法返回、过期丢弃、接管
+node lesson.check.js         # 计划预览、按设计执行、分级提示、非法回退、过期丢弃、接管
+node lesson.online.check.js  # 假上游 + 本机服务全链路；不访问真实端点
 ```
 
-### 在线路径（当前暂停）
+### 在线路径（真实调用仍暂停）
 
-恢复时按 `AI_PROTOCOL.md` 第五节逐条走，并且**必须**同时验证：
+代码已实现、假上游已验证。恢复真实调用时按 `AI_PROTOCOL.md` 第八节逐条走，并且**必须**同时验证：
 
-- 来源标注在四种状态（`DeepSeek` / `本地回退` / `本地课程` / `离线`）之间正确切换；
-- 超时（20 秒前端 / 15 秒上游）后界面不卡死；
+- 来源标注在五种状态（`在线就绪` / 真实回复 / `本地回退` / `本地课程` / `离线`）之间正确切换；
+- 超时（助手 20 秒前端 / 15 秒上游；导师 12 秒前端 / 15 秒上游）后界面不卡死；
 - 非法返回被拒绝而不是被显示；
-- 断网时功能可用（回退到本地课程）。
+- 断网时功能可用（回退到本地课程）；导师还要确认关闭 `ATOM_LESSON_ONLINE` 后 204 且无请求。
 
 ### 教学真实性验收
 
