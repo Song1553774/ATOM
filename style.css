@@ -1161,3 +1161,235 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 #assistant #log {
   overflow-anchor: none;
 }
+#tools #lab {
+  color: #a9dfff;
+  background: #1c2b38;
+  border-color: #456176;
+}
+#tools #lab[aria-pressed="true"] {
+  background: #bcdef5;
+  color: #101b26;
+}
+.inLab section > :not(#labPanel) {
+  display: none !important;
+}
+.inLab section {
+  width: clamp(324px, 26vw, 390px);
+  pointer-events: auto;
+  max-height: 98%;
+  overflow: auto;
+}
+#labPanel {
+  --ice: #a6dafa;
+  --warm: #ffae7a;
+  pointer-events: auto;
+  display: grid;
+  gap: 14px;
+  background: linear-gradient(135deg, #1b2632fa, #0e131bf7);
+  border: 1px solid #ffffff26;
+  border-radius: 14px;
+  padding: 18px;
+  font-size: 12px;
+  color: #b4c4d4;
+  font-variant-numeric: tabular-nums;
+}
+.labLine,
+#conditions,
+.labChart {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#labPanel strong {
+  color: white;
+  letter-spacing: 1px;
+  font:
+    600 22px "Microsoft YaHei",
+    sans-serif;
+}
+#labPanel b {
+  font:
+    600 15px Consolas,
+    monospace;
+  color: var(--ice);
+}
+#labPanel.failed b {
+  color: var(--warm);
+}
+#labPanel button {
+  padding: 3px 7px;
+  border-radius: 6px;
+}
+#labPanel .labLine:first-child button {
+  font: 18px/1 Arial;
+}
+#conditions {
+  padding: 3px;
+  background: #0a1017;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+#conditions button {
+  flex: 1;
+  padding: 8px;
+  font-weight: bold;
+}
+#normal[aria-pressed="true"] {
+  background: var(--ice);
+  color: #101820;
+}
+#failed[aria-pressed="true"] {
+  background: var(--warm);
+  color: #21150f;
+}
+#seekStart {
+  color: var(--ice);
+  border-color: #395167;
+}
+.labChart {
+  align-items: stretch;
+  gap: 6px;
+}
+.labAxis,
+#tracks button {
+  display: grid;
+  grid-template-rows: 20px 24px 24px;
+  align-items: center;
+  text-align: center;
+}
+#tracks {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, 1fr) 0.5fr;
+  flex: 1;
+}
+#labPanel #tracks button {
+  padding: 0;
+  justify-items: center;
+  font:
+    12px Consolas,
+    monospace;
+  color: #cedee9;
+}
+#tracks button[aria-pressed="true"] {
+  background: #96ccff1f;
+  border-color: #95c4e298;
+}
+#tracks em {
+  height: 14px;
+  width: 5px;
+  border-radius: 2px;
+  background: var(--ice);
+}
+#tracks em:first-of-type {
+  opacity: 0.45;
+}
+#tracks .missing em:last-child {
+  background: none;
+  color: var(--warm);
+  font: 700 19px/14px Arial;
+  width: auto;
+}
+#sweep {
+  position: absolute;
+  pointer-events: none;
+  top: 20px;
+  bottom: 0;
+  width: 1px;
+  background: #fff;
+  box-shadow: 0 0 6px #fff8;
+}
+.labScale {
+  margin: -11px 0 0 calc(30px + 4%);
+  color: #899cae;
+  font:
+    11px Consolas,
+    monospace;
+}
+.labMetrics {
+  border-block: 1px solid var(--line);
+  padding: 13px 0;
+}
+#labPanel .labMetrics b {
+  display: block;
+  margin-top: 6px;
+  color: #eef4ff;
+  font-size: 14px;
+}
+.heightLine meter {
+  appearance: none;
+  width: 75%;
+  height: 6px;
+}
+.heightLine meter::-webkit-meter-bar {
+  background: #364452;
+  border: 0;
+}
+.heightLine meter::-webkit-meter-optimum-value {
+  background: var(--ice);
+}
+#labResult {
+  margin: 0;
+  line-height: 1.65;
+  color: #cdd8e3;
+}
+@media (max-width: 900px) {
+  .inLab #stage {
+    bottom: 322px;
+  }
+  .inLab #tools {
+    bottom: 286px;
+  }
+  .inLab .director {
+    display: none;
+  }
+  #labPanel {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    max-height: 280px;
+    overflow: auto;
+    gap: 5px;
+    padding: 9px;
+  }
+  #labPanel .labLine:first-child {
+    position: absolute;
+    right: 6px;
+    top: 9px;
+  }
+  #labPanel small {
+    display: none;
+  }
+  #labPanel strong {
+    font-size: 16px;
+  }
+  #labPanel .labLine:nth-child(2) {
+    margin-right: 34px;
+  }
+  #conditions button {
+    padding: 4px;
+  }
+  .labMetrics {
+    padding: 5px 0;
+  }
+  .labAxis,
+  #labPanel #tracks button {
+    grid-template-rows: 16px 19px 19px;
+  }
+  .labScale {
+    margin-top: -4px;
+  }
+  #labResult {
+    font-size: 11px;
+  }
+}
+
+#sweep {
+  top: auto;
+  bottom: -3px;
+  height: 4px;
+  width: 4px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: #fff;
+}

@@ -105,6 +105,46 @@
             /><button id="sendAI">发送</button>
           </div>
         </form>
+
+        <div id="labPanel" hidden>
+          <div class="labLine">
+            <small>V12　/　LAB 01</small
+            ><button data-action="exit" aria-label="退出实验并恢复正常">
+              ×
+            </button>
+          </div>
+          <div class="labLine">
+            <strong>单缸失火</strong><b>CYL <span id="labTarget"></span></b>
+          </div>
+          <div id="conditions">
+            <button id="normal" data-action="restore">正常</button
+            ><button id="failed" data-action="misfire">持续失火</button>
+          </div>
+          <div class="labLine labCaption">
+            做功时序 · 点缸号切换<button
+              id="seekStart"
+              data-action="locate"
+            ></button>
+          </div>
+          <div class="labChart">
+            <div class="labAxis">
+              <span>缸号</span><span>正常</span><span>实验</span>
+            </div>
+            <div id="tracks"><div id="sweep"></div></div>
+          </div>
+          <div class="labLine labScale">
+            <span>0°</span><span>360°</span><span>720°</span>
+          </div>
+          <div class="labLine labMetrics">
+            <div>有效事件<b id="labCount"></b></div>
+            <div>最大间隔<b id="labGap"></b></div>
+            <div>本缸相位<b id="labPhase"></b></div>
+          </div>
+          <div class="labLine heightLine">
+            活塞高度<meter id="pistonHeight" aria-label="活塞相对高度"></meter>
+          </div>
+          <p id="labResult" role="status"></p>
+        </div>
         <aside>
           <div class="line">气缸监测 <small>CYLINDERS</small></div>
           <div id="cylinders"></div>
@@ -119,6 +159,14 @@
         ><button id="cut">剖视</button><button id="expand">拆解</button>
       </nav>
       <div id="tools">
+        <button
+          id="lab"
+          aria-controls="labPanel"
+          aria-pressed="false"
+          title="单缸失火对照实验"
+        >
+          实验
+        </button>
         <button
           id="ask"
           aria-expanded="false"

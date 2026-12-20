@@ -1,3 +1,4 @@
+import { mountLab } from "./lab.js";
 import { assistant } from "./assistant.js";
 import { parts } from "./commands.js";
 import {
@@ -515,6 +516,7 @@ function travel(to) {
   destination = T.MathUtils.clamp(to, 0, lastStep);
 }
 function setMode(next) {
+  if (next !== "cut") lab.exit();
   mode = next;
   document.body.classList.toggle("sectioned", next === "cut");
   floor.section(next === "cut");
@@ -598,6 +600,7 @@ const ray = new T.Raycaster();
 let start;
 host.onpointerdown = (ev) => (start = [ev.clientX, ev.clientY]);
 host.onpointerup = (ev) => {
+  if (lab.active) return;
   if (inspect.solo) return;
   if (!start || Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4)
     return;
@@ -740,6 +743,25 @@ let last = performance.now(),
   prev = "",
   status = "",
   lastGeometry = "";
+
+const lab = mountLab({
+  snapshot: () => ({ angle: a, playing }),
+  enter() {
+    if (!$("assistant").hidden) $("hideAI").click();
+    stopFilm();
+    orbit(false);
+    pendingBolt = slow = null;
+    e = 0;
+    setMode("cut");
+  },
+  update(n, angle, play) {
+    selected = n;
+    if (angle !== null) a = angle;
+    if (play !== null) playing = play;
+    if (tracking) fit(view);
+    redraw = true;
+  },
+});
 const updateAssistant = assistant({
   current: () => selected,
   snapshot: () => ({
@@ -962,7 +984,8 @@ function frame(t) {
   }
 
   if (playing && e === 0) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
-  const key = [Math.floor(a / 60), selected, playing, mode].join();
+  lab.tick(a);
+  const key = [Math.floor(a / 60), selected, playing, mode, lab.fault].join();
   if (key !== prev) {
     prev = key;
     $("play").setAttribute("aria-label", playing ? "暂停" : "播放");
@@ -1003,9 +1026,9 @@ function frame(t) {
     $("angle").style.setProperty("--progress", status / 7.2 + "%");
     $("deg").textContent = status + "°";
   }
-  const geometry = [a, e, selected, mode].join();
+  const geometry = [a, e, selected, mode, lab.fault].join();
   if (geometry !== lastGeometry) {
-    anchor = move(a, e, selected, mode === "cut" && e === 0);
+    anchor = move(a, e, selected, mode === "cut" && e === 0, lab.fault);
     redraw = true;
     floor.position(e);
     lastGeometry = geometry;
@@ -1116,7 +1139,9 @@ function frame(t) {
       "CYL " +
       String(selected).padStart(2, "0") +
       "  /  " +
-      stages[state(a, selected).stage];
+      (lab.fault === selected && state(a, selected).stage === 0
+        ? "失火"
+        : stages[state(a, selected).stage]);
     redraw =
       Math.abs(iris - desired) > 0.001 ||
       Math.abs(focusOffset - targetOffset) > 0.005;
