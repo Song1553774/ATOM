@@ -6,6 +6,7 @@
 | 编号 | 任务 | 优先级 | 负责人 | 状态 | 基线提交 | 关联文件 | 验收 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TASK-001 | 建立多智能体协作体系与文档基线（含 R1 返工） | P1 | DeepSeek 执行智能体 | REVIEW | `bc0b000` | `docs/**`、`AGENTS.md`、五份根目录记忆 | 见 [review/TASK-001.md](review/TASK-001.md) |
+| TASK-002 | 国赛复现与 AI 协作证据准备 | P0 | DeepSeek 执行智能体 | REVIEW | `d9dbfd4` | `README.md`、`docs/competition/**` | 见 [review/TASK-002.md](review/TASK-002.md) |
 
 ## 候选方向（未授权，不得自行开始）
 

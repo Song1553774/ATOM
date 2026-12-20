@@ -77,3 +77,17 @@
 2026-12-20 在 `bc0b000` 基线实测：`npm test` 23 项通过、`npm run build` 生成 `dist/ATOM-V12.html`（约 4.17 MB）、`npm run check` 输出 `offline controls passed`、`node lab.check.js` 输出 `misfire lab passed`、`node lesson.check.js` 输出 `offline guided branches passed`、`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`。`npm run bench` 未运行，真实 API 仍暂停。
 
 比赛信息补充核实（2026-12-20）：国赛作品提交截止 2026-12-27；国赛评审标准原图已下载并逐字读取，五维权重 25/25/20/15/15 与省赛文字表一致，**已核实**；具体截止时刻仍待官方通知。硬性材料（公开仓库、AI 对话导出、5–8 分钟演示视频、≤30 页技术 PDF）尚未完成，详见 [docs/competition/DELIVERY.md](docs/competition/DELIVERY.md)。
+
+## 国赛材料状态（TASK-002，2026-12-20）
+
+| 材料 | 状态 |
+| --- | --- |
+| README（10 分钟复现） | ✅ 已重写，[README.md](README.md) |
+| 复现指南与实测 | ✅ [REPRODUCTION.md](docs/competition/REPRODUCTION.md)：核心路径 9.1 s，离线打开 3.39 s |
+| 三条 AI 协作证据链 | ⚠️ 骨架完成，B/C 级证据完整，**A 级原始对话为 0** |
+| 原始对话收集清单 | ✅ [ARCHIVE_CHECKLIST.md](docs/competition/ARCHIVE_CHECKLIST.md) |
+| 公开仓库 / 评审访问 | ❌ 未配置远端 |
+| 演示视频 / 技术 PDF | ❌ 未制作 |
+| 仓库交付前检查 | ✅ 14 项，见 [DELIVERY.md](docs/competition/DELIVERY.md) 第三节；**无 LICENSE，未擅自添加** |
+
+独立克隆实测（提交 `d9dbfd4`）：`npm ci` 5.5 s、`npm test` 2.1 s（23 项）、`npm run build` 0.6 s、产物 4,173,371 字节、四个浏览器脚本全部 exit 0、完整回归 139.1 s。仅证明「干净工作目录可复现」，不代表全新电脑。
