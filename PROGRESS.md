@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-- **当前任务**：TASK-003 已实现并提交，等待 Codex 验收，任务书在 [docs/tasks/review/TASK-003.md](docs/tasks/review/TASK-003.md)，交接在 [docs/handoff/TASK-003.md](docs/handoff/TASK-003.md)。它让学生的回答经由 v2 教学设计改变实际观察顺序、追问和换缸验证。
+- **当前任务**：TASK-003 首轮验收未通过，见[看板](docs/tasks/BOARD.md)和[交接](docs/handoff/TASK-003.md)。先纠正相邻事件角度、跨缸判分、正常对照与教学追问，再考虑真实联调。
 - **接入边界**：普通助手与实验导师都有可选服务端适配，但**实验导师默认关闭**（需密钥 + `ATOM_LESSON_ONLINE=1`），且只用本机假上游验证过，真实调用待用户明确恢复（TASK-004）。诊断挑战尚未实施。
 - **最近完成**：TASK-003（`a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`、docs 提交），把固定教学分支改为「模型给设计、本地执行并核验」。此前状态联动提问 `7793406`，普通助手使用 [part-questions.js](part-questions.js)。
 - **实验导师**：v2 协议 [lesson-protocol.js](lesson-protocol.js)，执行器 [lesson-ui.js](lesson-ui.js)，服务端 `/api/lesson` [assistant-server.js](assistant-server.js)。此前离线决策与证据校验 `e8603c0`、导师与实验联动 `89c92ee`、三种目标与节奏重试 `c48694b` 保留。
