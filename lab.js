@@ -1,19 +1,30 @@
 import { createExperiment } from "./experiment.js";
 import { order, L, R } from "./engine.js";
 const $ = (id) => document.getElementById(id);
-export function mountLab({ snapshot, enter, update }) {
+export function mountLab({ snapshot, enter, update, focus }) {
   const lab = createExperiment();
+  const settings = { burn: true };
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let observing = false;
   let last = -1;
   let comparing = false,
     demo = false;
   const read = () => {
     const { angle, playing } = snapshot();
-    return { ...lab.read(angle), playing, comparing, demo };
+    return {
+      ...lab.read(angle),
+      playing,
+      comparing,
+      demo,
+      observing,
+      ...settings,
+    };
   };
   function command(cmd) {
     const was = lab.active;
     if (!lab.command(cmd)) return false;
     if (!["restore", "misfire"].includes(cmd.action)) demo = false;
+    observing = false;
     const { active, target, start } = read();
     if (!active) {
       setCompare(false);
@@ -28,6 +39,10 @@ export function mountLab({ snapshot, enter, update }) {
         replay();
         return true;
       }
+      if (cmd.action === "observe") {
+        observe();
+        return true;
+      }
       if (cmd.action === "overview") setCompare(false);
       const jump = !was || ["select", "locate"].includes(cmd.action);
       update(
@@ -39,6 +54,7 @@ export function mountLab({ snapshot, enter, update }) {
             ? false
             : null,
       );
+      if (!was || cmd.action === "overview") focus(!!lab.fault);
       draw();
     }
     return true;
@@ -50,11 +66,28 @@ export function mountLab({ snapshot, enter, update }) {
   function setCompare(value) {
     comparing = value;
     document.body.classList.toggle("comparing", value);
-    $("switchLab").textContent = value ? "查看 V12 整机剖面" : "回到同缸对照";
+    $("switchLab").textContent = value ? "查看 V12 整机剖面" : "查看局部对照";
     last = -1;
+  }
+  function observe(auto = false) {
+    const s = read();
+    setCompare(false);
+    demo = false;
+    observing = !(auto && reduced());
+    update(s.target, (s.start + (observing ? 688 : 48)) % 720, observing);
+    focus(s.failed);
+    draw();
+  }
+  function inspectCylinder(n) {
+    if (n === read().target) replay(true);
+    else {
+      command({ action: "select", n });
+      observe(true);
+    }
   }
   function replay(auto = false) {
     const { target, start } = read();
+    observing = false;
     setCompare(true);
     demo = !(auto && matchMedia("(prefers-reduced-motion: reduce)").matches);
     update(target, (start + (demo ? 0 : 115)) % 720, demo);
@@ -62,8 +95,9 @@ export function mountLab({ snapshot, enter, update }) {
   }
   $("lab").onclick = () => {
     if (lab.active) return exit();
-    command({ action: "misfire" });
-    replay(true);
+    command({ action: "open" });
+    const s = read();
+    update(s.target, (s.start + 48) % 720, !reduced());
   };
   $("replayLab").onclick = () => command({ action: "replay" });
   $("switchLab").onclick = () => {
@@ -72,7 +106,7 @@ export function mountLab({ snapshot, enter, update }) {
   };
   for (const id of ["angle", "step", "play"])
     $(id).addEventListener(id === "angle" ? "input" : "click", () => {
-      demo = false;
+      demo = observing = false;
       last = -1;
     });
 
@@ -85,6 +119,18 @@ export function mountLab({ snapshot, enter, update }) {
   );
   for (const button of $("labPanel").querySelectorAll("[data-action]"))
     button.onclick = () => command({ action: button.dataset.action });
+  $("failed").onclick = () => {
+    command({ action: "misfire" });
+    if (!comparing) observe(true);
+  };
+  $("normal").onclick = () => {
+    command({ action: "restore" });
+    if (!comparing) focus(false);
+  };
+  $("seekStart").onclick = () => command({ action: "observe" });
+  $("marker").onclick = () => {
+    if (lab.active && !comparing) replay(true);
+  };
   const cells = order.map((n, i) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -94,6 +140,7 @@ export function mountLab({ snapshot, enter, update }) {
     button.onclick = () => {
       command({ action: "select", n });
       if (comparing) replay(true);
+      else observe(true);
     };
     $("tracks").append(button);
     return button;
@@ -106,11 +153,19 @@ export function mountLab({ snapshot, enter, update }) {
     $("failed").setAttribute("aria-pressed", s.failed);
     $("labCount").textContent = s.count + " / 12";
     $("labGap").textContent = s.gap + "°";
-    $("seekStart").textContent = "回到起点 " + s.start + "°";
+    $("seekStart").textContent = "慢放本缸";
+    $("failed").textContent = comparing
+      ? "模拟失火"
+      : s.failed
+        ? "重看失火"
+        : "模拟 " + s.target + " 缸失火";
+    $("normal").textContent = s.failed ? "恢复正常" : "正常运行";
     $("rowName").textContent = comparing ? "右侧" : "实验";
     $("labQuestion").textContent = comparing
       ? "失火了，活塞为什么还在动？"
-      : "少了一次做功，间隔变多长？";
+      : s.failed
+        ? "少了一次做功，间隔变多长？"
+        : "如果一缸不燃烧，会发生什么？";
     $("labResult").textContent = comparing
       ? s.failed
         ? "做功时，左侧燃气向下推活塞。右侧没有燃烧，但其他缸仍使曲轴旋转，通过连杆带动活塞。"
@@ -122,7 +177,7 @@ export function mountLab({ snapshot, enter, update }) {
           " 缸到 " +
           s.next +
           " 缸的间隔从两段 60° 变成 120°。"
-        : "正常时每隔 60° 有一缸开始做功。试试模拟失火。";
+        : "橙光表示燃烧。每隔 60° 有一缸开始做功。点击模拟失火，观察哪一次橙光消失。";
     s.events.forEach(({ n, missing, angle }, i) => {
       const b = cells[i];
       b.setAttribute("aria-pressed", n === s.target);
@@ -161,16 +216,25 @@ export function mountLab({ snapshot, enter, update }) {
   }
   window.ATOMLab = Object.freeze({ read, command });
   return {
+    settings,
+    inspectCylinder,
     exit,
     tick,
     get comparing() {
       return comparing;
     },
     get demo() {
-      return demo;
+      return demo || observing;
     },
     advance(dt) {
       const s = read();
+      if (observing) {
+        const p = s.phase > 600 ? s.phase - 720 : s.phase;
+        const end = Math.min(48, p + dt * (p < 0 ? 38 : 17));
+        observing = end < 48;
+        update(s.target, (s.start + end + 720) % 720, observing);
+        return;
+      }
       const phase = Math.min(
         125,
         s.phase + dt * 6 * parseInt($("speed").value),

@@ -1,3 +1,4 @@
+import { firingDisplay } from "./firing.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
 import { assistant } from "./assistant.js";
@@ -304,7 +305,8 @@ new ResizeObserver(() => {
   if (filmActive) {
     fit("reset", true);
     buildRail();
-  } else if (inspect.solo || inspect.canFloat) redraw = true;
+  } else if (lab.active && !lab.comparing) labCamera(!!lab.fault, true);
+  else if (inspect.solo || inspect.canFloat) redraw = true;
   else fit(view, true);
 }).observe(host);
 $("theme").onchange = () => {
@@ -325,7 +327,8 @@ controls.addEventListener("start", () => {
 for (const v of ["reset", "front", "top"])
   $(v).onclick = () => {
     orbit(false);
-    fit(v);
+    if (lab.active && v === "reset") labCamera(!!lab.fault);
+    else fit(v);
   };
 host.ondblclick = () => $("reset").click();
 function orbit(value) {
@@ -601,7 +604,7 @@ const ray = new T.Raycaster();
 let start;
 host.onpointerdown = (ev) => (start = [ev.clientX, ev.clientY]);
 host.onpointerup = (ev) => {
-  if (lab.active) return;
+  if (lab.comparing || ev.target.closest("#marker")) return;
   if (inspect.solo) return;
   if (!start || Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4)
     return;
@@ -619,6 +622,17 @@ host.onpointerup = (ev) => {
     ),
     false,
   );
+  if (lab.active) {
+    for (const hit of hits) {
+      let part = hit.object.userData.source[hit.instanceId];
+      while (part && !part.userData.n) part = part.parent;
+      if (part) {
+        lab.inspectCylinder(part.userData.n);
+        break;
+      }
+    }
+    return;
+  }
   redraw = true;
   if (!hits.length) {
     inspect.clear();
@@ -745,8 +759,29 @@ let last = performance.now(),
   status = "",
   lastGeometry = "";
 
-let compareScene;
+let compareScene, showFiring;
+function labCamera(focus, instant = false) {
+  orbit(false);
+  tracking = null;
+  view = "reset";
+  const center = new T.Vector3(0, 1.93, 0);
+  if (focus)
+    center.x =
+      move.details[selected].pistonDetail.getWorldPosition(loc).x * 0.16;
+  const distance = Math.max(17.4, 24.6 / camera.aspect) * (focus ? 0.94 : 1);
+  controls.maxDistance = Math.max(48, distance * 1.5);
+  controls.minDistance = 3;
+  const eye = new T.Vector3(0.034, 1, 0.165).setLength(distance).add(center);
+  glide(
+    eye,
+    center,
+    1050,
+    instant || matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+}
+
 const lab = mountLab({
+  focus: labCamera,
   snapshot: () => ({ angle: a, playing }),
   enter() {
     if (!$("assistant").hidden) $("hideAI").click();
@@ -1030,9 +1065,17 @@ function frame(t) {
     $("angle").style.setProperty("--progress", status / 7.2 + "%");
     $("deg").textContent = status + "°";
   }
-  const geometry = [a, e, selected, mode, lab.fault].join();
+  const overview = lab.active && !lab.comparing;
+  const geometry = [a, e, selected, mode, lab.fault, overview].join();
   if (geometry !== lastGeometry) {
-    anchor = move(a, e, selected, mode === "cut" && e === 0, lab.fault);
+    anchor = move(
+      a,
+      e,
+      selected,
+      mode === "cut" && e === 0,
+      lab.fault,
+      overview,
+    );
     redraw = true;
     floor.position(e);
     lastGeometry = geometry;
@@ -1119,6 +1162,8 @@ function frame(t) {
         targetOffset,
         1 - Math.exp(-dt * 6),
       );
+    if (overview) showFiring ??= firingDisplay(scene, move.details);
+    showFiring?.(a, lab.fault, overview ? lab.settings : null, camera);
     if (lab.comparing) {
       compareScene ??= createComparison(renderer, scene, move.details);
       compareScene(a, selected, !!lab.fault, camera.aspect);
@@ -1132,25 +1177,28 @@ function frame(t) {
     anchor.getWorldPosition(loc).project(camera);
     const x = ((loc.x + 1) * host.clientWidth) / 2,
       y = ((1 - loc.y) * host.clientHeight) / 2;
+    tag.classList.toggle("faultTag", !!lab.fault);
     tag.hidden =
       lab.comparing ||
       !!tracking ||
       !$("inspection").hidden ||
       open ||
       e > 0 ||
-      y < 69 ||
+      y < (overview ? 14 : 69) ||
       Math.abs(loc.z) > 1 ||
       Math.abs(loc.x) > 0.96 ||
       loc.y < -0.92;
+    tag.classList.toggle("below", overview && y < 75);
     tag.classList.toggle("flip", loc.x > 0.1);
     tag.style.transform = "translate3d(" + x + "px," + y + "px,0)";
     tag.firstElementChild.textContent =
       "CYL " +
       String(selected).padStart(2, "0") +
       "  /  " +
-      (lab.fault === selected && state(a, selected).stage === 0
-        ? "失火"
-        : stages[state(a, selected).stage]);
+      (lab.fault === selected ? "失火" : stages[state(a, selected).stage]);
+    if (overview)
+      tag.firstElementChild.textContent =
+        selected + " 缸 · " + (lab.fault ? "失火" : "观察中") + "  ›";
     redraw =
       Math.abs(iris - desired) > 0.001 ||
       Math.abs(focusOffset - targetOffset) > 0.005;

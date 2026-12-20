@@ -1293,7 +1293,7 @@ export function engine(scene) {
           };
         return { cam, valve, coil, locks, retainer, intake: j !== s };
       });
-      motions.push((a, e, cut, selected, fault) => {
+      motions.push((a, e, cut, selected, fault, overview) => {
         const q = state(a, n);
         unit.visible = cut || e > 0;
         casting.visible = !cut;
@@ -1334,8 +1334,9 @@ export function engine(scene) {
         rim.visible =
           marker.visible =
           halo.visible =
-            selected === n && e * lastStep < 7;
-        gas.visible = cut && fault !== n && selected === n && q.phase < 105;
+            !overview && selected === n && e * lastStep < 7;
+        gas.visible =
+          !overview && cut && fault !== n && selected === n && q.phase < 105;
         gas.scale.y = 3.21 - q.pin - 0.44;
         gas.position.y = 3.21 - gas.scale.y / 2;
         gas.material.uniforms.phase.value = q.phase;
@@ -1362,7 +1363,7 @@ export function engine(scene) {
   let anchor;
   const update = batch(root, scene);
   let lastE, lastSelected, lastCut, lastFault;
-  const move = (a, e, selected, cut = false, fault = 0) => {
+  const move = (a, e, selected, cut = false, fault = 0, overview = false) => {
     shell.visible = !cut;
     const locks = {};
     for (const j of joints) {
@@ -1379,7 +1380,7 @@ export function engine(scene) {
     fly.rotation.x = (a - 30) * rad;
     drive.position.x = p.drive * 2.21;
     crank.rotation.x = main.rotation.x = (a - 30) * rad;
-    for (const fn of motions) fn(a, e, cut, selected, fault);
+    for (const fn of motions) fn(a, e, cut, selected, fault, overview);
     update(
       e === lastE &&
         selected === lastSelected &&

@@ -1494,3 +1494,52 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     font-size: 12px;
   }
 }
+.inLab .director {
+  display: none;
+}
+.inLab #marker {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.inLab #marker.faultTag {
+  background: #ff5643;
+  box-shadow:
+    0 0 0 5px #ff443344,
+    0 0 15px #ff4433;
+}
+.inLab #marker.faultTag span {
+  color: #ffb0a4;
+  border-color: #ff7260;
+}
+@media (min-width: 901px) {
+  .inLab:not(.comparing) #stage {
+    left: clamp(330px, 26vw, 397px);
+    right: 4%;
+    bottom: 95px;
+  }
+}
+@media (max-width: 900px) {
+  .inLab:not(.comparing) #stage {
+    top: 58px;
+    bottom: 374px;
+  }
+}
+
+.inLab #marker.below {
+  scale: 1 -1;
+}
+.inLab #marker.below span {
+  scale: 1 -1;
+}
+.inLab:not(.comparing) .heightLine {
+  display: none;
+}
+.inLab:not(.comparing) #stage canvas {
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 6%,
+    #000 96%,
+    transparent
+  );
+}

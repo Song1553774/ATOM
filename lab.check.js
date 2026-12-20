@@ -21,9 +21,22 @@ try {
   await p.click("#lab");
   assert.equal(await p.locator("#question").count(), 1);
   await p.waitForTimeout(1550);
-  await p.screenshot({ path: "dist/misfire.png" });
-  console.log(await p.innerText("#labPanel"));
+
   const read = () => p.evaluate(() => window.ATOMLab.read());
+  assert.equal((await read()).failed, false);
+  assert.equal((await read()).comparing, false);
+  await p.screenshot({ path: "dist/v12-normal.png" });
+  await p.click("#failed");
+  assert.equal((await read()).event, 7);
+  assert.equal((await read()).phase, 48);
+  await p.screenshot({ path: "dist/v12-missing.png" });
+  await p.click("#normal");
+  assert.equal((await read()).phase, 48);
+  assert.equal((await read()).gap, 60);
+  await p.click("#failed");
+  await p.click("#marker");
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: "dist/misfire.png" });
   assert.equal((await read()).angle, 175);
   assert.equal((await read()).failed, true);
   assert.equal(
@@ -57,6 +70,9 @@ try {
   await p.click("#failed");
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(800);
+  await p.screenshot({ path: "dist/v12-mobile.png" });
+  await p.click("#switchLab");
+  await p.waitForTimeout(450);
   await p.screenshot({ path: "dist/misfire-mobile.png" });
   const nav = await p.locator("nav").boundingBox();
   const labels = await p.locator("#comparisonLabels").boundingBox();

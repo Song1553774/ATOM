@@ -17,9 +17,15 @@ export function createExperiment() {
     else if (keys === "action" && cmd.action === "restore") failed = false;
     else if (
       keys !== "action" ||
-      !["open", "replay", "overview", "locate", "play", "pause"].includes(
-        cmd.action,
-      )
+      ![
+        "open",
+        "observe",
+        "replay",
+        "overview",
+        "locate",
+        "play",
+        "pause",
+      ].includes(cmd.action)
     )
       return false;
     active = true;
@@ -40,6 +46,7 @@ export function createExperiment() {
       intake: q.intake,
       exhaust: q.exhaust,
       start: index * 60,
+      event: order[Math.floor((((angle % 720) + 720) % 720) / 60)],
       previous: order[(index + 11) % 12],
       next: order[(index + 1) % 12],
       count: failed ? 11 : 12,
