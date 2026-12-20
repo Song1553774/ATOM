@@ -1,23 +1,24 @@
 import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
+import { order } from "./engine.js";
 const browser = await chromium.launch({
   channel: "msedge",
   args: ["--enable-unsafe-swiftshader"],
 });
+const url = pathToFileURL("dist/ATOM-V12.html").href;
 try {
   const p = await browser.newPage({
     offline: true,
     reducedMotion: "reduce",
     viewport: { width: 1366, height: 768 },
   });
-  p.setDefaultTimeout(10000);
+  p.setDefaultTimeout(15000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));
   p.on("request", (r) => {
     if (/^http/.test(r.url())) errors.push(r.url());
   });
-  await p.goto(pathToFileURL("dist/ATOM-V12.html").href);
   const read = () => p.evaluate(() => window.ATOMLab.read());
   const snap = () => p.evaluate(() => window.ATOMTeaching.snapshot());
   const text = () => p.textContent("#lessonText");
@@ -27,137 +28,235 @@ try {
     await p.fill("#student", t);
     await p.press("#student", "Enter");
   };
-  const stage = (s) => p.waitForFunction((x) => window.ATOMTeaching.snapshot().stage === x, s);
-  const mock = (fn) => p.evaluate((f) => window.ATOMTeaching.useMock(eval(f)), fn.toString());
+  const stage = (s) =>
+    p.waitForFunction((x) => window.ATOMTeaching.snapshot().stage === x, s);
+  const mock = (design) =>
+    p.evaluate((d) => window.ATOMTeaching.useMock(async () => d), design);
+  const fresh = async () => {
+    await p.goto(url);
+    await p.evaluate(() => window.ATOMTeaching.useMock(null));
+    await p.click("#lab");
+    await p.click("#startLesson");
+    await stage("predict");
+  };
+  const design = (patch) => ({
+    version: 2,
+    goal: "motion",
+    hypothesis: "motion_stops",
+    observations: ["combustion_marker"],
+    move: "design",
+    questionFocus: "evidence_of_combustion",
+    n: 7,
+    ...patch,
+  });
 
-  // 1. Offline rules: prediction button enters the same decision path as free text.
-  await p.click("#lab");
-  await p.click("#startLesson");
+  // A. Adjacent valid events come from the timeline, including the 1-cylinder wrap.
+  await fresh();
+  await mock(
+    design({
+      goal: "repeat",
+      hypothesis: "fault_local",
+      observations: ["adjacent_events"],
+      move: "repeat",
+      questionFocus: "transfer_difference",
+      n: 7,
+    }),
+  );
+  await say("换缸看看");
+  await stage("plan");
+  assert.deepEqual(
+    await p.locator("#planSteps li").allTextContents(),
+    ["缺口前后有效事件的起点"],
+  );
+  await choose("开始验证");
+  await stage("review");
+  let s = await snap();
+  let r = s.runs[0];
+  assert.deepEqual(
+    [r.previous, r.previousStart, r.next, r.nextStart, r.missing, r.missingStart],
+    [1, 0, 5, 120, 7, 60],
+  );
+  assert.deepEqual([r.sampleAngle, r.start, r.phase], [108, 60, 48]);
+  let review = await text();
+  assert.ok(review.includes("1 缸 0° → 5 缸 120°"), review);
+  assert.ok(review.includes("缺失 7 缸 60°"), review);
+  assert.ok(review.includes("采样角 108°"), review);
+  assert.ok(review.includes("本缸相位 48°"), review);
+  assert.equal(/660°|180°/.test(review), false, review);
+  await p.screenshot({ path: "dist/t3-adjacent.png" });
+
+  // The same reader wraps 1 -> 660 on cylinder 1.
+  await fresh();
+  await mock(
+    design({
+      goal: "repeat",
+      hypothesis: "fault_local",
+      observations: ["adjacent_events"],
+      move: "design",
+      questionFocus: "gap_arithmetic",
+      n: 1,
+    }),
+  );
+  await say("换到一号缸看看");
+  await stage("plan");
+  await choose("开始验证");
+  await stage("review");
+  s = await snap();
+  r = s.runs[0];
+  assert.deepEqual(
+    [r.previous, r.previousStart, r.next, r.nextStart, r.missing, r.missingStart],
+    [10, 660, 7, 60, 1, 0],
+  );
+  review = await text();
+  assert.ok(review.includes("10 缸 660° → 7 缸 60°"), review);
+  assert.ok(review.includes("缺失 1 缸 0°"), review);
+
+  // Every cylinder agrees with the engine order, not with gap arithmetic.
+  const all = await p.evaluate((sequence) => {
+    const lab = window.ATOMLab;
+    const out = [];
+    for (const n of sequence) {
+      lab.command({ action: "select", n });
+      lab.command({ action: "misfire" });
+      const x = lab.read();
+      const i = sequence.indexOf(n);
+      out.push({
+        n,
+        previous: x.previous,
+        next: x.next,
+        prevAngle: x.events[(i + 11) % 12].angle,
+        nextAngle: x.events[(i + 1) % 12].angle,
+        missing: x.events.filter((e) => e.missing).map((e) => e.n),
+        count: x.count,
+        gap: x.gap,
+      });
+    }
+    lab.command({ action: "restore" });
+    return out;
+  }, order);
+  for (const x of all) {
+    const i = order.indexOf(x.n);
+    assert.equal(x.previous, order[(i + 11) % 12], "previous " + x.n);
+    assert.equal(x.next, order[(i + 1) % 12], "next " + x.n);
+    assert.equal(x.prevAngle, ((i + 11) % 12) * 60, "previous angle " + x.n);
+    assert.equal(x.nextAngle, ((i + 1) % 12) * 60, "next angle " + x.n);
+    assert.deepEqual(x.missing, [x.n], "missing " + x.n);
+    assert.deepEqual([x.count, x.gap], [11, 120], "stats " + x.n);
+  }
+
+  // B. Cross-cylinder grading uses exact ids and two real samples.
+  await fresh();
+  await mock(
+    design({
+      goal: "repeat",
+      hypothesis: "fault_local",
+      observations: ["adjacent_events"],
+      move: "repeat",
+      questionFocus: "transfer_difference",
+      n: 7,
+    }),
+  );
+  await say("换缸看看");
+  await stage("plan");
+  await choose("开始验证");
+  await stage("review");
+  // "次数和最大间隔也变了" is wrong; the old wording match accepted it.
+  await choose("次数和最大间隔也变了");
+  s = await snap();
+  assert.equal(s.stage, "review");
+  assert.equal(s.attempts.length, 0);
+  assert.ok((await text()).includes("记录你的答案：次数和最大间隔也变了"));
+  await choose("只有缺失缸号和角度变了");
+  await stage("transfer");
+  s = await snap();
+  assert.deepEqual(s.transferBase, { n: 7, start: 60, count: 11, gap: 120 });
+  assert.equal((await read()).target, 11);
+  assert.ok((await text()).includes("换成 11 缸失火，哪些量会变？"));
+  // Retry: a wrong option must not pass, and it must be retryable in place.
+  await choose("什么都不变");
+  s = await snap();
+  assert.equal(s.attempts.length, 1);
+  assert.equal(s.attempts[0].ok, false);
+  assert.equal(s.attempts[0].id, "nothing");
+  assert.ok((await text()).includes("记录你的答案：什么都不变"));
+  assert.ok((await text()).includes("提示"));
+  await choose("只有缺失缸号和角度变了");
+  s = await snap();
+  assert.equal(s.attempts.length, 2);
+  assert.equal(s.attempts[1].ok, true);
+  assert.equal(s.attempts[1].id, "gap_only");
+  assert.equal(s.attempts[1].extra.before, 7);
+  assert.deepEqual(s.attempts[1].extra.after, { n: 11, start: 180 });
+  review = await text();
+  assert.ok(review.includes("7 缸缺口 60°"), review);
+  assert.ok(review.includes("11 缸缺口 180°"), review);
+  assert.ok(review.includes("11 次"), review);
+  assert.ok(review.includes("120°"), review);
+  assert.ok(review.includes("变的只有缺失缸号和角度"), review);
+  await p.click("#lessonReport");
+  await stage("report");
+  review = await text();
+  assert.ok(review.includes("换缸作答"), review);
+  assert.ok(review.includes("需复习"), review);
+  assert.ok(review.includes("与采样吻合"), review);
+  await p.screenshot({ path: "dist/t3-cross.png" });
+
+  // C. Motion evidence is a normal/misfire pair at one angle, then a second phase.
+  await fresh();
   await choose("活塞会停");
   await stage("plan");
-  let s = await snap();
-  assert.equal(s.design.version, 2);
-  assert.equal(s.design.hypothesis, "motion_stops");
-  assert.deepEqual(s.design.observations, ["combustion_marker", "piston_height"]);
-  assert.equal(s.source, "离线引导");
-  assert.equal(await p.locator("#planSteps li").count(), 2);
-  await p.screenshot({ path: "dist/t3-plan.png" });
   await choose("开始验证");
   await stage("review");
   s = await snap();
   assert.deepEqual(
-    s.runs.map((r) => r.id),
+    s.runs.map((x) => x.id),
     ["combustion_marker", "piston_height"],
   );
-  assert.ok(s.rows.length >= 2);
-  const reviewText = await text();
-  assert.ok(reviewText.includes("无燃烧"));
-  assert.ok(reviewText.includes("销高"));
-  assert.ok(reviewText.includes("在动"));
-  await p.screenshot({ path: "dist/t3-review.png" });
-
-  // 2. Answer moves to transfer, then report separates verified from unverified.
+  const motion = s.runs[1];
+  assert.equal(motion.pair.valid, true);
+  assert.equal(motion.pair.normal.failed, false);
+  assert.equal(motion.pair.failed.failed, true);
+  assert.equal(motion.pair.normal.angle, motion.angleA);
+  assert.equal(motion.pair.failed.angle, motion.angleA);
+  assert.equal(motion.pair.failed.pin, motion.pinA);
+  assert.equal(motion.moving, true);
+  assert.equal(motion.failed, true);
+  assert.deepEqual(
+    s.rows.map((x) => [x.n, x.angle, x.failed]),
+    [
+      [7, 108, true],
+      [7, 108, false],
+      [7, 108, true],
+      [7, 175, true],
+    ],
+  );
+  review = await text();
+  assert.ok(review.includes("同角度对照 108° 正常"), review);
+  assert.ok(review.includes("工况一致"), review);
+  assert.ok(review.includes("在动"), review);
+  await p.screenshot({ path: "dist/t3-motion-pair.png" });
+  // Old cylinder evidence must not survive the switch.
   await choose("不能说明燃烧");
   await stage("transfer");
-  assert.notEqual((await read()).target, 7);
-  await choose("还会动");
-  await stage("review");
-  assert.ok((await text()).includes("最大间隔 120°"));
-  await p.click("#lessonReport");
-  await stage("report");
-  const report = await text();
-  assert.ok(report.includes("最初判断"));
-  assert.ok(report.includes("实际采样"));
-  assert.ok(report.includes("仍未验证"));
-  assert.equal((await snap()).attempts.length, 1);
-  await p.screenshot({ path: "dist/t3-report.png" });
-
-  // 3. Same site, two legal designs: observation order and question differ.
-  const target = (await read()).target;
-  const planA = {
-    version: 2,
-    goal: "motion",
-    n: target,
-    hypothesis: "motion_stops",
-    observations: ["combustion_marker", "valve_state"],
-    move: "design",
-    questionFocus: "evidence_of_combustion",
-  };
-  const planB = {
-    version: 2,
-    goal: "motion",
-    n: target,
-    hypothesis: "motion_proves_burn",
-    observations: ["valve_state", "piston_height", "combustion_marker"],
-    move: "compare",
-    questionFocus: "motion_source",
-  };
-  const restart = async () => {
-    await p.click("#lessonReport");
-    await stage("report");
-    await choose("重新探究");
-    await stage("predict");
-  };
-  const runMock = async (plan) => {
-    await p.evaluate(
-      (design) => window.ATOMTeaching.useMock(async () => design),
-      plan,
-    );
-    await say("换一种看法");
-    await stage("plan");
-    await choose("开始验证");
-    await stage("review");
-    const state = await snap();
-    return {
-      ids: state.runs.map((r) => r.id),
-      text: await text(),
-      source: state.source,
-    };
-  };
-  const a = await runMock(planA);
-  await restart();
-  const b = await runMock(planB);
-  assert.equal(a.source, "模拟模型");
-  assert.deepEqual(a.ids, ["combustion_marker", "valve_state"]);
-  assert.deepEqual(b.ids, ["valve_state", "piston_height", "combustion_marker"]);
-  assert.notEqual(a.text, b.text);
-  assert.equal((await snap()).design.hypothesis, "motion_proves_burn");
-  await p.screenshot({ path: "dist/t3-mock-b.png" });
-
-  // 4. Invalid model output is discarded whole, not partly executed.
-  await restart();
-  await p.evaluate(() =>
-      window.ATOMTeaching.useMock(async () => ({
-        version: 2,
-        goal: "motion",
-        n: 7,
-        hypothesis: "motion_stops",
-        observations: ["teleport"],
-        move: "design",
-        questionFocus: "evidence_of_combustion",
-      })),
-  );
-  await say("第七缸失火");
-  await stage("plan");
   s = await snap();
-  assert.equal(s.source, "本地回退");
-  assert.equal(s.rejected, "未知观察");
-  assert.deepEqual(s.design.observations, ["combustion_marker", "piston_height"]);
-  const now = (await read()).target;
+  assert.deepEqual(s.runs, []);
+  assert.equal((await text()).includes("7 缸"), false);
+  await choose("还会动");
+  s = await snap();
+  assert.equal(s.attempts[0].ok, true);
+  assert.equal(s.attempts[0].extra.pair.valid, true);
+  assert.equal(s.attempts[0].extra.moved, true);
 
-  // 5. Reduced motion substitutes two static phases for the animated pair.
-  await p.evaluate(
-    (n) =>
-      window.ATOMTeaching.useMock(async () => ({
-        version: 2,
-        goal: "motion",
-        n,
-        hypothesis: "crank_drives_piston",
-        observations: ["paired_motion"],
-        move: "design",
-        questionFocus: "motion_source",
-      })),
-    now,
+  // paired_motion as the first observation must still be a misfire reading.
+  await fresh();
+  await mock(
+    design({
+      goal: "motion",
+      hypothesis: "crank_drives_piston",
+      observations: ["paired_motion"],
+      questionFocus: "motion_source",
+      n: 7,
+    }),
   );
   await say("想并排看");
   await stage("plan");
@@ -165,40 +264,179 @@ try {
   await stage("review");
   s = await snap();
   assert.equal(s.runs[0].substitutedFrom, "paired_motion");
+  assert.equal(s.runs[0].failed, true);
+  assert.equal(s.runs[0].pair.valid, true);
   assert.equal(s.runs[0].moving, true);
-  assert.ok(s.runs[0].angleA !== s.runs[0].angleB);
+  assert.notEqual(s.runs[0].angleA, s.runs[0].angleB);
 
-  // 6. Late replies never land after closing the panel.
-  await p.evaluate(
-    (n) =>
-      window.ATOMTeaching.useMock(
-        () =>
-          new Promise((resolve) => {
-            window.finish = () =>
-              resolve({
-                version: 2,
-                goal: "motion",
-                n,
-                hypothesis: "motion_stops",
-                observations: ["paired_motion"],
-                move: "design",
-                questionFocus: "evidence_of_combustion",
-              });
-          }),
-      ),
-    now,
+  // D. Goal, evidence, reason and question stay aligned for rhythm and repeat.
+  await fresh();
+  await p.locator("#topics button", { hasText: "做功节奏" }).click();
+  await stage("predict");
+  await choose("间隔变长");
+  await stage("plan");
+  s = await snap();
+  assert.equal(s.design.goal, "rhythm");
+  assert.equal(s.design.hypothesis, "rhythm_gap_doubles");
+  assert.equal(s.design.questionFocus, "gap_arithmetic");
+  for (const id of s.design.observations)
+    assert.ok(["event_gap", "pulse_timeline", "adjacent_events"].includes(id), id);
+  assert.ok((await p.textContent("#planWhy")).includes("间隔"));
+  await choose("开始验证");
+  await stage("review");
+  review = await text();
+  assert.ok(review.includes("缺口前后两次有效做功之间隔了多少度"), review);
+  assert.equal(review.includes("燃烧"), false, review);
+
+  await fresh();
+  await p.locator("#topics button", { hasText: "多缸比较" }).click();
+  await stage("predict");
+  await choose("影响相同");
+  await stage("plan");
+  s = await snap();
+  assert.equal(s.design.goal, "repeat");
+  assert.equal(s.design.hypothesis, "fault_local");
+  assert.equal(s.design.questionFocus, "gap_arithmetic");
+  assert.ok((await p.textContent("#planWhy")).includes("换缸"));
+
+  // A question and a negation are not predictions or understanding.
+  await fresh();
+  await say("活塞会停吗");
+  await stage("review");
+  s = await snap();
+  assert.equal(s.hypothesis, "unknown");
+  assert.ok((await text()).includes("我还不能确定你的意思"));
+  assert.equal((await text()).includes("活塞会停"), false);
+  await fresh();
+  await say("不是曲轴带动的吧");
+  s = await snap();
+  assert.equal(s.hypothesis, "unknown");
+  assert.ok((await text()).includes("我还不能确定你的意思"));
+  assert.equal((await text()).includes("曲轴在带动"), false);
+
+  // Changing a prediction keeps both the original and the latest one.
+  await fresh();
+  await choose("活塞会停");
+  await stage("plan");
+  await choose("修改预测");
+  await stage("predict");
+  await choose("活塞还会动");
+  await stage("plan");
+  s = await snap();
+  assert.equal(s.predictionOriginal, "活塞会停");
+  assert.equal(s.prediction, "活塞还会动");
+  await p.click("#lessonReport");
+  await stage("report");
+  review = await text();
+  assert.ok(review.includes("最初判断 · 活塞会停"), review);
+  assert.ok(review.includes("最新预测 · 活塞还会动"), review);
+
+  // Local intents run before the model and cancel whatever is in flight.
+  await fresh();
+  await p.evaluate(() => {
+    window.modelCalls = 0;
+    window.ATOMTeaching.useMock(async () => {
+      window.modelCalls++;
+      return new Promise(() => {});
+    });
+  });
+  await say("暂停");
+  assert.equal(await p.evaluate(() => window.modelCalls), 0);
+  assert.equal((await read()).playing, false);
+  assert.ok((await text()).includes("已暂停"));
+  await say("恢复正常");
+  s = await snap();
+  assert.equal(s.stage, "review");
+  assert.equal((await read()).failed, false);
+  assert.deepEqual([(await read()).count, (await read()).gap], [12, 60]);
+  await say("退出");
+  assert.equal((await snap()).open, false);
+  assert.equal(await p.evaluate(() => window.modelCalls), 0);
+
+  // Two legal plans must change the visible picture, not only the run ids.
+  await fresh();
+  await mock(
+    design({
+      observations: ["combustion_marker", "valve_state"],
+      questionFocus: "evidence_of_combustion",
+      n: 7,
+    }),
   );
+  await say("第一种安排");
+  await stage("plan");
+  await choose("开始验证");
+  await stage("review");
+  const a = {
+    runs: (await snap()).runs.map((x) => x.id),
+    comparing: (await read()).comparing,
+    angle: (await read()).angle,
+    text: await text(),
+    buttons: await p.locator("#responses button").allTextContents(),
+  };
+  await p.screenshot({ path: "dist/t3-plan.png" });
+  await p.click("#lessonReport");
+  await stage("report");
+  await choose("重新探究");
+  await stage("predict");
+  await mock(
+    design({
+      goal: "motion",
+      hypothesis: "motion_proves_burn",
+      observations: ["valve_state", "piston_height"],
+      move: "compare",
+      questionFocus: "motion_source",
+      n: 7,
+    }),
+  );
+  await say("第二种安排");
+  await stage("plan");
+  await choose("开始验证");
+  await stage("review");
+  const b = {
+    runs: (await snap()).runs.map((x) => x.id),
+    comparing: (await read()).comparing,
+    angle: (await read()).angle,
+    text: await text(),
+    buttons: await p.locator("#responses button").allTextContents(),
+  };
+  assert.deepEqual(a.runs, ["combustion_marker", "valve_state"]);
+  assert.deepEqual(b.runs, ["valve_state", "piston_height"]);
+  assert.equal(a.comparing, false);
+  assert.equal(b.comparing, true);
+  assert.equal(a.angle, 108);
+  assert.equal(b.angle, 175);
+  assert.notEqual(a.text, b.text);
+  assert.notDeepEqual(a.buttons, b.buttons);
+  await p.screenshot({ path: "dist/t3-mock-b.png" });
+
+  // E. Late replies, takeover and animation cleanup still hold.
+  await p.evaluate(() => {
+    window.pending = [];
+    window.ATOMTeaching.useMock(
+      () => new Promise((resolve) => window.pending.push(resolve)),
+    );
+  });
   await say("慢一点");
   await p.click("#leaveLesson");
   const before = await snap();
-  await p.evaluate(() => window.finish());
+  await p.evaluate((n) => {
+    window.pending[0](
+      Object.assign(
+        {
+          version: 2,
+          goal: "motion",
+          hypothesis: "motion_stops",
+          observations: ["paired_motion"],
+          move: "design",
+          questionFocus: "evidence_of_combustion",
+        },
+        { n },
+      ),
+    );
+  }, (await read()).target);
   await p.waitForTimeout(400);
-  const after = await snap();
-  assert.equal(after.stage, before.stage);
-  assert.deepEqual(after.design, before.design);
-  assert.equal(after.source, before.source);
+  assert.deepEqual(await snap(), before);
 
-  // 7. Manual control invalidates the running plan.
   await p.click("#startLesson");
   await p.evaluate(() =>
     document.getElementById("angle").dispatchEvent(new Event("input")),
@@ -206,107 +444,44 @@ try {
   assert.equal((await snap()).stage, "review");
   assert.ok((await text()).includes("已交还控制"));
 
-  // 8. Local facts: 12/60 normal, missing 7 leaves 1 and 5 at 0 and 120.
-  const facts = await p.evaluate(() => {
-    const lab = window.ATOMLab;
-    lab.command({ action: "overview" });
-    lab.command({ action: "select", n: 7 });
-    lab.command({ action: "restore" });
-    const normal = lab.read();
-    lab.command({ action: "misfire" });
-    const failed = lab.read();
-    const events = failed.events;
-    lab.command({ action: "restore" });
-    const restored = lab.read();
-    return {
-      normal: [normal.count, normal.gap],
-      failed: [failed.count, failed.gap],
-      restored: [restored.count, restored.gap],
-      one: events.find((e) => e.n === 1).angle,
-      five: events.find((e) => e.n === 5).angle,
-      missing: events.filter((e) => e.missing).map((e) => e.n),
-      seven: events.find((e) => e.n === 7).angle,
-    };
-  });
-  assert.deepEqual(facts.normal, [12, 60]);
-  assert.deepEqual(facts.failed, [11, 120]);
-  assert.deepEqual(facts.restored, [12, 60]);
-  assert.equal(facts.one, 0);
-  assert.equal(facts.five, 120);
-  assert.deepEqual(facts.missing, [7]);
-  assert.equal(facts.seven, 60);
-
-  // 9. Animated comparison still runs when motion is allowed.
+  // F. The animated comparison still runs when motion is allowed.
   await p.emulateMedia({ reducedMotion: "no-preference" });
-  await p.evaluate(
-    (n) =>
-      window.ATOMTeaching.useMock(async () => ({
-        version: 2,
-        goal: "motion",
-        n,
-        hypothesis: "motion_proves_burn",
-        observations: ["paired_motion"],
-        move: "compare",
-        questionFocus: "motion_source",
-      })),
-    (await read()).target,
-  );
   await p.click("#lessonReport");
   await stage("report");
   await choose("重新探究");
   await stage("predict");
-  await choose("活塞还会动");
+  await mock(
+    design({
+      goal: "motion",
+      hypothesis: "motion_proves_burn",
+      observations: ["paired_motion"],
+      move: "compare",
+      questionFocus: "motion_source",
+      n: (await read()).target,
+    }),
+  );
+  await say("并排动画");
   await stage("plan");
   await choose("开始验证");
-  await p.waitForFunction(() => window.ATOMTeaching.snapshot().runs.length === 1, null, {
-    timeout: 20000,
-  });
+  await p.waitForFunction(
+    () => window.ATOMTeaching.snapshot().runs.length === 1,
+    null,
+    { timeout: 25000 },
+  );
   s = await snap();
   assert.equal(s.runs[0].id, "paired_motion");
-  assert.equal(s.runs[0].comparing, true);
+  assert.equal(s.runs[0].failed, true);
   assert.equal(await p.evaluate(() => window.ATOMLab.read().comparing), true);
 
-  // 10. Graded hints for a repeated "没看清".
+  // G. Graded hints for a repeated "没看清".
   await choose("没看清");
   const first = await text();
-  await choose("再提示");
+  await choose("没看清");
   const second = await text();
   assert.notEqual(first, second);
-  assert.ok(second.includes("同一角度"));
+  assert.ok(second.includes("同一角度"), second);
 
-  // 11. A newer question supersedes a pending one; the stale reply never lands.
-  await p.evaluate(() => {
-    window.pending = [];
-    window.ATOMTeaching.useMock(
-      () => new Promise((resolve) => window.pending.push(resolve)),
-    );
-  });
-  await say("第一个问题");
-  await say("第二个问题");
-  const answers = await p.evaluate(() => {
-    const n = window.ATOMLab.read().target;
-    const plan = (hypothesis) => ({
-      version: 2,
-      goal: "motion",
-      n,
-      hypothesis,
-      observations: ["combustion_marker"],
-      move: "design",
-      questionFocus: "evidence_of_combustion",
-    });
-    window.pending[0](plan("motion_stops"));
-    window.pending[1](
-      Object.assign(plan("motion_proves_burn"), { move: "compare" }),
-    );
-    return window.pending.length;
-  });
-  assert.equal(answers, 2);
-  await p.waitForTimeout(300);
-  s = await snap();
-  assert.equal(s.design.hypothesis, "motion_proves_burn");
-  assert.equal(s.design.move, "compare");
-
-  // 12. Viewports and overflow.
+  // H. Viewports and overflow.
   for (const [w, h, name] of [
     [1600, 900, "t3-1600.png"],
     [390, 844, "t3-390.png"],

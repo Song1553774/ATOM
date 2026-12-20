@@ -1,5 +1,8 @@
-import { goals, evidence, decideDesign } from "./lesson.js";
+import { goals, evidence, checkPair, decideDesign } from "./lesson.js";
 import {
+  adjacentFrom,
+  compareCylinders,
+  gradeFocus,
   hypothesisLabel,
   questionFor,
   transferFor,
@@ -46,6 +49,7 @@ export function mountLesson({ read, command }) {
       stage: "predict",
       goal: "motion",
       prediction: "",
+      predictionOriginal: "",
       hypothesis: "unknown",
       design: null,
       runs: [],
@@ -53,6 +57,7 @@ export function mountLesson({ read, command }) {
       rows: [],
       hint: 0,
       attempts: [],
+      transferBase: null,
       source: "离线引导",
       reason: "先记录你的判断，再只改变燃烧条件。",
       rejected: "",
@@ -232,19 +237,62 @@ export function mountLesson({ read, command }) {
       opts.map((label) => [label, () => answer(label)]),
     );
   }
+  // Pause, restore and exit are local: they cancel the request and any animation first.
+  function localIntent(text) {
+    const t = String(text).trim();
+    if (/^(请|帮我)?(暂停|停一下|先停|先暂停)$/.test(t)) return "pause";
+    if (/^(请|帮我)?(恢复正常|恢复|还原)$/.test(t)) return "restore";
+    if (/^(请|帮我)?(退出|退出实验|结束实验|关闭|离开)$/.test(t)) return "exit";
+    return "";
+  }
+  function localAction(intent) {
+    if (intent === "pause") {
+      safe("pause");
+      session.reason = "已暂停，画面停在你看到的角度。";
+      return show("review", "已暂停。可以继续观察、换缸，或直接看原理。", [
+        ["继续观察", () => (session.design ? runDesign(session.design) : predict())],
+        ["换缸验证", transfer],
+        ["实验复盘", report],
+      ]);
+    }
+    if (intent === "restore") {
+      safe("restore");
+      session.reason = "已恢复正常：每周期 12 次做功，最大间隔 60°。";
+      return show("review", "已恢复正常。现在每周期 12 次、间隔 60°。", [
+        [
+          "再注入失火",
+          () => {
+            reset();
+            safe("overview");
+            safe("misfire");
+            safe("sample");
+            predict();
+          },
+        ],
+        ["实验复盘", report],
+      ]);
+    }
+    return close();
+  }
+  const predictionText =
+    /^(活塞会停|活塞还会动|间隔不变|间隔变长|影响相同|不同缸不一样|不确定)$/;
   // One decision entry for buttons and free text. Model output is adopted whole or dropped.
   async function answer(text) {
     if (!text) return;
+    const intent = localIntent(text);
+    if (intent) {
+      cancel();
+      record("你", text);
+      return localAction(intent);
+    }
     cancel();
     safe("pause");
     record("你", text);
-    if (
-      !session.prediction &&
-      /^(活塞会停|活塞还会动|间隔不变|间隔变长|影响相同|不同缸不一样)$/.test(
-        text,
-      )
-    )
+    // Keep both the first view and the latest one; changing a prediction must not erase history.
+    if (predictionText.test(text)) {
+      if (!session.predictionOriginal) session.predictionOriginal = text;
       session.prediction = text;
+    }
     const controller = (pending = new AbortController());
     const transport = provider ?? (online() ? requestDesign : null);
     busy = true;
@@ -329,6 +377,20 @@ export function mountLesson({ read, command }) {
   function ensureLayers() {
     for (const id of ["burn", "flow"]) if (!$(id).checked) $(id).click();
   }
+  // A short, cancellable gap after each frame so two phases can actually be seen.
+  async function frame(ms = 650) {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    return !token.cancelled;
+  }
+  function pairOf(normal, failed) {
+    return {
+      pair: {
+        normal: evidence(normal),
+        failed: evidence(failed),
+        valid: checkPair(evidence(normal), evidence(failed)),
+      },
+    };
+  }
   async function observe(id, plan) {
     ensureLayers();
     if (id === "combustion_marker") {
@@ -369,6 +431,7 @@ export function mountLesson({ read, command }) {
         count: r.count,
         gap: r.gap,
         start: r.start,
+        phase: r.phase,
       };
     }
     if (id === "pulse_timeline") {
@@ -377,60 +440,75 @@ export function mountLesson({ read, command }) {
       const r = read();
       return {
         id,
-        angle: r.start,
+        angle: r.angle,
         n: r.target,
         missing: r.events.filter((e) => e.missing).map((e) => e.n),
         count: r.count,
         gap: r.gap,
+        start: r.start,
       };
     }
     if (id === "adjacent_events") {
       run("overview");
       if (!read().failed) run("misfire");
-      const r = run("sample");
-      return {
-        id,
-        angle: r.angle,
-        n: r.target,
-        previous: r.previous,
-        next: r.next,
-        previousStart: (r.start + 600) % 720,
-        nextStart: (r.start + 120) % 720,
-        gap: r.gap,
-      };
+      const s = run("sample");
+      const a = adjacentFrom(s);
+      if (!a) throw Error("无法定位缺失事件");
+      // Sample angle, event start and in-cylinder phase are reported separately.
+      return { id, n: s.target, ...a };
     }
+    // Motion evidence: a real normal/misfire pair at one angle, then a second misfire phase.
     if (id === "piston_height") {
       run("overview");
-      if (!read().failed) run("misfire");
+      if (read().failed) run("restore");
+      const normal = run("sample");
+      if (!(await frame())) return null;
+      run("misfire");
       const a = run("sample");
+      if (!(await frame())) return null;
       const b = run("still");
       return {
         id,
         n: a.target,
+        ...pairOf(normal, a),
         angleA: a.angle,
         angleB: b.angle,
         pinA: a.pin,
         pinB: b.pin,
-        moving: Math.abs(a.pin - b.pin) > 1e-6,
+        normalPin: normal.pin,
+        failed: a.failed,
+        moving: a.failed && Math.abs(a.pin - b.pin) > 1e-6,
+        samples: [evidence(normal), evidence(a), evidence(b)],
       };
     }
     // paired_motion: real animation when motion is allowed, two static phases otherwise.
     if (reduced()) {
-      const a = run("sample"),
-        b = run("still");
+      run("overview");
+      if (read().failed) run("restore");
+      const normal = run("sample");
+      if (!(await frame())) return null;
+      run("misfire");
+      const a = run("sample");
+      if (!(await frame())) return null;
+      const b = run("still");
       return {
         id: "piston_height",
         substitutedFrom: "paired_motion",
         n: a.target,
+        ...pairOf(normal, a),
         angleA: a.angle,
         angleB: b.angle,
         pinA: a.pin,
         pinB: b.pin,
-        moving: Math.abs(a.pin - b.pin) > 1e-6,
+        normalPin: normal.pin,
+        failed: a.failed,
+        moving: a.failed && Math.abs(a.pin - b.pin) > 1e-6,
+        samples: [evidence(normal), evidence(a), evidence(b)],
       };
     }
     run("overview");
     if (!read().failed) run("misfire");
+    const before = run("sample");
     run("replay");
     const done = await waitFor(() => !read().demo, 6000);
     if (!done) return null;
@@ -442,6 +520,7 @@ export function mountLesson({ read, command }) {
       comparing: done.comparing,
       failed: done.failed,
       pin: done.pin,
+      ...pairOf(before, done),
     };
   }
   async function runDesign(design) {
@@ -468,7 +547,8 @@ export function mountLesson({ read, command }) {
         return takeOver();
       }
       session.runs.push(r);
-      session.rows.push(evidence(read()));
+      if (Array.isArray(r.samples)) session.rows.push(...r.samples);
+      else session.rows.push(evidence(read()));
       markStep(id);
       record("引导", id);
     }
@@ -490,7 +570,16 @@ export function mountLesson({ read, command }) {
             Math.round(r.angleB) +
             "° 销高 " +
             r.pinB.toFixed(3) +
-            (r.moving ? "（在动）" : "（未位移）")
+            (r.moving ? "（在动）" : "（未位移）") +
+            "；同角度对照 " +
+            (r.pair?.valid
+              ? Math.round(r.angleA) +
+                "° 正常 " +
+                r.normalPin.toFixed(3) +
+                " / 失火 " +
+                r.pinA.toFixed(3) +
+                "，工况一致"
+              : "未采到正常/失火成对证据")
           );
         if (r.id === "event_gap")
           return (
@@ -500,7 +589,9 @@ export function mountLesson({ read, command }) {
             r.count +
             " 次，最大间隔 " +
             r.gap +
-            "°"
+            "°（缺口起点 " +
+            r.start +
+            "°）"
           );
         if (r.id === "pulse_timeline")
           return (
@@ -508,7 +599,9 @@ export function mountLesson({ read, command }) {
             labels.pulse_timeline +
             "：缺失缸 " +
             (r.missing.join("、") || "无") +
-            "，间隔 " +
+            "，缺口起点 " +
+            r.start +
+            "°，间隔 " +
             r.gap +
             "°"
           );
@@ -524,7 +617,15 @@ export function mountLesson({ read, command }) {
             r.next +
             " 缸 " +
             r.nextStart +
-            "°"
+            "°（缺失 " +
+            r.missing +
+            " 缸 " +
+            r.missingStart +
+            "°；采样角 " +
+            Math.round(r.sampleAngle) +
+            "°，本缸相位 " +
+            Math.round(r.phase) +
+            "°）"
           );
         if (r.id === "valve_state")
           return (
@@ -552,7 +653,8 @@ export function mountLesson({ read, command }) {
           "：" +
           Math.round(r.angle) +
           "° 停帧" +
-          (r.comparing ? "，右侧无燃烧" : "")
+          (r.comparing ? "，右侧无燃烧" : "") +
+          (r.failed ? "（失火缸）" : "（正常缸）")
         );
       })
       .join("\n");
@@ -562,39 +664,73 @@ export function mountLesson({ read, command }) {
     show(
       "review",
       describe() + "\n\n" + q.text,
-      q.options.map((label) => [label, () => judge(label, design)]),
+      q.options.map((o) => [o.label, () => judge(o.id, design)]),
     );
   }
-  function judge(label, design) {
+  function focusFacts(design) {
     const s = read();
-    if (design.questionFocus === "gap_arithmetic") {
-      if (label === String(s.gap) + "°") {
-        session.hypothesis = "rhythm_gap_doubles";
-        return transfer();
-      }
-      return hint();
-    }
-    if (design.questionFocus === "motion_source") {
-      if (/曲轴/.test(label)) {
-        session.hypothesis = "crank_drives_piston";
-        session.reasoned = true;
-        return transfer();
-      }
-      return hint();
-    }
-    if (design.questionFocus === "evidence_of_combustion") {
-      if (/不能/.test(label)) {
-        session.hypothesis = "crank_drives_piston";
-        return transfer();
-      }
-      return hint();
-    }
+    return {
+      gap: s.gap,
+      count: s.count,
+      failed: s.failed,
+      angle: s.angle,
+      n: s.target,
+    };
+  }
+  function wrongAnswer(label, design) {
+    session.hint++;
+    const q = questionFor(design.questionFocus);
+    const hints = {
+      evidence_of_combustion: [
+        "橙光只说明有没有燃烧，活塞会不会停是另一个量。",
+        "把两次画面停在同一角度：橙光没了，销高却变了。",
+      ],
+      motion_source: [
+        "看两侧连杆的下端：它们连在同一根曲轴上。",
+        "同一角度下两侧销高相同，右侧只是没有橙光。",
+      ],
+      gap_arithmetic: [
+        "先找缺口两侧的峰，再分别量到缺口的距离。",
+        "缺口前 60°、缺口后 60°，同一角度下数一遍。",
+      ],
+      transfer_difference: [
+        "把两缸的缺失缸号、角度、次数、间隔逐项写下来再比。",
+        "次数和间隔是周期统计；缺失缸号和角度是位置。",
+      ],
+    };
+    const list = hints[design.questionFocus] ?? ["回到画面找证据。", "换一个角度再看一次。"];
+    session.reason = "答案还没对上证据，先缩小到一个角度再看一次。";
+    return show(
+      "review",
+      "记录你的答案：" +
+        label +
+        "。先别急，回到画面找证据。\n提示：" +
+        list[Math.min(session.hint, list.length) - 1],
+      [
+        ...q.options.map((o) => [o.label, () => judge(o.id, design)]),
+        ["直接讲原理", explain],
+        ["实验复盘", report],
+      ],
+    );
+  }
+  function judge(id, design) {
+    const facts = focusFacts(design);
     if (design.questionFocus === "transfer_difference") {
-      if (/次数与最大间隔/.test(label)) return transfer();
-      return hint();
+      // This one is a prediction; real mastery is only recorded after the cross-cylinder samples.
+      if (id !== "gap_only") return wrongAnswer(labelOf(questionFor("transfer_difference"), id), design);
+      session.hypothesis = "fault_cylinder_specific";
+      return transfer();
     }
-    if (design.questionFocus === "limits") return explain();
-    return clarify();
+    if (!gradeFocus(design.questionFocus, id, facts))
+      return wrongAnswer(labelOf(questionFor(design.questionFocus), id), design);
+    if (design.questionFocus === "gap_arithmetic")
+      session.hypothesis = "rhythm_gap_doubles";
+    if (["motion_source", "evidence_of_combustion"].includes(design.questionFocus))
+      session.hypothesis = "crank_drives_piston";
+    return transfer();
+  }
+  function labelOf(q, id) {
+    return q.options.find((o) => o.id === id)?.label ?? id;
   }
   function hint() {
     session.hint++;
@@ -657,53 +793,116 @@ export function mountLesson({ read, command }) {
   }
   function transfer() {
     clearPlan();
-    const old = read().target;
-    const n = order[(order.indexOf(old) + 2) % 12];
     safe("overview");
-    safe("restore");
+    if (!read().failed) safe("misfire");
+    // Capture the first cylinder's real sample before switching; never reuse it afterwards.
+    const before = read();
+    session.transferBase = {
+      n: before.target,
+      start: before.start,
+      count: before.count,
+      gap: before.gap,
+    };
+    const n = order[(order.indexOf(before.target) + 2) % 12];
     safe("select", n);
+    run("overview");
+    session.runs = [];
     const t = transferFor(session.goal, n);
     session.reason =
       "换一个缸，先答再核对；答错可以重试。跨缸只比较可比较的量。";
     show(
       "transfer",
       t.text,
-      t.options.map((label) => [label, () => verify(label, t)]),
+      t.options.map((o) => [o.label, () => verify(o.id, t, labelOf(t, o.id))]),
     );
   }
-  function verify(label, t) {
+  function verify(id, t, label) {
+    const before = session.transferBase;
     const s = read();
     safe("overview");
     if (!read().failed) safe("misfire");
-    const gap = read().gap;
-    const count = read().count;
-    let ok, truth = "";
-    if (t.numeric) {
-      ok = parseInt(label, 10) === gap;
-      truth = "缺口前后相隔 " + gap + "°";
-    } else if (session.goal === "repeat") {
-      ok = /一样/.test(label);
-      truth = count + " 次 / 最大 " + gap + "°";
+    let ok = false,
+      truth = "",
+      extra = null;
+    if (session.goal === "motion") {
+      // Normal and misfire at one angle, then a second misfire phase: movement without combustion.
+      safe("restore");
+      const normal = run("sample");
+      safe("misfire");
+      const a = run("sample");
+      const b = run("still");
+      const pair = pairOf(normal, a).pair;
+      const moved = a.failed && Math.abs(a.pin - b.pin) > 1e-6;
+      ok = id === "moving" && pair.valid && moved;
+      truth =
+        "同角度 " +
+        Math.round(a.angle) +
+        "° 正常销高 " +
+        normal.pin.toFixed(3) +
+        "、失火销高 " +
+        a.pin.toFixed(3) +
+        "；另一相位 " +
+        Math.round(b.angle) +
+        "° 销高 " +
+        b.pin.toFixed(3) +
+        "。机构仍在动，燃烧却没有发生。";
+      extra = { pair, moved, angleA: a.angle, angleB: b.angle };
+      session.rows.push(evidence(normal), evidence(a), evidence(b));
+    } else if (session.goal === "rhythm") {
+      const after = run("sample");
+      const adj = adjacentFrom(after);
+      ok = gradeFocus("gap_arithmetic", id, { gap: after.gap });
+      truth =
+        "缺口前后相隔 " +
+        after.gap +
+        "°（" +
+        (adj ? adj.previous + " 缸 " + adj.previousStart : "?") +
+        "° → " +
+        (adj ? adj.next + " 缸 " + adj.nextStart : "?") +
+        "°，缺失 " +
+        (adj ? adj.missing + " 缸 " + adj.missingStart : "?") +
+        "°）。";
+      extra = adj ? { ...adj } : null;
+      session.rows.push(evidence(read()));
     } else {
-      const a = run("sample"),
-        b = run("still");
-      ok = /还会动/.test(label) && Math.abs(a.pin - b.pin) > 1e-6;
-      truth = "销高 " + a.pin.toFixed(3) + " → " + b.pin.toFixed(3);
-      session.rows.push(evidence(a));
+      const after = read();
+      const facts = compareCylinders(before, after);
+      ok = gradeFocus("transfer_difference", id, facts);
+      truth =
+        (before ? before.n + " 缸缺口 " + before.start + "°" : "前一缸") +
+        "，" +
+        after.target +
+        " 缸缺口 " +
+        after.start +
+        "°；两次都是 " +
+        after.count +
+        " 次、最大 " +
+        after.gap +
+        "°。变的只有缺失缸号和角度。";
+      extra = { ...facts, after: { n: after.target, start: after.start } };
+      session.rows.push(evidence(after));
     }
-    session.attempts.push({ n: s.target, num: gap, ok, label });
-    session.rows.push(evidence(read()));
+    session.attempts.push({ n: s.target, id, label, ok, before, extra });
+    if (!ok) {
+      session.hint++;
+      return show(
+        "review",
+        "记录你的答案：" +
+          label +
+          "。先别急，回到画面再核对一次。\n" +
+          (session.hint === 1
+            ? "提示：把两缸的证据并排看，逐项比较缺失缸号、角度、次数和间隔。"
+            : "提示：次数和间隔是周期统计，缺失缸号和角度是位置。"),
+        [
+          ...t.options.map((o) => [o.label, () => verify(o.id, t, o.label)]),
+          ["直接讲原理", explain],
+          ["实验复盘", report],
+        ],
+      );
+    }
     show(
       "review",
-      (ok ? "预测吻合。" : "记录你的答案：" + label + "。") +
-        s.target +
-        " 缸失火后，每周期 " +
-        count +
-        " 次做功，最大间隔 " +
-        gap +
-        "°。" +
-        truth +
-        "。",
+      "核对结果：" + truth + "你的判断与两次采样吻合。",
       [
         ["实验复盘", report],
         ["再换一缸", transfer],
@@ -715,12 +914,15 @@ export function mountLesson({ read, command }) {
     const a = session.attempts;
     session.reason = "记录本次实际采样和换缸作答。提示次数不代表掌握程度。";
     const runs = session.runs.length ? describe() : "还没有完成观察";
+    const first = session.predictionOriginal || session.prediction || "未记录";
+    const latest = session.prediction || first;
     show(
       "report",
       "最初判断 · " +
-        (session.prediction || "未记录") +
+        first +
+        (latest !== first ? "\n最新预测 · " + latest : "") +
         "\n学习假设 · " +
-        hypothesisLabel(session.design?.hypothesis ?? "unknown") +
+        hypothesisLabel(session.design?.hypothesis ?? session.hypothesis ?? "unknown") +
         "\n实际采样 · " +
         runs +
         "\n提示 · " +
@@ -729,13 +931,22 @@ export function mountLesson({ read, command }) {
         "\n换缸作答 · " +
         (a.length
           ? a
-              .map((x) => x.n + " 缸 " + x.label + " " + (x.ok ? "吻合" : "需复习"))
+              .map(
+                (x) =>
+                  x.n +
+                  " 缸 " +
+                  (x.label || x.id) +
+                  " " +
+                  (x.ok ? "与采样吻合" : "需复习"),
+              )
               .join("，")
           : "未验证") +
         "\n仍未验证 · " +
         (session.assisted
           ? "已看过讲解，未独立复述传动关系"
-          : "尚未独立解释曲轴如何带动活塞"),
+          : session.goal === "repeat"
+            ? "还没有独立说明换缸后哪些量保持、哪些量改变"
+            : "尚未独立解释曲轴如何带动活塞"),
       [
         [
           "恢复正常",
