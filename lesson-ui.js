@@ -284,7 +284,8 @@ export function mountLesson({ read, command }) {
       body: JSON.stringify({ text: request.text, ctx: request }),
       signal,
     });
-    if (!res.ok) return null;
+    if (res.status === 204) return { rejected: "导师未启用" };
+    if (!res.ok) return { rejected: "服务端未采用" };
     return res.json();
   }
   function adopt(design, text) {

@@ -124,6 +124,13 @@ export async function decideDesign(ctx, provider, signal, timeout = 5000) {
       if (checked.ok) return { design: checked.plan, source: "模拟模型" };
       return { design: fallback, source: "本地回退", rejected: checked.reason };
     }
+    // A transport may report its own refusal without inventing a plan.
+    if (answer?.rejected)
+      return {
+        design: fallback,
+        source: "本地回退",
+        rejected: String(answer.rejected).slice(0, 40),
+      };
     if (validPlan(answer, ctx))
       return { design: designFromLegacy(answer, ctx), source: "模拟模型" };
     return {
