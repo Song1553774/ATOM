@@ -142,9 +142,11 @@ npm run build
 
 ## 方案 C 第一阶段 · 单缸失火
 
-点击「实验」进入剖视，首次默认选中 7 缸并暂停在 60°。点击任意缸号可定位到对应的计划做功起点。切到「持续失火」，比较正常行和实验行。7 缸事件缺失时，1 缸到 5 缸的间隔从两个 60° 合并为 120°。播放或拖动可观察活塞和气门的运动。点击「正常」原角度恢复，关闭实验、切换整机或拆解、进入导师都会清除故障。进入实验会结束拆解并回到装配状态。
+1. 点「实验」，观察同一缸的两个状态。首次默认 7 缸，左侧正常，右侧失火。慢放到本缸相位 125° 自动停下。系统启用减少动态效果时直接显示 115° 静帧，可手动重播。
+2. 看上方，正常缸内橙色燃气推动活塞，右侧蓝叉表示缺少这次燃烧。看下方，两侧活塞位置相同，失火侧曲轴仍通过连杆带动活塞。点「恢复正常」或「模拟失火」在原角度切换右侧。点缸号换缸，点「重播做功冲程」回看关键片段。底部播放和拖动可自由探索完整周期。
+3. 点「查看 V12 整机剖面」保留故障和角度，查看气门和做功顺序。7 缸在 60° 缺失时，1 缸到 5 缸的间隔从两段 60° 合为 120°。返回同缸对照会重新演示。关闭实验、切换整机或拆解、进入导师都会清除故障。
 
-时序图描述完整 720° 周期，计数不代表已播放次数。界面以 11/12 表示一次持续单缸失火的每周期有效事件数，不推算实际功率、转速下降或扭矩。剖视微光只表示选中缸早期燃烧，判断失火看时序标记。
+时序图统计一个 720° 周期内的有效做功事件，持续单缸失火为 11/12。对照视图复用装配模型的活塞连杆，缸壁、曲柄、燃气和箭头是教学示意。模型按选定播放速度推进，不求解缸压、转矩、功率或转速下降。
 
 ### 本地教学控制接口
 
@@ -154,12 +156,13 @@ npm run build
 const lab = window.ATOMLab
 lab.command({action:"select", n:7})
 lab.command({action:"misfire"})
+lab.command({action:"replay"}) // 从本缸做功起点开始并排慢放
 const evidence = lab.read()
 console.log(evidence.events.filter(e => e.missing), evidence.gap)
 lab.command({action:"restore"})
 lab.command({action:"exit"})
 ```
 
-- command 成功返回 true，未知动作、额外字段、非法缸号返回 false。只接受 open、select、locate、misfire、restore、play、pause、exit。只有 select 需要额外字段 n，整数 1 至 12。除 exit 外，未打开实验时会自动进入。select 和 locate 定位并暂停；misfire 与 restore 在实验中保持当前角度及播放状态。选缸时故障跟随新目标。
-- read 返回独立快照。active、playing、target、failed 表示实验与播放状态、目标缸、故障开关。angle、phase、start、gap 均以曲轴度数计。stroke 为计划冲程，失火时需结合 failed 和 events 判断。pin 是活塞销相对高度，intake 和 exhaust 是理想气门升程，均为模型尺度。previous、next 为相邻计划缸号，count 为周期有效次数，events 含 n、angle、missing。
+- command 成功返回 true，未知动作、额外字段、非法缸号返回 false。只接受 open、select、locate、misfire、restore、play、pause、replay、overview、exit。只有 select 需要额外字段 n，整数 1 至 12。除 exit 外，未打开实验时会自动进入。select 和 locate 定位并暂停；misfire 与 restore 在实验中保持当前角度及播放状态。选缸时故障跟随新目标。replay 保留当前故障开关并重播对照，overview 原角度暂停并回到整机剖面。单独调用 open 从整机剖面开始。
+- read 返回独立快照。comparing 表示同缸对照，demo 表示正在自动演示。active、playing、target、failed 表示实验与播放状态、目标缸、故障开关。angle、phase、start、gap 均以曲轴度数计。stroke 为计划冲程，失火时需结合 failed 和 events 判断。pin 是活塞销相对高度，intake 和 exhaust 是理想气门升程，均为模型尺度。previous、next 为相邻计划缸号，count 为周期有效次数，events 含 n、angle、missing。
 - 先执行 npm run build，再运行 node lab.check.js 进行离线专项验收。测试使用 Edge，桌面和移动视口截图保存在 dist。
