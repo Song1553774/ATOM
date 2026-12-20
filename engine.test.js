@@ -83,3 +83,50 @@ test("each pulse keeps its 60 degree slot across a missing event and the 720 deg
   assert.equal(lab.command({ action: "observe", angle: 30 }), false);
   assert.equal(lab.command({ action: "observe" }), true);
 });
+
+import { decide, checkPair, evidence } from "./lesson.js";
+test("adaptive interventions, guarded provider and isolated state", async () => {
+  const lab = createExperiment();
+  lab.command({ action: "open" });
+  const normal = evidence(lab.read(108));
+  lab.command({ action: "misfire" });
+  const ctx = {
+    lab: lab.read(108),
+    goal: "motion",
+    stage: "review",
+    history: [],
+  };
+  assert.ok(checkPair(normal, evidence(ctx.lab)));
+  assert.ok(!checkPair(normal, evidence(lab.read(120))));
+  const run = (text, fn) =>
+    decide({ ...ctx, text }, fn, new AbortController().signal);
+  for (const [text, move] of [
+    ["还有汽油", "compare"],
+    ["曲轴带动", "transfer"],
+    ["不是曲轴带动", "clarify"],
+    ["不同缸呢", "repeat"],
+    ["13缸", "limits"],
+    ["功率", "limits"],
+    ["间隔", "rhythm"],
+  ])
+    assert.equal((await run(text)).move, move);
+  const plan = { n: 7, move: "compare", goal: "motion" };
+  assert.equal(
+    (
+      await run("再看看", (c) => {
+        c.lab.target = 5;
+        return plan;
+      })
+    ).source,
+    "模拟模型",
+  );
+  assert.equal(ctx.lab.target, 7);
+  for (const p of [
+    { ...plan, code: "x" },
+    { ...plan, n: 2 },
+    { ...plan, move: "run" },
+    { ...plan, gap: 0 },
+    null,
+  ])
+    assert.equal((await run("再看看", () => p)).source, "本地回退");
+});
