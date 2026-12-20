@@ -1,3 +1,4 @@
+import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
 import { assistant } from "./assistant.js";
 import { parts } from "./commands.js";
@@ -744,6 +745,7 @@ let last = performance.now(),
   status = "",
   lastGeometry = "";
 
+let compareScene;
 const lab = mountLab({
   snapshot: () => ({ angle: a, playing }),
   enter() {
@@ -758,7 +760,7 @@ const lab = mountLab({
     selected = n;
     if (angle !== null) a = angle;
     if (play !== null) playing = play;
-    if (tracking) fit(view);
+    if (tracking && !lab.comparing) fit(view);
     redraw = true;
   },
 });
@@ -983,7 +985,9 @@ function frame(t) {
     $("auto").textContent = moving ? "暂停" : e === 1 ? "重播" : "继续";
   }
 
-  if (playing && e === 0) a = (a + dt * 6 * parseInt($("speed").value)) % 720;
+  if (lab.demo) lab.advance(dt);
+  else if (playing && e === 0)
+    a = (a + dt * 6 * parseInt($("speed").value)) % 720;
   lab.tick(a);
   const key = [Math.floor(a / 60), selected, playing, mode, lab.fault].join();
   if (key !== prev) {
@@ -1115,16 +1119,21 @@ function frame(t) {
         targetOffset,
         1 - Math.exp(-dt * 6),
       );
-    expose(
-      Math.max(1, range + focusOffset),
-      iris * (1 - T.MathUtils.smootherstep(range, 8, 18)),
-      mode === "cut" || inspect.solo,
-    );
+    if (lab.comparing) {
+      compareScene ??= createComparison(renderer, scene, move.details);
+      compareScene(a, selected, !!lab.fault, camera.aspect);
+    } else
+      expose(
+        Math.max(1, range + focusOffset),
+        iris * (1 - T.MathUtils.smootherstep(range, 8, 18)),
+        mode === "cut" || inspect.solo,
+      );
 
     anchor.getWorldPosition(loc).project(camera);
     const x = ((loc.x + 1) * host.clientWidth) / 2,
       y = ((1 - loc.y) * host.clientHeight) / 2;
     tag.hidden =
+      lab.comparing ||
       !!tracking ||
       !$("inspection").hidden ||
       open ||

@@ -19,21 +19,38 @@ try {
   });
   await p.goto(pathToFileURL("dist/ATOM-V12.html").href);
   await p.click("#lab");
-  await p.click("#failed");
+  assert.equal(await p.locator("#question").count(), 1);
   await p.waitForTimeout(1550);
   await p.screenshot({ path: "dist/misfire.png" });
   console.log(await p.innerText("#labPanel"));
   const read = () => p.evaluate(() => window.ATOMLab.read());
-  assert.equal((await read()).angle, 60);
+  assert.equal((await read()).angle, 175);
   assert.equal((await read()).failed, true);
   assert.equal(
     await p.evaluate(() => window.ATOMLab.command({ action: "select", n: 13 })),
     false,
   );
   assert.equal((await read()).target, 7);
+  assert.equal((await read()).comparing, true);
+  assert.equal((await read()).demo, false);
   await p.click("#normal");
-  assert.equal((await read()).angle, 60);
+  assert.equal((await read()).angle, 175);
   assert.equal((await read()).failed, false);
+  await p.click("#failed");
+  await p.click("#replayLab");
+  await p.waitForFunction(
+    () => window.ATOMLab.read().phase > 20 && window.ATOMLab.read().demo,
+  );
+  const moving = await read();
+  await p.waitForFunction(() => !window.ATOMLab.read().demo, null, {
+    timeout: 25000,
+  });
+  assert.equal((await read()).phase, 125);
+  assert.ok((await read()).pin < moving.pin);
+  assert.equal((await read()).playing, false);
+  await p.click("#switchLab");
+  assert.equal((await read()).comparing, false);
+  assert.equal((await read()).failed, true);
   await p.click("#ask");
   assert.equal((await read()).active, false);
   await p.click("#lab");
@@ -41,10 +58,13 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.waitForTimeout(800);
   await p.screenshot({ path: "dist/misfire-mobile.png" });
+  const nav = await p.locator("nav").boundingBox();
+  const labels = await p.locator("#comparisonLabels").boundingBox();
+  assert.ok(nav.y + nav.height <= labels.y);
   await p.click("#tracks button:first-of-type");
-  assert.equal((await read()).angle, 0);
+  assert.equal((await read()).angle, 115);
   await p.click("#play");
-  await p.waitForFunction(() => window.ATOMLab.read().angle > 5);
+  await p.waitForFunction(() => window.ATOMLab.read().angle > 120);
   await p.evaluate(() => window.ATOMLab.command({ action: "pause" }));
   const stopped = await read();
   assert.equal(stopped.playing, false);
@@ -54,6 +74,13 @@ try {
   await p.evaluate(() => window.ATOMLab.command({ action: "misfire" }));
   assert.equal((await read()).angle, 660);
   assert.equal((await read()).events[11].missing, true);
+  await p.evaluate(() => window.ATOMLab.command({ action: "replay" }));
+  await p.waitForFunction(() => window.ATOMLab.read().angle < 60, null, {
+    timeout: 25000,
+  });
+  await p.evaluate(() => window.ATOMLab.command({ action: "overview" }));
+  assert.equal((await read()).comparing, false);
+  assert.equal((await read()).demo, false);
   await p.click("#expand");
   assert.equal((await read()).active, false);
   assert.equal((await read()).failed, false);

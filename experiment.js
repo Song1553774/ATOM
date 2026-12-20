@@ -17,7 +17,9 @@ export function createExperiment() {
     else if (keys === "action" && cmd.action === "restore") failed = false;
     else if (
       keys !== "action" ||
-      !["open", "locate", "play", "pause"].includes(cmd.action)
+      !["open", "replay", "overview", "locate", "play", "pause"].includes(
+        cmd.action,
+      )
     )
       return false;
     active = true;
