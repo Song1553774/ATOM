@@ -22,5 +22,6 @@
 | D16 | 用户确认 | 更新 D07、D12 的暂停范围。开展方案 C 第二阶段 P0 和 P1 离线教学与模拟接口测试，继续暂停真实 API。实验内打开导师保留现场，读数与数值正误由本地核验，模拟决策和本地规则分别标注。 | [lesson.js](lesson.js)、[README.md](README.md) |
 | D17 | 用户指定重点，Codex 规划分工 | 暂缓公开仓库。TASK-003 由 DeepSeek 实现根据学生回答调整的实验设计、教学引导及可选服务端适配，Codex 审查。先用假上游验证决策是否改变实际三维操作。沿用 D16 的真实调用暂停安排，需单独授权联调。 | [任务看板](docs/tasks/BOARD.md)、[路线图](ROADMAP.md) |
 | D18 | TASK-003 实现选择 | 教学决策升级为版本化协议：模型只选七个字段（目标、缸号、学生假设、1–3 个观察、教学动作、追问方向），服务端与浏览器各校验一次，非法整条丢弃。观察由本地执行器映射到既有 `ATOMLab.command()`，读数只来自本地。在线导师默认关闭，需密钥与 `ATOM_LESSON_ONLINE=1` 双开关；只用本机假上游验收。真实联调另列 TASK-004，仍需用户明确授权。 | [lesson-protocol.js](lesson-protocol.js)、[assistant-server.js](assistant-server.js)、[AI_PROTOCOL](docs/architecture/AI_PROTOCOL.md) |
+| D19 | TASK-003-R1 返工原则 | 读数必须来自事件时间轴而非等距推算；判分只认选项 ID 与两次真实采样，不对答案文本做包含匹配；运动证据必须是同缸同角度的正常/失火成对读数（`checkPair()`），且两个相位之间留可见停留；「暂停/恢复正常/退出」属于本地即时指令，先取消在途请求再执行。以上由 Node 17 项与浏览器专项共同锁定，避免回归。 | [lesson-protocol.js](lesson-protocol.js)、[lesson-ui.js](lesson-ui.js)、[lesson.check.js](lesson.check.js) |
 
 后续新增决策时记录来源、影响和依据。若决定发生变化，注明哪一条被替代，保留原来的背景。

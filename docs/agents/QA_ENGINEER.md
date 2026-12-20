@@ -32,14 +32,33 @@
 | 运动学 `engine.js` | ✅ `engine.test.js` 逐度校验两列曲柄销、连杆长度、冲程、理想气门时序 | 间接（`check.js` 切缸/单步） | 数字改动必须重跑 |
 | 拆装 `assembly.js` / `model.js` | ✅ 关节轨迹、皮带避让、销孔对齐、开场回程、批次上传一致性 | `check.js`（拆解模式） | `assembly.test.js` 会实名验证部件存在 |
 | 失火实验 `experiment.js` | ✅ 失火保留相位、缺一事件、恢复、回绕 | ✅ `lab.check.js` | 含控制接口与退出清理 |
-| 教学决策 `lesson.js` / `lesson-protocol.js` | ✅ v1 校验器、v2 七字段与 20 条拒绝、超时/取消/异常回退、观察与目标匹配 | ✅ `lesson.check.js` | 含过期丢弃、新问题覆盖、接管 |
+| 教学决策 `lesson.js` / `lesson-protocol.js` | ✅ v1 校验器、v2 七字段与 20 条拒绝、超时/取消/异常回退、观察与目标匹配、相邻事件逐缸、精确判分 | ✅ `lesson.check.js` | 含过期丢弃、新问题覆盖、接管、成对证据、换缸重试 |
 | 服务端适配 `assistant-server.js` | ✅ `lessonPlan()` 请求/响应/校验、`validLessonRequest()` 白名单、无密钥静默 | ✅ `lesson.online.check.js` | 假上游，不访问真实端点 |
 | 离线指令与契约 `commands.js` / `tutor.js` | ✅ 白名单、DeepSeek 契约、零件映射、缸号、导师分支 | 间接 | — |
 | 推荐问题 `part-questions.js` | ✅ 每类零件三条不重复回答 | ✅ `questions.check.js` | 含相位联动、草稿、移动布局 |
 | 视觉与渲染 | ❌ 无自动断言 | 截图比对（人工） | 只能靠人工判断 |
 | 在线模型 | ⚠️ 适配器已实现、假上游已验证 | 同左 | **真实联调未进行** |
 
-## 本次（2026-12-21，TASK-003）真实结果
+## 本次（2026-12-21，TASK-003-R1）真实结果
+
+在 `9f2556b`（R1 最后一个代码提交）上执行：
+
+| 检查 | 结果 |
+| --- | --- |
+| `npm test` | 47 项通过，0 失败（`lesson-protocol.test.js` 17 项） |
+| `npm run build` | 成功（单文件产物） |
+| `npm run check` | `offline controls passed` |
+| `node lab.check.js` | `misfire lab passed` |
+| `node lesson.check.js` | `adaptive teaching branches passed` |
+| `node lesson.online.check.js` | `online lesson path passed · upstream calls: 6 · external: 0`、`lesson adapter disabled by default passed` |
+| `node questions.check.js` | `part selection, phase changes, drafts, motion and stop passed` |
+| `npm run bench` | **本次未运行** |
+| 在线模型联调 | **未运行（暂停）** |
+| 实体手机 | **未测**（仅 390×844 浏览器视口） |
+
+修复前缺陷与前后证据见 [../handoff/TASK-003.md](../handoff/TASK-003.md) 的 §14。
+
+## 历史（2026-12-21，TASK-003 首轮）结果
 
 在 `604f3c4`（TASK-003 最后一个代码提交）上执行：
 

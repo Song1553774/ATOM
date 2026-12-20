@@ -2,11 +2,12 @@
 
 ## 1. 交付结论
 
-- 状态：待总指挥验收
+- 状态：R1 返工完成，回到 REVIEW，待总指挥验收（未自行判定通过）
 - 一句话结论：实验导师不再走固定分支——模型（或离线规则）产出一份七字段教学设计，本地校验、预览、按顺序执行并读回真实读数；同一机械现场下，不同学生回答会得到不同的观察顺序和追问。
 - 是否改变架构：是，但只在导师链路内。新增 `lesson-protocol.js`（纯逻辑 v2 协议）与 `POST /api/lesson`（默认关闭）；旧 `{move, goal, n}` 协议、`window.ATOMTeaching`、`window.ATOMLab`、`commands.js` 白名单、运动学与机械数值均未改。
 - 是否新增依赖：否。`package.json` 只改了 `test` 脚本的测试文件列表。
 - 真实 API：**未调用**。全部在线证据来自本机假上游（`127.0.0.1:4174`），测试断言外部请求数为 0。
+- R1 首轮验收的四组问题（事件读数、跨缸判分、真实对照、教学适配）已逐项修复，前后证据见 §14。
 
 ## 2. 任务理解
 
@@ -15,6 +16,8 @@
 1. 同一现场、同一问题下，两份不同的**合法**设计必须产生不同的实际动作序列，且合法设计不能被后置关键词分支覆盖；
 2. 非法设计整条丢弃并回退，不能部分执行；
 3. 模型仍然碰不到读数、命令、密钥、端点。读数只能由 `engine.js`/`experiment.js` 产生。
+
+R1 追加的边界：读数必须来自真实事件而不是等距推算；判分只认精确选项与实测；运动对照必须是同缸同角度的正常/失火成对读数；教学追问必须与目标一致，问句和否定句不算预测。
 
 ## 3. 实际完成内容
 
@@ -132,7 +135,7 @@
 - **减少动态效果的替代**：把并排动画换成两个相位的销高，只能证明位移，不能展示连续运动；已在读数和文档中标注。
 - **未测实体手机**：390×844 只是浏览器视口模拟。
 - **端口占用**：`lesson.online.check.js` 需要 4173/4174 空闲，测试会自行启动并关闭；若失败先查端口。
-- 任务书迁移：`docs/tasks/active/TASK-003.md` → `docs/tasks/review/TASK-003.md` 的纯改名发生在 `604f3c4`（与一处规则修正同提交），内容未改。
+- 任务书迁移：`docs/tasks/active/` → `docs/tasks/review/`；首轮纯改名在 `604f3c4`，R1 完成后（文档提交）再次移回 `review/` 并修正正文过时的 ACTIVE 标记。
 
 ## 10. 需要总指挥判断的问题
 
@@ -146,10 +149,11 @@
 | --- | --- |
 | 开发基线 | `2aae635`（接手时 HEAD，工作区干净，分支 `main`，无远端） |
 | 当前分支 | `main` |
-| 本次提交 | `a6ddaeb` 协议 + 测试 → `5632454` 适配器 + 测试 → `0553bd3` UI 执行器 → `de0bdf0` 浏览器验证 → `604f3c4` 规则修正 + 任务书改名 → 文档提交（本文件所在提交） |
+| 本次提交 | `a6ddaeb` 协议 + 测试 → `5632454` 适配器 + 测试 → `0553bd3` UI 执行器 → `de0bdf0` 浏览器验证 → `604f3c4` 规则修正 + 任务书改名 → 文档提交 |
+| R1 提交 | `44c2645` 数据与判分 → `9f2556b` 对照与教学 → `12b4730` 任务书移回 `review/` → 文档提交（协议、记忆、本报告） |
 | 涉及文件 | `lesson-protocol.js`、`lesson.js`、`lesson-ui.js`、`assistant-server.js`、`assistant.js`、`index.html`、`style.css`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js`、`package.json`、`README.md`、`PROGRESS.md`、`CHANGELOG.md`、`DECISIONS.md`、`ROADMAP.md`、`docs/**` |
 | 工作区状态 | 干净（提交后核对） |
-| 推荐审查范围 | `git diff 2aae635..HEAD -- lesson-protocol.js lesson.js lesson-ui.js assistant-server.js` |
+| 推荐审查范围 | `git diff ad8eb59..HEAD -- lesson-protocol.js lesson-ui.js lesson.check.js` |
 
 ## 12. 建议下一步
 
@@ -165,3 +169,74 @@ TASK-003 已完成并本地提交，待验收。核心变化：实验导师从�
 实测：`npm test` 39 项通过（新增协议 9 + 适配器 7），`npm run build` 成功，`npm run check`、`lab.check.js`、`lesson.check.js`（`adaptive teaching branches passed`）、`lesson.online.check.js`（`upstream calls: 6 · external: 0`，且默认关闭返回 204）、`questions.check.js` 全部通过；视口 1600×900/1366×768/390×844 与减少动态效果已测，未测实体手机。同一现场两条路线证据：说「活塞会停」→ 先看燃烧标记再比两相位销高（7 缸 108° 无燃烧、销高 2.431→1.657），追问「哪条观察能说明仍在燃烧」；说「想看做功间隔」→ 先采缺失事件（11 次/120°、缺口在 60°）再看脉冲缺口，追问「相隔多少度」。截图在 `dist/t3-*.png`。
 
 风险：**真实模型完全未联调**，假上游只能证明链路与校验；教学设计质量无自动评价；390×844 仅为视口模拟。提交：`a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`、`604f3c4` + 文档提交；分支 `main`，无远端，工作区干净。建议优先审查 `lesson-protocol.js` 的校验边界与 `lesson-ui.js` 的 `runDesign()`。
+
+## 14. R1 返工记录（2026-12-21）
+
+基线：首轮验收 `ad8eb59`。修复提交：`44c2645`（数据与判分：`lesson-protocol.js` + 17 项 Node 测试）、`9f2556b`（对照与教学：`lesson-ui.js` + 重写的 `lesson.check.js`）、文档提交（本节所在提交，含任务书移回 `review/`）。未改运动学、机械数值、三维资产、构建与 `commands.js` 白名单。
+
+### 14.1 首轮问题复现（修复前）
+
+用旧协议/旧构建跑同一场景，输出保存在 `dist/r1-before.txt`（Git 忽略）：
+
+```
+MOTION rows: [[7,108,true],[7,175,true]]          # 两次采样都在失火，不是对照
+REPEAT review text: · 缺口前后有效事件：5 缸 60° → 3 缸 300°   # 目标 11 缸，读数错
+REPEAT attempt after 不一样: [{"n":9,"num":120,"ok":true,"label":"不一样"}]  # 子串误判
+OLD rhythm design: {...,"goal":"rhythm","observations":["event_gap"],"questionFocus":"evidence_of_combustion"}
+OLD repeat predict: {...,"goal":"repeat","hypothesis":"unknown","questionFocus":"evidence_of_combustion"}
+OLD hypothesis(会停吗): motion_stops                 # 问句被当成断言
+OLD hypothesis(不是曲轴带动的吧): crank_drives_piston # 否定句被当成断言
+```
+
+### 14.2 修复 1：事件读数来自真实时间轴
+
+- `lesson-protocol.js` 新增 `adjacentFrom(read)`：用 `events.findIndex(e => e.n === read.target)` 定位故障事件，按环形取前后两个**有效**事件，返回 `{previous, previousStart, next, nextStart, missing, missingStart, sampleAngle, start, phase}`。
+- 旧实现用 `(start±120)%720` 推算，7 缸给出 660°/180°，而真实值是 1 缸 0° → 5 缸 120°（缺失 7 缸 60°）；1 缸回绕为 10 缸 660° → 7 缸 60°。
+- 界面把「采样角 / 本缸相位 / 事件起点」分开写：`1 缸 0° → 5 缸 120°（缺失 7 缸 60°；采样角 108°，本缸相位 48°）`。Node 测试逐缸断言 12 个缸的前后事件与角度，含 1 缸回绕；浏览器断言 UI 文本与 `runs[0]` 读数一致，且不再出现 660°/180°。
+
+### 14.3 修复 2：跨缸判分只认精确选项与实测
+
+- 选项改为 `{id,label}`；新增 `gradeFocus(focus, id, facts)`，`transfer_difference` 只有 `gap_only` 正确，且必须 `count`、`gap` 相同、缺口缸号与角度都改变（`compareCylinders()`）。
+- 删除 `/一样/.test(label)`、`/次数与最大间隔/` 等包含匹配。旧实现会接受「次数和最大间隔也变了」，也会因「不一样」含「一样」而误判通过。
+- 换缸前记录原缸真实样本 `session.transferBase`，换缸后清空 `runs` 再取新样本；`attempts` 记录 `{n, id, label, ok, before, extra}`，复盘分开显示「需复习」与「与采样吻合」。
+- 证据：7 缸缺口 60°、11 次/120°，换到 11 缸缺口 180°、仍是 11 次/120°，界面明确写「变的只有缺失缸号和角度」；答错可在同一组选项重试。
+
+### 14.4 修复 3：运动对照先正常、再同缸同角度失火
+
+- `observe("piston_height")` 与减少动态效果下的 `paired_motion`：剖面 → 若已失火先恢复 → **正常采样**（角度 A）→ 停留 → 注入失火 → 同角度再采（A）→ 另一相位静帧（B），用 `checkPair()` 校验成对读数，记录 `normalPin`、`pinA`、`pinB`、`moving`、`samples`。
+- 两相位之间插入可取消的 `frame(650)`，学生能看到两次停留；减少动态效果时 `paired_motion` 作为第一项也先注入失火，`failed` 为 `true`，并标 `substitutedFrom`。
+- 旧实现两次采样都在失火状态（7 缸 108° 与 175°），两行都 `failed`，无法说明「没有燃烧活塞仍在动」。
+- 换缸时清空 `runs`，旧缸证据不会跨缸复用；`lesson.check.js` 断言换缸后 `runs` 为空、文本不含「7 缸」。
+
+### 14.5 修复 4：教学追问与目标、证据、理由一致
+
+- `designFromLegacy()` 的追问方向按目标：`rhythm`/`repeat` → `gap_arithmetic`，`motion` → `evidence_of_combustion`（`compare` → `motion_source`）；`whyText()` 同步按目标给理由。
+- `hypothesisFor()`：`想看/看看` 不算；带 `吗/吧` 且没有 `肯定/一定/就是` 的句子不算；`不是/未必/不靠/没有/不会/不能/难说` + `曲轴/连杆/带动/驱动` 不算。因此「活塞会停吗」「不是曲轴带动的吧」都记为 `unknown`，界面只追问一个澄清问题。
+- 预测保留两条：`predictionOriginal`（第一次）与 `prediction`（最新），复盘中改过预测会同时显示「最初判断 · 活塞会停」「最新预测 · 活塞还会动」。
+- 「暂停 / 恢复正常 / 退出」由 `localIntent()` 在模型决策前拦截，本地执行并 `cancel()` 在途请求与动画；`lesson.check.js` 用计数 provider 断言 0 次模型调用。
+- 两套合法计划的可见差异：`[combustion_marker, valve_state]` → 单视图 108°、追问燃烧证据；`[valve_state, piston_height]` → 对照视图 175°、追问传动来源。断言 `comparing`、`angle`、追问文本与按钮均不同，不只是 `runs` 的 id 不同。
+
+### 14.6 回归结果
+
+在 `9f2556b` 上重跑原六项加在线专项：
+
+| 命令 | 结果 |
+| --- | --- |
+| `npm test` | 47 项通过（`lesson-protocol.test.js` 17 项） |
+| `npm run build` | 通过，产物 `dist/ATOM-V12.html` |
+| `npm run check` | `offline controls passed` |
+| `node lab.check.js` | `misfire lab passed` |
+| `node lesson.check.js` | `adaptive teaching branches passed` |
+| `node questions.check.js` | `part selection, phase changes, drafts, motion and stop passed` |
+| `node lesson.online.check.js` | `online lesson path passed · upstream calls: 6 · external: 0`；`lesson adapter disabled by default passed` |
+
+在线证据仍只指向本机假上游 `127.0.0.1:4174`，未访问真实端点、未读取密钥。视口 1600×900、1366×768、390×844 与减少动态效果均实测；未测实体手机。
+
+截图（`dist/` 已忽略）：`t3-adjacent.png`（7 缸缺口前后）、`t3-cross.png`（换缸复盘）、`t3-motion-pair.png`（正常/失火成对）、`t3-plan.png`、`t3-mock-b.png`、`t3-1600.png`、`t3-390.png`；修复前文本证据 `r1-before.txt`。
+
+### 14.7 未解决与仍需判断
+
+- 真实 DeepSeek 仍未联调；R1 只证明本地读数、判分、对照与教学分支正确，不证明真实模型的教学质量。
+- 离线规则仍覆盖有限句式；R1 把问句/否定句显式归为 `unknown`，可能漏判真实预测，属于有意取舍。
+- `paired_motion` 动画路径的 `pair` 只记录相对起点，不作为成对校验依据（成对校验在 `piston_height` 的两次同角度采样上）；这是设计选择，已在协议文档写明。
+- 需要总指挥决定：是否接受「v1/v2 并存」、是否授权 TASK-004 真实联调、在线导师是否保持默认关闭。

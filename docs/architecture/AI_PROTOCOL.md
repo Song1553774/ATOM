@@ -1,6 +1,6 @@
 # AI 协议
 
-最后核对：2026-12-21（TASK-003） · 基线 `de0bdf0` · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`lab.js`、`experiment.js`、`app.js`，并核对 `engine.test.js`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js` 的实际断言
+最后核对：2026-12-21（TASK-003-R1） · 基线 `9f2556b` · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`lab.js`、`experiment.js`、`app.js`，并核对 `engine.test.js`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js` 的实际断言
 
 本文只写**代码里真实存在**的行为。真实 DeepSeek API 仍处于暂停状态（`DECISIONS.md` D07、D16、D18）：在线适配代码已实现，用受控假上游做过端到端验证，但从未向真实端点发送请求，仓库无密钥、无联调记录。
 
@@ -145,26 +145,28 @@ Content-Type: application/json
 
 ### 3.1 session 结构
 
-`lesson-ui.js` 的 `reset()` 初始化 12 个字段：
+`lesson-ui.js` 的 `reset()` 初始化 14 个字段：
 
 | 字段 | 初始值 | 含义 |
 | --- | --- | --- |
 | `stage` | `predict` | 当前阶段（7 个阶段之一） |
 | `goal` | `motion` | 探究目标，来自最近一次被采纳的设计 |
-| `prediction` | `""` | 学习者点选或输入的预测（≤60 字进入请求） |
+| `prediction` | `""` | 最新预测（≤60 字进入请求）；改预测时更新这一项 |
+| `predictionOriginal` | `""` | 第一次给出的预测，改预测后仍保留，供复盘对照 |
 | `hypothesis` | `"unknown"` | 最近一次被采纳设计里的学生假设 |
 | `design` | `null` | 当前生效的 v2 设计（未经校验的模型输出永不写入） |
-| `runs` | `[]` | 本轮按计划实际完成的观察记录 |
+| `runs` | `[]` | 本轮按计划实际完成的观察记录；换缸时清空 |
 | `history` | `[]` | 教学历史，上限 60 条 |
 | `rows` | `[]` | 证据行，来自 `lesson.evidence()` |
 | `hint` | `0` | 已用提示次数 |
-| `attempts` | `[]` | 换缸作答 `{n, num, ok, label}` |
+| `attempts` | `[]` | 换缸作答 `{n, id, label, ok, before, extra}` |
+| `transferBase` | `null` | 换缸前原缸的真实样本 `{n, start, count, gap}` |
 | `source` | `"离线引导"` | 决策来源 |
 | `reason` | 固定首句 | 面向学生的「为什么这样安排」 |
 
-**教学过程中动态出现**的字段（`reset()` 里没有，只在走到对应分支时写入）：`assisted`（看过讲解）、`reasoned`（自己给出过解释）、`rejected`（本次回退原因）。
+**教学过程中动态出现**的字段（`reset()` 里没有，只在走到对应分支时写入）：`assisted`（看过讲解）、`rejected`（本次回退原因）。
 
-`window.ATOMTeaching.snapshot()` 返回 `{...session, open}` 的深拷贝，`lesson.check.js` 与 `lesson.online.check.js` 依赖 `stage`、`design`、`runs`、`rows`、`attempts`、`source`、`rejected`。
+`window.ATOMTeaching.snapshot()` 返回 `{...session, open}` 的深拷贝，`lesson.check.js` 与 `lesson.online.check.js` 依赖 `stage`、`design`、`runs`、`rows`、`attempts`、`source`、`rejected`、`prediction`、`predictionOriginal`、`transferBase`。
 
 ### 3.2 版本化教学决策协议（v2）
 
@@ -208,6 +210,10 @@ Content-Type: application/json
 | 普通动作配了 `limits`/`clarify` 追问 | 追问方向与动作冲突 |
 
 `goal` 与观察的对应：`motion` 只能选 `combustion_marker/paired_motion/piston_height/valve_state`；`rhythm` 与 `repeat` 只能选 `event_gap/pulse_timeline/adjacent_events`。
+
+旧协议转换（`designFromLegacy()`）的追问方向按目标对齐：`motion` → `evidence_of_combustion`（`compare` 动作为 `motion_source`），`rhythm`/`repeat` → `gap_arithmetic`，换缸验证阶段再由 `transferFor()` 给出 `repeat` 的「哪些量会变」。R1 之前 `rhythm`/`repeat` 的预测会被默认成 `evidence_of_combustion`，出现「节奏目标 + 燃烧提问」的不一致。
+
+学生假设的判定也按目标区分，并且**问题与否定不算断言**：`活塞会停吗`、`不是曲轴带动的吧`、`曲轴真的会带动它吗？` 都记为 `unknown`；`影响相同`/`不一样` 在 `repeat` 目标下分别映射 `fault_local` 与 `fault_cylinder_specific`。
 
 旧协议**保持不变**：`validPlan(p, ctx)` 仍只接受 `{goal, move, n}` 三字段、`n` 必须与文本一致、`transfer` 只能在 `review`，由 `engine.test.js` 继续断言。
 
@@ -258,21 +264,43 @@ const result = await decideDesign(ctx, transport, controller.signal, timeout);
 | --- | --- | --- |
 | `combustion_marker` | 剖面 → 必要时注入失火 → 采样 | 缸号、角度、`failed`、相位、次数、间隔 |
 | `paired_motion` | 剖面 → 失火 → `replay` 同步对照，等待动画结束 | 停帧角度、`comparing`、相位、销高 |
-| `piston_height` | 采样 + 局部静帧 | 两个角度的 `pin`，比较后判断是否位移 |
+| `piston_height` | 先采同缸同角度的**正常**状态 → 注入失火 → 同角度再采 → 另一相位静帧 | `checkPair()` 校验的成对读数 + 两个相位的 `pin` |
 | `event_gap` | 采样 | `count`、`gap`、`start` |
-| `pulse_timeline` | 剖面 + 失火 | 缺失缸列表、`gap` |
-| `adjacent_events` | 采样 | 缺口前后事件的缸号与起点角度 |
+| `pulse_timeline` | 剖面 + 失火 | 缺失缸列表、`gap`、缺口起点 |
+| `adjacent_events` | 采样 | 从 `read().events` 匹配缺口**前后两个真实有效事件**的缸号与起点，并给出缺失缸、采样角、本缸相位 |
 | `valve_state` | 采样 | `intake`、`exhaust` 升程 |
 
 执行前先把计划写成预览卡（`#planWhy` 理由 + `#planSteps` 顺序列表），执行中逐步标记，保证「预览与执行一致」。若 `design.n` 与当前缸不同且 `move === "design"`，先 `select(n)` 再执行。
 
-减少动态效果时（`prefers-reduced-motion: reduce`），`paired_motion` 用「采样 + 静帧」两个相位的销高代替动画，记录里标记 `substitutedFrom:"paired_motion"`，不把一张静帧解释成运动证据。
+**R1 修正（2026-12-21）**：
+
+- 相邻事件不再用 `(start ± 120) % 720` 推算。旧写法在 7 缸给出「1 缸 660° → 5 缸 180°」，正确值是从 `events` 匹配到的「1 缸 0° → 5 缸 120°，缺失 7 缸 60°」；1 缸回绕为「10 缸 660° → 7 缸 60°」。`adjacentFrom()` 逐缸有 Node 测试。
+- 运动证据必须先正常、再同缸同角度失火，`checkPair()` 通过后才允许展示；旧实现两次采样都在失火状态（7 缸 108° 与 175°），不能叫对照。
+- 两相位运动证据之间插入可取消的停留（`frame()`），让学生真的看到两帧，而不是瞬间跳位。
+- 减少动态效果时，`paired_motion` 作为第一项也会先注入失火再采样，记录里标记 `substitutedFrom:"paired_motion"`；不把一张静帧解释成运动证据。
+- 跨缸换缸前先记录原缸的真实样本（`session.transferBase`），换缸后清空 `runs`，旧证据不会跨缸复用。
 
 动画完成不能靠命令返回值：`replay` 之后 `waitFor(() => !read().demo, 6000)`，超时即交还控制，不拼接过期证据。
+
+### 3.5.1 判分：精确选项 ID + 真实采样
+
+`questionFor()` 与 `transferFor()` 的每个选项都带 `id`，`gradeFocus(focus, id, facts)` 只比较 id 与事实：
+
+| 追问 | 正确 id | 判定依据 |
+| --- | --- | --- |
+| `evidence_of_combustion` | `cannot` | 当前 `failed === true` |
+| `motion_source` | `crank` | 当前 `failed === true` |
+| `gap_arithmetic` | 实际 `gap` 的字符串 | `read().gap` |
+| `transfer_difference` | `gap_only` | 两次真实采样：`count`、`gap` 相同且缺口位置改变 |
+| `limits` | `cannot` | 能力边界 |
+
+**R1 修正**：旧实现用 `/一样/.test(label)` 判「换缸影响」，导致「不一样」通过；也接受「次数与最大间隔」这种把不变量说成变化量的答案。现在不再对文本做包含匹配。换缸验证会先记录原缸样本（7 缸 60°、11 次、120°），换到 11 缸后再采（180°、11 次、120°），用 `compareCylinders()` 逐项比较；答错可用同一组选项重试，`attempts` 记录每次的 id、ok 与前后样本，复盘分开显示「需复习」与「与采样吻合」。
 
 ### 3.6 取消、过期与接管
 
 新提问、点预测、切缸、拖动曲轴、手动接管、重新探究、收起导师、退出实验都会 `cancel()`：置 token、`abort()` 在途请求、清等待器。回包时若 `pending !== controller` 或面板已关，直接丢弃，**不补执行离线方案**。
+
+「暂停 / 恢复正常 / 退出」由 `localIntent()` 在进入模型决策前拦截，本地立即执行并 `cancel()`，不发请求；`lesson.check.js` 用计数 provider 断言调用数为 0。
 
 `lesson.check.js` 覆盖：关面板后晚到回复不生效；新问题覆盖旧问题，晚到的旧设计不生效；拖动转角触发接管并清空计划卡。
 
@@ -336,6 +364,7 @@ window.ATOMLab.command({ action, n });        // 唯一能改变实验的入口
 | 助手切面板取消 | 关闭面板调 `cancel()`，在途请求结果被丢弃 | **无** |
 | 导师 5 秒竞速（mock）/ 12 秒（在线） | `decideDesign()` 内 `Promise.race`，超时返回 `rejected:"超时或已取消"` | **有**：`lesson-protocol.test.js` 用永不 resolve 的 provider 断言超时、abort、抛错、离线四种回退 |
 | 导师过期丢弃 | `pending !== controller` 或面板关闭即丢弃 | **有**：`lesson.check.js` 关面板后 resolve、新问题覆盖旧问题两个用例 |
+| 导师本地即时指令 | 「暂停 / 恢复正常 / 退出」在 `localIntent()` 抢先执行并取消在途请求 | **有**：`lesson.check.js` 用计数 provider 断言 0 次调用 |
 | 导师本地回退 | `source` 为 `本地回退`/`离线引导` | **有**：`lesson-protocol.test.js` 20 组非法设计 + `engine.test.js` 旧协议用例 |
 | 导师在线失败回退 | 429/500/空 content/截断/非 JSON → 502 → 前端回退 | **有**：`lesson-adapter.test.js` 8 组、`lesson.online.check.js` 错误/空/截断三态 |
 | 助手本地回退 | `coach()` | 部分：`commands.test.js` 覆盖 `coach()` 的分支，未覆盖浏览器来源标注 |

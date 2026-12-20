@@ -75,8 +75,8 @@ Get-ChildItem -Filter *.js |
 | `assistant.js` | 助手面板：提交、联网请求、来源标注、回退、演示联动、双缸面板 | `assistant({teachLab,current,snapshot,freeze,sample,locate,...})` → `update()` | `part-questions.js`、`lesson.js`、`tutor.js`、`catalog.js`、`commands.js`、`engine.js`、`index.html` 的 id | `app.js` | `questions.check.js`、`check.js` | AI 工程 | **高**：一个模块里有 UI、网络、动画编排三种职责 |
 | `assistant-server.js` | 可选本地服务：静态托管 `dist`，代理 `/api/plan` 与默认关闭的 `/api/lesson` | `plan()`、`lessonPlan()`、`validLessonRequest()`、`lessonPrompt`；直接运行时监听 `127.0.0.1:4173` | `tutor.js`、`catalog.js`、`engine.js`、`commands.js`、`lesson-protocol.js` | 浏览器 `fetch`、`commands.test.js`、`lesson-adapter.test.js`、`lesson.online.check.js` | `commands.test.js`、`lesson-adapter.test.js` | AI 工程 | 中高：密钥只在进程内读取，**任何改动不得把密钥带进前端**；两个接口开关独立 |
 | `lesson.js` | 教学决策入口：旧三字段协议、本地规则、证据比对、v2 决策编排 | `experimentQuery`、`goals`、`moves`、`parseTarget`（再导出）、`localPlan`、`validPlan`、`decide`、`decideDesign`、`evidence`、`summarize`、`checkPair` | `engine.js`、`lesson-protocol.js` | `lesson-ui.js`、`assistant.js` | `engine.test.js`、`lesson-protocol.test.js`、`lesson.check.js` | AI 工程 | **高**：两条协议的字段都是外部模型契约 |
-| `lesson-protocol.js` | v2 教学设计协议：七字段枚举、观察映射、20 条拒绝规则、计划预览与追问文本、`providerRequest` | `VERSION`、`goalIds`、`moveIds`、`hypothesisIds`、`observations`、`focusIds`、`parseTarget`、`hypothesisFor`、`designFromLegacy`、`validateDesign`、`planPreview`、`questionFor`、`transferFor`、`providerRequest` | 无（纯逻辑） | `lesson.js`、`lesson-ui.js`、`assistant-server.js` | `lesson-protocol.test.js`、`lesson-adapter.test.js` | AI + UI | 中：枚举改动需同步服务端提示词与 `AI_PROTOCOL.md` |
-| `lesson-ui.js` | 导师面板与计划执行器：预览、按观察顺序执行、分级提示、换缸、复盘、取消与接管、`window.ATOMTeaching` | `mountLesson({read,command})` → `start`、`toggle`、`change`、`tick` | `lesson.js`、`lesson-protocol.js`、`engine.js` | `lab.js` | `lesson.check.js` | AI + UI | **高**：阶段机、DOM 与动画等待耦合，改动必须跑两条导师专项 |
+| `lesson-protocol.js` | v2 教学设计协议：七字段枚举、观察映射、20 条拒绝规则、相邻事件读取、精确判分、计划预览与追问文本、`providerRequest` | `VERSION`、`goalIds`、`moveIds`、`hypothesisIds`、`observations`、`focusIds`、`parseTarget`、`hypothesisFor`、`designFromLegacy`、`validateDesign`、`adjacentFrom`、`compareCylinders`、`gradeFocus`、`planPreview`、`questionFor`、`transferFor`、`providerRequest` | 无（纯逻辑） | `lesson.js`、`lesson-ui.js`、`assistant-server.js` | `lesson-protocol.test.js`、`lesson-adapter.test.js` | AI + UI | 中：枚举改动需同步服务端提示词与 `AI_PROTOCOL.md` |
+| `lesson-ui.js` | 导师面板与计划执行器：预览、按观察顺序执行、正常/失火成对证据、分级提示、换缸重试、复盘、本地指令、取消与接管、`window.ATOMTeaching` | `mountLesson({read,command})` → `start`、`toggle`、`change`、`tick` | `lesson.js`、`lesson-protocol.js`、`engine.js` | `lab.js` | `lesson.check.js` | AI + UI | **高**：阶段机、DOM 与动画等待耦合，改动必须跑两条导师专项 |
 
 ## 六、测试与工具
 
@@ -89,7 +89,7 @@ Get-ChildItem -Filter *.js |
 | `lesson-adapter.test.js` | Node 单元测试 | `/api/lesson` 适配：无密钥静默、请求有界、响应校验、429/5xx/截断、白名单 | `npm test` |
 | `check.js` | Edge + Playwright | 离线页面加载、十二缸切换、单步、视角、分层、控制台错误、截图 | `npm run check` |
 | `lab.check.js` | Edge + Playwright | 实验入口、失火/恢复、慢放回绕、缺失定位、对照、移动视口 | `node lab.check.js` |
-| `lesson.check.js` | Edge + Playwright | 计划预览、按设计顺序执行、分级提示、非法回退、过期丢弃、接管、视口 | `node lesson.check.js` |
+| `lesson.check.js` | Edge + Playwright | 计划预览、相邻事件逐缸与 1 缸回绕、正常/失火成对、精确判分与重试、预测保留、本地指令、两方案可见差异、分级提示、过期丢弃、接管、视口 | `node lesson.check.js` |
 | `lesson.online.check.js` | Edge + Playwright + 本机服务 | 假上游全链路、失败回退、默认关闭返回 204、无外部请求 | `node lesson.online.check.js` |
 | `questions.check.js` | Edge + Playwright | 推荐题随相位/零件变化、草稿保留、移动布局、演示中止 | `node questions.check.js` |
 | `benchmark.js` | Edge + Playwright | 开场/整机/剖视/微距帧率与像素回读 | `npm run bench` |

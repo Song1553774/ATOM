@@ -2,11 +2,11 @@
 
 ## 下一位接手者先看这里
 
-- **当前任务**：TASK-003 首轮验收未通过，见[看板](docs/tasks/BOARD.md)和[交接](docs/handoff/TASK-003.md)。先纠正相邻事件角度、跨缸判分、正常对照与教学追问，再考虑真实联调。
+- **当前任务**：TASK-003-R1 返工已完成并回到 REVIEW，见[看板](docs/tasks/BOARD.md)、[任务书](docs/tasks/review/TASK-003.md)和[交接](docs/handoff/TASK-003.md)。相邻事件读数、跨缸判分、正常/失火成对证据与教学追问已修正，等 Codex 验收；未自行判定通过。
 - **接入边界**：普通助手与实验导师都有可选服务端适配，但**实验导师默认关闭**（需密钥 + `ATOM_LESSON_ONLINE=1`），且只用本机假上游验证过，真实调用待用户明确恢复（TASK-004）。诊断挑战尚未实施。
-- **最近完成**：TASK-003（`a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`、docs 提交），把固定教学分支改为「模型给设计、本地执行并核验」。此前状态联动提问 `7793406`，普通助手使用 [part-questions.js](part-questions.js)。
+- **最近完成**：TASK-003-R1（`44c2645` 数据与判分、`9f2556b` 对照与教学、docs 提交）。此前 TASK-003（`a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`），把固定教学分支改为「模型给设计、本地执行并核验」。
 - **实验导师**：v2 协议 [lesson-protocol.js](lesson-protocol.js)，执行器 [lesson-ui.js](lesson-ui.js)，服务端 `/api/lesson` [assistant-server.js](assistant-server.js)。此前离线决策与证据校验 `e8603c0`、导师与实验联动 `89c92ee`、三种目标与节奏重试 `c48694b` 保留。
-- **功能基线**：派单前为 `025440d`，最近一次功能变更 `7793406`（TASK-002 前的动手版本）。包版本仍为 `0.14.0`。接手时用 `git status --short --branch` 和 `git log -5 --oneline` 核实实际分支、最新提交及未提交工作。
+- **功能基线**：派单前为 `025440d`，R1 修复前为 `ad8eb59`，最近一次功能变更 `9f2556b`。包版本仍为 `0.14.0`。接手时用 `git status --short --branch` 和 `git log -5 --oneline` 核实实际分支、最新提交及未提交工作。
 
 ## 可运行内容
 
@@ -22,6 +22,8 @@
 | 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游端到端已验证；默认关闭；真实模型未联调 |
 
 ## 验证记录
+
+TASK-003-R1（2026-12-21）在 `9f2556b` 上实测：`npm test` 47 项通过（`lesson-protocol.test.js` 增至 17 项，新增相邻事件逐缸、1 缸回绕、两缸持续失火差异、精确选项 ID、目标一致的追问与否定句），`npm run build` 通过，`npm run check` 输出 `offline controls passed`，`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`（新增 1 缸/7 缸相邻事件、正常/失火成对 `checkPair`、两次换缸作答重试、预测保留、本地指令 0 次模型调用、两套合法计划的可见画面差异），`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 6 · external: 0` 与 `lesson adapter disabled by default passed`。在线链路全部指向本机假上游，未访问真实端点。视口 1600×900、1366×768、390×844 与减少动态效果均实测；**未测实体手机**。修复前缺陷复现见 `dist/r1-before.txt`（Git 忽略），截图 `dist/t3-adjacent.png`、`dist/t3-cross.png`、`dist/t3-motion-pair.png`、`dist/t3-plan.png`、`dist/t3-mock-b.png`、`dist/t3-1600.png`、`dist/t3-390.png`。
 
 TASK-003（2026-12-21）在 `0553bd3`/`de0bdf0` 上实测：`npm test` 39 项通过（新增 `lesson-protocol.test.js` 9 项、`lesson-adapter.test.js` 7 项），`npm run build` 通过，`npm run check` 输出 `offline controls passed`，`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`，`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 6 · external: 0` 与 `lesson adapter disabled by default passed`。在线链路全部指向本机假上游，未访问真实端点。视口 1600×900、1366×768、390×844 与减少动态效果均实测；**未测实体手机**。
 

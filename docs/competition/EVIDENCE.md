@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 细粒度 Git 提交 | ✅ | 2026-12-19 起，数量以 `git rev-list --count HEAD` 为准，粒度到单个功能 |
 | 提交信息可读性 | ✅ | 采用 `feat/fix/docs/test/perf/refine/detail` 前缀 |
-| 单元测试与专项脚本 | ✅ | 39 项单元测试 + 5 个浏览器脚本（2026-12-21，含导师在线链路） |
+| 单元测试与专项脚本 | ✅ | 47 项单元测试 + 5 个浏览器脚本（2026-12-21，含导师在线链路与 R1 对照） |
 | **独立克隆复现实测** | ✅ | 2026-12-20，见 [REPRODUCTION.md](REPRODUCTION.md) 第 3 节 |
 | 原始 AI 对话导出 | ❌ | 硬性材料要求 ≥3 个核心功能迭代；收集清单见 [ARCHIVE_CHECKLIST.md](ARCHIVE_CHECKLIST.md) |
 | 演示视频 | ❌ | 要求 5–8 分钟，含 ≥2 分钟 AI 协同过程 |
@@ -32,7 +32,7 @@
 | 同缸并排对照 | 整机里失火难以观察 | 复用同一缸的机构矩阵，左右并排、同角度同步 | `5a2d000` | `comparison.js`、`dist/compare.png` | — |
 | 整机燃烧可视化 | 学习者看不到「哪一缸在烧」 | 按相位点亮十二缸燃烧球与光晕，故障缸红叉，动力路径折线 | `526c769`、`78326b7` | `firing.js`、`transfer.js`、`dist/v12-missing.png` | — |
 | AI 实验导师 | 实验只有操作、没有教学分支 | 教学决策协议（move/goal/n）+ 本地规则 + 模拟 provider + 证据校验 | `e8603c0`、`89c92ee`、`c48694b` | `lesson.check.js`、`engine.test.js` | 真实模型教学效果 |
-| 自适应教学决策 | 固定七步 + 关键词分支会覆盖模型建议；导师没有生产适配器 | v2 七字段设计（观察顺序、追问方向）+ 双重校验 + 本地执行器 + 默认关闭的 `/api/lesson` | `a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0` | `lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js`、[交接](../handoff/TASK-003.md) | 真实模型的教学设计质量与准确率 |
+| 自适应教学决策 | 固定七步 + 关键词分支会覆盖模型建议；导师没有生产适配器 | v2 七字段设计（观察顺序、追问方向）+ 双重校验 + 本地执行器 + 默认关闭的 `/api/lesson`；R1 修正读数、判分与成对证据 | `a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`、`44c2645`、`9f2556b` | `lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js`、[交接](../handoff/TASK-003.md) | 真实模型的教学设计质量与准确率 |
 | 零件推荐问题 | 固定「作用/材料」问题重复且不看状态 | 按零件、本缸相位、拆解工序生成问题，部分问题带演示 | `9252f8a`、`7793406` | `questions.check.js`、`part-questions.js` | — |
 | 多智能体协作体系 | 换智能体要重讲一遍项目 | `docs/` 分层文档 + 任务/交接流程 | 本次 TASK-001 提交 | 本文档体系 | — |
 
@@ -99,6 +99,8 @@ git show bc0b000:engine.js      → order = [1,7,5,11,3,9,6,12,2,8,4,10]（V12�
 | 生成截图 | 34 张（`dist/`，未入库） |
 
 TASK-003 之后（提交 `604f3c4`，2026-12-21）在主仓库重测：`npm test` 39 项通过（≈1.1 s），新增 `lesson-protocol.test.js`、`lesson-adapter.test.js` 与浏览器专项 `lesson.online.check.js`；未重做独立克隆，因此**上表仍是最近一次干净克隆数据**，不能把 39 项写成克隆实测。
+
+TASK-003-R1（提交 `9f2556b`，2026-12-21）在主仓库重测：`npm test` 47 项通过（新增相邻事件逐缸、1 缸回绕、精确判分、目标一致的追问），六项浏览器回归加 `lesson.online.check.js` 全部通过；仍未重做独立克隆，克隆实测数据仍以上表为准。
 
 这套数据能证明的是：**干净工作目录可复现**。不能证明「全新电脑可复现」——npm 缓存已存在，安装耗时不代表冷启动下载。
 
