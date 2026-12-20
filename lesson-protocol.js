@@ -142,6 +142,8 @@ export function parseTarget(text, current) {
   return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(n) ? n : null;
 }
 export function hypothesisFor(text, fallback = "unknown") {
+  // A viewing request states no expectation, so it must not be dressed up as one.
+  if (/想看|看看|看一下|想了解|想确认|为什么|怎么/.test(text)) return fallback;
   if (/不点火|活塞.*停|不会动|不动了|肯定停|会停吗/.test(text))
     return "motion_stops";
   if (/还在动|没停|没失火|没有失火|根本没/.test(text))

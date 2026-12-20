@@ -274,7 +274,39 @@ try {
   assert.notEqual(first, second);
   assert.ok(second.includes("同一角度"));
 
-  // 11. Viewports and overflow.
+  // 11. A newer question supersedes a pending one; the stale reply never lands.
+  await p.evaluate(() => {
+    window.pending = [];
+    window.ATOMTeaching.useMock(
+      () => new Promise((resolve) => window.pending.push(resolve)),
+    );
+  });
+  await say("第一个问题");
+  await say("第二个问题");
+  const answers = await p.evaluate(() => {
+    const n = window.ATOMLab.read().target;
+    const plan = (hypothesis) => ({
+      version: 2,
+      goal: "motion",
+      n,
+      hypothesis,
+      observations: ["combustion_marker"],
+      move: "design",
+      questionFocus: "evidence_of_combustion",
+    });
+    window.pending[0](plan("motion_stops"));
+    window.pending[1](
+      Object.assign(plan("motion_proves_burn"), { move: "compare" }),
+    );
+    return window.pending.length;
+  });
+  assert.equal(answers, 2);
+  await p.waitForTimeout(300);
+  s = await snap();
+  assert.equal(s.design.hypothesis, "motion_proves_burn");
+  assert.equal(s.design.move, "compare");
+
+  // 12. Viewports and overflow.
   for (const [w, h, name] of [
     [1600, 900, "t3-1600.png"],
     [390, 844, "t3-390.png"],
