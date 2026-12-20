@@ -5,7 +5,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 编号 | TASK-001 |
-| 状态 | REVIEW |
+| 状态 | ACTIVE（R1 返工中，2026-12-20 由 REVIEW 转回；首轮验收结论为「有条件通过」） |
 | 负责人 | DeepSeek 执行智能体 |
 | 任务来源 | 用户直接指令（2026-12-20 项目开发任务 001） |
 | 登记日期 | 2026-12-20 |
@@ -152,3 +152,33 @@ node questions.check.js
 - [x] 真实测试结果
 - [x] `docs/handoff/TASK-001.md`
 - [x] 任务状态 REVIEW，`BOARD.md` 已同步
+
+---
+
+## R1 返工记录（2026-12-20）
+
+**触发**：Codex 首轮验收结论「有条件通过」，要求有限范围返工。本任务由 `REVIEW` 转回 `ACTIVE`，文件从 `docs/tasks/review/` 移到 `docs/tasks/active/`。
+
+**R1 授权范围**：只改文档，不改业务代码、不接真实 API。允许修改 `AGENTS.md`（仅协作规则）、`README.md`、五份根目录记忆、`docs/**`。禁止改任何 `.js` / `.html` / `.css` / 测试 / 构建 / 依赖。
+
+### R1 要求的六项修正与落实情况
+
+| 编号 | 要求 | 落实 |
+| --- | --- | --- |
+| R1.1 | 修正 `LAB_PROTOCOL.md`：`observe`/`replay` 与减少动态效果、`open` 两个入口、`misfire`/`restore` 状态、`exit` 清故障、`read()` 语义、命令接受≠动画结束、`enter()` 真实入口 | 全文重写，新增「四层」结构与调用差异表，见 [docs/architecture/LAB_PROTOCOL.md](../../architecture/LAB_PROTOCOL.md) |
+| R1.2 | 修正 `AI_PROTOCOL.md`：`invalidCylinder` 联网影响、来源标注的真实含义、session 静态/动态字段、动作执行限制、两条链路独立校验、模拟 provider 与真实模型区别、安全结论分层、超时与取消的测试证据 | 全文重写，见 [docs/architecture/AI_PROTOCOL.md](../../architecture/AI_PROTOCOL.md) |
+| R1.3 | 修正历史记录误判（`ddf57aa` 是四缸快照，不是文档错误） | 在 [EVIDENCE.md](../../competition/EVIDENCE.md) 新增「R1 纠正记录」，保留原判断、复核证据、最终结论；[handoff/TASK-001.md](../../handoff/TASK-001.md) 同步追加 |
+| R1.4 | 统一协作规则、删除过期动态结论、统一共享文件所有权、修正模块依赖与开场时长、说明扫描方法 | 改 `AGENTS.md`、`docs/README.md`、`docs/QUICK_START.md`、`MODULES.md`、`VISUAL_GUIDELINES.md`、`QA_ENGINEER.md`、`opening.js` 时长相关表述 |
+| R1.5 | 国赛评分依据改为原图，不再写「未知」 | 执行智能体已下载原图并逐字读取；[SCORING.md](../../competition/SCORING.md)、`PROJECT.md`、`ROADMAP.md`、`PROGRESS.md`、`COMPETITION.md`、`DELIVERY.md` 全部同步 |
+| R1.6 | 验收与 Git | `npm test` + `git diff --check` + `git status`；两个逻辑提交；状态回 `REVIEW` |
+
+### 本轮明确不做的事
+
+- 不修改任何产品代码（含已发现的界面来源标注缺陷）。
+- 不接入真实模型。
+- 不新建第二套任务体系。
+- 不删除原有审核判断，只追加纠正记录。
+
+### 结论
+
+R1 完成后重新进入 `REVIEW`，等待总指挥二次验收。验收关注点：两份协议文档是否与代码逐行一致，尤其是减少动态效果、`open` 双入口、`exit` 清故障、`invalidCylinder` 短路联网、session 动态字段五处。
