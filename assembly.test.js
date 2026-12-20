@@ -134,6 +134,10 @@ test("cutaway shows only one ignition cue, restricted to the selected power stro
       .reduce((n, m) => n + m.count, 0);
   move(35, 0, 1, true);
   assert.equal(lit(), 1);
+  move(35, 0, 1, true, 1);
+  assert.equal(lit(), 0);
+  move(35, 0, 1, true, 7);
+  assert.equal(lit(), 1);
   move(35, 0, 2, true);
   assert.equal(lit(), 0);
   move(135, 0, 1, true);

@@ -24,3 +24,42 @@ test("V12 • 720 degrees, paired rods share a crank pin in world YZ", () => {
     }
   }
 });
+import { createExperiment } from "./experiment.js";
+test("single misfire retains phase and valve motion, misses one event and resets", () => {
+  const lab = createExperiment();
+  for (const n of order) {
+    assert.ok(lab.command({ action: "select", n }));
+    const angle = order.indexOf(n) * 60;
+    const before = lab.read(angle);
+    assert.ok(lab.command({ action: "misfire" }));
+    const after = lab.read(angle);
+    assert.deepEqual(
+      after.events.filter((x) => x.missing),
+      [{ n, angle, missing: true }],
+    );
+    assert.deepEqual(
+      after.events.map((e) => e.n),
+      order,
+    );
+    for (const key of ["pin", "phase", "intake", "exhaust", "stroke"])
+      assert.equal(after[key], before[key]);
+    assert.equal(lab.read(angle + 720).phase, 0);
+    assert.notEqual(lab.read(angle + 90).pin, before.pin);
+    near(lab.read(angle + 450).intake, 0.16);
+    assert.equal(after.gap, 120);
+    lab.command({ action: "restore" });
+    assert.deepEqual(lab.read(angle), before);
+  }
+  for (const cmd of [
+    { action: "select", n: 13 },
+    { action: "select", n: "1" },
+    { action: "misfire", code: "x" },
+    { action: "run" },
+  ])
+    assert.equal(lab.command(cmd), false);
+  assert.equal(lab.fault, 0);
+  lab.command({ action: "misfire" });
+  lab.command({ action: "exit" });
+  assert.equal(lab.active, false);
+  assert.equal(lab.fault, 0);
+});
