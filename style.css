@@ -1788,6 +1788,42 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   font-size: 15px;
   color: #f0f6ff;
 }
+#planCard {
+  display: grid;
+  gap: 6px;
+  margin-block: 2px;
+  padding-left: 10px;
+  border-left: 2px solid #ffbc8266;
+}
+#planWhy {
+  color: #efcca4;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#planSteps {
+  margin: 0;
+  padding-left: 16px;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: #93a8bd;
+}
+#planSteps li[data-state="active"] {
+  color: #f0f6ff;
+}
+#planSteps li[data-state="done"] {
+  list-style: none;
+  color: #8fd6a4;
+}
+#planSteps li[data-state="done"]::before {
+  content: "✓ ";
+}
+#labPanel #responses button[data-primary="1"] {
+  background: #b4daf3;
+  color: #101d2a;
+}
 #responses,
 .lessonInput {
   display: flex;
@@ -1855,6 +1891,10 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   #lessonText {
     font-size: 13px;
     line-height: 1.45;
+  }
+  #planWhy,
+  #planSteps {
+    font-size: 11px;
   }
   #labPanel #lesson button,
   #labPanel #responses button {

@@ -28,6 +28,9 @@ export const moves = [
 export function localPlan({ text, lab, stage, goal }) {
   const n = parseTarget(text, lab.target);
   const plan = (move, topic = goal) => ({ move, goal: topic, n });
+  // Prediction buttons and typed answers share one entry; this keeps the local rule aligned.
+  if (/^(活塞会停|活塞还会动|间隔不变|间隔变长|影响相同|不同缸不一样|不确定)$/.test(text))
+    return plan("design", goal);
   if (
     !n ||
     /两(个)?缸.*失火|两个.*失火|同时.*失火|功率|转速下降|扭矩|卡死|几马力/.test(

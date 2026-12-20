@@ -25,7 +25,8 @@ export function assistant({
   const connected =
     location.protocol === "http:" &&
     document.documentElement.hasAttribute("data-deepseek");
-  $("source").textContent = connected ? "DeepSeek" : "离线";
+  // Connection condition only: a request still has to succeed and pass validation.
+  $("source").textContent = connected ? "在线就绪" : "离线";
   let ticket = 0,
     job,
     pair,

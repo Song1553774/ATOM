@@ -1,17 +1,37 @@
-import { goals, decide, evidence, checkPair, summarize } from "./lesson.js";
+import { goals, evidence, decideDesign } from "./lesson.js";
+import {
+  hypothesisLabel,
+  questionFor,
+  transferFor,
+  planPreview,
+} from "./lesson-protocol.js";
 import { order } from "./engine.js";
 const $ = (id) => document.getElementById(id);
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const labels = {
+  combustion_marker: "同角度燃烧标记",
+  paired_motion: "同缸并排运动",
+  piston_height: "两个相位的活塞销高度",
+  event_gap: "缺失事件与最大间隔",
+  pulse_timeline: "脉冲缺口位置",
+  adjacent_events: "缺口前后有效事件",
+  valve_state: "目标缸气门状态",
+};
+// Same mechanical site, different student answers, different observation order.
 export function mountLesson({ read, command }) {
   const panel = $("lesson"),
     choices = $("responses"),
-    input = $("student");
+    input = $("student"),
+    stepsList = $("planSteps");
   let open = false,
     session,
     provider,
     pending,
-    waiting,
-    acting = false;
+    waitingFor,
+    waitTimer,
+    busy = false,
+    acting = false,
+    token = { cancelled: false };
   const steps = {
     predict: "提出假设",
     plan: "实验设计",
@@ -26,12 +46,16 @@ export function mountLesson({ read, command }) {
       stage: "predict",
       goal: "motion",
       prediction: "",
+      hypothesis: "unknown",
+      design: null,
+      runs: [],
       history: [],
       rows: [],
       hint: 0,
       attempts: [],
       source: "离线引导",
       reason: "先记录你的判断，再只改变燃烧条件。",
+      rejected: "",
     };
   }
   reset();
@@ -74,31 +98,57 @@ export function mountLesson({ read, command }) {
       )
       .join("\n");
   }
-  function run(action, n) {
+  function safe(action, n) {
     acting = true;
     try {
-      if (!command(n ? { action, n } : { action }))
-        throw Error("实验指令被拒绝");
-      return read();
+      return command(n ? { action, n } : { action }) ? read() : null;
+    } catch {
+      return null;
     } finally {
       acting = false;
     }
   }
+  function run(action, n) {
+    const s = safe(action, n);
+    if (!s) throw Error("实验指令被拒绝：" + action);
+    return s;
+  }
   function cancel() {
+    token.cancelled = true;
+    token = { cancelled: false };
     pending?.abort();
     pending = null;
-    waiting = null;
+    waitingFor = null;
+    clearTimeout(waitTimer);
+    busy = false;
   }
-  function action(label, fn) {
+  function waitFor(predicate, ms = 6000) {
+    if (predicate()) return Promise.resolve(read());
+    return new Promise((resolve) => {
+      const done = (value) => {
+        waitingFor = null;
+        clearTimeout(waitTimer);
+        resolve(value);
+      };
+      waitTimer = setTimeout(() => done(null), ms);
+      waitingFor = () => {
+        if (predicate()) done(read());
+      };
+    });
+  }
+  function action(label, fn, primary = false) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label;
+    if (primary) b.dataset.primary = "1";
     b.onclick = () => {
+      if (busy) return;
       cancel();
       record("操作", label);
       fn();
     };
     choices.append(b);
+    return b;
   }
   function show(stage, text, buttons = []) {
     session.stage = stage;
@@ -123,8 +173,41 @@ export function mountLesson({ read, command }) {
         "report",
       ].indexOf(stage) + 1;
     choices.replaceChildren();
-    for (const [label, fn] of buttons) action(label, fn);
+    for (const [label, fn, primary] of buttons) action(label, fn, primary);
     record("导师", text);
+  }
+  function waitingView() {
+    $("lessonText").textContent = "正在结合你的回答分析…";
+    choices.replaceChildren();
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "停止等待";
+    b.onclick = () => takeOver();
+    choices.append(b);
+  }
+  function planCard(design) {
+    const preview = planPreview(design);
+    stepsList.hidden = false;
+    stepsList.replaceChildren();
+    for (const label of preview.steps) {
+      const li = document.createElement("li");
+      li.textContent = label;
+      li.dataset.state = "pending";
+      stepsList.append(li);
+    }
+    $("planWhy").textContent = preview.why;
+    $("planWhy").hidden = false;
+  }
+  function clearPlan() {
+    stepsList.hidden = true;
+    stepsList.replaceChildren();
+    $("planWhy").hidden = true;
+    $("planWhy").textContent = "";
+  }
+  function markStep(id) {
+    const index = session.design?.observations.indexOf(id) ?? -1;
+    const li = stepsList.children[index];
+    if (li && li.dataset.state !== "done") li.dataset.state = "done";
   }
   for (const b of $("topics").children)
     b.onclick = () => {
@@ -135,6 +218,7 @@ export function mountLesson({ read, command }) {
     };
   function predict() {
     session.reason = "只模拟无法燃烧，机构仍然连接。先预测，再用同一缸验证。";
+    clearPlan();
     const g = session.goal;
     const opts =
       g === "motion"
@@ -145,298 +229,517 @@ export function mountLesson({ read, command }) {
     show(
       "predict",
       goals[g],
-      opts.map((label) => [label, () => plan(label)]),
+      opts.map((label) => [label, () => answer(label)]),
     );
   }
-  function plan(text) {
-    session.prediction = text;
-    session.rows = [];
-    session.attempts = [];
-    session.hint = 0;
-    session.reasoned = session.assisted = false;
-    session.reason =
-      "你的预测「" +
-      text +
-      "」。固定缸号和曲轴角度，比较恢复与失火两次读数，避免把相位差误当成故障。";
-    const focus = {
-      motion: "活塞位置与橙色燃气",
-      rhythm: "缺失的脉冲与相邻间隔",
-      repeat: "各缸的有效次数与最大间隔",
-    }[session.goal];
+  // One decision entry for buttons and free text. Model output is adopted whole or dropped.
+  async function answer(text) {
+    if (!text) return;
+    cancel();
+    safe("pause");
+    record("你", text);
+    if (
+      !session.prediction &&
+      /^(活塞会停|活塞还会动|间隔不变|间隔变长|影响相同|不同缸不一样)$/.test(
+        text,
+      )
+    )
+      session.prediction = text;
+    const controller = (pending = new AbortController());
+    const transport = provider ?? (online() ? requestDesign : null);
+    busy = true;
+    waitingView();
+    const ctx = {
+      ...session,
+      text,
+      lab: read(),
+      observed: session.runs.map((r) => r.id),
+    };
+    const result = await decideDesign(
+      ctx,
+      transport,
+      controller.signal,
+      transport === requestDesign ? 12000 : 5000,
+    );
+    busy = false;
+    if (pending !== controller || !open) return;
+    pending = null;
+    controller.abort();
+    session.source = sourceLabel(result.source);
+    session.rejected = result.rejected ?? "";
+    if (session.rejected) record("回退", session.rejected);
+    adopt(result.design, text);
+  }
+  function online() {
+    return document.documentElement.hasAttribute("data-lesson");
+  }
+  function sourceLabel(source) {
+    if (source !== "模拟模型") return source;
+    return provider ? "模拟模型" : "在线适配器";
+  }
+  async function requestDesign(request, signal) {
+    const res = await fetch("/api/lesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: request.text, ctx: request }),
+      signal,
+    });
+    if (!res.ok) return null;
+    return res.json();
+  }
+  function adopt(design, text) {
+    session.design = design;
+    session.goal = design.goal;
+    session.hypothesis = design.hypothesis;
+    session.reason = planPreview(design).why;
+    if (design.n !== read().target) run("select", design.n);
+    if (["limits", "clarify", "explain", "hint"].includes(design.move))
+      return textOnly(design, text);
+    return preview(design);
+  }
+  function preview(design) {
+    const p = planPreview(design);
+    planCard(design);
     show(
       "plan",
-      "先看 " +
-        read().target +
-        " 缸正常做功，再模拟失火。\n重点比较" +
-        focus +
-        "。",
+      "计划：" +
+        p.steps.join(" → ") +
+        "\n" +
+        "先看这些现象，再决定下一步。",
       [
-        ["开始验证", baseline],
+        ["开始验证", () => runDesign(design)],
         ["修改预测", predict],
+        ["直接讲原理", explain],
       ],
     );
   }
-  function baseline() {
-    run("overview");
-    run("restore");
-    for (const id of ["flow", "burn"]) if (!$(id).checked) $(id).click();
-    const s = run("sample");
-    session.normal = evidence(s);
-    session.rows = [session.normal];
-    show(
-      "normal",
-      s.target +
-        " 缸 · 曲轴 " +
-        s.angle +
-        "°\n观察活塞上方的橙光和金线。每轮 " +
-        s.count +
-        " 次做功，最大间隔 " +
-        s.gap +
-        "°。",
-      [["模拟失火", () => observe(false)]],
-    );
-  }
-  function animate(action, done) {
-    if (reduced()) {
-      run(action === "observe" ? "sample" : "still");
-      done(read());
-      return;
-    }
-    run(action);
-    waiting = done;
-    show(
-      "observe",
-      action === "observe"
-        ? "留意目标缸应当亮起的瞬间。"
-        : "比较左右两侧活塞的运动方向。",
-      [["暂停接管", takeOver]],
-    );
-  }
-  function observe(again) {
-    run("overview");
-    run("misfire");
-    animate("observe", (s) => {
-      if (!session.normal || !checkPair(session.normal, evidence(s)))
-        return takeOver();
-      session.rows = [session.normal, evidence(s)];
-      if (!again && session.goal === "repeat") return repeat();
-      if (!again && session.goal === "rhythm") return rhythm();
-      review(
-        "同一曲轴角度 " +
-          s.angle +
-          "°。" +
-          (/会停|不动/.test(session.prediction)
-            ? "你预测活塞会停。刚才红叉有没有移动？"
-            : "燃烧消失了，谁还在带动活塞？"),
-      );
-    });
-  }
-  function review(text) {
-    show("review", text, [
-      ["还动，说明没失火", () => answer("还动，说明没有失火")],
-      ["曲轴带动活塞", () => answer("曲轴带动活塞")],
-      ["没看清", hint],
-    ]);
-  }
-  function compare() {
-    session.goal = "motion";
-    run("misfire");
-    session.reason =
-      "活塞的位置只能说明机构在哪。把燃烧和运动分开观察，检查你的推测。";
-    animate("replay", () =>
-      show(
+  function textOnly(design) {
+    clearPlan();
+    if (design.move === "limits")
+      return show(
         "review",
-        "左侧燃气推动，右侧没有燃烧。两侧活塞同高，右侧下方的连杆由谁带动？",
-        [
-          ["曲轴带动", () => answer("曲轴带动")],
-          ["还是燃气", () => answer("还有汽油")],
-          ["看原理", explain],
-        ],
-      ),
-    );
+        "本实验只支持 1–12 缸中一缸失火。事件数无法换算成功率、缸压、振动或转速。",
+        [["验证单缸", predict]],
+      );
+    if (design.move === "clarify") return clarify();
+    if (design.move === "explain") return explain();
+    return hint();
   }
-  function rhythm() {
-    session.goal = "rhythm";
+  function ensureLayers() {
+    for (const id of ["burn", "flow"]) if (!$(id).checked) $(id).click();
+  }
+  async function observe(id, plan) {
+    ensureLayers();
+    if (id === "combustion_marker") {
+      run("overview");
+      if (!read().failed) run("misfire");
+      const r = run("sample");
+      return {
+        id,
+        angle: r.angle,
+        n: r.target,
+        failed: r.failed,
+        phase: r.phase,
+        count: r.count,
+        gap: r.gap,
+      };
+    }
+    if (id === "valve_state") {
+      run("overview");
+      if (!read().failed) run("misfire");
+      const r = run("sample");
+      return {
+        id,
+        angle: r.angle,
+        n: r.target,
+        intake: r.intake,
+        exhaust: r.exhaust,
+        pin: r.pin,
+      };
+    }
+    if (id === "event_gap") {
+      run("overview");
+      if (!read().failed) run("misfire");
+      const r = run("sample");
+      return {
+        id,
+        angle: r.angle,
+        n: r.target,
+        count: r.count,
+        gap: r.gap,
+        start: r.start,
+      };
+    }
+    if (id === "pulse_timeline") {
+      run("overview");
+      if (!read().failed) run("misfire");
+      const r = read();
+      return {
+        id,
+        angle: r.start,
+        n: r.target,
+        missing: r.events.filter((e) => e.missing).map((e) => e.n),
+        count: r.count,
+        gap: r.gap,
+      };
+    }
+    if (id === "adjacent_events") {
+      run("overview");
+      if (!read().failed) run("misfire");
+      const r = run("sample");
+      return {
+        id,
+        angle: r.angle,
+        n: r.target,
+        previous: r.previous,
+        next: r.next,
+        previousStart: (r.start + 600) % 720,
+        nextStart: (r.start + 120) % 720,
+        gap: r.gap,
+      };
+    }
+    if (id === "piston_height") {
+      run("overview");
+      if (!read().failed) run("misfire");
+      const a = run("sample");
+      const b = run("still");
+      return {
+        id,
+        n: a.target,
+        angleA: a.angle,
+        angleB: b.angle,
+        pinA: a.pin,
+        pinB: b.pin,
+        moving: Math.abs(a.pin - b.pin) > 1e-6,
+      };
+    }
+    // paired_motion: real animation when motion is allowed, two static phases otherwise.
+    if (reduced()) {
+      const a = run("sample"),
+        b = run("still");
+      return {
+        id: "piston_height",
+        substitutedFrom: "paired_motion",
+        n: a.target,
+        angleA: a.angle,
+        angleB: b.angle,
+        pinA: a.pin,
+        pinB: b.pin,
+        moving: Math.abs(a.pin - b.pin) > 1e-6,
+      };
+    }
     run("overview");
-    run("misfire");
-    const s = run("sample");
-    session.reason =
-      "用相邻两次有效做功的起点比较节奏。脉冲高度不表示实际转矩。";
+    if (!read().failed) run("misfire");
+    run("replay");
+    const done = await waitFor(() => !read().demo, 6000);
+    if (!done) return null;
+    return {
+      id,
+      angle: done.angle,
+      n: done.target,
+      phase: done.phase,
+      comparing: done.comparing,
+      failed: done.failed,
+      pin: done.pin,
+    };
+  }
+  async function runDesign(design) {
+    const mine = token;
+    session.runs = [];
+    if (stepsList.children.length)
+      for (const li of stepsList.children) li.dataset.state = "active";
+    for (const id of design.observations) {
+      if (mine.cancelled) return;
+      show(
+        "normal",
+        "正在观察：" + (labels[id] || id) + "\n" + session.reason,
+        [["停止", () => takeOver()]],
+      );
+      let r = null;
+      try {
+        r = await observe(id, design);
+      } catch {
+        r = null;
+      }
+      if (mine.cancelled) return;
+      if (!r) {
+        session.reason = "观察没有完成，已交还控制。";
+        return takeOver();
+      }
+      session.runs.push(r);
+      session.rows.push(evidence(read()));
+      markStep(id);
+      record("引导", id);
+    }
+    if (mine.cancelled) return;
+    review(design);
+  }
+  function describe() {
+    return session.runs
+      .map((r) => {
+        if (r.pinA !== undefined)
+          return (
+            "· " +
+            labels.piston_height +
+            "：" +
+            Math.round(r.angleA) +
+            "° 销高 " +
+            r.pinA.toFixed(3) +
+            "，" +
+            Math.round(r.angleB) +
+            "° 销高 " +
+            r.pinB.toFixed(3) +
+            (r.moving ? "（在动）" : "（未位移）")
+          );
+        if (r.id === "event_gap")
+          return (
+            "· " +
+            labels.event_gap +
+            "：每周期 " +
+            r.count +
+            " 次，最大间隔 " +
+            r.gap +
+            "°"
+          );
+        if (r.id === "pulse_timeline")
+          return (
+            "· " +
+            labels.pulse_timeline +
+            "：缺失缸 " +
+            (r.missing.join("、") || "无") +
+            "，间隔 " +
+            r.gap +
+            "°"
+          );
+        if (r.id === "adjacent_events")
+          return (
+            "· " +
+            labels.adjacent_events +
+            "：" +
+            r.previous +
+            " 缸 " +
+            r.previousStart +
+            "° → " +
+            r.next +
+            " 缸 " +
+            r.nextStart +
+            "°"
+          );
+        if (r.id === "valve_state")
+          return (
+            "· " +
+            labels.valve_state +
+            "：进气升程 " +
+            r.intake.toFixed(3) +
+            "，排气升程 " +
+            r.exhaust.toFixed(3)
+          );
+        if (r.id === "combustion_marker")
+          return (
+            "· " +
+            labels.combustion_marker +
+            "：" +
+            r.n +
+            " 缸 " +
+            Math.round(r.angle) +
+            "° " +
+            (r.failed ? "无燃烧" : "有燃烧")
+          );
+        return (
+          "· " +
+          labels.paired_motion +
+          "：" +
+          Math.round(r.angle) +
+          "° 停帧" +
+          (r.comparing ? "，右侧无燃烧" : "")
+        );
+      })
+      .join("\n");
+  }
+  function review(design) {
+    const q = questionFor(design.questionFocus);
     show(
       "review",
-      s.target +
-        " 缸在 " +
-        s.start +
-        "° 缺了一次做功。从 " +
-        s.previous +
-        " 缸到 " +
-        s.next +
-        " 缸要跨过几个 60°？",
-      [
-        ["一个", () => hint()],
-        [
-          "两个",
-          () => {
-            session.rhythm = true;
-            transfer();
-          },
-        ],
-        ["再慢放", () => animate("observe", rhythm)],
-      ],
+      describe() + "\n\n" + q.text,
+      q.options.map((label) => [label, () => judge(label, design)]),
     );
   }
-  function repeat() {
-    session.goal = "repeat";
-    const n = read().target;
-    const targets = [...new Set([n, 1, 7, 12])].slice(0, 3);
-    run("overview");
-    run("select", n);
-    run("restore");
-    session.rows = [evidence(run("sample"))];
-    for (const k of targets) {
-      run("select", k);
-      run("misfire");
-      session.rows.push(evidence(run("sample")));
+  function judge(label, design) {
+    const s = read();
+    if (design.questionFocus === "gap_arithmetic") {
+      if (label === String(s.gap) + "°") {
+        session.hypothesis = "rhythm_gap_doubles";
+        return transfer();
+      }
+      return hint();
     }
-    run("select", n);
-    run("sample");
-    session.reason = "本地逐缸切换并采样，每次只让一缸失火。比较一个完整周期。";
-    show("review", summarize(session.rows) + "\n换缸后，最大间隔变了吗？", [
-      [
-        "没有变化",
-        () => {
-          session.repeated = true;
-          transfer();
-        },
-      ],
-      ["看脉冲", rhythm],
-    ]);
+    if (design.questionFocus === "motion_source") {
+      if (/曲轴/.test(label)) {
+        session.hypothesis = "crank_drives_piston";
+        session.reasoned = true;
+        return transfer();
+      }
+      return hint();
+    }
+    if (design.questionFocus === "evidence_of_combustion") {
+      if (/不能/.test(label)) {
+        session.hypothesis = "crank_drives_piston";
+        return transfer();
+      }
+      return hint();
+    }
+    if (design.questionFocus === "transfer_difference") {
+      if (/次数与最大间隔/.test(label)) return transfer();
+      return hint();
+    }
+    if (design.questionFocus === "limits") return explain();
+    return clarify();
   }
   function hint() {
     session.hint++;
+    clearPlan();
     const s = read();
-    if (session.goal === "rhythm" && s.failed && session.hint === 1)
-      return show(
-        "review",
-        "找出缺口两侧的峰。从前一个峰到缺口是 60°，从缺口到下一个峰还有一段。",
-        [
-          ["再试一次", rhythm],
-          ["换缸验证", transfer],
-        ],
-      );
-    if (session.hint === 1 && s.comparing)
-      return show("review", "看右侧蓝色连杆的下端。它在跟着谁转？", [
-        ["再提示", hint],
-        ["直接讲原理", explain],
-      ]);
+    const goal = session.design?.goal ?? session.goal;
     if (session.hint === 1)
       return show(
         "review",
-        s.failed
-          ? "先看脉冲图的空缺，再看红叉下方的活塞。两者分别代表什么？"
-          : "先看橙光和活塞。把它们当作两个独立的观察对象。",
+        goal === "rhythm"
+          ? "先找缺口两侧的峰：缺口前一个峰到缺口是 60°，缺口到后一个峰还有一段。"
+          : s.comparing
+            ? "看右侧蓝色连杆的下端。它在跟着谁转？"
+            : "先看橙光和活塞销高度，它们是两个独立的观察对象。",
         [
-          ["慢放对比", baseline],
+          ["再看一次", () => rerun()],
           ["再提示", hint],
+          ["直接讲原理", explain],
         ],
       );
-    if (session.hint === 2) return compare();
+    if (session.hint === 2)
+      return show(
+        "review",
+        "把画面停在同一角度：左侧有橙光，右侧没有；两侧活塞销高度相同。这说明机构仍被曲轴带着。",
+        [
+          ["再看一次", () => rerun()],
+          ["直接讲原理", explain],
+        ],
+      );
     explain();
   }
+  function rerun() {
+    if (session.design) return runDesign(session.design);
+    return hint();
+  }
   function explain() {
+    clearPlan();
+    safe("overview");
+    if (!read().failed) safe("misfire");
+    safe("still");
     session.assisted = true;
-    run("misfire");
-    run("still");
     session.reason = "用同一时刻的两组机构定位传动关系，右侧蓝色标出连杆。";
     show(
       "review",
       "下方旋转的是曲轴，右侧蓝色斜杆是连杆。其他缸做功和系统惯性维持曲轴旋转，连杆仍带动失火缸的活塞。活塞运动不能证明燃烧发生。",
       [
-        ["看局部", compare],
         ["换缸验证", transfer],
-        ["看节奏", rhythm],
+        ["看节奏", () => answer("想看做功间隔")],
+        ["实验复盘", report],
       ],
     );
   }
+  function clarify() {
+    clearPlan();
+    show("review", "我还不能确定你的意思。想看哪个现象？", [
+      ["活塞为什么还在动", () => answer("想看活塞为什么还在动")],
+      ["做功间隔怎么变", () => answer("想看做功间隔")],
+      ["换缸是否一样", () => answer("想换缸比较")],
+    ]);
+  }
   function transfer() {
+    clearPlan();
     const old = read().target;
     const n = order[(order.indexOf(old) + 2) % 12];
-    run("overview");
-    run("restore");
-    run("select", n);
-    const s = run("sample");
+    safe("overview");
+    safe("restore");
+    safe("select", n);
+    const t = transferFor(session.goal, n);
     session.reason =
-      "先恢复正常，再换一个缸预测。用本地实验结果核对，答错也可以重试。";
+      "换一个缸，先答再核对；答错可以重试。跨缸只比较可比较的量。";
     show(
       "transfer",
-      "现在是 " +
-        n +
-        " 缸。若它失火，" +
-        s.previous +
-        " 缸到 " +
-        s.next +
-        " 缸的有效做功间隔会是多少？",
-      [60, 120, 180].map((num) => [num + "°", () => verify(num)]),
+      t.text,
+      t.options.map((label) => [label, () => verify(label, t)]),
     );
   }
-  function verify(num) {
-    run("misfire");
-    animate("observe", (s) => {
-      const ok = num === s.gap;
-      session.attempts.push({ n: s.target, num, ok });
-      session.rows.push(evidence(s));
-      show(
-        "review",
-        (ok ? "预测吻合。" : "你预测 " + num + "°。") +
-          s.target +
-          " 缸缺失后，" +
-          s.previous +
-          " 缸到 " +
-          s.next +
-          " 缸相隔 " +
-          s.gap +
-          "°。两段 60° 连在了一起。",
-        [
-          ["实验复盘", report],
-          ["再换一缸", transfer],
-        ],
-      );
-    });
+  function verify(label, t) {
+    const s = read();
+    safe("overview");
+    if (!read().failed) safe("misfire");
+    const gap = read().gap;
+    const count = read().count;
+    let ok, truth = "";
+    if (t.numeric) {
+      ok = parseInt(label, 10) === gap;
+      truth = "缺口前后相隔 " + gap + "°";
+    } else if (session.goal === "repeat") {
+      ok = /一样/.test(label);
+      truth = count + " 次 / 最大 " + gap + "°";
+    } else {
+      const a = run("sample"),
+        b = run("still");
+      ok = /还会动/.test(label) && Math.abs(a.pin - b.pin) > 1e-6;
+      truth = "销高 " + a.pin.toFixed(3) + " → " + b.pin.toFixed(3);
+      session.rows.push(evidence(a));
+    }
+    session.attempts.push({ n: s.target, num: gap, ok, label });
+    session.rows.push(evidence(read()));
+    show(
+      "review",
+      (ok ? "预测吻合。" : "记录你的答案：" + label + "。") +
+        s.target +
+        " 缸失火后，每周期 " +
+        count +
+        " 次做功，最大间隔 " +
+        gap +
+        "°。" +
+        truth +
+        "。",
+      [
+        ["实验复盘", report],
+        ["再换一缸", transfer],
+      ],
+    );
   }
   function report() {
+    clearPlan();
     const a = session.attempts;
     session.reason = "记录本次实际采样和换缸作答。提示次数不代表掌握程度。";
+    const runs = session.runs.length ? describe() : "还没有完成观察";
     show(
       "report",
-      "最初预测 · " +
+      "最初判断 · " +
         (session.prediction || "未记录") +
-        "\n" +
-        (summarize(session.rows.slice(-5)) || "还没有完成取样") +
-        "\n传动解释 · " +
-        (session.assisted
-          ? "已查看讲解"
-          : session.reasoned
-            ? "已提及曲轴传动"
-            : "未验证") +
-        "\n换缸验证 · " +
+        "\n学习假设 · " +
+        hypothesisLabel(session.design?.hypothesis ?? "unknown") +
+        "\n实际采样 · " +
+        runs +
+        "\n提示 · " +
+        session.hint +
+        " 次" +
+        "\n换缸作答 · " +
         (a.length
           ? a
-              .map(
-                (x) => x.n + " 缸 " + x.num + "° " + (x.ok ? "吻合" : "需复习"),
-              )
+              .map((x) => x.n + " 缸 " + x.label + " " + (x.ok ? "吻合" : "需复习"))
               .join("，")
           : "未验证") +
-        "\n提示 " +
-        session.hint +
-        " 次 · " +
-        (a.at(-1)?.ok
-          ? "试着解释曲轴如何带动活塞。"
-          : "建议重看相邻做功间隔。"),
+        "\n仍未验证 · " +
+        (session.assisted
+          ? "已看过讲解，未独立复述传动关系"
+          : "尚未独立解释曲轴如何带动活塞"),
       [
         [
           "恢复正常",
           () => {
-            run("restore");
+            safe("restore");
             close();
           },
         ],
@@ -444,9 +747,9 @@ export function mountLesson({ read, command }) {
           "重新探究",
           () => {
             reset();
-            run("overview");
-            run("restore");
-            run("sample");
+            safe("overview");
+            safe("restore");
+            safe("sample");
             predict();
           },
         ],
@@ -455,73 +758,17 @@ export function mountLesson({ read, command }) {
   }
   function takeOver(manual = false) {
     cancel();
-    if (!manual) run("pause");
+    clearPlan();
+    if (!manual) safe("pause");
     show("review", "已交还控制。可以拖动转角、换缸，或继续提问。", [
-      ["重新对照", baseline],
+      ["重新对照", () => (session.design ? runDesign(session.design) : predict())],
       ["看原理", explain],
       ["换缸验证", transfer],
     ]);
   }
-  async function answer(text) {
-    if (!text) return;
-    cancel();
-    run("pause");
-    record("你", text);
-    if (
-      session.stage === "predict" &&
-      /^(间隔变长|间隔不变|影响相同|不同缸不一样|不确定)$/.test(text)
-    )
-      return plan(text);
-    if (
-      session.stage === "review" &&
-      session.goal === "rhythm" &&
-      /^(两个|2|120[度°]?)$/.test(text)
-    )
-      return transfer();
-    if (session.stage === "transfer" && /^\d+\s*[度°]?$/.test(text))
-      return verify(parseInt(text));
-    if (provider) $("lessonText").textContent = "正在分析回答…";
-    const controller = (pending = new AbortController());
-    const ctx = { ...session, text, lab: read() };
-    const p = await decide(ctx, provider, controller.signal);
-    if (pending !== controller || !open) return;
-    pending = null;
-    controller.abort();
-    session.source = p.source;
-    if (p.move === "limits")
-      return show(
-        "review",
-        "本实验只支持 1–12 缸中一缸失火。事件数无法直接换算实际功率或振动。",
-        [["验证单缸", predict]],
-      );
-    if (p.n !== read().target) run("select", p.n);
-    if (
-      p.move === "design" ||
-      (session.stage === "predict" && ["rhythm", "repeat"].includes(p.move))
-    ) {
-      session.goal = p.goal;
-      return predict();
-    }
-    if (
-      session.stage === "predict" &&
-      /停|转|运动|会动|不动|一样|不确定/.test(text) &&
-      !/[？?]|为什么|怎么/.test(text)
-    )
-      return plan(text);
-    if (p.move === "transfer" && session.stage !== "review") return plan(text);
-    if (p.move === "transfer" && /曲轴|连杆/.test(text))
-      session.reasoned = true;
-    if (p.move === "clarify")
-      return show("review", "我还不能确定你的意思。想看哪个现象？", [
-        ["活塞为什么动", compare],
-        ["做功间隔", rhythm],
-        ["换缸比较", repeat],
-      ]);
-    ({ compare, rhythm, repeat, explain, hint, transfer })[p.move]();
-  }
   function start(text = "") {
     if (!read().active) run("open");
-    run("pause");
+    safe("pause");
     session.source = "离线引导";
     open = true;
     document.body.classList.add("teaching");
@@ -530,11 +777,20 @@ export function mountLesson({ read, command }) {
       session.stage = "predict";
       answer(text);
     } else if (read().failed)
-      review("当前 " + read().target + " 缸失火。你觉得它的活塞还会动吗？");
+      show(
+        "review",
+        "当前 " + read().target + " 缸失火。你觉得它的活塞还会动吗？",
+        [
+          ["还动", () => answer("它还动")],
+          ["会停", () => answer("它停了")],
+          ["先看计划", predict],
+        ],
+      );
     else predict();
   }
   function close() {
     cancel();
+    clearPlan();
     input.value = "";
     open = false;
     document.body.classList.remove("teaching");
@@ -542,17 +798,17 @@ export function mountLesson({ read, command }) {
   }
   $("startLesson").onclick = () => start();
   $("leaveLesson").onclick = () => {
-    run("pause");
+    safe("pause");
     close();
   };
   $("lessonReport").onclick = () => {
     cancel();
-    run("pause");
+    safe("pause");
     report();
   };
   $("lessonExplain").onclick = () => {
     cancel();
-    run("pause");
+    safe("pause");
     explain();
   };
   panel.onsubmit = (e) => {
@@ -574,28 +830,26 @@ export function mountLesson({ read, command }) {
     start,
     toggle() {
       if (open) {
-        run("pause");
+        safe("pause");
         close();
       } else start();
     },
     change(name) {
-      if (!acting) {
-        cancel();
-        if (name === "exit") {
-          close();
-          reset();
-          return;
-        }
+      if (name === "exit") {
+        close();
+        reset();
+        return;
       }
-      record(acting ? "引导" : "手动", name);
-      if (open && !acting) takeOver(true);
+      if (acting) {
+        record("引导", name);
+        return;
+      }
+      cancel();
+      record("手动", name);
+      if (open) takeOver(true);
     },
     tick() {
-      if (waiting && !read().observing && !read().demo) {
-        const fn = waiting;
-        waiting = null;
-        fn(read());
-      }
+      if (waitingFor) waitingFor();
     },
   };
 }

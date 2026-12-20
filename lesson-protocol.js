@@ -239,6 +239,9 @@ export function whyText(design) {
   };
   return map[design.hypothesis] ?? map.unknown;
 }
+export function hypothesisLabel(id) {
+  return hypothesisText[id] ?? hypothesisText.unknown;
+}
 export function questionFor(focus) {
   return {
     text: questionText[focus] ?? questionText.clarify,
@@ -284,6 +287,7 @@ export function providerRequest(ctx) {
     hint: Number(ctx.hint) || 0,
     attempts: Array.isArray(ctx.attempts) ? ctx.attempts.length : 0,
     lab: {
+      target: ctx.lab?.target,
       angle: Math.round(ctx.lab?.angle ?? 0),
       phase: Math.round(ctx.lab?.phase ?? 0),
       failed: !!ctx.lab?.failed,
