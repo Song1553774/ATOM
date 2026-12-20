@@ -139,3 +139,27 @@ npm run build
 主画面在同一次绘制中输出颜色与材质反射权重。间接光和遮挡在独立分辨率下计算，按深度重建以减少亮边与串色。屏幕空间反射只采用深度匹配的局部命中，边缘和未命中区域沿用摄影棚环境反射。画面外与被遮住的几何无法提供完整反弹信息。该实时方案没有多次路径追踪。
 
 灯光通道上限 100 万像素，主画布上限约 320 万像素。固定视角可复用柔焦地面倒影，静态实例不再随曲轴角度逐帧重传。运行 npm run bench 可用离线 Edge 检查开场、整机、剖视及活塞特写。使用 npm run bench -- --full --sync 测试 1920 × 1080 画布并逐帧回读一个像素。帧率为本机浏览器测试值，受显卡、系统负载和浏览器调度影响。
+
+## 方案 C 第一阶段 · 单缸失火
+
+点击「实验」进入剖视，首次默认选中 7 缸并暂停在 60°。点击任意缸号可定位到对应的计划做功起点。切到「持续失火」，比较正常行和实验行。7 缸事件缺失时，1 缸到 5 缸的间隔从两个 60° 合并为 120°。播放或拖动可观察活塞和气门的运动。点击「正常」原角度恢复，关闭实验、切换整机或拆解、进入导师都会清除故障。进入实验会结束拆解并回到装配状态。
+
+时序图描述完整 720° 周期，计数不代表已播放次数。界面以 11/12 表示一次持续单缸失火的每周期有效事件数，不推算实际功率、转速下降或扭矩。剖视微光只表示选中缸早期燃烧，判断失火看时序标记。
+
+### 本地教学控制接口
+
+页面就绪后，同页控制器可以调用以下同步接口。无网络请求，无需密钥。当前实验与导师分开展示，尚未把模型输出接入实验。
+
+```js
+const lab = window.ATOMLab
+lab.command({action:"select", n:7})
+lab.command({action:"misfire"})
+const evidence = lab.read()
+console.log(evidence.events.filter(e => e.missing), evidence.gap)
+lab.command({action:"restore"})
+lab.command({action:"exit"})
+```
+
+- command 成功返回 true，未知动作、额外字段、非法缸号返回 false。只接受 open、select、locate、misfire、restore、play、pause、exit。只有 select 需要额外字段 n，整数 1 至 12。除 exit 外，未打开实验时会自动进入。select 和 locate 定位并暂停；misfire 与 restore 在实验中保持当前角度及播放状态。选缸时故障跟随新目标。
+- read 返回独立快照。active、playing、target、failed 表示实验与播放状态、目标缸、故障开关。angle、phase、start、gap 均以曲轴度数计。stroke 为计划冲程，失火时需结合 failed 和 events 判断。pin 是活塞销相对高度，intake 和 exhaust 是理想气门升程，均为模型尺度。previous、next 为相邻计划缸号，count 为周期有效次数，events 含 n、angle、missing。
+- 先执行 npm run build，再运行 node lab.check.js 进行离线专项验收。测试使用 Edge，桌面和移动视口截图保存在 dist。
