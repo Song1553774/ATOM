@@ -5,8 +5,16 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { validate } from "./commands.js";
 import { order } from "./engine.js";
+import {
+  VERSION,
+  schemaSpec,
+  validateDesign,
+} from "./lesson-protocol.js";
 import { pathToFileURL } from "node:url";
 const key = process.env.DEEPSEEK_API_KEY;
+const lessonOnline = () => process.env.ATOM_LESSON_ONLINE === "1";
+const upstream = () =>
+  process.env.DEEPSEEK_API_URL || "https://api.deepseek.com/chat/completions";
 const prompt =
   '只将用户的单个 V12 教学意图转换成 JSON。仅允许以下形式。比较两个不同气缸 {"action":"compare","a":1,"b":7}。观察拆解 {"action":"inspect","part":"rod","n":1}，rod 连杆或活塞连杆组，piston 活塞，pin 活塞销，三者 n 为 1 至 12 的缸号，未指定时用当前缸。crank 曲轴和 fly 飞轮的 n 必须为 null。整机复位、剖视、暂停、播放分别为 {"action":"home"}、{"action":"cut"}、{"action":"pause"}、{"action":"play"}。未知零件、越界、无关或冲突请求返回 {}。';
 export async function plan(text, n, send = fetch, ctx = null) {
@@ -33,6 +41,149 @@ export async function plan(text, n, send = fetch, ctx = null) {
   if (out.finish_reason !== "stop") return null;
   return (ctx ? validReply : validate)(JSON.parse(out.message.content));
 }
+const stages7 = [
+  "predict",
+  "plan",
+  "normal",
+  "observe",
+  "review",
+  "transfer",
+  "report",
+];
+export const lessonPrompt =
+  "你是 ATOM V12 的教学导师，只输出一个 JSON 教学决策，不输出解释文字、命令、读数、代码或 HTML。" +
+  "字段必须且只能是 version、goal、n、hypothesis、observations、move、questionFocus。" +
+  "version 固定为 " +
+  VERSION +
+  "。goal 取 motion（失火后活塞是否停）、rhythm（做功间隔怎么变）、repeat（换缸是否一样）。" +
+  "hypothesis 是学生当前判断，取 " +
+  schemaSpec.hypothesis.join(" / ") +
+  "，无法判断用 unknown。" +
+  "observations 是按顺序执行的观察，1 至 3 项且不重复：" +
+  schemaSpec.observations
+    .map((id) => id + "=" + schemaSpec.observationText[id])
+    .join("，") +
+  "。goal 为 motion 时只能选 combustion_marker、paired_motion、piston_height、valve_state；goal 为 rhythm 或 repeat 时只能选 event_gap、pulse_timeline、adjacent_events。" +
+  "move 取 " +
+  schemaSpec.move.join(" / ") +
+  "，只选一个最合适的教学动作。" +
+  "questionFocus 取 " +
+  schemaSpec.questionFocus.join(" / ") +
+  "，表示观察后要问的方向。" +
+  "n 等于学生提到的缸号；未提到时用当前缸。" +
+  "禁止返回命令列表、曲轴角度、读数、正确答案、分数、来源标签；每次只给一个决策。" +
+  '示例：{"version":' +
+  VERSION +
+  ',"goal":"motion","n":7,"hypothesis":"motion_stops","observations":["combustion_marker","piston_height"],"move":"design","questionFocus":"evidence_of_combustion"}';
+export function validLessonRequest(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const text = body.text,
+    ctx = body.ctx;
+  if (typeof text !== "string" || !text.trim() || text.length > 200) return null;
+  if (!ctx || typeof ctx !== "object" || Array.isArray(ctx)) return null;
+  const lab = ctx.lab;
+  if (!stages7.includes(ctx.stage)) return null;
+  if (!lab || typeof lab !== "object") return null;
+  if (!Number.isFinite(lab.angle) || lab.angle < 0 || lab.angle > 720)
+    return null;
+  if (!order.includes(lab.target)) return null;
+  if (!schemaSpec.goal.includes(ctx.goal)) return null;
+  const bounded = {
+    text: text.trim(),
+    stage: ctx.stage,
+    goal: ctx.goal,
+    prediction: String(ctx.prediction ?? "").slice(0, 60),
+    hypothesis: schemaSpec.hypothesis.includes(ctx.hypothesis)
+      ? ctx.hypothesis
+      : "unknown",
+    hint: Math.min(9, Math.max(0, Number(ctx.hint) || 0)),
+    attempts: Math.min(9, Math.max(0, Number(ctx.attempts) || 0)),
+    observed: (Array.isArray(ctx.observed) ? ctx.observed : [])
+      .filter((id) => schemaSpec.observations.includes(id))
+      .slice(-4),
+    lab: {
+      angle: Math.round(lab.angle),
+      phase: Math.round(Number(lab.phase) || 0),
+      target: lab.target,
+      failed: !!lab.failed,
+      count: Number(lab.count) || 12,
+      gap: Number(lab.gap) || 60,
+      start: Number(lab.start) || 0,
+      pin: Number(lab.pin) || 0,
+    },
+  };
+  return bounded;
+}
+export async function lessonPlan(
+  request,
+  {
+    send = fetch,
+    apiKey = process.env.DEEPSEEK_API_KEY,
+    endpoint = upstream(),
+    model = process.env.DEEPSEEK_MODEL || "deepseek-flash",
+    timeout = 15000,
+  } = {},
+) {
+  if (!apiKey) return null;
+  const body = validLessonRequest(request);
+  if (!body) return null;
+  let r;
+  try {
+    r = await send(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + apiKey,
+      "Content-Type": "application/json",
+    },
+    signal: AbortSignal.timeout(timeout),
+    body: JSON.stringify({
+      model,
+      thinking: { type: "disabled" },
+      temperature: 0.2,
+      max_tokens: 400,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: lessonPrompt },
+        {
+          role: "user",
+          content: JSON.stringify({
+            text: body.text,
+            stage: body.stage,
+            goal: body.goal,
+            n: body.lab.target,
+            prediction: body.prediction,
+            hypothesis: body.hypothesis,
+            observed: body.observed,
+            hint: body.hint,
+            attempts: body.attempts,
+            lab: body.lab,
+          }),
+        },
+      ],
+    }),
+  });
+  } catch {
+    return null;
+  }
+  if (!r.ok) return null;
+  const choice = (await r.json())?.choices?.[0];
+  if (!choice || choice.finish_reason !== "stop") return null;
+  const content = choice.message?.content;
+  if (typeof content !== "string" || !content.trim() || content.length > 2000)
+    return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(content);
+  } catch {
+    return null;
+  }
+  const checked = validateDesign(parsed, {
+    text: body.text,
+    stage: body.stage,
+    lab: { target: body.lab.target },
+  });
+  return checked.ok ? checked.plan : null;
+}
 if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
@@ -51,25 +202,31 @@ if (
         );
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Cache-Control", "no-store");
+        const html = page.toString("utf8");
+        const flags = [
+          key ? "data-deepseek" : "",
+          key && lessonOnline() ? "data-lesson" : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
         return res.end(
-          key
-            ? page
-                .toString("utf8")
-                .replace(
-                  '<html lang="zh-CN">',
-                  '<html lang="zh-CN" data-deepseek>',
-                )
-            : page,
+          flags
+            ? html.replace(
+                '<html lang="zh-CN">',
+                '<html lang="zh-CN" ' + flags + ">",
+              )
+            : html,
         );
       }
       if (
         req.method !== "POST" ||
-        req.url !== "/api/plan" ||
+        !["/api/plan", "/api/lesson"].includes(req.url) ||
         req.headers.origin !== "http://" + host ||
         req.headers["content-type"] !== "application/json"
       )
         return fail(404);
       if (!key) return fail(204);
+      if (req.url === "/api/lesson" && !lessonOnline()) return fail(204);
       let body = "";
       req.setEncoding("utf8");
       for await (const chunk of req) {
@@ -82,6 +239,12 @@ if (
       } catch {
         return fail(400);
       }
+      res.setHeader("Content-Type", "application/json");
+      if (req.url === "/api/lesson") {
+        const design = await lessonPlan(request);
+        if (!design) return fail(502);
+        return res.end(JSON.stringify(design));
+      }
       const { text, n } = request ?? {};
       if (
         typeof text !== "string" ||
@@ -90,8 +253,6 @@ if (
         !order.includes(n)
       )
         return fail(400);
-      res.setHeader("Content-Type", "application/json");
-
       const ctx = request.ctx;
       if (
         !ctx ||
@@ -116,7 +277,11 @@ if (
       fail(502);
     }
   }).listen(4173, "127.0.0.1", () =>
-    console.log("http://" + host, key ? "DeepSeek" : "本地模式"),
+    console.log(
+      "http://" + host,
+      key ? "DeepSeek" : "本地模式",
+      key && lessonOnline() ? "· 导师在线已启用" : "· 导师离线",
+    ),
   );
 }
 
