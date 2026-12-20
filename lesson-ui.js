@@ -35,8 +35,26 @@ export function mountLesson({ read, command }) {
     };
   }
   reset();
+  const names = {
+    open: "打开实验",
+    select: "切换气缸",
+    restore: "恢复正常",
+    misfire: "注入失火",
+    pause: "暂停",
+    play: "播放",
+    sample: "整机采样",
+    still: "局部静帧",
+    observe: "慢放本缸",
+    overview: "整机剖面",
+    replay: "同步对照",
+    step: "单步",
+    angle: "拖动曲轴",
+    locate: "定位起点",
+  };
   function record(kind, text) {
     const s = read();
+    if (text === "angle" && session.history.at(-1)?.text === "angle")
+      session.history.pop();
     session.history.push({
       kind,
       text,
@@ -46,7 +64,14 @@ export function mountLesson({ read, command }) {
     });
     if (session.history.length > 60) session.history.shift();
     $("lessonLog").textContent = session.history
-      .map((x) => x.kind + " · " + x.text)
+      .map(
+        (x) =>
+          x.kind +
+          " · " +
+          (["手动", "引导"].includes(x.kind)
+            ? (names[x.text] || x.text) + " / " + x.n + " 缸 " + x.angle + "°"
+            : x.text),
+      )
       .join("\n");
   }
   function run(action, n) {
@@ -77,6 +102,9 @@ export function mountLesson({ read, command }) {
   }
   function show(stage, text, buttons = []) {
     session.stage = stage;
+    $("topics").hidden = stage !== "predict";
+    for (const b of $("topics").children)
+      b.setAttribute("aria-pressed", b.dataset.goal === session.goal);
     $("labPanel").scrollTop = 0;
     $("lessonStep").textContent =
       steps[stage] + "  /  " + read().target + " 缸";
@@ -98,6 +126,13 @@ export function mountLesson({ read, command }) {
     for (const [label, fn] of buttons) action(label, fn);
     record("导师", text);
   }
+  for (const b of $("topics").children)
+    b.onclick = () => {
+      cancel();
+      reset();
+      session.goal = b.dataset.goal;
+      predict();
+    };
   function predict() {
     session.reason = "只模拟无法燃烧，机构仍然连接。先预测，再用同一缸验证。";
     const g = session.goal;
@@ -115,6 +150,10 @@ export function mountLesson({ read, command }) {
   }
   function plan(text) {
     session.prediction = text;
+    session.rows = [];
+    session.attempts = [];
+    session.hint = 0;
+    session.reasoned = session.assisted = false;
     session.reason =
       "你的预测「" +
       text +
@@ -200,6 +239,7 @@ export function mountLesson({ read, command }) {
     ]);
   }
   function compare() {
+    session.goal = "motion";
     run("misfire");
     session.reason =
       "活塞的位置只能说明机构在哪。把燃烧和运动分开观察，检查你的推测。";
@@ -216,6 +256,7 @@ export function mountLesson({ read, command }) {
     );
   }
   function rhythm() {
+    session.goal = "rhythm";
     run("overview");
     run("misfire");
     const s = run("sample");
@@ -245,6 +286,7 @@ export function mountLesson({ read, command }) {
     );
   }
   function repeat() {
+    session.goal = "repeat";
     const n = read().target;
     const targets = [...new Set([n, 1, 7, 12])].slice(0, 3);
     run("overview");
@@ -273,6 +315,15 @@ export function mountLesson({ read, command }) {
   function hint() {
     session.hint++;
     const s = read();
+    if (session.goal === "rhythm" && s.failed && session.hint === 1)
+      return show(
+        "review",
+        "找出缺口两侧的峰。从前一个峰到缺口是 60°，从缺口到下一个峰还有一段。",
+        [
+          ["再试一次", rhythm],
+          ["换缸验证", transfer],
+        ],
+      );
     if (session.hint === 1 && s.comparing)
       return show("review", "看右侧蓝色连杆的下端。它在跟着谁转？", [
         ["再提示", hint],
@@ -393,6 +444,9 @@ export function mountLesson({ read, command }) {
           "重新探究",
           () => {
             reset();
+            run("overview");
+            run("restore");
+            run("sample");
             predict();
           },
         ],
@@ -418,6 +472,12 @@ export function mountLesson({ read, command }) {
       /^(间隔变长|间隔不变|影响相同|不同缸不一样|不确定)$/.test(text)
     )
       return plan(text);
+    if (
+      session.stage === "review" &&
+      session.goal === "rhythm" &&
+      /^(两个|2|120[度°]?)$/.test(text)
+    )
+      return transfer();
     if (session.stage === "transfer" && /^\d+\s*[度°]?$/.test(text))
       return verify(parseInt(text));
     if (provider) $("lessonText").textContent = "正在分析回答…";
@@ -462,7 +522,6 @@ export function mountLesson({ read, command }) {
   function start(text = "") {
     if (!read().active) run("open");
     run("pause");
-    if (!session.history.length) reset();
     session.source = "离线引导";
     open = true;
     document.body.classList.add("teaching");
@@ -514,7 +573,10 @@ export function mountLesson({ read, command }) {
   return {
     start,
     toggle() {
-      open ? close() : start();
+      if (open) {
+        run("pause");
+        close();
+      } else start();
     },
     change(name) {
       if (!acting) {

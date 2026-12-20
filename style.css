@@ -1864,3 +1864,21 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     padding: 6px;
   }
 }
+
+#topics:not([hidden]) {
+  display: flex;
+  gap: 4px;
+}
+#labPanel #topics button {
+  flex: 1;
+  padding: 5px 0;
+}
+#labPanel #topics [aria-pressed="true"] {
+  background: #a7d7fa;
+  color: #11202d;
+}
+#lessonInfo[open] #lessonLog {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+}

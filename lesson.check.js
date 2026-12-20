@@ -32,6 +32,18 @@ try {
   await p.click("#ask");
   await p.fill("#question", "第七缸失火会怎样");
   await p.press("#question", "Enter");
+  await p.click('[data-goal="rhythm"]');
+  await choose("间隔变长");
+  await choose("开始验证");
+  await choose("模拟失火");
+  await choose("一个");
+  await choose("再试一次");
+  await choose("两个");
+  await choose("60°");
+  await choose("实验复盘");
+  assert.equal((await lesson()).attempts[0].ok, false);
+  await choose("重新探究");
+  await p.screenshot({ path: "dist/lesson-start.png" });
   await choose("活塞会停");
   await choose("开始验证");
   await choose("模拟失火");
