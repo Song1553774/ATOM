@@ -57,3 +57,23 @@
 以上仅为索引，提交前仍需逐项找齐真实原始记录。历史聊天不整份写入仓库。待补充国赛评分表与通知、评审访问方式、复现与材料验收结果。
 
 更新本页时替换失效状态，保留 [CHANGELOG.md](CHANGELOG.md) 中的历史变化。
+
+## 多智能体协作基线（TASK-001，2026-12-20）
+
+项目已建立 `docs/` 协作体系，供 Codex、DeepSeek 和其他外部智能体在不读历史对话的情况下接手：
+
+| 文档 | 作用 |
+| --- | --- |
+| [docs/README.md](docs/README.md) | 文档导航、接管流程、角色对照、任务生命周期、暂停事项 |
+| [docs/QUICK_START.md](docs/QUICK_START.md) | 3 分钟快速接管索引 |
+| [docs/agents/](docs/agents/ORCHESTRATOR.md) | 七个角色职责（总指挥、执行、AI、三维、界面、质量、比赛）与投递提示词模板 |
+| [docs/architecture/](docs/architecture/OVERVIEW.md) | 架构总览、模块索引、AI 协议、实验控制协议、视觉规范 |
+| [docs/tasks/](docs/tasks/BOARD.md) | 看板、任务书模板、PENDING/ACTIVE/REVIEW/COMPLETED/BLOCKED 生命周期 |
+| [docs/handoff/](docs/handoff/README.md) | 跨智能体交接报告规范与模板 |
+| [docs/competition/](docs/competition/SCORING.md) | 评分依据、证据索引、交付清单 |
+
+本次只建设文档，未修改任何产品代码（`app.js`、`index.html`、`style.css` 及全部业务模块保持 `bc0b000` 状态）。
+
+2026-12-20 在 `bc0b000` 基线实测：`npm test` 23 项通过、`npm run build` 生成 `dist/ATOM-V12.html`（约 4.17 MB）、`npm run check` 输出 `offline controls passed`、`node lab.check.js` 输出 `misfire lab passed`、`node lesson.check.js` 输出 `offline guided branches passed`、`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`。`npm run bench` 未运行，真实 API 仍暂停。
+
+比赛信息补充核实（2026-12-20 抓取赛氪赛道页）：国赛作品提交截止 2026-12-27；省赛评审标准文字为 25/25/20/15/15，国赛评审标准页面仅有图片，**未核实**。硬性材料（公开仓库、AI 对话导出、5–8 分钟演示视频、≤30 页技术 PDF）尚未完成，详见 [docs/competition/DELIVERY.md](docs/competition/DELIVERY.md)。
