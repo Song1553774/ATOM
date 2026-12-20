@@ -563,21 +563,21 @@ $("dismiss").onclick = () => (inspect.solo ? returnFromSolo() : fit("reset"));
 
 modes.forEach((id) => ($(id).onclick = () => setMode(id)));
 $("play").onclick = () => {
-  inspect.clear();
+  if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
   if (mode === "expand") setMode("cut");
   playing = !playing;
 };
 $("step").onclick = () => {
   playing = false;
-  inspect.clear();
+  if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
   if (mode === "expand") setMode("cut");
   a = (Math.floor(a / 60) * 60 + 60) % 720;
 };
 $("angle").oninput = () => {
   playing = false;
-  inspect.clear();
+  if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
   if (mode === "expand") setMode("cut");
   a = +$("angle").value;
@@ -830,7 +830,7 @@ const updateAssistant = assistant({
     a = angle;
     redraw = true;
   },
-  sample(n, stage, fraction) {
+  sample(n, stage, fraction, viewOverride) {
     playing = false;
     selected = n;
     a =
@@ -840,11 +840,12 @@ const updateAssistant = assistant({
       720;
     if (!fraction)
       fit(
-        stage === "做功"
-          ? "rodDetail"
-          : stage === "压缩"
-            ? "pistonDetail"
-            : "camDetail",
+        viewOverride ??
+          (stage === "做功"
+            ? "rodDetail"
+            : stage === "压缩"
+              ? "pistonDetail"
+              : "camDetail"),
       );
   },
   locate(kind, n) {
@@ -1138,6 +1139,7 @@ function frame(t) {
   camera.updateMatrixWorld();
   if (!open || !guided) pendingBolt = null;
   if (pendingBolt && destination === e * lastStep) closeup(pendingBolt);
+  if (redraw && !open && !$("inspection").hidden) inspect.sync();
   if (redraw && open && inspect.joint) {
     inspect.sync();
     showBolt(inspect.joint);

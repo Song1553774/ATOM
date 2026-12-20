@@ -145,3 +145,18 @@ test("every picked component offers three distinct offline answers", () => {
       assert.equal(coach(text, { topic: key, n: 1, angle: 0 }).answer, answer);
   }
 });
+
+test("inquiries follow pin, valve and assembly states and only animate assembled parts", () => {
+  const at = (key, angle) => prompts(key, { n: 7, angle: angle + 60 });
+  assert.match(at("rod", 90)[0][1], /19.5°/);
+  assert.match(at("intakeValve", 450)[0][1], /100%/);
+  assert.notEqual(at("intakeValve", 400)[0][0], at("intakeValve", 490)[0][0]);
+  assert.deepEqual(at("piston", 220)[2][2].list, ["排气", "压缩"]);
+  for (const key of Object.keys(partCatalog)) {
+    assert.ok(
+      prompts(key, { n: 1, angle: 0, mode: "expand", step: 12 }).every(
+        (row) => !row[2],
+      ),
+    );
+  }
+});

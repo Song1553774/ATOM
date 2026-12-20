@@ -106,7 +106,7 @@ export function assistant({
     pair = null;
     live.replaceChildren();
   }
-  function teach(r, n) {
+  function teach(r, n, demoView) {
     choices.replaceChildren();
     if (r.topic) {
       topic = r.topic;
@@ -124,13 +124,20 @@ export function assistant({
         if (!log.querySelector(".lessonText")) {
           entry("reply lessonText", answer.textContent);
         }
-        lesson = { list: r.lesson, index: 0, n, elapsed: 0 };
-        sample(n, r.lesson[0], 0);
+        lesson = { list: r.lesson, index: 0, n, elapsed: 0, view: demoView };
+        sample(n, r.lesson[0], 0, demoView);
       };
       option(
         "▶ " + (r.lesson.length === 1 ? r.lesson[0] + "冲程" : "分步演示"),
         run,
       );
+      if (demoView) {
+        option("停止演示", () => {
+          cancel();
+          answer.textContent = "演示已停止。可以拖动曲轴转角继续观察。";
+        });
+        run();
+      }
     }
     if (r.contrast) {
       const test = experiment(r.contrast, r.a ?? n, r.b);
@@ -164,6 +171,7 @@ export function assistant({
     input.value = "";
     input.focus();
   };
+  let suggested = null;
   panel.onsubmit = async (ev) => {
     ev.preventDefault();
     const text = input.value.trim();
@@ -201,8 +209,9 @@ export function assistant({
     waiting = true;
     answer.textContent = "正在结合当前模型分析…";
     bottom();
+    const recommendation = suggested;
     let r;
-    if (connected && !invalidCylinder(text))
+    if (!recommendation && connected && !invalidCylinder(text))
       try {
         const res = await fetch("/api/plan", {
           method: "POST",
@@ -219,6 +228,11 @@ export function assistant({
       : connected
         ? "本地回退"
         : "本地课程";
+    if (recommendation) {
+      const [, answer, demo] = recommendation;
+      r = { answer, lesson: demo?.list };
+      $("source").textContent = "本地课程";
+    }
     r ??= coach(text, ctx);
     answer.textContent = r.answer;
     if (r.tool) {
@@ -229,7 +243,7 @@ export function assistant({
         if (r.answer) answer.textContent = r.answer + "\n" + answer.textContent;
       }
     }
-    teach(r, n);
+    teach(r, n, recommendation?.[2]?.view);
     bottom();
   };
   function apply(p) {
@@ -264,9 +278,22 @@ export function assistant({
       }
     }
   }
+  let seenPhase = "";
   return (t, a, position, mode, dt) => {
     const picked = $("inspection").hidden ? "" : $("name").textContent;
-    if (picked !== seen) {
+    const localPhase = picked ? state(a, current()).phase : 0;
+    const phaseKey = picked
+      ? [
+          current(),
+          mode,
+          Math.ceil(position),
+          Math.floor(localPhase / 90),
+          localPhase % 90 === 0,
+        ].join()
+      : "";
+    if (picked !== seen || phaseKey !== seenPhase) {
+      const changed = picked !== seen;
+      seenPhase = phaseKey;
       seen = picked;
       const box = $("partQuestions");
       box.replaceChildren();
@@ -274,13 +301,28 @@ export function assistant({
       input.placeholder = picked ? "也可以自己输入问题…" : "想弄明白什么？";
       if (picked) {
         topic = $("inspection").dataset.part;
-        choices.replaceChildren();
+        if (changed) choices.replaceChildren();
         if (pair) clearPair();
-        for (const [text] of prompts(topic)) {
+        const key = topic;
+        const context = () => ({ ...snapshot(), n: current() });
+        for (const [i, [text, , demo]] of prompts(key, context()).entries()) {
           const b = document.createElement("button");
           b.type = "button";
           b.textContent = text;
-          b.onclick = () => ask(text);
+          if (demo) {
+            b.classList.add("motionQuestion");
+            b.setAttribute("aria-label", "演示 · " + text);
+          }
+          b.onclick = () => {
+            if ($("inspection").hidden || $("inspection").dataset.part !== key)
+              return;
+            suggested = prompts(key, context())[i];
+            try {
+              ask(suggested[0]);
+            } finally {
+              suggested = null;
+            }
+          };
           box.append(b);
         }
       }
@@ -293,7 +335,7 @@ export function assistant({
         stage = l.list[l.index];
       l.elapsed += dt;
       const fraction = Math.min(1, l.elapsed / 5);
-      sample(l.n, stage, l.elapsed === dt ? 0 : fraction);
+      sample(l.n, stage, l.elapsed === dt ? 0 : fraction, l.view);
       const hints = {
         进气: "进气门打开，活塞下行吸入新鲜气体。",
         排气: "排气门打开，活塞上行排出废气。",
@@ -313,7 +355,12 @@ export function assistant({
         "　" +
         stage +
         " · " +
-        hints[stage];
+        (l.view === "camDetail" && ["进气", "排气"].includes(stage)
+          ? stage +
+            "门" +
+            (fraction < 0.5 ? "逐渐开启，弹簧受压。" : "逐渐回位，弹簧伸展。")
+          : hints[stage]) +
+        (l.view ? " · " + l.n + " 缸" : "");
       if (answer.textContent !== line) {
         answer.textContent = line;
         bottom();

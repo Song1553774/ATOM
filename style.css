@@ -1954,3 +1954,16 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     margin: 3px 0 3px auto;
   }
 }
+
+#assistant #partQuestions .motionQuestion {
+  color: #ffd5a7;
+  border-color: #845a36;
+  background: #352a22;
+  gap: 5px;
+}
+#partQuestions .motionQuestion:after {
+  content: "▶ 演示";
+  font-size: 11px;
+  white-space: nowrap;
+  color: #ffbd79;
+}

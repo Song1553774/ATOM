@@ -133,7 +133,7 @@ export function coach(text, c) {
   if (invalidCylinder(text))
     return { answer: "无法确认目标。这台 V12 的气缸编号为 1 到 12。" };
 
-  const reply = partReply(text, c.topic);
+  const reply = partReply(text, c.topic, c);
   if (reply)
     return {
       answer: reply,

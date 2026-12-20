@@ -22,6 +22,16 @@ try {
   await list.first().waitFor();
   assert.equal(await list.count(), 3);
   const first = await list.allTextContents();
+  await p.locator("#angle").evaluate((el) => {
+    el.value = 410;
+    el.dispatchEvent(new Event("input"));
+  });
+  await p.waitForFunction(() =>
+    document
+      .querySelector("#partQuestions button")
+      .textContent.includes("进气"),
+  );
+  assert.equal(await list.count(), 3);
   await p.fill("#question", "它是什么材料？");
   await list.nth(1).click();
   assert.equal(await p.inputValue("#question"), "它是什么材料？");
@@ -42,12 +52,12 @@ try {
     await p.waitForTimeout(250);
     if (
       (await list.count()) === 3 &&
-      (await list.first().innerText()) !== first[0]
+      (await list.nth(1).innerText()) !== first[1]
     )
       break;
   }
   assert.equal(await list.count(), 3);
-  assert.notEqual(await list.first().innerText(), first[0]);
+  assert.notDeepEqual(await list.allTextContents(), first);
   await list.first().click();
   assert.ok(
     (await p.innerText("#answer")).includes(
@@ -58,8 +68,26 @@ try {
   await p.waitForTimeout(750);
   await p.screenshot({ path: "dist/questions-mobile.png" });
   assert.equal(await list.count(), 3);
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.fill("#question", "保留草稿");
+  await p.click(".motionQuestion");
+  await p.waitForFunction(
+    () =>
+      (document.querySelector("#cut.active") &&
+        document.querySelector("#answer").textContent.includes("冲程")) ||
+      document.querySelector("#answer").textContent.includes(" / "),
+  );
+  assert.equal(await p.inputValue("#question"), "保留草稿");
+  const angle = await p.inputValue("#angle");
+  await p.waitForTimeout(1400);
+  assert.notEqual(await p.inputValue("#angle"), angle);
+  await p.screenshot({ path: "dist/part-demo.png" });
+  await p.getByRole("button", { name: "停止演示" }).click();
+  const paused = await p.inputValue("#angle");
+  await p.waitForTimeout(450);
+  assert.equal(await p.inputValue("#angle"), paused);
   assert.deepEqual(errors, []);
-  console.log(first, await list.allTextContents());
+  console.log("part selection, phase changes, drafts, motion and stop passed");
 } finally {
   await b.close();
 }
