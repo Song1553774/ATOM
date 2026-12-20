@@ -35,14 +35,21 @@
 每个新智能体进入项目后按顺序执行，不因「看起来简单」跳过：
 
 1. 读取根目录 [AGENTS.md](AGENTS.md)。
-2. 按上方「每个新对话开始时必读」读取五份项目记忆。
+2. 按上方「每个新对话开始时必读」读取五份项目记忆（PROJECT、ROADMAP、PROGRESS、DECISIONS、CHANGELOG）。这五份是每次都必须读的。
 3. 运行 `git status --short --branch` 与 `git log -5 --oneline`，核对分支、最新提交和未提交改动。
 4. 阅读 [docs/README.md](docs/README.md)。
 5. 按角色阅读 [docs/agents/](docs/agents/ORCHESTRATOR.md) 中对应职责文档。
 6. 阅读 [docs/tasks/BOARD.md](docs/tasks/BOARD.md)。
 7. 阅读当前任务书与最近一份 [docs/handoff/](docs/handoff/README.md) 交接报告。
-8. 核对本次允许修改的文件范围与基线提交；与 [docs/architecture/MODULES.md](docs/architecture/MODULES.md) 的文件所有权冲突时先提出。
-9. 开始执行用户明确授权的任务。没有任务就先问，不自行找活。
+8. 按**任务涉及面**阅读专项文档，不做无差别全读：
+   - 改 AI、教学、指令 → [docs/architecture/AI_PROTOCOL.md](docs/architecture/AI_PROTOCOL.md)
+   - 改实验、`ATOMLab` → [docs/architecture/LAB_PROTOCOL.md](docs/architecture/LAB_PROTOCOL.md)
+   - 改界面、样式、布局 → [docs/architecture/VISUAL_GUIDELINES.md](docs/architecture/VISUAL_GUIDELINES.md)
+   - 新增/删除文件、改导出 → [docs/architecture/MODULES.md](docs/architecture/MODULES.md)
+   - 需要整体结构时 → [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md)
+   - 比赛材料 → [docs/competition/](docs/competition/DELIVERY.md)
+9. 核对本次允许修改的文件范围与基线提交；与 [docs/architecture/MODULES.md](docs/architecture/MODULES.md) 的文件所有权冲突时先提出。
+10. 开始执行用户明确授权的任务。没有任务就先问，不自行找活。
 
 ### 跨智能体协作
 
@@ -51,11 +58,12 @@
 3. 用户最新明确指令优先于任何文档。
 4. 区分「已确认事实」「历史记录」「建议」「计划」，并分别标注。
 5. 不虚构其他智能体的工作成果、验证结果或决策。
-6. 并行开发时在任务书里写明文件修改范围；`app.js`、`index.html`、`style.css` 是共享入口，同一时间只允许一个智能体修改并须声明。
+6. 并行开发时在任务书里写明文件修改范围；`app.js`、`index.html`、`style.css` 是共享入口，必须由任务书明确授权并指定归属，任务书未写明时**默认只读**。
 7. 共享文件的改动需要事先协调，不得各自修改后互相覆盖。
-8. 不覆盖其他智能体未提交的修改；发现工作区有陌生改动时先弄清归属。
-9. 不擅自执行破坏性 Git 操作（`reset --hard`、`clean -fd`、强推、改写历史、删远端配置）。
-10. 未经授权不推送远端、不部署、不调用真实模型 API。
+8. 引用历史时必须区分提交信息、`git show <hash>:<path>` 的文件快照与 `git diff` 的区间变化；只读提交信息容易误判某个提交代表的版本。
+9. 不覆盖其他智能体未提交的修改；发现工作区有陌生改动时先弄清归属。
+10. 不擅自执行破坏性 Git 操作（`reset --hard`、`clean -fd`、强推、改写历史、删远端配置）。
+11. 未经授权不推送远端、不部署、不调用真实模型 API。
 
 ### 开发完成
 

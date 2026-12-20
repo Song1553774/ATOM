@@ -54,7 +54,7 @@
 | 整机失火难以观察，从局部对照扩展到原模型燃烧与动力缺口 | `5a2d000`、`526c769`、`78326b7` |
 | “怎么做功的”无法识别，升级为问答、可选演示和条件搜索 | `18bbd5e`，另见本轮实验导师开发对话 |
 
-以上仅为索引，提交前仍需逐项找齐真实原始记录。历史聊天不整份写入仓库。待补充国赛评分表与通知、评审访问方式、复现与材料验收结果。
+以上仅为索引，提交前仍需逐项找齐真实原始记录。历史聊天不整份写入仓库。待补充评审访问方式、对话导出与复现验收结果。
 
 更新本页时替换失效状态，保留 [CHANGELOG.md](CHANGELOG.md) 中的历史变化。
 
@@ -76,4 +76,4 @@
 
 2026-12-20 在 `bc0b000` 基线实测：`npm test` 23 项通过、`npm run build` 生成 `dist/ATOM-V12.html`（约 4.17 MB）、`npm run check` 输出 `offline controls passed`、`node lab.check.js` 输出 `misfire lab passed`、`node lesson.check.js` 输出 `offline guided branches passed`、`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`。`npm run bench` 未运行，真实 API 仍暂停。
 
-比赛信息补充核实（2026-12-20 抓取赛氪赛道页）：国赛作品提交截止 2026-12-27；省赛评审标准文字为 25/25/20/15/15，国赛评审标准页面仅有图片，**未核实**。硬性材料（公开仓库、AI 对话导出、5–8 分钟演示视频、≤30 页技术 PDF）尚未完成，详见 [docs/competition/DELIVERY.md](docs/competition/DELIVERY.md)。
+比赛信息补充核实（2026-12-20）：国赛作品提交截止 2026-12-27；国赛评审标准原图已下载并逐字读取，五维权重 25/25/20/15/15 与省赛文字表一致，**已核实**；具体截止时刻仍待官方通知。硬性材料（公开仓库、AI 对话导出、5–8 分钟演示视频、≤30 页技术 PDF）尚未完成，详见 [docs/competition/DELIVERY.md](docs/competition/DELIVERY.md)。

@@ -16,14 +16,21 @@ ATOM · 万物解构：一个可离线运行的三维机械原理教学实验台
 
 最新状态以 `PROGRESS.md` 与 `docs/tasks/BOARD.md` 为准。
 
-## 当前基线
+## 代码基线（请自行核对，不要信任本文的静态数字）
 
-| 项 | 值 |
-| --- | --- |
-| 仓库 | `E:\wanwu`，分支 `main`，无远端 |
-| 最新提交 | `bc0b000`（2026-12-20） |
-| 提交总数 | 75 |
-| 版本号 | `0.14.0`（`package.json`） |
+本文**不记录**「最新提交」「提交总数」这类每次提交都会过期的信息。需要时直接查：
+
+```powershell
+git rev-parse --short HEAD      # 当前提交
+git log -5 --oneline            # 最近五条
+git rev-list --count HEAD       # 提交总数
+git status --short --branch     # 工作区状态
+git remote -v                   # 是否配置远端
+```
+
+项目状态（阶段、暂停事项、待办）以 `PROGRESS.md` 与 [tasks/BOARD.md](tasks/BOARD.md) 为准；本文件和 `docs/` 其余文档只描述**结构与规则**，不描述随时间变化的值。
+
+历史参考：TASK-001 开工时的基线为 `bc0b000`（2026-12-20，第 75 条提交），仅供理解当时语境，不代表当前状态。
 
 ## 技术栈
 

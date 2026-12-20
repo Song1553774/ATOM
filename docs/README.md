@@ -16,6 +16,8 @@
 | 要准备比赛材料 | [agents/COMPETITION.md](agents/COMPETITION.md) + [competition/](competition/DELIVERY.md) |
 | 要派活给别人 | [agents/ORCHESTRATOR.md](agents/ORCHESTRATOR.md) + [agents/PROMPT_TEMPLATE.md](agents/PROMPT_TEMPLATE.md) |
 
+**阅读成本原则**：根目录五份项目记忆 + 当前任务书 + 最近一份交接报告是**每次必读**；`docs/architecture/` 下的专项文档按任务涉及面读取，不要求每次无差别全读——一次纯文案改动没有必要重读 AI 协议，一次 AI 改动也没有必要重读视觉规范。上表最后一列就是这张映射。
+
 ## 二、新智能体接管流程（按顺序，不要跳）
 
 1. `Set-Location -LiteralPath 'E:\wanwu'`，确认 `git rev-parse --show-toplevel` 是同一目录。
