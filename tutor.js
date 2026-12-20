@@ -1,3 +1,4 @@
+import { partReply } from "./part-questions.js";
 import { order, stages, state } from "./engine.js";
 import { catalog } from "./catalog.js";
 import { local, validate } from "./commands.js";
@@ -132,6 +133,14 @@ export function coach(text, c) {
   if (invalidCylinder(text))
     return { answer: "无法确认目标。这台 V12 的气缸编号为 1 到 12。" };
 
+  const reply = partReply(text, c.topic);
+  if (reply)
+    return {
+      answer: reply,
+      ...(c.topic === "piston" && /下行/.test(text)
+        ? { contrast: ["做功", "进气"] }
+        : {}),
+    };
   const tool = local(text, c.n);
   if (tool && (!/解释|作用|有什么用/.test(text) || /拆|查看/.test(text)))
     return { tool, answer: "" };

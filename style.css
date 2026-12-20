@@ -1882,3 +1882,75 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   padding-top: 7px;
   border-top: 1px solid var(--line);
 }
+
+#askPart {
+  padding: 5px 10px;
+  color: #abdfff;
+  border: 1px solid #406079;
+  font-size: 12px;
+  border-radius: 6px;
+}
+#assistant:has(#partQuestions:not([hidden])) .aiRow:nth-child(2),
+#choices:empty {
+  display: none;
+}
+#partQuestions:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  flex-shrink: 0;
+}
+#assistant #partQuestions button {
+  justify-content: space-between;
+  text-align: left;
+  color: #c4dff2;
+  background: #203246;
+  border: 1px solid #35495d;
+  white-space: normal;
+}
+#partQuestions button:after {
+  content: "↗";
+  color: #91bace;
+}
+#assistant #question {
+  flex: 1;
+}
+#assistant {
+  overflow: auto;
+}
+@media (max-width: 900px) {
+  #assistant #partQuestions button {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  #partQuestions:not([hidden]) {
+    gap: 3px;
+  }
+  #inspection #askPart {
+    padding: 3px 7px;
+  }
+  #assistant:has(#partQuestions:not([hidden])) #log {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 900px) {
+  #inspection {
+    position: relative;
+  }
+  #inspection #askPart {
+    position: absolute;
+    top: 3px;
+    right: 35px;
+  }
+  #inspection #name {
+    display: block;
+    max-width: 64%;
+    font-size: 14px;
+  }
+  #assistant:has(#partQuestions:not([hidden])) #log {
+    line-height: 1.45;
+  }
+  #assistant:has(#partQuestions:not([hidden])) #log .question {
+    margin: 3px 0 3px auto;
+  }
+}

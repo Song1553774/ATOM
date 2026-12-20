@@ -53,6 +53,7 @@
           <button id="dismiss" aria-label="取消选中">×</button><b id="name"></b>
           <p id="material"></p>
           <p id="role"></p>
+          <button id="askPart" type="button">向 AI 提问 ›</button>
           <div id="socket" hidden>
             <div id="boltState"></div>
             <meter id="load" aria-label="模拟相对扭矩" min="0" max="1"></meter>
@@ -98,6 +99,7 @@
               不认识零件？点一下模型，或者描述它怎么动。
             </p>
           </div>
+          <div id="partQuestions" hidden aria-label="当前零件的推荐问题"></div>
           <div id="choices">
             <button type="button" data-query="怎么做功的">怎么做功的？</button
             ><button type="button" data-query="活塞下行就是做功吗">

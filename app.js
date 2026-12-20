@@ -306,7 +306,8 @@ new ResizeObserver(() => {
     fit("reset", true);
     buildRail();
   } else if (lab.active && !lab.comparing) labCamera(!!lab.fault, true);
-  else if (inspect.solo || inspect.canFloat) redraw = true;
+  else if (!$("inspection").hidden || inspect.solo || inspect.canFloat)
+    redraw = true;
   else fit(view, true);
 }).observe(host);
 $("theme").onchange = () => {

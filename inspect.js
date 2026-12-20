@@ -70,6 +70,7 @@ export function inspector(scene) {
       (cylinder ? cylinder + " 缸 · " : "") + name;
     document.getElementById("material").textContent = material;
     document.getElementById("role").textContent = role;
+    panel.dataset.part = part.userData.part;
     panel.hidden = false;
     const bounds = new T.Box3();
     function highlight(o) {

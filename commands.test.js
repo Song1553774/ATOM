@@ -134,3 +134,14 @@ test("model proposes an experiment with context but cannot specify script, camer
     assert.equal(validReply({ ...reply, ...invalid }), null);
   }
 });
+
+import { prompts } from "./part-questions.js";
+import { catalog as partCatalog } from "./catalog.js";
+test("every picked component offers three distinct offline answers", () => {
+  for (const key of Object.keys(partCatalog)) {
+    const questions = prompts(key);
+    assert.equal(new Set(questions.map(([q]) => q)).size, 3);
+    for (const [text, answer] of questions)
+      assert.equal(coach(text, { topic: key, n: 1, angle: 0 }).answer, answer);
+  }
+});

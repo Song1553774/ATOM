@@ -1,3 +1,4 @@
+import { prompts } from "./part-questions.js";
 import { experimentQuery } from "./lesson.js";
 import { invalidCylinder, coach, validReply, experiment } from "./tutor.js";
 import { catalog } from "./catalog.js";
@@ -37,6 +38,9 @@ export function assistant({
     waiting = false;
     job = null;
   }
+  $("askPart").onclick = () => {
+    if (panel.hidden) $("ask").click();
+  };
   $("ask").onclick = () => {
     panel.hidden = !panel.hidden;
     $("ask").setAttribute("aria-expanded", !panel.hidden);
@@ -93,8 +97,10 @@ export function assistant({
     choices.append(b);
   }
   function ask(text) {
+    const draft = input.value;
     input.value = text;
     panel.requestSubmit();
+    input.value = draft;
   }
   function clearPair() {
     pair = null;
@@ -173,7 +179,12 @@ export function assistant({
     cancel();
     const id = ticket,
       n = current(),
-      ctx = { ...snapshot(), n, topic, history: history.slice(-6) };
+      ctx = {
+        ...snapshot(),
+        n,
+        topic: $("inspection").hidden ? topic : $("inspection").dataset.part,
+        history: history.slice(-6),
+      };
     if (lastQuestion) {
       entry("reply", answer.textContent);
       history.push({
@@ -257,14 +268,20 @@ export function assistant({
     const picked = $("inspection").hidden ? "" : $("name").textContent;
     if (picked !== seen) {
       seen = picked;
+      const box = $("partQuestions");
+      box.replaceChildren();
+      box.hidden = !picked;
+      input.placeholder = picked ? "也可以自己输入问题…" : "想弄明白什么？";
       if (picked) {
-        topic =
-          Object.keys(catalog).find(
-            (k) => picked.split(" · ").at(-1) === catalog[k][0],
-          ) || topic;
-        if (!job && !lesson && !waiting && !choices.querySelector("button")) {
-          choices.replaceChildren();
-          option("它有什么用？", () => ask("它有什么用？"));
+        topic = $("inspection").dataset.part;
+        choices.replaceChildren();
+        if (pair) clearPair();
+        for (const [text] of prompts(topic)) {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = text;
+          b.onclick = () => ask(text);
+          box.append(b);
         }
       }
     }
