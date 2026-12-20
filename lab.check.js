@@ -90,7 +90,10 @@ try {
   assert.equal((await read()).comparing, false);
   assert.equal((await read()).failed, true);
   await p.click("#ask");
-  assert.equal((await read()).active, false);
+  assert.equal((await read()).active, true);
+  assert.equal((await read()).failed, true);
+  await p.click("#leaveLesson");
+  await p.click("#lab");
   await p.click("#lab");
   await p.click("#failed");
   await p.setViewportSize({ width: 390, height: 844 });

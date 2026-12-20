@@ -152,9 +152,15 @@ export function createComparison(renderer, studio, details) {
     return { root, crank, parts, gas, cross, push, spin, light };
   }
   const pair = [build(), build()];
+  const highlight = new T.MeshStandardMaterial({
+    color: 0x70cfff,
+    emissive: 0x123a57,
+    metalness: 0.56,
+    roughness: 0.29,
+  });
   let source, copies;
   const inverse = new T.Matrix4();
-  return (angle, n, failed, aspect) => {
+  return (angle, n, failed, aspect, teaching) => {
     const unit = details[n].pistonDetail.parent.parent;
     if (source !== unit) {
       source = unit;
@@ -175,12 +181,13 @@ export function createComparison(renderer, studio, details) {
             view.parts.add(mesh);
             return mesh;
           });
-          copies.push({ o, twins });
+          copies.push({ o, twins, rod: part.userData.part === "rod" });
         });
       }
     }
     inverse.copy(unit.matrixWorld).invert();
-    for (const { o, twins } of copies) {
+    for (const { o, twins, rod } of copies) {
+      twins[1].material = teaching && rod ? highlight : o.material;
       twins[0].matrix.multiplyMatrices(inverse, o.matrixWorld);
       twins[1].matrix.copy(twins[0].matrix);
     }

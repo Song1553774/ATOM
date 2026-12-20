@@ -1,6 +1,6 @@
 import { order } from "./engine.js";
 export const experimentQuery =
-  /失火|缺缸|不点火|不燃烧|坏了.*转|一个.*坏了|少一.*缸|熄火/;
+  /失火|缺缸|不点火|不燃烧|不工作.*转|坏了.*转|一个.*坏了|少一.*缸|熄火/;
 export const goals = {
   motion: "失火后，活塞会停吗？",
   rhythm: "少一次做功，节奏怎么变？",
@@ -30,7 +30,12 @@ export function parseTarget(text, current) {
 export function localPlan({ text, lab, stage, goal }) {
   const n = parseTarget(text, lab.target);
   const plan = (move, topic = goal) => ({ move, goal: topic, n });
-  if (!n || /两个.*失火|同时.*失火|功率|转速下降|扭矩|卡死|几马力/.test(text))
+  if (
+    !n ||
+    /两(个)?缸.*失火|两个.*失火|同时.*失火|功率|转速下降|扭矩|卡死|几马力/.test(
+      text,
+    )
+  )
     return plan("limits");
   if (/提示|没看|看不|不懂|不确定|不知道/.test(text)) return plan("hint");
   if (/不同.*缸|每个缸|换.*缸|多次|一样吗/.test(text))

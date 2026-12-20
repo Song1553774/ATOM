@@ -1732,3 +1732,135 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     transition: none;
   }
 }
+#lesson,
+.teaching #labPanel > :not(#lesson) {
+  display: none !important;
+}
+.teaching #labPanel #lesson {
+  display: grid !important;
+  gap: 13px;
+  grid-column: 1/-1;
+  min-width: 0;
+}
+#labPanel #startLesson,
+#labPanel #lesson button {
+  font:
+    500 12px "Microsoft YaHei",
+    sans-serif;
+  color: #b7dcf5;
+  border: 1px solid #9acdf52b;
+  padding: 6px 9px;
+}
+#labPanel #startLesson {
+  margin-left: auto;
+  margin-right: 8px;
+  background: #20374a;
+}
+#lessonSource {
+  color: #afd4eb;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+#lessonProgress {
+  width: 100%;
+  height: 4px;
+  appearance: none;
+}
+#lessonProgress::-webkit-progress-bar {
+  background: #344250;
+}
+#lessonProgress::-webkit-progress-value {
+  background: #ffbc82;
+  transition: width 0.25s;
+}
+#lessonStep {
+  color: #ffc58d;
+  letter-spacing: 1px;
+}
+#lessonText,
+#lessonLog,
+#whyLesson {
+  white-space: pre-line;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+#lessonText {
+  font-size: 15px;
+  color: #f0f6ff;
+}
+#responses,
+.lessonInput {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#labPanel #responses button {
+  background: #26394b;
+  color: #dfedfb;
+  padding: 9px 10px;
+  flex: auto;
+}
+#labPanel #lesson button:hover {
+  background: #354d65;
+}
+#student {
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  cursor: text;
+  background: #0c131b;
+  border: 1px solid #456075;
+  border-radius: 7px;
+  font-size: 13px;
+  color: white;
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+}
+#labPanel #lesson .lessonInput button {
+  background: #b4daf3;
+  color: #101d2a;
+}
+#lessonInfo {
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+}
+#lessonInfo summary {
+  cursor: pointer;
+}
+#lessonLog {
+  max-height: 135px;
+  overflow: auto;
+  color: #9fb3c9;
+}
+#whyLesson {
+  color: #efcca4;
+  margin-block: 10px;
+}
+@media (max-width: 900px) {
+  #labPanel #startLesson {
+    padding: 3px 6px;
+    font-size: 11px;
+    margin-top: -2px;
+  }
+  .inLab #labPanel .labLine:nth-child(2) {
+    margin-right: 115px;
+  }
+  .teaching #labPanel #lesson {
+    gap: 6px;
+  }
+  .teaching #labPanel #lesson .labLine {
+    position: static;
+  }
+  #lessonText {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  #labPanel #lesson button,
+  #labPanel #responses button {
+    padding: 4px 6px;
+  }
+  #student {
+    padding: 6px;
+  }
+}

@@ -1,3 +1,4 @@
+import { mountLesson } from "./lesson-ui.js";
 import { createExperiment } from "./experiment.js";
 import { order, L, R } from "./engine.js";
 const $ = (id) => document.getElementById(id);
@@ -20,7 +21,13 @@ export function mountLab({ snapshot, enter, update, focus }) {
       ...settings,
     };
   };
+  const lesson = mountLesson({ read, command });
   function command(cmd) {
+    const ok = execute(cmd);
+    if (ok) lesson.change(cmd.action);
+    return ok;
+  }
+  function execute(cmd) {
     const was = lab.active;
     if (!lab.command(cmd)) return false;
     if (!["restore", "misfire"].includes(cmd.action)) demo = false;
@@ -38,6 +45,12 @@ export function mountLab({ snapshot, enter, update, focus }) {
     $("lab").setAttribute("aria-pressed", String(active));
     document.body.classList.toggle("inLab", active);
     if (active) {
+      if (["still", "sample"].includes(cmd.action)) {
+        setCompare(cmd.action === "still");
+        update(target, (start + (comparing ? 115 : 48)) % 720, false);
+        draw();
+        return true;
+      }
       if (cmd.action === "replay") {
         replay();
         return true;
@@ -110,13 +123,17 @@ export function mountLab({ snapshot, enter, update, focus }) {
   for (const id of ["angle", "step", "play"])
     $(id).addEventListener(id === "angle" ? "input" : "click", () => {
       demo = observing = false;
+      if (lab.active) lesson.change(id);
       last = -1;
     });
 
   $("ask").addEventListener(
     "click",
-    () => {
-      if (!$("labPanel").hidden) exit();
+    (ev) => {
+      if (!$("labPanel").hidden) {
+        ev.stopImmediatePropagation();
+        lesson.toggle();
+      }
     },
     true,
   );
@@ -236,6 +253,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
     last = -1;
   }
   function tick(angle) {
+    lesson.tick();
     if (!lab.active || last === Math.floor(angle)) return;
     last = Math.floor(angle);
     const s = read();
@@ -277,6 +295,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
   }
   window.ATOMLab = Object.freeze({ read, command });
   return {
+    teach: lesson.start,
     settings,
     inspectCylinder,
     exit,

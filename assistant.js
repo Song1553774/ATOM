@@ -1,9 +1,11 @@
+import { experimentQuery } from "./lesson.js";
 import { invalidCylinder, coach, validReply, experiment } from "./tutor.js";
 import { catalog } from "./catalog.js";
 import { validate, local, parts } from "./commands.js";
 import { order, state, stages, R, L } from "./engine.js";
 const $ = (id) => document.getElementById(id);
 export function assistant({
+  teachLab,
   current,
   begin,
   stop,
@@ -160,6 +162,13 @@ export function assistant({
     ev.preventDefault();
     const text = input.value.trim();
     if (!text) return;
+    if (experimentQuery.test(text)) {
+      cancel();
+      clearPair();
+      input.value = "";
+      teachLab(text);
+      return;
+    }
     const wasGuiding = !!job;
     cancel();
     const id = ticket,

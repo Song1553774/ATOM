@@ -814,6 +814,7 @@ const lab = mountLab({
   },
 });
 const updateAssistant = assistant({
+  teachLab: lab.teach,
   current: () => selected,
   snapshot: () => ({
     angle: a,
@@ -1181,7 +1182,13 @@ function frame(t) {
     showFiring?.(a, lab.fault, overview ? lab.settings : null, camera);
     if (lab.comparing) {
       compareScene ??= createComparison(renderer, scene, move.details);
-      compareScene(a, selected, !!lab.fault, camera.aspect);
+      compareScene(
+        a,
+        selected,
+        !!lab.fault,
+        camera.aspect,
+        document.body.classList.contains("teaching"),
+      );
     } else
       expose(
         Math.max(1, range + focusOffset),

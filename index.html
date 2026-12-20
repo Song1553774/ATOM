@@ -120,6 +120,7 @@
         <div id="labPanel" hidden>
           <div class="labLine">
             <small>V12　/　LAB 01</small
+            ><button id="startLesson">实验导师 ›</button
             ><button data-action="exit" aria-label="退出实验并恢复正常">
               ×
             </button>
@@ -127,6 +128,35 @@
           <div class="labLine">
             <strong>单缸失火</strong><b><span id="labTarget"></span></b>
           </div>
+          <form id="lesson">
+            <div class="labLine">
+              <strong>实验导师</strong><span id="lessonSource">离线引导</span
+              ><button type="button" id="leaveLesson">自由探索</button>
+            </div>
+            <progress id="lessonProgress" max="7"></progress>
+            <div id="lessonStep"></div>
+            <div id="lessonText" role="status"></div>
+            <div id="responses"></div>
+            <div class="lessonInput">
+              <input
+                id="student"
+                aria-label="回答或追问"
+                placeholder="输入你的想法，或随时追问…"
+                maxlength="160"
+                required
+                autocomplete="off"
+              /><button>发送</button>
+            </div>
+            <div class="labLine">
+              <button id="lessonExplain" type="button">直接讲原理</button
+              ><button id="lessonReport" type="button">实验复盘</button>
+            </div>
+            <details id="lessonInfo">
+              <summary>设计依据与实验记录</summary>
+              <div id="whyLesson"></div>
+              <div id="lessonLog"></div>
+            </details>
+          </form>
           <p id="labQuestion">失火了，活塞为什么还在动？</p>
           <button id="replayLab">慢放做功冲程</button>
           <div id="conditions">

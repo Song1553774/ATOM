@@ -20,6 +20,8 @@ export function createExperiment() {
       ![
         "open",
         "observe",
+        "sample",
+        "still",
         "replay",
         "overview",
         "locate",
