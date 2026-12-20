@@ -4,7 +4,7 @@
 
 - **当前指令**：方案 C 第二阶段已授权离线实现与模拟接口验收，不调用真实 API。
 - **下一阶段**：方案 C 第二阶段在线教学等待用户恢复联调。暂不调用 API，也未实施诊断挑战。
-- **最近完成**：零件推荐提问 `9252f8a`。普通助手使用 [part-questions.js](part-questions.js) 的本地问题库。
+- **最近完成**：状态联动提问 `7793406`，替代 `9252f8a` 的固定问题。普通助手使用 [part-questions.js](part-questions.js) 的本地问题库。
 - **实验导师**：第二阶段离线教学决策与证据校验 `e8603c0`，导师与实验联动 `89c92ee`，三种目标与节奏重试 `c48694b`。此前整机 `526c769`、`78326b7` 和同缸对照 `5a2d000` 保留。
 - **功能基线**：`main` 上的 `18bbd5e` 包含实验导师。包版本仍为 `0.14.0`。接手时以 `git status --short --branch` 和 `git log -5 --oneline` 核实实际分支、最新提交及未提交工作。
 
@@ -22,7 +22,9 @@
 
 ## 验证记录
 
-零件提问版 22 项单元测试、离线构建、npm run check、node lesson.check.js 和 node lab.check.js 通过。node questions.check.js 在 Edge 验证选中气门室盖、保留草稿、自主提问、换到点火线束及 390 × 844 视口保持选中。未联调真实模型，未测实体手机。
+状态联动版通过 23 项单元测试、离线构建、npm run check、node questions.check.js、node lesson.check.js 和 node lab.check.js。零件专项验证相位变化、切换零件、草稿、手机视口、启动动画和停止。使用本地运动学与预设教学内容，未调用真实 API。
+
+此前零件提问版 22 项单元测试、离线构建、npm run check、node lesson.check.js 和 node lab.check.js 通过。node questions.check.js 在 Edge 验证选中气门室盖、保留草稿、自主提问、换到点火线束及 390 × 844 视口保持选中。未联调真实模型，未测实体手机。
 
 第二阶段 21 项单元测试、npm run build、npm run check、node lab.check.js、node lesson.check.js 通过。离线 Edge 验证不同回答触发局部对照与换缸、错误间隔重试、多缸取样、模拟决策与过期丢弃、普通动画结束和接管、390 × 844 视口。未测实体手机。入口与模拟接口见 README。当前语言理解限于规则，不能声称已完成真实模型推理。
 
