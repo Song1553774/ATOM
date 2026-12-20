@@ -1,14 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createExperiment } from "./experiment.js";
+import { order } from "./engine.js";
 import {
   VERSION,
+  adjacentFrom,
+  compareCylinders,
   designFromLegacy,
+  gradeFocus,
   observationIds,
   parseTarget,
   planPreview,
   providerRequest,
   questionFor,
+  transferFor,
   validateDesign,
   hypothesisFor,
 } from "./lesson-protocol.js";
@@ -213,12 +218,153 @@ test("student-facing preview and questions cover every enum", () => {
     const q = questionFor(focus);
     assert.ok(q.text.length > 4);
     assert.ok(q.options.length >= 2);
+    for (const option of q.options) {
+      assert.equal(typeof option.id, "string");
+      assert.ok(option.label.length > 0);
+    }
   }
-  const preview = planPreview(designFromLegacy({ n: 7, move: "design", goal: "motion" }, base));
+  const preview = planPreview(
+    designFromLegacy({ n: 7, move: "design", goal: "motion" }, { ...base, text: "活塞会停" }),
+  );
   assert.equal(preview.steps.length, 2);
   assert.ok(preview.why.includes("活塞"));
   assert.equal(hypothesisFor("活塞肯定停了"), "motion_stops");
   assert.equal(hypothesisFor("它还动，所以根本没失火"), "motion_proves_burn");
   assert.equal(parseTarget("换到一号缸", 7), 1);
   assert.equal(parseTarget("换到十三号缸", 7), null);
+});
+
+// R1-1: adjacent events come from the timeline, never from one-sided gap arithmetic.
+test("adjacent valid events match the real timeline for all twelve cylinders", () => {
+  const lab = createExperiment();
+  lab.command({ action: "open" });
+  for (const n of order) {
+    lab.command({ action: "select", n });
+    lab.command({ action: "misfire" });
+    const s = lab.read(0);
+    const a = adjacentFrom(s);
+    const i = order.indexOf(n);
+    assert.equal(a.missing, n, "missing cylinder " + n);
+    assert.equal(a.missingStart, i * 60);
+    assert.equal(a.previous, order[(i + 11) % 12]);
+    assert.equal(a.previousStart, ((i + 11) % 12) * 60);
+    assert.equal(a.next, order[(i + 1) % 12]);
+    assert.equal(a.nextStart, ((i + 1) % 12) * 60);
+    assert.equal(a.count, 11);
+    assert.equal(a.gap, 120);
+  }
+});
+
+test("cylinder 7 reads 1 at 0 -> 5 at 120 with the gap at 60, not 660/180", () => {
+  const lab = createExperiment();
+  lab.command({ action: "open" });
+  lab.command({ action: "select", n: 7 });
+  lab.command({ action: "misfire" });
+  const a = adjacentFrom(lab.read(108));
+  assert.deepEqual(
+    [a.previous, a.previousStart, a.next, a.nextStart, a.missing, a.missingStart],
+    [1, 0, 5, 120, 7, 60],
+  );
+  // Sample angle, event start and in-cylinder phase are three different numbers.
+  assert.equal(a.sampleAngle, 108);
+  assert.equal(a.start, 60);
+  assert.equal(a.phase, 48);
+});
+
+test("cylinder 1 wraps across the cycle boundary: 10 at 660 -> 7 at 60", () => {
+  const lab = createExperiment();
+  lab.command({ action: "open" });
+  lab.command({ action: "select", n: 1 });
+  lab.command({ action: "misfire" });
+  const a = adjacentFrom(lab.read(48));
+  assert.deepEqual(
+    [a.previous, a.previousStart, a.next, a.nextStart, a.missing, a.missingStart],
+    [10, 660, 7, 60, 1, 0],
+  );
+  assert.equal(a.phase, 48);
+});
+
+// R1-2: cross-cylinder grading uses exact ids against two real samples.
+test("two sustained faults differ only in missing cylinder and angle", () => {
+  const before = { n: 7, start: 60, count: 11, gap: 120 };
+  const after = { target: 11, start: 180, count: 11, gap: 120 };
+  const facts = compareCylinders(before, after);
+  assert.deepEqual(
+    [facts.sameCount, facts.sameGap, facts.moved],
+    [true, true, true],
+  );
+  assert.equal(gradeFocus("transfer_difference", "gap_only", facts), true);
+  assert.equal(gradeFocus("transfer_difference", "count_gap", facts), false);
+  assert.equal(gradeFocus("transfer_difference", "nothing", facts), false);
+  const broken = compareCylinders(before, { target: 11, start: 180, count: 10, gap: 180 });
+  assert.equal(gradeFocus("transfer_difference", "gap_only", broken), false);
+});
+
+test("only the exact option id is accepted, never a wording match", () => {
+  assert.equal(gradeFocus("gap_arithmetic", "120", { gap: 120 }), true);
+  assert.equal(gradeFocus("gap_arithmetic", "60", { gap: 120 }), false);
+  assert.equal(gradeFocus("motion_source", "crank", { failed: true }), true);
+  assert.equal(gradeFocus("motion_source", "gas", { failed: true }), false);
+  assert.equal(gradeFocus("evidence_of_combustion", "cannot", { failed: true }), true);
+  assert.equal(gradeFocus("evidence_of_combustion", "can", { failed: false }), false);
+  for (const id of ["一样", "不一样", "次数与最大间隔", "曲轴带动的"])
+    assert.equal(gradeFocus("transfer_difference", id, { sameCount: true, sameGap: true, moved: true }), false, id);
+});
+
+test("transfer questions carry ids and never rely on substring wording", () => {
+  const repeat = transferFor("repeat", 11);
+  assert.deepEqual(repeat.options.map((o) => o.id), ["gap_only", "count_gap", "nothing"]);
+  assert.ok(repeat.options[0].label.includes("角度"));
+  assert.ok(repeat.options[1].label.includes("次数"));
+  assert.equal(
+    repeat.options.some((o) => /^不一样$/.test(o.label)),
+    false,
+  );
+  const rhythm = transferFor("rhythm", 11);
+  assert.deepEqual(rhythm.options.map((o) => o.id), ["60", "120", "180"]);
+  const motion = transferFor("motion", 11);
+  assert.deepEqual(motion.options.map((o) => o.id), ["moving", "stops"]);
+});
+
+// R1-4: offline predictions keep goal, evidence, reason and question aligned.
+test("rhythm and cross-cylinder predictions no longer ask about combustion", () => {
+  const rhythm = designFromLegacy(
+    { n: 7, move: "design", goal: "rhythm" },
+    { ...base, text: "间隔变长" },
+  );
+  assert.equal(rhythm.goal, "rhythm");
+  assert.equal(rhythm.questionFocus, "gap_arithmetic");
+  assert.equal(rhythm.hypothesis, "rhythm_gap_doubles");
+  for (const id of rhythm.observations)
+    assert.ok(["event_gap", "pulse_timeline", "adjacent_events"].includes(id), id);
+  assert.ok(planPreview(rhythm).why.includes("间隔"));
+
+  const repeat = designFromLegacy(
+    { n: 7, move: "design", goal: "repeat" },
+    { ...base, text: "影响相同" },
+  );
+  assert.equal(repeat.goal, "repeat");
+  assert.equal(repeat.questionFocus, "gap_arithmetic");
+  assert.equal(repeat.hypothesis, "fault_local");
+  for (const id of repeat.observations)
+    assert.ok(["event_gap", "pulse_timeline", "adjacent_events"].includes(id), id);
+
+  const motion = designFromLegacy(
+    { n: 7, move: "design", goal: "motion" },
+    { ...base, text: "活塞会停" },
+  );
+  assert.equal(motion.questionFocus, "evidence_of_combustion");
+  assert.equal(motion.hypothesis, "motion_stops");
+});
+
+test("questions are not predictions and negations are not understanding", () => {
+  assert.equal(hypothesisFor("活塞会停吗"), "unknown");
+  assert.equal(hypothesisFor("不是曲轴带动的吧"), "unknown");
+  assert.equal(hypothesisFor("曲轴真的会带动它吗？"), "unknown");
+  assert.equal(hypothesisFor("活塞会停", "unknown", "motion"), "motion_stops");
+  assert.equal(hypothesisFor("不一样", "unknown", "repeat"), "fault_cylinder_specific");
+  assert.equal(hypothesisFor("一样", "unknown", "repeat"), "fault_local");
+  assert.equal(hypothesisFor("间隔不变", "unknown", "rhythm"), "rhythm_unchanged");
+  assert.equal(hypothesisFor("间隔变长", "unknown", "rhythm"), "rhythm_gap_doubles");
+  assert.equal(hypothesisFor("想看做功间隔"), "unknown");
 });

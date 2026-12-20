@@ -102,12 +102,36 @@ const questionText = {
   clarify: "你想先看哪一个现象？",
 };
 const questionOptions = {
-  evidence_of_combustion: ["不能说明燃烧", "能说明燃烧", "没看清"],
-  motion_source: ["曲轴和连杆", "燃气推力", "没看清"],
-  gap_arithmetic: ["60°", "120°", "180°"],
-  transfer_difference: ["次数与最大间隔", "只有橙色标记", "什么都不变"],
-  limits: ["不能换算功率", "能直接换算", "没看清"],
-  clarify: ["活塞为什么还在动", "做功间隔怎么变", "换缸是否一样"],
+  evidence_of_combustion: [
+    { id: "cannot", label: "不能说明燃烧" },
+    { id: "can", label: "能说明燃烧" },
+    { id: "unsure", label: "没看清" },
+  ],
+  motion_source: [
+    { id: "crank", label: "曲轴和连杆" },
+    { id: "gas", label: "燃气推力" },
+    { id: "unsure", label: "没看清" },
+  ],
+  gap_arithmetic: [
+    { id: "60", label: "60°" },
+    { id: "120", label: "120°" },
+    { id: "180", label: "180°" },
+  ],
+  transfer_difference: [
+    { id: "gap_only", label: "只有缺失缸号和角度变了" },
+    { id: "count_gap", label: "次数和最大间隔也变了" },
+    { id: "nothing", label: "什么都不变" },
+  ],
+  limits: [
+    { id: "cannot", label: "不能换算功率" },
+    { id: "can", label: "能直接换算" },
+    { id: "unsure", label: "没看清" },
+  ],
+  clarify: [
+    { id: "why_motion", label: "活塞为什么还在动" },
+    { id: "rhythm", label: "做功间隔怎么变" },
+    { id: "transfer", label: "换缸是否一样" },
+  ],
 };
 const focusFromMove = {
   design: "evidence_of_combustion",
@@ -131,6 +155,57 @@ const legacyObservations = {
   limits: ["event_gap"],
   clarify: ["combustion_marker"],
 };
+// Real adjacent valid events around the missing one. Never infer them from the gap.
+export function adjacentFrom(read) {
+  const events = Array.isArray(read?.events) ? read.events : [];
+  const index = events.findIndex((e) => e.n === read?.target);
+  if (index < 0) return null;
+  const missing = events[index];
+  const previous = events[(index + events.length - 1) % events.length];
+  const next = events[(index + 1) % events.length];
+  return {
+    previous: previous.n,
+    previousStart: previous.angle,
+    next: next.n,
+    nextStart: next.angle,
+    missing: missing.n,
+    missingStart: missing.angle,
+    sampleAngle: read.angle,
+    start: read.start,
+    phase: read.phase,
+    count: read.count,
+    gap: read.gap,
+  };
+}
+// Two sustained single-cylinder faults on different cylinders: only the gap position moves.
+export function compareCylinders(before, after) {
+  return {
+    before: before?.n,
+    after: after?.target,
+    sameCount: before?.count === after?.count,
+    sameGap: before?.gap === after?.gap,
+    moved:
+      before?.n !== after?.target && before?.start !== after?.start,
+    count: after?.count,
+    gap: after?.gap,
+  };
+}
+// Exact option ids only. No wording match, no containment between "一样" and "不一样".
+export function gradeFocus(focus, id, facts = {}) {
+  if (focus === "gap_arithmetic") return id === String(facts.gap);
+  if (focus === "transfer_difference")
+    return (
+      id === "gap_only" &&
+      facts.sameCount === true &&
+      facts.sameGap === true &&
+      facts.moved === true
+    );
+  if (focus === "motion_source") return id === "crank" && facts.failed === true;
+  if (focus === "evidence_of_combustion")
+    return id === "cannot" && facts.failed === true;
+  if (focus === "limits") return id === "cannot";
+  return false;
+}
 export function parseTarget(text, current) {
   const m = String(text).match(
     /第?([零一二三四五六七八九十两\d]+)\s*号?\s*(?:气缸|缸|号)/,
@@ -141,34 +216,57 @@ export function parseTarget(text, current) {
     "零 一 二 三 四 五 六 七 八 九 十 十一 十二".split(" ").indexOf(m[1]);
   return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(n) ? n : null;
 }
-export function hypothesisFor(text, fallback = "unknown") {
+export function hypothesisFor(text, fallback = "unknown", goal = "") {
+  const t = String(text ?? "");
   // A viewing request states no expectation, so it must not be dressed up as one.
-  if (/想看|看看|看一下|想了解|想确认|为什么|怎么/.test(text)) return fallback;
-  if (/不点火|活塞.*停|不会动|不动了|肯定停|会停吗/.test(text))
-    return "motion_stops";
-  if (/还在动|没停|没失火|没有失火|根本没/.test(text))
+  if (/想看|看看|看一下|想了解|想确认|为什么|怎么/.test(t)) return fallback;
+  // A question or a negation is not an assertion. "会停吗" must not become "活塞会停".
+  if (/[吗？?]|吧/.test(t) && !/肯定|一定|就是/.test(t)) return fallback;
+  if (/不是|未必|不靠|没有|不会|不能|难说/.test(t) && /曲轴|连杆|带动|驱动/.test(t))
+    return fallback;
+  if (goal === "repeat") {
+    if (/不一样|不同|各.*不同|因缸而异/.test(t)) return "fault_cylinder_specific";
+    if (/一样|相同|不变|都一/.test(t)) return "fault_local";
+  }
+  if (goal === "rhythm") {
+    if (/不变|一样|相同|没变/.test(t)) return "rhythm_unchanged";
+    if (/变长|变大|变短|多少度|间隔|缺口/.test(t)) return "rhythm_gap_doubles";
+  }
+  if (/不点火|活塞.*停|不会动|不动了|肯定停/.test(t)) return "motion_stops";
+  if (/还在动|没停|没失火|没有失火|根本没/.test(t))
     return "motion_proves_burn";
-  if (/曲轴|连杆|带动|驱动|惯性/.test(text)) return "crank_drives_piston";
-  if (/间隔不变|节奏不变|没变化|一样/.test(text)) return "rhythm_unchanged";
-  if (/间隔|节奏|变长|多少度|缺一次/.test(text)) return "rhythm_gap_doubles";
-  if (/换.*缸|每个缸|其他缸|别的缸/.test(text))
+  if (/曲轴|连杆|带动|驱动|惯性/.test(t)) return "crank_drives_piston";
+  if (goal !== "rhythm" && /间隔不变|节奏不变|没变化|一样/.test(t))
+    return "rhythm_unchanged";
+  if (goal !== "rhythm" && /间隔|节奏|变长|多少度|缺一次/.test(t))
+    return "rhythm_gap_doubles";
+  if (/换.*缸|每个缸|其他缸|别的缸/.test(t))
     return "fault_cylinder_specific";
   return fallback;
 }
+const focusByGoal = {
+  motion: "evidence_of_combustion",
+  rhythm: "gap_arithmetic",
+  repeat: "gap_arithmetic",
+};
 export function designFromLegacy(plan, ctx) {
   const move = plan?.move ?? "clarify";
   const goal = goalIds.includes(plan?.goal) ? plan.goal : "motion";
   const list = (legacyObservations[move] ?? ["combustion_marker"]).filter((id) =>
     goalObservations[goal].includes(id),
   );
+  let questionFocus = focusFromMove[move] ?? "clarify";
+  // A prediction inside a rhythm or cross-cylinder goal must not fall back to a combustion question.
+  if (["design", "compare", "rhythm", "repeat"].includes(move))
+    questionFocus = move === "compare" ? "motion_source" : focusByGoal[goal];
   return {
     version: VERSION,
     goal,
     n: plan?.n ?? ctx.lab.target,
-    hypothesis: hypothesisFor(ctx.text ?? "", "unknown"),
+    hypothesis: hypothesisFor(ctx.text ?? "", "unknown", goal),
     observations: list.length ? list : [goalObservations[goal][0]],
     move,
-    questionFocus: focusFromMove[move] ?? "clarify",
+    questionFocus,
   };
 }
 export function validateDesign(plan, ctx) {
@@ -239,7 +337,13 @@ export function whyText(design) {
     fault_cylinder_specific: "你认为不同缸影响不同。先固定一个缸取证据，再换缸。",
     unknown: "先记录现象，再决定要不要换缸。",
   };
-  return map[design.hypothesis] ?? map.unknown;
+  if (design?.hypothesis === "unknown") {
+    if (design.goal === "rhythm")
+      return "先记下缺口前的有效事件和间隔，再看换缸会不会改变它们。";
+    if (design.goal === "repeat")
+      return "先固定这一缸取样，再换一缸逐项比较缺失缸号、角度、次数和间隔。";
+  }
+  return map[design?.hypothesis] ?? map.unknown;
 }
 export function hypothesisLabel(id) {
   return hypothesisText[id] ?? hypothesisText.unknown;
@@ -247,7 +351,9 @@ export function hypothesisLabel(id) {
 export function questionFor(focus) {
   return {
     text: questionText[focus] ?? questionText.clarify,
-    options: [...(questionOptions[focus] ?? questionOptions.clarify)],
+    options: (questionOptions[focus] ?? questionOptions.clarify).map((o) => ({
+      ...o,
+    })),
   };
 }
 export function transferFor(goal, n) {
@@ -257,22 +363,30 @@ export function transferFor(goal, n) {
         "换到 " +
         n +
         " 缸失火，缺口前后两次有效做功相隔多少度？先答，再核对。",
-      options: ["60°", "120°", "180°"],
-      numeric: true,
+      options: [
+        { id: "60", label: "60°" },
+        { id: "120", label: "120°" },
+        { id: "180", label: "180°" },
+      ],
     };
   if (goal === "repeat")
     return {
       text:
-        "再看 " +
+        "换成 " +
         n +
-        " 缸：它的有效次数和最大间隔，会和刚才那缸一样吗？先答，再核对。",
-      options: ["一样", "不一样"],
-      numeric: false,
+        " 缸失火，哪些量会变？先答，再逐项核对两次采样。",
+      options: [
+        { id: "gap_only", label: "只有缺失缸号和角度变了" },
+        { id: "count_gap", label: "次数和最大间隔也变了" },
+        { id: "nothing", label: "什么都不变" },
+      ],
     };
   return {
     text: n + " 缸失火后，活塞还会动吗？先答，再看同一角度的活塞销高度。",
-    options: ["会停", "还会动"],
-    numeric: false,
+    options: [
+      { id: "moving", label: "还会动" },
+      { id: "stops", label: "会停" },
+    ],
   };
 }
 // Shape handed to a model provider. Enums only; no commands, no evidence, no readings.
