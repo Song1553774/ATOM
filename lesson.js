@@ -1,4 +1,12 @@
 import { order } from "./engine.js";
+import {
+  VERSION,
+  designFromLegacy,
+  parseTarget,
+  providerRequest,
+  validateDesign,
+} from "./lesson-protocol.js";
+export { parseTarget, validateDesign, designFromLegacy, VERSION };
 export const experimentQuery =
   /失火|缺缸|不点火|不燃烧|不工作.*转|坏了.*转|一个.*坏了|少一.*缸|熄火/;
 export const goals = {
@@ -17,16 +25,6 @@ export const moves = [
   "limits",
   "clarify",
 ];
-export function parseTarget(text, current) {
-  const m = text.match(
-    /第?([零一二三四五六七八九十两\d]+)\s*号?\s*(?:气缸|缸|号)/,
-  );
-  if (!m) return current;
-  const n =
-    Number(m[1]) ||
-    "零 一 二 三 四 五 六 七 八 九 十 十一 十二".split(" ").indexOf(m[1]);
-  return order.includes(n) ? n : null;
-}
 export function localPlan({ text, lab, stage, goal }) {
   const n = parseTarget(text, lab.target);
   const plan = (move, topic = goal) => ({ move, goal: topic, n });
@@ -102,6 +100,39 @@ export async function decide(ctx, provider, signal) {
     }
   }
   return { ...fallback, source: provider ? "本地回退" : "离线引导" };
+}
+// Versioned design decision: one upstream call at most, whole answer accepted or discarded.
+export async function decideDesign(ctx, provider, signal, timeout = 5000) {
+  const legacy = localPlan(ctx);
+  const fallback = designFromLegacy(legacy, ctx);
+  if (!provider || legacy.move === "limits")
+    return { design: fallback, source: provider ? "本地回退" : "离线引导" };
+  let timer;
+  try {
+    const answer = await Promise.race([
+      provider(providerRequest(ctx), signal),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(null), timeout);
+        signal?.addEventListener("abort", () => resolve(null), { once: true });
+      }),
+    ]);
+    if (answer?.version === VERSION) {
+      const checked = validateDesign(answer, ctx);
+      if (checked.ok) return { design: checked.plan, source: "模拟模型" };
+      return { design: fallback, source: "本地回退", rejected: checked.reason };
+    }
+    if (validPlan(answer, ctx))
+      return { design: designFromLegacy(answer, ctx), source: "模拟模型" };
+    return {
+      design: fallback,
+      source: "本地回退",
+      rejected: answer === null ? "超时或已取消" : "结构不符",
+    };
+  } catch {
+    return { design: fallback, source: "本地回退", rejected: "异常" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 export function evidence(s) {
   return {
