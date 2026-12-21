@@ -368,3 +368,34 @@ test("questions are not predictions and negations are not understanding", () => 
   assert.equal(hypothesisFor("间隔变长", "unknown", "rhythm"), "rhythm_gap_doubles");
   assert.equal(hypothesisFor("想看做功间隔"), "unknown");
 });
+
+test("rhetorical motion denials count as assertions, not questions", () => {
+  assert.equal(hypothesisFor("活塞明明还在动，哪来的失火？"), "motion_proves_burn");
+  assert.equal(hypothesisFor("它还一直在转，根本没有失火"), "motion_proves_burn");
+  // Genuine questions and hedged negations stay unresolved.
+  assert.equal(hypothesisFor("活塞会停吗"), "unknown");
+  assert.equal(hypothesisFor("不是曲轴带动的吧"), "unknown");
+  assert.equal(hypothesisFor("真的会失火吗？"), "unknown");
+});
+
+test("motion denial routes to the whole-machine pulse gap first", () => {
+  const a = designFromLegacy(
+    { n: 7, move: "design", goal: "motion" },
+    { ...base, text: "我猜只要一不点火，活塞肯定就停下来了" },
+  );
+  assert.equal(a.hypothesis, "motion_stops");
+  assert.deepEqual(a.observations, ["combustion_marker", "piston_height"]);
+
+  const b = designFromLegacy(
+    { n: 7, move: "design", goal: "motion" },
+    { ...base, text: "活塞明明还在动，哪来的失火？" },
+  );
+  assert.equal(b.hypothesis, "motion_proves_burn");
+  assert.deepEqual(b.observations, ["pulse_timeline", "combustion_marker"]);
+  assert.notDeepEqual(a.observations, b.observations);
+  const checked = validateDesign(b, {
+    ...base,
+    text: "活塞明明还在动，哪来的失火？",
+  });
+  assert.equal(checked.ok, true, checked.reason);
+});

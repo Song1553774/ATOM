@@ -70,6 +70,13 @@ try {
   );
   await choose("开始验证");
   await stage("review");
+  assert.equal(await p.locator("#planFold").evaluate((el) => el.open), false);
+  assert.ok(
+    (await p.textContent("#planSummary")).includes("已完成计划 · 查看依据"),
+  );
+  await p.click("#planSummary");
+  assert.equal(await p.locator("#planFold").evaluate((el) => el.open), true);
+  await p.click("#planSummary");
   let s = await snap();
   let r = s.runs[0];
   assert.deepEqual(
@@ -350,8 +357,23 @@ try {
   assert.equal((await read()).failed, false);
   assert.deepEqual([(await read()).count, (await read()).gap], [12, 60]);
   await say("退出");
-  assert.equal((await snap()).open, false);
   assert.equal(await p.evaluate(() => window.modelCalls), 0);
+  s = await snap();
+  assert.equal(s.open, false);
+  const out = await read();
+  assert.equal(out.active, false);
+  assert.equal(out.failed, false);
+  assert.equal(out.comparing, false);
+  assert.equal(out.demo, false);
+  assert.equal(out.observing, false);
+  assert.equal(await p.evaluate(() => window.modelCalls), 0);
+  // Re-entering leaves no residue and returns to a clean whole engine.
+  await p.click("#lab");
+  await p.click("#startLesson");
+  await stage("predict");
+  const reenter = await read();
+  assert.equal(reenter.active, true);
+  assert.equal(reenter.failed, false);
 
   // Two legal plans must change the visible picture, not only the run ids.
   await fresh();
@@ -480,6 +502,57 @@ try {
   const second = await text();
   assert.notEqual(first, second);
   assert.ok(second.includes("同一角度"), second);
+  // Review distinguishes "saw the explanation" from independent mastery.
+  await choose("直接讲原理");
+  await stage("review");
+  await p.click("#lessonReport");
+  await stage("report");
+  const explainedReport = await text();
+  assert.ok(explainedReport.includes("已看过讲解，未独立复述传动关系"), explainedReport);
+  assert.ok(!explainedReport.includes("尚未独立解释"), explainedReport);
+  await choose("重新探究");
+  await stage("predict");
+
+  // Rhythm second hint stays on the gap, never jumps to the linkage.
+  await fresh();
+  await mock(
+    design({
+      goal: "rhythm",
+      hypothesis: "rhythm_gap_doubles",
+      observations: ["event_gap", "pulse_timeline"],
+      move: "design",
+      questionFocus: "gap_arithmetic",
+      n: 7,
+    }),
+  );
+  await say("想看间隔变长");
+  await stage("plan");
+  await choose("开始验证");
+  await stage("review");
+  await choose("没看清");
+  await choose("没看清");
+  const rhythmSecond = await text();
+  assert.ok(!rhythmSecond.includes("曲轴带着"), rhythmSecond);
+  assert.ok(/缺口|间隔|峰/.test(rhythmSecond), rhythmSecond);
+
+  // D1/D2 clarification escalates instead of repeating the same menu.
+  await fresh();
+  await say("有点绕，我没太明白");
+  await stage("review");
+  const d1 = await text();
+  assert.ok(d1.includes("我还不能确定你的意思"), d1);
+  await say("还是不太懂，能换种说法再讲一遍吗");
+  await stage("review");
+  const d2 = await text();
+  assert.notEqual(d2, d1);
+  assert.ok(!d2.includes("我还不能确定你的意思"), d2);
+  // Same sentence, later history: the identical confusion escalates, not the
+  // first menu again.
+  await say("有点绕，我没太明白");
+  await stage("review");
+  const d3 = await text();
+  assert.notEqual(d3, d1);
+  assert.ok(!d3.includes("我还不能确定你的意思"), d3);
 
   // H. Viewports and overflow.
   for (const [w, h, name] of [

@@ -220,6 +220,12 @@ export function hypothesisFor(text, fallback = "unknown", goal = "") {
   const t = String(text ?? "");
   // A viewing request states no expectation, so it must not be dressed up as one.
   if (/想看|看看|看一下|想了解|想确认|为什么|怎么/.test(t)) return fallback;
+  // A rhetorical denial is still an assertion: "哪来的失火", "明明还在动".
+  if (
+    /明明|哪来|怎么可能|怎么会|根本没/.test(t) &&
+    /还在动|没停|在转|失火|燃烧|点火/.test(t)
+  )
+    return "motion_proves_burn";
   // A question or a negation is not an assertion. "会停吗" must not become "活塞会停".
   if (/[吗？?]|吧/.test(t) && !/肯定|一定|就是/.test(t)) return fallback;
   if (/不是|未必|不靠|没有|不会|不能|难说/.test(t) && /曲轴|连杆|带动|驱动/.test(t))
@@ -252,9 +258,16 @@ const focusByGoal = {
 export function designFromLegacy(plan, ctx) {
   const move = plan?.move ?? "clarify";
   const goal = goalIds.includes(plan?.goal) ? plan.goal : "motion";
-  const list = (legacyObservations[move] ?? ["combustion_marker"]).filter((id) =>
-    goalObservations[goal].includes(id),
-  );
+  // A motion denial ("还在动所以没失火") first checks the whole-machine pulse
+  // gap, then the same-cylinder combustion marker. A motion-stops prediction
+  // stays on same-cylinder evidence at two phases.
+  const hypothesis = hypothesisFor(ctx.text ?? "", "unknown", goal);
+  const list =
+    hypothesis === "motion_proves_burn"
+      ? ["pulse_timeline", "combustion_marker"]
+      : (legacyObservations[move] ?? ["combustion_marker"]).filter((id) =>
+          goalObservations[goal].includes(id),
+        );
   let questionFocus = focusFromMove[move] ?? "clarify";
   // A prediction inside a rhythm or cross-cylinder goal must not fall back to a combustion question.
   if (["design", "compare", "rhythm", "repeat"].includes(move))
@@ -263,7 +276,7 @@ export function designFromLegacy(plan, ctx) {
     version: VERSION,
     goal,
     n: plan?.n ?? ctx.lab.target,
-    hypothesis: hypothesisFor(ctx.text ?? "", "unknown", goal),
+    hypothesis,
     observations: list.length ? list : [goalObservations[goal][0]],
     move,
     questionFocus,
@@ -391,6 +404,7 @@ export function transferFor(goal, n) {
 }
 // Shape handed to a model provider. Enums only; no commands, no evidence, no readings.
 export function providerRequest(ctx) {
+  const rounds = (Array.isArray(ctx.rounds) ? ctx.rounds : []).slice(-2);
   return {
     version: VERSION,
     text: String(ctx.text ?? "").slice(0, 200),
@@ -400,6 +414,18 @@ export function providerRequest(ctx) {
     prediction: String(ctx.prediction ?? "").slice(0, 60),
     hypothesis: ctx.hypothesis ?? "unknown",
     observed: Array.isArray(ctx.observed) ? ctx.observed.slice(-4) : [],
+    // Latest two answered rounds (question + adopted reason) and verified vs
+    // missing evidence, so the model never reasons from a full transcript.
+    rounds: rounds.map((r) => ({
+      answer: String(r?.answer ?? r?.text ?? "").slice(0, 80),
+      reason: String(r?.reason ?? r?.why ?? "").slice(0, 60),
+    })),
+    verified: (Array.isArray(ctx.verified) ? ctx.verified : [])
+      .filter((id) => observationIds.includes(id))
+      .slice(-6),
+    missing: (Array.isArray(ctx.missing) ? ctx.missing : [])
+      .filter((id) => observationIds.includes(id))
+      .slice(0, 3),
     hint: Number(ctx.hint) || 0,
     attempts: Array.isArray(ctx.attempts) ? ctx.attempts.length : 0,
     lab: {

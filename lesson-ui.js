@@ -58,6 +58,10 @@ export function mountLesson({ read, command }) {
       hint: 0,
       attempts: [],
       transferBase: null,
+      rounds: [],
+      verified: [],
+      missing: [],
+      clarifyCount: 0,
       source: "离线引导",
       reason: "先记录你的判断，再只改变燃烧条件。",
       rejected: "",
@@ -200,6 +204,9 @@ export function mountLesson({ read, command }) {
   }
   function planCard(design) {
     const preview = planPreview(design);
+    const fold = $("planFold");
+    $("planSummary").textContent = "计划步骤";
+    fold.open = true;
     stepsList.hidden = false;
     stepsList.replaceChildren();
     for (const label of preview.steps) {
@@ -211,11 +218,17 @@ export function mountLesson({ read, command }) {
     $("planWhy").textContent = preview.why;
     $("planWhy").hidden = false;
   }
+  function collapsePlan() {
+    $("planSummary").textContent = "已完成计划 · 查看依据";
+    $("planFold").open = false;
+  }
   function clearPlan() {
     stepsList.hidden = true;
     stepsList.replaceChildren();
     $("planWhy").hidden = true;
     $("planWhy").textContent = "";
+    $("planSummary").textContent = "计划步骤";
+    $("planFold").open = false;
   }
   function markStep(id) {
     const index = session.design?.observations.indexOf(id) ?? -1;
@@ -280,6 +293,12 @@ export function mountLesson({ read, command }) {
         ["实验复盘", report],
       ]);
     }
+    if (intent === "exit") {
+      // Same path as the panel × button: clear fault, comparison, animation,
+      // pending work and experiment flags through lab.command("exit").
+      command({ action: "exit" });
+      return close();
+    }
     return close();
   }
   const predictionText =
@@ -296,6 +315,9 @@ export function mountLesson({ read, command }) {
     cancel();
     safe("pause");
     record("你", text);
+    // Keep only the latest two answered rounds for the decision maker.
+    session.rounds.push({ answer: text });
+    if (session.rounds.length > 2) session.rounds.shift();
     setPhase("正在理解问题");
     // Keep both the first view and the latest one; changing a prediction must not erase history.
     if (predictionText.test(text)) {
@@ -358,10 +380,23 @@ export function mountLesson({ read, command }) {
     session.goal = design.goal;
     session.hypothesis = design.hypothesis;
     session.reason = planPreview(design).why;
+    if (session.rounds.length)
+      session.rounds[session.rounds.length - 1].reason = session.reason;
+    updateEvidence();
     if (design.n !== read().target) run("select", design.n);
     if (["limits", "clarify", "explain", "hint"].includes(design.move))
       return textOnly(design, text);
     return preview(design);
+  }
+  // Completed observations versus the plan's remaining evidence. Runs may be
+  // substituted (paired_motion -> piston_height), so map both identifiers.
+  function updateEvidence() {
+    const done = new Set(session.runs.map((r) => r.id));
+    for (const r of session.runs) if (r.substitutedFrom) done.add(r.substitutedFrom);
+    session.verified = session.runs.map((r) => r.id);
+    session.missing = (session.design?.observations ?? []).filter(
+      (id) => !done.has(id),
+    );
   }
   function preview(design) {
     setPhase("准备开始验证");
@@ -567,12 +602,14 @@ export function mountLesson({ read, command }) {
         return takeOver();
       }
       session.runs.push(r);
+      updateEvidence();
       if (Array.isArray(r.samples)) session.rows.push(...r.samples);
       else session.rows.push(evidence(read()));
       markStep(id);
       record("引导", id);
     }
     if (mine.cancelled) return;
+    collapsePlan();
     review(design);
   }
   function describe() {
@@ -681,11 +718,10 @@ export function mountLesson({ read, command }) {
   }
   function review(design) {
     const q = questionFor(design.questionFocus);
-    show(
-      "review",
-      describe() + "\n\n" + q.text,
-      q.options.map((o) => [o.label, () => judge(o.id, design)]),
-    );
+    const options = q.options.map((o) => [o.label, () => judge(o.id, design)]);
+    if (!q.options.some((o) => o.label === "没看清"))
+      options.push(["没看清", hint]);
+    show("review", describe() + "\n\n" + q.text, options);
   }
   function focusFacts(design) {
     const s = read();
@@ -767,14 +803,16 @@ export function mountLesson({ read, command }) {
             : "先看橙光和活塞销高度，它们是两个独立的观察对象。",
         [
           ["再看一次", () => rerun()],
-          ["再提示", hint],
+          ["没看清", hint],
           ["直接讲原理", explain],
         ],
       );
     if (session.hint === 2)
       return show(
         "review",
-        "把画面停在同一角度：左侧有橙光，右侧没有；两侧活塞销高度相同。这说明机构仍被曲轴带着。",
+        goal === "rhythm"
+          ? "把画面停在缺口同一角度：缺口前的峰仍按 60° 出现，缺口让下一个有效峰多等了一段。看缺口两侧的峰和它们之间的间隔。"
+          : "把画面停在同一角度：左侧有橙光，右侧没有；两侧活塞销高度相同。这说明机构仍被曲轴带着。",
         [
           ["再看一次", () => rerun()],
           ["直接讲原理", explain],
@@ -805,6 +843,16 @@ export function mountLesson({ read, command }) {
   }
   function clarify() {
     clearPlan();
+    session.clarifyCount++;
+    if (session.clarifyCount > 1)
+      return show(
+        "review",
+        "换个角度：你卡住的是“燃烧有没有发生”，不是“活塞动不动”。先看整机少掉的那次做功在哪，再看目标缸橙光有没有亮。",
+        [
+          ["看整机缺口", () => answer("想看做功间隔")],
+          ["看目标缸橙光", () => answer("想看活塞为什么还在动")],
+        ],
+      );
     show("review", "我还不能确定你的意思。想看哪个现象？", [
       ["活塞为什么还在动", () => answer("想看活塞为什么还在动")],
       ["做功间隔怎么变", () => answer("想看做功间隔")],

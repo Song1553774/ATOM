@@ -128,6 +128,9 @@ export const lessonPrompt =
   schemaSpec.questionFocus.join(" / ") +
   "，表示观察后要问的方向。" +
   "n 等于学生提到的缸号；未提到时用当前缸。" +
+  "rounds 是最近两轮问答摘要（每轮含 answer 和 reason），只用于判断卡点；" +
+  "verified 是已完成观察 id，missing 是尚缺观察 id。不要重复已完成的观察，" +
+  "优先补 missing 中能区分误解的一项。" +
   "禁止返回命令列表、曲轴角度、读数、正确答案、分数、来源标签；每次只给一个决策。" +
   '示例：{"version":' +
   VERSION +
@@ -158,6 +161,19 @@ export function validLessonRequest(body) {
     observed: (Array.isArray(ctx.observed) ? ctx.observed : [])
       .filter((id) => schemaSpec.observations.includes(id))
       .slice(-4),
+    rounds: (Array.isArray(ctx.rounds) ? ctx.rounds : [])
+      .slice(-2)
+      .map((r) => ({
+        answer: String(r?.answer ?? r?.text ?? "").slice(0, 80),
+        reason: String(r?.reason ?? r?.why ?? "").slice(0, 60),
+      }))
+      .filter((r) => r.answer || r.reason),
+    verified: (Array.isArray(ctx.verified) ? ctx.verified : [])
+      .filter((id) => schemaSpec.observations.includes(id))
+      .slice(-6),
+    missing: (Array.isArray(ctx.missing) ? ctx.missing : [])
+      .filter((id) => schemaSpec.observations.includes(id))
+      .slice(0, 3),
     lab: {
       angle: Math.round(lab.angle),
       phase: Math.round(Number(lab.phase) || 0),
