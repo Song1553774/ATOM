@@ -7,7 +7,7 @@
 | 策划、验收 | [审查职责](agents/ORCHESTRATOR.md)、[任务管理](tasks/README.md)、[切换指令](agents/PROMPT_TEMPLATE.md) |
 | 实施 | [执行职责](agents/EXECUTOR.md)、[架构](architecture/OVERVIEW.md)、[模块归属](architecture/MODULES.md) |
 | AI 教学 | [AI 工程](agents/AI_ENGINEER.md)、[教学协议](architecture/AI_PROTOCOL.md)、[实验协议](architecture/LAB_PROTOCOL.md) |
-| 三维与视觉 | [三维工程](agents/THREE_ENGINEER.md)、[界面](agents/UI_DESIGNER.md)、[视觉规范](architecture/VISUAL_GUIDELINES.md) |
+| 三维与视觉 | [三维工程](agents/THREE_ENGINEER.md)、[界面](agents/UI_DESIGNER.md)、[视觉规范](architecture/VISUAL_GUIDELINES.md)、[机械表建模讨论稿](design/WATCH_MODEL.md) |
 | 验证与交接 | [QA](agents/QA_ENGINEER.md)、[交接](handoff/README.md) |
 | 国赛 | [材料职责](agents/COMPETITION.md)、[评分](competition/SCORING.md)、[证据](competition/EVIDENCE.md)、[交付](competition/DELIVERY.md) |
 
