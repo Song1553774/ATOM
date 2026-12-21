@@ -4,6 +4,8 @@
 
 ## 未编号变更
 
+- 新增 [TASK-011](docs/tasks/pending/TASK-011.md) 接手计划，记录离线复现样例、修改边界和验收方法。功能尚未实施。
+
 - 仓库更名为 [ATOM](https://github.com/Song1553774/ATOM)，已核验匿名网页访问、克隆及 `git fsck --full`。
 
 - 首次将 main 推送至 [ATOM-I4](https://github.com/Song1553774/ATOM-I4)，保留截至 `22251f4` 的 120 条提交及项目记忆。
