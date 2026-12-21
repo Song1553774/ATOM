@@ -1,6 +1,6 @@
 # 模块索引
 
-最后核对：2026-12-20（R1 返工） · 基线 `974a3ba`
+最后核对：2026-12-21（TASK-004） · 基线 `f625eb8`
 
 本表是**抽查清单，不是完整依赖图**：`依赖` 列只列该文件**直接 `import`** 的本地模块，经由其它模块产生的间接依赖不逐条展开；`被调用方` 列同理只列直接引用者。需要完整事实时以代码为准，可用下面的命令自行复现：
 
@@ -73,10 +73,13 @@ Get-ChildItem -Filter *.js |
 | `tutor.js` | 离线讲解：零件主题表、对照实验搜索、回复校验、`coach()` 主入口 | `topics`、`experiment()`、`validReply()`、`invalidCylinder()`、`coach()` | `part-questions.js`、`engine.js`、`catalog.js`、`commands.js` | `assistant.js`、`assistant-server.js` | `commands.test.js` | AI 工程 | 中高：正则分支顺序敏感 |
 | `part-questions.js` | 按零件/相位/工序生成 3 条推荐问题与离线回答 | `prompts(key, ctx)`、`partReply(text, key, ctx)` | `assembly.js`、`engine.js`、`catalog.js` | `assistant.js`、`tutor.js` | `questions.check.js`、`commands.test.js` | AI 工程 | 中：推荐逻辑变了要同步 `README` 与 `AI_PROTOCOL.md` |
 | `assistant.js` | 助手面板：提交、联网请求、来源标注、回退、演示联动、双缸面板 | `assistant({teachLab,current,snapshot,freeze,sample,locate,...})` → `update()` | `part-questions.js`、`lesson.js`、`tutor.js`、`catalog.js`、`commands.js`、`engine.js`、`index.html` 的 id | `app.js` | `questions.check.js`、`check.js` | AI 工程 | **高**：一个模块里有 UI、网络、动画编排三种职责 |
-| `assistant-server.js` | 可选本地服务：静态托管 `dist`，代理 `/api/plan` 与默认关闭的 `/api/lesson` | `plan()`、`lessonPlan()`、`validLessonRequest()`、`lessonPrompt`；直接运行时监听 `127.0.0.1:4173` | `tutor.js`、`catalog.js`、`engine.js`、`commands.js`、`lesson-protocol.js` | 浏览器 `fetch`、`commands.test.js`、`lesson-adapter.test.js`、`lesson.online.check.js` | `commands.test.js`、`lesson-adapter.test.js` | AI 工程 | 中高：密钥只在进程内读取，**任何改动不得把密钥带进前端**；两个接口开关独立 |
+| `assistant-server.js` | 可选本地服务：静态托管 `dist`，代理 `/api/plan` 与默认关闭的 `/api/lesson`；`/api/plan` 的 `ctx` 经 `planCtx()` 白名单化，`needMeta` 时回传 `X-ATOM-*` 观测头 | `plan()`、`lessonPlan()`、`validLessonRequest()`、`lessonPrompt`、`planCtx`；直接运行时监听 `127.0.0.1:4173` | `tutor.js`、`catalog.js`、`engine.js`、`commands.js`、`lesson-protocol.js`、`ai-eval.js`、`env.js` | 浏览器 `fetch`、`commands.test.js`、`lesson-adapter.test.js`、`lesson.online.check.js` | `commands.test.js`、`lesson-adapter.test.js` | AI 工程 | 中高：密钥只在进程内读取，**任何改动不得把密钥带进前端**；两个接口开关独立 |
 | `lesson.js` | 教学决策入口：旧三字段协议、本地规则、证据比对、v2 决策编排 | `experimentQuery`、`goals`、`moves`、`parseTarget`（再导出）、`localPlan`、`validPlan`、`decide`、`decideDesign`、`evidence`、`summarize`、`checkPair` | `engine.js`、`lesson-protocol.js` | `lesson-ui.js`、`assistant.js` | `engine.test.js`、`lesson-protocol.test.js`、`lesson.check.js` | AI 工程 | **高**：两条协议的字段都是外部模型契约 |
 | `lesson-protocol.js` | v2 教学设计协议：七字段枚举、观察映射、20 条拒绝规则、相邻事件读取、精确判分、计划预览与追问文本、`providerRequest` | `VERSION`、`goalIds`、`moveIds`、`hypothesisIds`、`observations`、`focusIds`、`parseTarget`、`hypothesisFor`、`designFromLegacy`、`validateDesign`、`adjacentFrom`、`compareCylinders`、`gradeFocus`、`planPreview`、`questionFor`、`transferFor`、`providerRequest` | 无（纯逻辑） | `lesson.js`、`lesson-ui.js`、`assistant-server.js` | `lesson-protocol.test.js`、`lesson-adapter.test.js` | AI + UI | 中：枚举改动需同步服务端提示词与 `AI_PROTOCOL.md` |
-| `lesson-ui.js` | 导师面板与计划执行器：预览、按观察顺序执行、正常/失火成对证据、分级提示、换缸重试、复盘、本地指令、取消与接管、`window.ATOMTeaching` | `mountLesson({read,command})` → `start`、`toggle`、`change`、`tick` | `lesson.js`、`lesson-protocol.js`、`engine.js` | `lab.js` | `lesson.check.js` | AI + UI | **高**：阶段机、DOM 与动画等待耦合，改动必须跑两条导师专项 |
+| `lesson-ui.js` | 导师面板与计划执行器：预览、按观察顺序执行、正常/失火成对证据、分级提示、换缸重试、复盘、本地指令、取消与接管、真实阶段栏（理解/设计/核对/验证）、`window.ATOMTeaching` | `mountLesson({read,command})` → `start`、`toggle`、`change`、`tick` | `lesson.js`、`lesson-protocol.js`、`engine.js` | `lab.js` | `lesson.check.js`、`lesson.online.check.js` | AI + UI | **高**：阶段机、DOM 与动画等待耦合，改动必须跑两条导师专项 |
+| `ai-eval.js` | 真实调用可观测：从响应提取模型/Token/耗时/状态，写成 `X-ATOM-*` 响应头（响应体不变），逐行追加评估日志；**永不读写或记录密钥** | `usageOf`、`observe`、`recordLine`、`appendRecord`、`headerSet` | 无（动态 `node:fs/promises`） | `assistant-server.js`、`live-eval.js` | 无状态 | `lesson.online.check.js`（`X-ATOM-*` 头 + 无 Authorization 断言） | AI 工程 | 低 |
+| `env.js` | 本地 `.env` 加载器：启动时读取项目根 `.env`，已有 `process.env` 优先（不覆盖终端/测试注入）；绝不打印值 | 副作用加载 | `node:fs`、`node:path`、`node:url` | `assistant-server.js`、`live-eval.js` | 加载一次 | 无独立测试；`lesson-adapter.test.js` 的「env 未设置回落到官方默认」覆盖 | AI 工程 | 低：`.env` 被 `.gitignore` 排除 |
+| `live-eval.js` | 真实联调入口（开发用）：构建 → 起本地服务 → 六场景 + 普通助手 A2 → 记录 `dist/live-eval-host.txt` 与三视口截图；内置 20 次真实调用预算，超限中止 | 直接运行 `node live-eval.js`（无密钥时打印配置说明并 exit 0） | `playwright-core`、`ai-eval.js`、`env.js` | 无（不在运行时加载） | 无 | 联调产物：`dist/live-eval-host.txt`、`dist/live-c-*.png` | AI 工程 | 中：真实调用产生费用，必须保留预算闸 |
 
 ## 六、测试与工具
 

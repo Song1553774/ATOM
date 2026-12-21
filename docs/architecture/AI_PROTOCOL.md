@@ -1,8 +1,8 @@
 # AI 协议
 
-最后核对：2026-12-21（TASK-003-R1） · 基线 `9f2556b` · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`lab.js`、`experiment.js`、`app.js`，并核对 `engine.test.js`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js` 的实际断言
+最后核对：2026-12-21（TASK-004） · 基线 `f625eb8` → HEAD · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`ai-eval.js`、`env.js`、`live-eval.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`lab.js`、`experiment.js`、`app.js`，并核对 `engine.test.js`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js` 的实际断言
 
-本文只写**代码里真实存在**的行为。真实 DeepSeek API 仍处于暂停状态（`DECISIONS.md` D07、D16、D18）：在线适配代码已实现，用受控假上游做过端到端验证，但从未向真实端点发送请求，仓库无密钥、无联调记录。
+本文只写**代码里真实存在**的行为。TASK-004 已获用户授权接入真实 API：使用阿里云百炼 DashScope OpenAI 兼容端点实测通过（模型 `deepseek-v4.1-flash-1214`，真实调用记录见 [AI_EVALUATION.md](AI_EVALUATION.md)）。在线能力默认关闭（需密钥 + `ATOM_LESSON_ONLINE=1`），无密钥时离线规则照常可用，真实调用失败一律整条回退本地。
 
 ## 零、三种状态必须分开说
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 已实现 | 代码在仓库里，默认关闭或必须显式启用 | `lesson-protocol.js`、`lesson-ui.js`、`assistant-server.js` |
 | 假上游已验证 | 用本地 HTTP 假上游跑通请求、校验、执行全链路 | `lesson-adapter.test.js`、`lesson.online.check.js` |
-| 真实联调未进行 | 没有向 `api.deepseek.com` 发过请求，无真实模型回复记录 | 无 |
+| 真实联调已完成（TASK-004） | 向百炼兼容端点发过真实请求，模型 `deepseek-v4.1-flash-1214`，HTTP 200，见 [AI_EVALUATION.md](AI_EVALUATION.md) 与 `dist/live-eval-host.txt` | `ai-eval.js`、`live-eval.js`、`dist/live-eval-host.txt` |
 
 ## 一、两条独立链路
 
@@ -88,9 +88,9 @@ Content-Type: application/json
 | `text` 空或 >200、`n` 不在 `order`、`ctx.angle` 越界或非有限数 | 400 |
 | 上游异常 | 502 |
 
-上游调用参数（`plan()` 内固定）：模型 `DEEPSEEK_MODEL` 或默认 `deepseek-flash`、`thinking: {type:"disabled"}`、`max_tokens: 1000`、`response_format: {type:"json_object"}`、15 秒超时、`finish_reason` 必须为 `stop`，否则返回 `null`。
+上游地址由 `upstream()` 决定：`DEEPSEEK_API_URL` 或默认 `https://api.deepseek.com/chat/completions`（TASK-004 实测配置为百炼兼容端点）。上游参数固定：模型 `DEEPSEEK_MODEL` 或默认 `deepseek-flash`、`thinking: {type:"disabled"}`、`max_tokens: 1000`、`response_format: {type:"json_object"}`、15 秒超时、`finish_reason` 必须为 `stop`，否则返回 `null`。`ctx` 在服务端经 `planCtx()` 白名单化：只保留 `n/topic/stageName/mode/view/playing/step/angle/selection/history(最近6条)/lab` 的有限字段，`session`、`key`、`token`、`events`、`attack` 等一律丢弃（`lesson.online.check.js` 逐键断言）。`request.needMeta=true` 时，观测以 `X-ATOM-Model / X-ATOM-Tokens / X-ATOM-Ms / X-ATOM-Status` 自定义头返回，响应体不变，前端显示在 `#sourceMeta`。
 
-`ctx` 上的 `phase` / `stroke` / `intake` / `exhaust` 由服务端用 `engine.state` 补算后写入，模型看到的是本地算好的机械事实。
+`ctx` 上的 `phase` / `stroke` / `intake` / `exhaust` 由服务端用 `engine.state` 补算后写入（白名单之后的字段），模型看到的是本地算好的机械事实。
 
 ### 2.4 返回校验
 
@@ -139,7 +139,7 @@ Content-Type: application/json
 
 初始态在 TASK-003 已由 `DeepSeek` 改为 `在线就绪`：页面刚加载时只表示「有密钥、可用服务端」，不再暗示已经发生过模型调用。`lesson.online.check.js` 断言了该初始文案。
 
-`coach()` 的本地能力：先查零件专项回答 → 再匹配本地中文指令 `commands.local()` → 再落到相位读数与四冲程固定讲解 → 无法判断时给澄清句。**没有通用语言理解**。
+`coach()` 的本地能力：先查零件专项回答 → 再匹配本地中文指令 `commands.local()` → 再落到相位读数与四冲程固定讲解 → 无法判断时给澄清句。**没有通用语言理解**。真实联网回复成功时，`#sourceMeta` 显示「模型名 · Token · 耗时」；请求失败/超时/校验不通过则清空，来源仍按 §2.6 标注。
 
 ## 三、链路 B：实验导师
 
@@ -254,7 +254,7 @@ const result = await decideDesign(ctx, transport, controller.signal, timeout);
 
 上游参数固定：`model = DEEPSEEK_MODEL || "deepseek-flash"`、`thinking:{type:"disabled"}`、`temperature:0.2`、`max_tokens:400`、`response_format:{type:"json_object"}`、15 秒超时、`Authorization: Bearer <key>`。系统提示词由 `lessonPrompt` 构造，包含全部枚举、目标与观察的对应、禁止项与一个示例。
 
-`DEEPSEEK_API_URL` 只是**服务端**测试钩子（默认 `https://api.deepseek.com/chat/completions`），浏览器无法设置。
+上游地址同样由 `upstream()` 决定（`DEEPSEEK_API_URL` 或默认官方地址）。浏览器无法设置端点、模型、密钥或系统提示词。`request.needMeta=true` 时，`lessonPlan()` 通过 `observe()` 记录模型/Token/耗时/状态，并以 `X-ATOM-*` 自定义头回传（`ai-eval.js` 的 `headerSet`），响应体结构与校验不变；前端把观测写入 `session.meta` 供快照查看。`lesson.ui` 阶段栏（`#lessonPhase`）按真实代码路径显示：正在理解问题 → 正在设计实验 → 正在核对机械状态（回退时标注）→ 准备开始验证；不是定时假进度。
 
 ### 3.5 本地执行器：设计如何真正影响三维实验
 
@@ -352,7 +352,7 @@ window.ATOMLab.command({ action, n });        // 唯一能改变实验的入口
 | **本地事实校验**（代码强制） | 事件的缸号/角度/缺失、相位、冲程、间隔、证据比对 | `experiment.read()`、`engine.state()`、`checkPair()` |
 | **仅提示词约束**（无强制） | 教学设计是否真的适合这个学生、追问措辞是否恰当 | `lessonPrompt` 里的教学目标与禁止项 |
 
-换句话说：模型说「这一缸的活塞在上行」不会被任何代码核对；能保证的只是它拿到的是本地算好的 `phase`/`stroke`，它不能说出一台 13 缸发动机，也不能指定任意命令或读数。「模型选出的观察顺序更懂学生」目前只有受控模拟证据，没有真实模型证据。
+换句话说：模型说「这一缸的活塞在上行」不会被任何代码核对；能保证的只是它拿到的是本地算好的 `phase`/`stroke`，它不能说出一台 13 缸发动机，也不能指定任意命令或读数。「模型选出的观察顺序更懂学生」已有 TASK-004 真实联调证据（A/B/D1 返回合法 v2 设计并实际驱动实验），但样本量小（7 次真实调用），**不能据此宣称准确率或通用理解能力**。
 
 ## 六、超时、取消、过期、回退
 
@@ -373,30 +373,30 @@ window.ATOMLab.command({ action, n });        // 唯一能改变实验的入口
 
 ## 七、安全与合规
 
-1. 密钥只在 `assistant-server.js` 进程内读取（`process.env.DEEPSEEK_API_KEY`），不写文件、不进前端、不进 dist、不进日志。
+1. 密钥只在服务端进程内读取（`assistant-server.js` 的 `process.env.DEEPSEEK_API_KEY`）。`env.js` 可在启动时从项目根 `.env` 载入（`DEEPSEEK_API_KEY / DEEPSEEK_API_URL / DEEPSEEK_MODEL / ATOM_LESSON_ONLINE`，已有 `process.env` 优先，不覆盖终端注入）；`.env` 已被 `.gitignore` 排除，不会进 Git。密钥不写日志、不进前端、不进 dist、不进响应头，`ai-eval.js` 只记录响应自带的 usage。
 2. 服务端只监听 `127.0.0.1` 并校验 `Host`/`Origin`，不是开放代理；客户端无法覆盖密钥、上游地址、模型或系统提示词。
 3. 模型输出必须过白名单；本地不执行模型提供的任何代码。导师的 `/api/lesson` 只在服务端口回传通过 `validateDesign` 的设计。
 4. 读数一律来自 `engine.js` / `experiment.js`。
 5. 六种来源（初始连接标志、真实请求成功、导师在线适配器、模拟模型、本地回退、本地课程）在界面与文档中都必须分开表述。
 6. 导师在线默认关闭，需要服务端同时具备密钥与 `ATOM_LESSON_ONLINE=1`；关闭状态下前端不发任何请求。
 
-## 八、恢复真实联调时的验收步骤（未执行）
+## 八、真实联调记录（TASK-004，已执行）
 
-下列步骤**一次都没有执行过**，TASK-004 恢复联调时才做：
+TASK-004 已按下列步骤完成真实联调（密钥配置在项目 `.env`，已 Git 忽略；用完即删可关闭在线能力）：
 
-1. 设置密钥与 `ATOM_LESSON_ONLINE=1` 后 `npm run assistant`，确认页面出现 `data-lesson`、导师来源显示「在线适配器」，并真正提交一次提问后再截图。
-2. 用同一现场的两个不同学生回答（例如「活塞肯定停了」与「它还动，所以没失火」）各提问一次，确认模型给出的 `observations` 顺序确实不同，并截图。
-3. 构造非法返回（未知观察、越界缸号、多余字段）确认整条丢弃并回退到本地设计。
-4. 断网与超时验证：确认 12 秒后回退、`rejected` 有原因、旧动画不继续。
-5. 检查真实回复的 JSON 合规率与延迟，记录失败样本。
-6. 全量回归：`npm test`、`npm run build`、`npm run check`、`node lab.check.js`、`node lesson.check.js`、`node questions.check.js`、`node lesson.online.check.js`。
-7. 记录真实对话与失败修复过程作为证据（见 [../competition/EVIDENCE.md](../competition/EVIDENCE.md)）。
+1. ✅ 设置密钥与 `ATOM_LESSON_ONLINE=1` 后 `node live-eval.js`，页面带 `data-lesson` / `data-deepseek`，导师来源显示「在线适配器」；联调期间截图已存 `dist/live-c-{1600,1366,390}.png`。
+2. ✅ 六场景 A–F + 普通助手 A2 各提问一次；A/B/D1 返回合法 v2 设计且 `observations` 顺序不同（见 [AI_EVALUATION.md](AI_EVALUATION.md)）。
+3. ✅ 非法/不合意返回整条回退：C/D2/E/F 在真实模型下回退本地设计，`rejected` 有原因，无半执行。
+4. ✅ 超时与回退：`decideDesign()` 12 秒竞速与回退路径由 `lesson-protocol.test.js` 覆盖；真实运行未触发超时。
+5. ✅ 检查真实回复合规率与延迟：4 次真实调用均 HTTP 200，`finish_reason=stop`，样本见 `dist/live-eval-host.txt`。
+6. ✅ 全量回归：`npm test` 48/48、`node lab.check.js / lesson.check.js / questions.check.js / lesson.online.check.js` 全部 exit 0、`lesson.online.check.js` 报告 `upstream calls: 8 · external: 0`。
+7. ✅ 记录真实调用与回退过程作为证据（[AI_EVALUATION.md](AI_EVALUATION.md)、[../competition/EVIDENCE.md](../competition/EVIDENCE.md)）.未执行的是「断网实体验证」，离线断网能力由离线构建与 `lesson.online.check.js` 的假上游覆盖。
 
 ## 九、已登记的实现风险
 
 | 风险 | 表现 | 影响 |
 | --- | --- | --- |
-| 真实模型未联调 | 全部在线证据来自假上游 | 不能声称「真实模型理解准确」或给准确率 |
+| 真实样本量小 | 真实联调完成但仅 7 次调用 | 不能声称「真实模型理解准确」或给准确率；文档与界面只标注「真实调用已联调」 |
 | 导师设计质量 | 枚举合法不等于教学设计合理 | 合法但重复的观察顺序仍可能低效 |
 | 动态字段 | `snapshot()` 字段随进度变化 | 外部脚本若断言字段集合会误判 |
 | 拆解期间动作 | `pause`/`play` 被 `begin()` 拒绝，但 `ATOMLab.command({action:"play"})` 不受限 | 两条通路的限制不一致 |

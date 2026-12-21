@@ -38,7 +38,7 @@ flowchart TD
   AIL --> LESSON[lesson-ui.js · lesson.js · lesson-protocol.js<br/>实验导师与教学决策校验]
 
   ASST -.可选.-> SRV[assistant-server.js<br/>本地 127.0.0.1:4173]
-  SRV -.HTTPS.-> DS[DeepSeek API<br/>当前暂停，未联调]
+  SRV -.HTTPS.-> DS[DeepSeek API<br/>已联调（TASK-004，百炼端点）]
 
   BUILD[build.js + esbuild] --> DIST[dist/ATOM-V12.html<br/>单文件离线产物]
   TEST[engine/assembly/commands.test.js<br/>check/lab.check/lesson.check/questions.check] -.验证.-> APP
@@ -76,9 +76,9 @@ flowchart TD
 | 单缸失火实验与 `window.ATOMLab` | 已实现（离线） | `experiment.js`、`lab.js`、`lab.check.js` |
 | 实验导师离线分支与 `window.ATOMTeaching` 模拟接口 | 已实现（离线、模拟） | `lesson.js`、`lesson-ui.js`、`lesson.check.js` |
 | v2 教学设计协议与计划执行器 | 已实现，假上游已验证 | `lesson-protocol.js`、`lesson-ui.js`、`lesson-protocol.test.js` |
-| 导师在线适配 `/api/lesson` | 已实现代码，默认关闭，**未联调真实 API** | `assistant-server.js`、`lesson-adapter.test.js`、`lesson.online.check.js` |
-| DeepSeek 服务端适配（普通助手） | 已实现代码，未联调真实 API | `assistant-server.js`、`README.md` |
-| 真实在线模型推理、真实教学验收 | 未实现 / 暂停 | 全仓库无密钥、无联调记录 |
+| 导师在线适配 `/api/lesson` | 已实现 + 真实联调（TASK-004：A/B/D1 实测 200），默认关闭 | `assistant-server.js`、`lesson-adapter.test.js`、`lesson.online.check.js`、`dist/live-eval-host.txt` |
+| DeepSeek 服务端适配（普通助手） | 已实现 + 真实联调（A2 实测 200） | `assistant-server.js`、`README.md`、`dist/live-eval-host.txt` |
+| 真实在线模型推理、真实教学验收 | 已完成（TASK-004，7 次真实调用），样本小不宣称准确率 | [AI_EVALUATION.md](AI_EVALUATION.md)、`dist/live-eval-host.txt` |
 | 真实燃烧、缸压、扭矩、振动、碰撞求解 | 未实现（也不在计划内） | `PROJECT.md` 能力边界 |
 | 故障诊断挑战（方案 C 第三阶段） | 未开始，待确认 | `ROADMAP.md` |
 | 新增机械模型 | 未开始，未授权 | `ROADMAP.md` |

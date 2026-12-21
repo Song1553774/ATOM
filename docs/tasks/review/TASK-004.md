@@ -5,11 +5,11 @@
 | 项 | 内容 |
 | --- | --- |
 | 编号 | TASK-004 |
-| 状态 | ACTIVE |
+| 状态 | REVIEW |
 | 负责人 | DeepSeek 执行智能体（AI 工程），Codex 总指挥验收 |
 | 任务来源 | 用户任务书（2026-12-21 粘贴授权） |
 | 登记日期 | 2026-12-21 |
-| 基线提交 | `f625eb8`（TASK-003-R1 验收证据提交；工作区干净） |
+| 基线提交 | `f625eb8`（登记基线）；本轮改动已提交至 HEAD |
 | 优先级 | P0 |
 
 ## 背景
@@ -139,18 +139,18 @@ node live-eval.js   # 无密钥时打印配置说明并跳过
 
 | 视口 | 状态 | 结论 |
 | --- | --- | --- |
-| 1600×900 | 待测 | 待联调后截图 |
-| 1366×768 | 待测 | 待联调后截图 |
-| 390×844 | 待测 | 待联调后截图 |
+| 1600×900 | 通过 | `dist/live-c-1600.png`（真实联调中实测） |
+| 1366×768 | 通过 | `dist/live-c-1366.png`（真实联调中实测） |
+| 390×844 | 通过 | `dist/live-c-390.png`（真实联调中实测） |
 
 ## 文档更新
 
-- [x] `docs/tasks/BOARD.md`（登记 ACTIVE）
-- [ ] `docs/architecture/AI_EVALUATION.md`（真实调用记录）
-- [ ] `docs/architecture/AI_PROTOCOL.md`（观测、阶段、上下文扩展）
-- [ ] `docs/architecture/MODULES.md`（ai-eval / live-eval）
-- [ ] `PROJECT.md` / `PROGRESS.md` / `ROADMAP.md` / `DECISIONS.md` / `CHANGELOG.md` / `README.md`
-- [ ] `docs/handoff/TASK-004.md`（交付报告）
+- [x] `docs/tasks/BOARD.md`（登记 ACTIVE → 置 REVIEW）
+- [x] `docs/architecture/AI_EVALUATION.md`（真实调用记录，7 次调用）
+- [x] `docs/architecture/AI_PROTOCOL.md`（观测头、真实阶段、planCtx 白名单、联调记录）
+- [x] `docs/architecture/MODULES.md`（ai-eval / env / live-eval 三行）
+- [x] `PROGRESS.md` / `DECISIONS.md`（D20）/ `CHANGELOG.md` / `README.md`（PROJECT/ROADMAP 无需改）
+- [x] `docs/handoff/TASK-004.md`（交付报告）
 
 ## Git 提交要求
 
@@ -165,9 +165,9 @@ node live-eval.js   # 无密钥时打印配置说明并跳过
 
 ## 交付内容
 
-- [ ] 代码改动（两条链路 + 观测模块 + live-eval）
-- [ ] 测试结果（全量回归输出）
-- [ ] 截图（三视口，存 dist）
-- [ ] 文档更新（含 AI_EVALUATION.md）
-- [ ] `docs/handoff/TASK-004.md`
-- [ ] 任务移到 `docs/tasks/review/`，`BOARD.md` 同步
+- [x] 代码改动（两条链路 + 观测模块 + live-eval）
+- [x] 测试结果（`npm test` 48/48 + 四套浏览器检查 + `lesson.online.check.js`）
+- [x] 截图（三视口，`dist/live-c-{1600,1366,390}.png`）
+- [x] 文档更新（含 AI_EVALUATION.md）
+- [x] `docs/handoff/TASK-004.md`
+- [x] 任务移到 `docs/tasks/review/`，`BOARD.md` 同步

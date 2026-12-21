@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-- **当前任务**：TASK-004「DeepSeek 真实 API 接入与智能实验教学」正在 ACTIVE（基线 `f625eb8`，见[看板](docs/tasks/BOARD.md)、[任务书](docs/tasks/active/TASK-004.md)）。TASK-003-R1 保持 REVIEW。密钥未配置前完成独立开发与离线测试；真实联调限 20 次，见 `docs/architecture/AI_EVALUATION.md`。
+- **当前任务**：TASK-004「DeepSeek 真实 API 接入与智能实验教学」已完成，回到 REVIEW（基线 `f625eb8`，见[看板](docs/tasks/BOARD.md)、[交付报告](docs/handoff/TASK-004.md)）。真实 API 已接入并实测通过（百炼兼容端点、模型 `deepseek-v4.1-flash-1214`，共 7 次真实调用，预算 20 次内），真实调用记录见 `docs/architecture/AI_EVALUATION.md` 与 `dist/live-eval-host.txt`。密钥存于项目根 `.env`（Git 忽略），比赛结束删除该文件即关闭在线能力。
 
 ## 可运行内容
 
@@ -14,10 +14,12 @@
 | 外观 | 多场景、可跳过开场、三种剖视微距、实时光照与局部反射 | 实时显示和 Blender 静帧存在差异 |
 | 实验引导 | 三类探究、计划预览、按设计执行、分级提示、换缸核验、复盘 | [lesson-ui.js](lesson-ui.js)、[lesson.js](lesson.js)、[lesson-protocol.js](lesson-protocol.js)，仅本次会话 |
 | 离线导师 | 预设课程、部分外观描述和指代、点选提问、分步演示、双缸实验 | 本地规则有覆盖范围，不能当成真实模型推理 |
-| 在线导师 | 普通助手：服务端适配、最近六轮问答、结构化教学回答 | 仅验证过模拟响应。真实 API 效果待联调 |
-| 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游端到端已验证；默认关闭；真实模型未联调 |
+| 在线导师 | 普通助手：服务端适配、最近六轮问答、结构化教学回答 | 真实 API 已联调（A2 实测 200）；无密钥时本地规则照常 |
+| 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游 + 真实模型均已验证；默认关闭（密钥 + `ATOM_LESSON_ONLINE=1`) |
 
 ## 验证记录
+TASK-004（2026-12-21）真实联调在 `f625eb8` 之后的改动上实测：`npm test` 48 项通过；`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`，`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 8 · external: 0` 与 `lesson adapter disabled by default passed`。真实联调用 `node live-eval.js` 跑两轮，共 7 次真实调用（预算 20 次内，external=0）：场景 A/B/D1 经 `/api/lesson` 在线适配器返回合法 v2 设计，普通助手 A2 经 `/api/plan` 返回正向回答，均为 HTTP 200、模型 `deepseek-v4.1-flash-1214`；场景 C/D2/E/F 按设计回退本地（整条丢弃，无半执行）。逐条记录在 `dist/live-eval-host.txt`，三视口截图 `dist/live-c-{1600,1366,390}.png`（Git 忽略）。视图 1600×900、1366×768、390×844 均实测；**未测实体手机**。
+
 
 TASK-003-R1（2026-12-21）在 `9f2556b` 上实测：`npm test` 47 项通过（`lesson-protocol.test.js` 增至 17 项，新增相邻事件逐缸、1 缸回绕、两缸持续失火差异、精确选项 ID、目标一致的追问与否定句），`npm run build` 通过，`npm run check` 输出 `offline controls passed`，`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`（新增 1 缸/7 缸相邻事件、正常/失火成对 `checkPair`、两次换缸作答重试、预测保留、本地指令 0 次模型调用、两套合法计划的可见画面差异），`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 6 · external: 0` 与 `lesson adapter disabled by default passed`。在线链路全部指向本机假上游，未访问真实端点。视口 1600×900、1366×768、390×844 与减少动态效果均实测；**未测实体手机**。修复前缺陷复现见 `dist/r1-before.txt`（Git 忽略），截图 `dist/t3-adjacent.png`、`dist/t3-cross.png`、`dist/t3-motion-pair.png`、`dist/t3-plan.png`、`dist/t3-mock-b.png`、`dist/t3-1600.png`、`dist/t3-390.png`。
 
@@ -41,7 +43,7 @@ TASK-003（2026-12-21）在 `0553bd3`/`de0bdf0` 上实测：`npm test` 39 项通
 
 工作目录为 `E:\wanwu`。用户在旧对话中反馈 Codex 内置预览持续卡顿、外部打开流畅。若再次遇到，先对比同设备同画面的独立浏览器和内置预览，避免未经测量就降低默认画质。
 
-[lab.js](lab.js) 提供 read 和 command。单缸失火关联 [engine.js](engine.js) 的点火顺序和相位、[model.js](model.js) 的点火提示、[app.js](app.js) 的角度推进与监测面板。[comparison.js](comparison.js) 复用同一缸的机构矩阵，以燃气和箭头示意驱动关系。[firing.js](firing.js) 将燃烧室和故障标记绑定到原模型的气缸坐标，[transfer.js](transfer.js) 按每个 60° 时段显示动力路径。observe 慢放整机事件。普通剖视保留早期微光。replay 触发对照慢放，overview 在当前角度暂停并返回整机剖面。真实 API 仍暂停。
+[lab.js](lab.js) 提供 read 和 command。单缸失火关联 [engine.js](engine.js) 的点火顺序和相位、[model.js](model.js) 的点火提示、[app.js](app.js) 的角度推进与监测面板。[comparison.js](comparison.js) 复用同一缸的机构矩阵，以燃气和箭头示意驱动关系。[firing.js](firing.js) 将燃烧室和故障标记绑定到原模型的气缸坐标，[transfer.js](transfer.js) 按每个 60° 时段显示动力路径。observe 慢放整机事件。普通剖视保留早期微光。replay 触发对照慢放，overview 在当前角度暂停并返回整机剖面。真实 API 已接入（TASK-004，百炼兼容端点实测通过，见 [AI_EVALUATION.md](docs/architecture/AI_EVALUATION.md)）。
 
 ## 国赛证据准备
 

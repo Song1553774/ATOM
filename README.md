@@ -194,9 +194,9 @@ $env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'Deep
 try { npm run assistant } finally { Remove-Item Env:DEEPSEEK_API_KEY }
 ```
 
-打开 <http://127.0.0.1:4173/>，确认助手标注为「在线就绪」。服务只监听本机，默认 `deepseek-flash`，可用 `DEEPSEEK_MODEL` 指定兼容模型。
+打开 <http://127.0.0.1:4173/>，确认助手标注为「在线就绪」。服务只监听本机，默认 `deepseek-flash`，可用 `DEEPSEEK_MODEL` 指定兼容模型、`DEEPSEEK_API_URL` 指定兼容端点（TASK-004 实测使用阿里云百炼兼容端点 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 与模型 `deepseek-v4.1-flash-1214`）。
 
-### 9.2 实验导师（默认关闭，且未做过真实联调）
+### 9.2 实验导师（默认关闭；TASK-004 已做真实联调）
 
 导师在线还需要**额外**设置 `ATOM_LESSON_ONLINE=1`：
 
@@ -209,21 +209,22 @@ try { npm run assistant } finally { Remove-Item Env:DEEPSEEK_API_KEY; Remove-Ite
 - 关闭或没有密钥时，`POST /api/lesson` 返回 204，导师完全走本地规则，**不发任何网络请求**；页面也不会带 `data-lesson` 标记。
 - 开启后每次导师交互**最多一次**请求，只发送：学生这句话（≤200 字）、当前阶段、探究目标、缸号、预测（≤60 字）、当前假设、最近 4 项已观察现象、提示次数、尝试次数、机械摘要（角度/相位/是否失火/次数/间隔）。不发整个会话、日志、命令或读数表。
 - 模型回复必须通过七字段校验才会执行；不合法、超时（12 秒）、HTTP 失败一律回退本地设计并在日志里写明原因。
-- 服务端 `DEEPSEEK_API_URL` 只是测试钩子，浏览器无法覆盖密钥、端点、模型或系统提示词。
+- 服务端 `DEEPSEEK_API_URL` 是兼容端点配置项（默认官方地址；已实测百炼端点），浏览器无法覆盖密钥、端点、模型或系统提示词。每次交互最多一次真实请求，`needMeta` 时服务端以 `X-ATOM-*` 响应头返回观测（模型/Token/耗时/状态），页面在来源旁显示「模型名 · Token · 耗时」。
 
 ### 9.3 共同说明
 
-- 密钥只在服务进程内读取，请勿放入网页或提交版本库；项目**不会自动加载 `.env` 文件**，也没有随仓库提供 `.env.example`（`.gitignore` 的 `.env*` 会忽略它）。需要时请复制下面的模板到会话环境变量：
+- 密钥只在服务进程内读取（`env.js` 启动时自动加载项目根目录 `.env`，已有 `process.env` 优先，不覆盖终端注入），请勿放入网页或提交版本库；`.gitignore` 的 `.env*` 会忽略 `.env`，密钥文件不会进 Git，比赛结束删除该文件即关闭在线能力。需要时请复制下面的模板到项目根目录 `.env` 或会话环境变量：
 
 ```text
 DEEPSEEK_API_KEY=
-DEEPSEEK_MODEL=deepseek-flash
-ATOM_LESSON_ONLINE=0
+DEEPSEEK_API_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+DEEPSEEK_MODEL=deepseek-v4.1-flash-1214
+ATOM_LESSON_ONLINE=1
 ```
 
 - 启用后，提问文本与上文列出的上下文会发往上游，可能产生 API 费用。
 - 接口超时或服务不可用时界面显示「本地回退」。**页面上出现的 `在线就绪` 标注只表示连接条件成立**，不必然代表已经成功完成一次模型请求。
-- 导师的在线链路只用假上游验证过：`node lesson.online.check.js` 会把 `DEEPSEEK_API_URL` 指向本机测试服务，**不会**访问真实端点。
+- 导师在线链路已做真实联调（TASK-004：`node live-eval.js` 两轮共 7 次真实调用，A/B/D1/A2 均 HTTP 200，逐条记录见 `dist/live-eval-host.txt` 与 `docs/architecture/AI_EVALUATION.md`）。`node lesson.online.check.js` 作为离线回归仍走本机假上游，**不会**访问真实端点。
 
 ## 10. 模型简化与局限
 
@@ -325,7 +326,7 @@ npm run build
 
 ### 方案 C 第二阶段 · 实验导师
 
-见 [6.3](#63-实验导师)、[6.5](#65-教学决策协议与测试接口)、[9.2](#92-实验导师默认关闭且未做过真实联调)。TASK-003 把固定分支改成「模型给设计、本地执行并核验」：v2 协议已实现，本机假上游端到端验证通过，**真实模型联调仍未进行**（TASK-004，需用户明确恢复）。R1 返工按首轮验收修正了相邻事件读数、跨缸判分、正常/失火成对证据与教学追问，修复前后证据见[交接报告](docs/handoff/TASK-003.md) 的 §14。
+见 [6.3](#63-实验导师)、[6.5](#65-教学决策协议与测试接口)、[9.2](#92-实验导师默认关闭task-004-已做真实联调)。TASK-003 把固定分支改成「模型给设计、本地执行并核验」：v2 协议已实现，本机假上游端到端验证通过；R1 返工按首轮验收修正了相邻事件读数、跨缸判分、正常/失火成对证据与教学追问，修复前后证据见[交接报告](docs/handoff/TASK-003.md) 的 §14。TASK-004 已把真实 API 接入并实测（百炼兼容端点、模型 `deepseek-v4.1-flash-1214`，7 次真实调用），见 [TASK-004 交接](docs/handoff/TASK-004.md)。
 
 ## 13. 文档与证据索引
 
