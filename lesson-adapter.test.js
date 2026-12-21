@@ -61,6 +61,8 @@ test("adapter sends a bounded JSON-mode request and returns a validated plan", a
   const sink = {};
   const result = await lessonPlan(request, {
     apiKey: "test-key-not-real",
+    endpoint: "https://api.deepseek.com/chat/completions",
+    model: "deepseek-flash",
     send: transport(reply(JSON.stringify(design)), sink),
   });
   assert.deepEqual(result, design);
@@ -198,4 +200,26 @@ test("system prompt states enums, limits and prohibitions", () => {
     assert.ok(lessonPrompt.includes(id), id);
   assert.equal(lessonPrompt.includes("sk-"), false);
   assert.equal(lessonPrompt.includes("DEEPSEEK_API_KEY"), false);
+});
+
+test("defaults to the DeepSeek official endpoint when env overrides are unset", async () => {
+  const prevUrl = process.env.DEEPSEEK_API_URL;
+  const prevModel = process.env.DEEPSEEK_MODEL;
+  delete process.env.DEEPSEEK_API_URL;
+  delete process.env.DEEPSEEK_MODEL;
+  try {
+    const sink = {};
+    const result = await lessonPlan(request, {
+      apiKey: "test-key-not-real",
+      send: transport(reply(JSON.stringify(design)), sink),
+    });
+    assert.deepEqual(result, design);
+    assert.equal(sink.url, "https://api.deepseek.com/chat/completions");
+    assert.equal(sink.body.model, "deepseek-flash");
+  } finally {
+    if (prevUrl !== undefined) process.env.DEEPSEEK_API_URL = prevUrl;
+    else delete process.env.DEEPSEEK_API_URL;
+    if (prevModel !== undefined) process.env.DEEPSEEK_MODEL = prevModel;
+    else delete process.env.DEEPSEEK_MODEL;
+  }
 });

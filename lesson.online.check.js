@@ -18,6 +18,8 @@ const upstreamServer = createServer(async (req, res) => {
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(
       JSON.stringify({
+        model: "test-model",
+        usage: { prompt_tokens: 12, completion_tokens: 89, total_tokens: 101 },
         choices: [{ finish_reason: finish, message: { content } }],
       }),
     );
@@ -183,6 +185,84 @@ try {
   assert.equal((await snap()).stage, before.stage);
   assert.deepEqual(await snap(), before);
 
+
+  // 5b. needMeta=true surfaces model/tokens/ms/status as X-ATOM-* headers; the key never leaks.
+  const lessonMeta = await p.evaluate(async () => {
+    const r = await fetch("/api/lesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "http://127.0.0.1:4173" },
+      body: JSON.stringify({
+        text: "第七缸不点火，活塞会停吗",
+        needMeta: true,
+        ctx: {
+          stage: "predict",
+          goal: "motion",
+          prediction: "",
+          hypothesis: "motion_stops",
+          observed: [],
+          hint: 0,
+          attempts: 0,
+          lab: {
+            angle: 108,
+            phase: 108,
+            target: 7,
+            failed: false,
+            count: 12,
+            gap: 60,
+            start: 0,
+            pin: 0,
+          },
+        },
+      }),
+    });
+    return {
+      status: r.status,
+      model: r.headers.get("x-atom-model"),
+      tokens: r.headers.get("x-atom-tokens"),
+      ms: r.headers.get("x-atom-ms"),
+      st: r.headers.get("x-atom-status"),
+      auth: String(r.headers.get("authorization") ?? ""),
+    };
+  });
+  assert.equal(lessonMeta.status, 200);
+  assert.equal(lessonMeta.model, "test-model");
+  assert.ok(Number(lessonMeta.tokens) > 0, "X-ATOM-Tokens header");
+  assert.ok(Number(lessonMeta.ms) >= 0, "X-ATOM-Ms header");
+  assert.equal(lessonMeta.st, "200");
+  assert.equal(lessonMeta.auth, "");
+
+  // 5c. /api/plan filters ctx through planCtx: secret-shaped fields never reach upstream.
+  const planRes = await p.evaluate(async () => {
+    const r = await fetch("/api/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: "http://127.0.0.1:4173" },
+      body: JSON.stringify({
+        text: "第七缸失火",
+        n: 7,
+        ctx: {
+          angle: 108,
+          target: 7,
+          session: "should-not-leak",
+          key: "sk-should-not-leak",
+          token: "jwt-should-not-leak",
+          events: [{ n: 1 }],
+          attack: { payload: "x" },
+        },
+      }),
+    });
+    return { status: r.status };
+  });
+  assert.equal(planRes.status, 200);
+  const planSent = calls[calls.length - 1];
+  const planPayload = JSON.parse(planSent.body.messages[1].content);
+  const planCtxOut = planPayload.ctx ?? planPayload;
+  assert.equal(Object.hasOwn(planCtxOut, "session"), false);
+  assert.equal(Object.hasOwn(planCtxOut, "key"), false);
+  assert.equal(Object.hasOwn(planCtxOut, "token"), false);
+  assert.equal(Object.hasOwn(planCtxOut, "events"), false);
+  assert.equal(Object.hasOwn(planCtxOut, "attack"), false);
+  assert.equal(planSent.body.model, "test-model");
+  assert.deepEqual(planSent.body.response_format, { type: "json_object" });
   // 6. No request ever leaves 127.0.0.1.
   assert.deepEqual(external, []);
   console.log(

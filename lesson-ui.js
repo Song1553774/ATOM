@@ -61,6 +61,8 @@ export function mountLesson({ read, command }) {
       source: "离线引导",
       reason: "先记录你的判断，再只改变燃烧条件。",
       rejected: "",
+      phase: "",
+      meta: null,
     };
   }
   reset();
@@ -181,8 +183,14 @@ export function mountLesson({ read, command }) {
     for (const [label, fn, primary] of buttons) action(label, fn, primary);
     record("导师", text);
   }
+  function setPhase(text) {
+    session.phase = text;
+    const el = $("lessonPhase");
+    if (el) el.textContent = text;
+  }
   function waitingView() {
-    $("lessonText").textContent = "正在结合你的回答分析…";
+    $("lessonText").textContent =
+      session.phase || "正在结合你的回答分析…";
     choices.replaceChildren();
     const b = document.createElement("button");
     b.type = "button";
@@ -288,6 +296,7 @@ export function mountLesson({ read, command }) {
     cancel();
     safe("pause");
     record("你", text);
+    setPhase("正在理解问题");
     // Keep both the first view and the latest one; changing a prediction must not erase history.
     if (predictionText.test(text)) {
       if (!session.predictionOriginal) session.predictionOriginal = text;
@@ -296,6 +305,7 @@ export function mountLesson({ read, command }) {
     const controller = (pending = new AbortController());
     const transport = provider ?? (online() ? requestDesign : null);
     busy = true;
+    setPhase(transport ? "正在设计实验" : "正在核对机械状态");
     waitingView();
     const ctx = {
       ...session,
@@ -315,6 +325,7 @@ export function mountLesson({ read, command }) {
     controller.abort();
     session.source = sourceLabel(result.source);
     session.rejected = result.rejected ?? "";
+    setPhase(result.rejected ? "正在核对机械状态（回退）" : "正在核对机械状态");
     if (session.rejected) record("回退", session.rejected);
     adopt(result.design, text);
   }
@@ -329,9 +340,15 @@ export function mountLesson({ read, command }) {
     const res = await fetch("/api/lesson", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: request.text, ctx: request }),
+      body: JSON.stringify({ text: request.text, ctx: request, needMeta: true }),
       signal,
     });
+    session.meta = {
+      model: res.headers.get("X-ATOM-Model") ?? "",
+      tokens: res.headers.get("X-ATOM-Tokens") ?? "",
+      ms: res.headers.get("X-ATOM-Ms") ?? "",
+      status: res.headers.get("X-ATOM-Status") ?? "",
+    };
     if (res.status === 204) return { rejected: "导师未启用" };
     if (!res.ok) return { rejected: "服务端未采用" };
     return res.json();
@@ -347,6 +364,7 @@ export function mountLesson({ read, command }) {
     return preview(design);
   }
   function preview(design) {
+    setPhase("准备开始验证");
     const p = planPreview(design);
     planCard(design);
     show(
@@ -364,6 +382,7 @@ export function mountLesson({ read, command }) {
   }
   function textOnly(design) {
     clearPlan();
+    setPhase("");
     if (design.move === "limits")
       return show(
         "review",
@@ -535,6 +554,7 @@ export function mountLesson({ read, command }) {
         "正在观察：" + (labels[id] || id) + "\n" + session.reason,
         [["停止", () => takeOver()]],
       );
+      setPhase("正在核对机械状态");
       let r = null;
       try {
         r = await observe(id, design);
@@ -971,6 +991,7 @@ export function mountLesson({ read, command }) {
   function takeOver(manual = false) {
     cancel();
     clearPlan();
+    setPhase("");
     if (!manual) safe("pause");
     show("review", "已交还控制。可以拖动转角、换缸，或继续提问。", [
       ["重新对照", () => (session.design ? runDesign(session.design) : predict())],
@@ -1003,6 +1024,7 @@ export function mountLesson({ read, command }) {
   function close() {
     cancel();
     clearPlan();
+    setPhase("");
     input.value = "";
     open = false;
     document.body.classList.remove("teaching");
