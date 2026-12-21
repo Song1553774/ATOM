@@ -2,6 +2,8 @@
 
 ## 下一位接手者先看这里
 
+同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
+
 - **当前任务**：TASK-004「DeepSeek 真实 API 接入与智能实验教学」已完成，回到 REVIEW（基线 `f625eb8`，见[看板](docs/tasks/BOARD.md)、[交付报告](docs/handoff/TASK-004.md)）。真实 API 已接入并实测通过（百炼兼容端点、模型 `deepseek-v4.1-flash-1214`，共 7 次真实调用，预算 20 次内），真实调用记录见 `docs/architecture/AI_EVALUATION.md` 与 `dist/live-eval-host.txt`。密钥存于项目根 `.env`（Git 忽略），比赛结束删除该文件即关闭在线能力。
 
 ## 可运行内容
