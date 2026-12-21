@@ -31,62 +31,60 @@ try {
       () =>
         document.querySelector("#stage canvas")?.getAnimations().length ?? 0,
     );
-  const canvasOpacity = () =>
-    p.evaluate(
-      () =>
-        parseFloat(
-          getComputedStyle(document.querySelector("#stage canvas")).opacity,
-        ),
-    );
-  const markerTransition = () =>
-    p.evaluate(
-      () => getComputedStyle(document.querySelector("#marker")).transitionDuration,
-    );
 
-  assert.equal(await sectioned(), false);
-  assert.equal(await active("home"), true);
+  const waitSection = (value) =>
+    p.waitForFunction(
+      (value) =>
+        Number(document.querySelector("#stage").dataset.section) === value,
+      value,
+    );
+  const midway = async () => {
+    await p.waitForFunction(() => {
+      const f = Number(document.querySelector("#stage").dataset.section);
+      return f > 0.2 && f < 0.8;
+    });
+    assert.equal(await animations(), 0, "no canvas fade");
+  };
+  const select = async (id) => {
+    await p.click("#" + id);
+    assert.equal(await active(id), true);
+    assert.equal(await sectioned(), id === "cut");
+    assert.equal(await p.locator("#procedure").isVisible(), id === "expand");
+  };
+  const started = () =>
+    p.waitForFunction(() => +document.querySelector("#timeline").value > 0);
 
-  // 进入剖视：画布淡入过渡启动、sectioned 与活动按钮即时切换。
-  await p.click("#cut");
-  assert.equal(await sectioned(), true);
-  assert.equal(await active("cut"), true);
-  assert.ok((await animations()) >= 1, "entering cut must start a transition");
+  await select("cut");
+  await midway();
   await p.screenshot({ path: "dist/review-010/cut-during.png" });
-  await p.waitForTimeout(950);
-  assert.ok(
-    Math.abs((await canvasOpacity()) - 1) < 0.001,
-    "canvas opacity returns to 1 after the cut transition",
-  );
+  await waitSection(1);
   await p.screenshot({ path: "dist/review-010/cut-after.png" });
+  await select("home");
+  await midway();
+  await waitSection(0);
+  await select("expand");
+  await started();
+  await select("cut");
+  await midway();
+  await waitSection(1);
+  await select("expand");
+  await midway();
+  assert.equal(+(await p.inputValue("#timeline")), 0);
+  await waitSection(0);
+  await started();
+  await select("home");
+  await waitSection(0);
 
-  // 离开剖视回整机：同样起过渡，sectioned 清除。
-  await p.click("#home");
-  assert.equal(await sectioned(), false);
-  assert.equal(await active("home"), true);
-  assert.ok((await animations()) >= 1, "leaving cut must start a transition");
-
-  // 整机 -> 拆解：拆解面板出现、样式类还原；拆解 -> 整机：面板收起。
-  await p.click("#expand");
-  assert.equal(await sectioned(), false);
-  assert.equal(await active("expand"), true);
-  assert.equal(await p.locator("#procedure").isVisible(), true);
-  await p.screenshot({ path: "dist/review-010/expand.png" });
-  await p.click("#home");
-  assert.equal(await active("home"), true);
-  assert.equal(await p.locator("#procedure").isVisible(), false);
-  await p.waitForTimeout(700);
-
-  // 剖视相关 DOM 元素带配色过渡。
-  assert.notEqual(await markerTransition(), "0s");
-
-  // 减少动态效果：剖视仍切换，但不起画布动画，也不带 CSS 过渡。
+  await select("cut");
+  await midway();
+  await select("home");
+  await waitSection(0);
   await p.emulateMedia({ reducedMotion: "reduce" });
-  await p.click("#cut");
-  assert.equal(await sectioned(), true);
+  await select("cut");
+  await waitSection(1);
   assert.equal(await animations(), 0);
-  assert.equal(await markerTransition(), "0s");
-  await p.click("#home");
-  assert.equal(await sectioned(), false);
+  await select("home");
+  await waitSection(0);
 
   assert.equal(errors.length, 0, "page errors: " + errors.join("; "));
   console.log("mode transitions passed");

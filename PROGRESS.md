@@ -4,7 +4,7 @@
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
 
-- **当前状态**　顶部三个视图按钮的切换过渡已完成（TASK-010，ee45b3f，见[交接](docs/handoff/TASK-010.md)），复盘交接后可按需微调节奏。006/007 的 R1（9c9dbe8、769f13b）自动回归独立复验通过，仍待最终独立审查。009 沉浸式前端已完成并转 REVIEW（0039281、a790daf，见[交接](docs/handoff/TASK-009.md)）。008 阶段 2 模拟守卫验证完成（aa78eac，见[交接](docs/handoff/TASK-008.md)），真实端点仍因额度挂起，交付待测清单。
+- **当前状态**　TASK-010 R1 已按用户反馈将剖视淡入改为可逆的三维拆装，待独立审查，见[交接](docs/handoff/TASK-010.md)。下一步指导创建 GitHub 公开仓库，本地尚无远端。006/007 的 R1（9c9dbe8、769f13b）自动回归独立复验通过，仍待最终独立审查。009 沉浸式前端已完成并转 REVIEW（0039281、a790daf，见[交接](docs/handoff/TASK-009.md)）。008 阶段 2 模拟守卫验证完成（aa78eac，见[交接](docs/handoff/TASK-008.md)），真实端点仍因额度挂起，交付待测清单。
 - **008/009 执行计划（2026-12-21，无额度）**　阶段 0 独立复验 R1（已完成，见验证记录）；阶段 1 实施 009 沉浸式前端（已完成并验证：桌面入口 → 实验与导师 → 窄屏与动作 → 七项回归 + 三视口截图）；阶段 2 008 模拟上游 + 普通助手检查 + 待测清单（模拟部分已完成；真实端点等用户授权额度后按交接待测清单复验）。
 - **上次审查**：[006](docs/handoff/TASK-006.md) 与 [007](docs/handoff/TASK-007.md) 在 `e591e27` 独立验收均需返工。隔离克隆 50/50 单测、构建和五项 Edge 检查通过，假上游 8 次，未用真实 API。补测发现延迟回调重启失火、状态不同步、普通动画错误配对仍计入证据、换缸复盘矛盾。未测实体手机。
 - **前次复验**：522d7b6 独立副本 48 项单测、构建和五个浏览器脚本通过。另测发现“退出实验”只关导师，故障仍激活。[TASK-003-R1](docs/handoff/TASK-003.md) 部分通过。
@@ -26,7 +26,9 @@
 | 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游已验证，历史真实接入有记录，新版在线教学效果待验；默认关闭（密钥 + `ATOM_LESSON_ONLINE=1`) |
 
 ## 验证记录
-TASK-010（2026-12-21）在提交 ee45b3f（基线 885f906）上实测：`npm test` 50/50、`npm run build` 通过；`node mode.check.js` 输出 `mode transitions passed`——进入/离开剖视时画布淡入过渡启动并在约 0.95s 后透明度回到 1，`sectioned` 类与活动按钮即时切换，整机→拆解面板开、拆解→整机面板收，减少动态效果下无画布动画且标记 CSS 过渡为 0s，全程无页面错误；`node lab.check.js`（misfire lab passed）、`node lesson.check.js`（adaptive teaching branches passed）、`node questions.check.js`、`npm run check`（offline controls passed）、`node lesson.online.check.js`（upstream calls: 8 · external: 0）、`node server.guard.check.js` 全部通过。截图 `dist/review-010/{cut-during,cut-after,expand}.png`（Git 忽略）。**未测实体手机**；本环境无法直接预览截图，视觉确认靠断言 + 截图留档。
+TASK-010 R1（基线 1883a72）通过 51 项单测、构建、完整离线检查和 Edge 离线按钮专项。实测六个方向、中途反向与减少动态效果，已查看剖视拆开过程截图。
+
+历史记录，已由 R1 替代。TASK-010（2026-12-21）在提交 ee45b3f（基线 885f906）上实测：`npm test` 50/50、`npm run build` 通过；`node mode.check.js` 输出 `mode transitions passed`——进入/离开剖视时画布淡入过渡启动并在约 0.95s 后透明度回到 1，`sectioned` 类与活动按钮即时切换，整机→拆解面板开、拆解→整机面板收，减少动态效果下无画布动画且标记 CSS 过渡为 0s，全程无页面错误；`node lab.check.js`（misfire lab passed）、`node lesson.check.js`（adaptive teaching branches passed）、`node questions.check.js`、`npm run check`（offline controls passed）、`node lesson.online.check.js`（upstream calls: 8 · external: 0）、`node server.guard.check.js` 全部通过。截图 `dist/review-010/{cut-during,cut-after,expand}.png`（Git 忽略）。**未测实体手机**；本环境无法直接预览截图，视觉确认靠断言 + 截图留档。
 
 TASK-009（2026-12-21）在实现提交 0039281、a790daf（基线 8b3aa4c）上实测：`npm test` 50/50、`npm run build` 通过，`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`，`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 8 · external: 0` 与 `lesson adapter disabled by default passed`，`npm run check` 输出 `offline controls passed`。交互断言覆盖 1600×900、1366×768、390×844：hero 主操作中心真实命中、实验态 hero 隐藏、退出恢复、移动端提问隐藏、无横向溢出、桌面实验态脉冲面板并入底部且不遮时间轴；390 重叠矩阵确认 hero 卡片不再压导航（与 `#stage` 重叠可接受：卡片 `pointer-events:none`，窄屏优先模型与主操作）。截图 `dist/review-009-after/{home,lab}-{1600,1366,390}.png`（Git 忽略）。**未测实体手机**；设计稿未直接比对，按任务书文字实施。已知小瑕疵：1366×768 主页选缸后说明文字落入透明 footer 控制带（不阻断任何点击），见交接。
 

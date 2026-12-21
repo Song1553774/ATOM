@@ -245,3 +245,34 @@ test("angle-only uploads agree with full pose evaluation including transitions",
     );
   }
 });
+
+test("cutaway moves the casing and covers apart and restores their instance matrices", () => {
+  const scene = new Scene(),
+    move = engine(scene);
+  function sample(section) {
+    move(35, 0, 1, section > 0, 0, false, section);
+    const y = {};
+    for (const mesh of scene.children) {
+      for (let i = 0; i < mesh.count; i++) {
+        let part = mesh.userData.source[i];
+        while (part && !part.userData.part) part = part.parent;
+        if (part)
+          y[part.userData.part] ??= mesh.instanceMatrix.array[i * 16 + 13];
+      }
+    }
+    return {
+      y,
+      matrices: scene.children.map((m) =>
+        m.instanceMatrix.array.slice(0, m.count * 16),
+      ),
+    };
+  }
+  const closed = sample(0),
+    early = sample(0.25),
+    mid = sample(0.5);
+  assert.ok(mid.y.case < early.y.case && early.y.case < closed.y.case);
+  assert.ok(mid.y.cover > early.y.cover && early.y.cover > closed.y.cover);
+  assert.equal(sample(1).y.case, undefined);
+  assert.deepEqual(sample(0.5), mid);
+  assert.deepEqual(sample(0), closed);
+});

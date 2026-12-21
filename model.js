@@ -524,7 +524,7 @@ export function engine(scene) {
   const track = (stage, part, base) => paths.push({ stage, part, base });
   const motions = [],
     joints = [];
-  let pose;
+  let pose, section;
   crank.userData.part = "crank";
   shell.userData.part = "case";
   fly.userData.part = "fly";
@@ -545,9 +545,9 @@ export function engine(scene) {
     }
     track(15, saddle, group(root, x));
     motions.push((a, e, cut) => {
-      saddle.visible = !cut;
+      saddle.visible = section < 1;
       bolts.position.y = -0.46 * pose.mainBolts;
-      saddle.position.y = -2.26 * pose.mains;
+      saddle.position.y = -2.26 * pose.mains - pose.lower;
       saddle.position.z = -2.95 * pose.mains * pose.mains;
     });
     if (i === 6) break;
@@ -850,8 +850,8 @@ export function engine(scene) {
       }
       track(8, axle, group(head, 0, 4.04, j * 0.3));
       motions.push((a, e, cut) => {
-        caps.visible = !cut;
-        caps.position.y = 4.04 + 2.42 * pose.camCaps;
+        caps.visible = section < 1;
+        caps.position.y = 4.04 + 2.42 * pose.camCaps + pose.upper;
         axle.position.y = 4.04 + 1.6 * pose.cams;
         axle.position.z = j * (0.3 + 0.43 * pose.cams);
       });
@@ -902,19 +902,22 @@ export function engine(scene) {
         cover.visible =
         inlet.visible =
         ex.visible =
-          !cut;
+          section < 1;
       const p = pose;
+      casting.visible = section < 1;
+      casting.position.y = p.upper;
+      block.position.y = -p.lower;
       idler.position.z = s * (idlerZ - 0.23 * p.tension);
-      loom.position.y = 0.33 * p.unplug + 2.08 * p.loom;
+      loom.position.y = 0.33 * p.unplug + 2.08 * p.loom + p.outer;
       loom.position.z = s * (0.18 * p.loom + 2.84 * p.loom);
       // Park finished subassemblies at the ends of the bench outside the work area.
       head.position.x = offset + s * 13 * p.stow;
       ex.position.x = offset + s * 14 * p.stow;
       head.position.z = s * 4.05 * p.park;
-      cover.position.y = p.cover * 3.36 + p.park * 2.75;
+      cover.position.y = p.cover * 3.36 + p.park * 2.75 + p.outer;
       head.position.y = p.head * 2.35;
-      inlet.position.y = p.intake * 4.4;
-      ex.position.z = s * p.exhaust * 3.3;
+      inlet.position.y = p.intake * 4.4 + p.outer;
+      ex.position.z = s * (p.exhaust * 3.3 + p.outer);
     });
     for (let i = 0; i < 6; i++) {
       const x = xAt(i),
@@ -1295,8 +1298,7 @@ export function engine(scene) {
       });
       motions.push((a, e, cut, selected, fault, overview) => {
         const q = state(a, n);
-        unit.visible = cut || e > 0;
-        casting.visible = !cut;
+        unit.visible = section > 0 || e > 0;
 
         const p = pose,
           tilt = Math.atan2(-q.z, q.pin - q.y);
@@ -1362,9 +1364,18 @@ export function engine(scene) {
   }
   let anchor;
   const update = batch(root, scene);
-  let lastE, lastSelected, lastCut, lastFault;
-  const move = (a, e, selected, cut = false, fault = 0, overview = false) => {
-    shell.visible = !cut;
+  let lastE, lastSelected, lastCut, lastFault, lastSection;
+  const move = (
+    a,
+    e,
+    selected,
+    cut = false,
+    fault = 0,
+    overview = false,
+    reveal = Number(cut),
+  ) => {
+    section = reveal;
+    shell.visible = section < 1;
     const locks = {};
     for (const j of joints) {
       const state = jointPose(e * lastStep, j);
@@ -1374,7 +1385,12 @@ export function engine(scene) {
       j.state = state;
     }
     const p = (pose = layout(e, locks));
-    shell.position.set(0, -3 * p.base, -6 * p.base ** 3);
+    // Stagger the outer fittings, head castings and lower case in bank space.
+    // Always evaluate from the assembled pose so a reversal cannot accumulate drift.
+    p.outer = 17 * T.MathUtils.smootherstep(section, 0, 0.86);
+    p.upper = 16 * T.MathUtils.smootherstep(section, 0.15, 1);
+    p.lower = 15 * T.MathUtils.smootherstep(section, 0.08, 1);
+    shell.position.set(0, -3 * p.base - p.lower, -6 * p.base ** 3);
     crank.position.y = -2.51 * p.crank;
     fly.position.x = -5.08 - 2.4 * p.fly;
     fly.rotation.x = (a - 30) * rad;
@@ -1383,10 +1399,12 @@ export function engine(scene) {
     for (const fn of motions) fn(a, e, cut, selected, fault, overview);
     update(
       e === lastE &&
+        section === lastSection &&
         selected === lastSelected &&
         cut === lastCut &&
         fault === lastFault,
     );
+    lastSection = section;
     lastFault = fault;
     lastE = e;
     lastSelected = selected;

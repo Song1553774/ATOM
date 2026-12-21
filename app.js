@@ -520,8 +520,9 @@ function travel(to) {
   previousStage = -1;
   destination = T.MathUtils.clamp(to, 0, lastStep);
 }
-function setMode(next) {
-  const wasCut = mode === "cut";
+let section = 0;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function setMode(next, animate = false) {
   if (next !== "cut") lab.exit();
   mode = next;
   document.body.classList.toggle("sectioned", next === "cut");
@@ -536,7 +537,8 @@ function setMode(next) {
   if (open && e < 1) travel(lastStep);
   else if (open) destination = lastStep;
   else destination = 0;
-  if (next === "cut" || wasCut) curtain();
+  // Direct lesson and inspection commands need the requested geometry immediately.
+  if (!animate) section = Number(next === "cut" && e === 0);
 }
 $("auto").onclick = () => {
   if (Math.abs(destination - e * lastStep) > 0.0001) {
@@ -563,7 +565,7 @@ $("timeline").oninput = () => {
 };
 $("dismiss").onclick = () => (inspect.solo ? returnFromSolo() : fit("reset"));
 
-modes.forEach((id) => ($(id).onclick = () => setMode(id)));
+modes.forEach((id) => ($(id).onclick = () => setMode(id, true)));
 $("play").onclick = () => {
   if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
@@ -1002,8 +1004,15 @@ function frame(t) {
     e = destination / lastStep;
     if (destination === j.start || destination === j.end) slow = null;
   }
+  // Return the covers before starting the guided sequence. When coming
+  // from an exploded view, finish reassembly before lifting them away.
+  const targetSection = Number(mode === "cut" && e === 0);
+  const stride = reducedMotion.matches ? 1 : dt / 1.35;
+  section += T.MathUtils.clamp(targetSection - section, -stride, stride);
+  if (open && e > 0) section = 0; // Explicit timeline seek.
   const position = e * lastStep;
-  const delta = destination - position;
+  const target = open && section > 0 ? position : destination;
+  const delta = target - position;
   const stage = delta < 0 ? Math.ceil(position) : Math.floor(position) + 1;
   if (open && guided && delta !== 0 && stage !== previousStage) {
     previousStage = stage;
@@ -1018,7 +1027,7 @@ function frame(t) {
   const speed = open ? dt / (durations[stage] || 3) : (dt * lastStep) / 1.65;
   e =
     (Math.abs(delta) <= speed
-      ? destination
+      ? target
       : position + Math.sign(delta) * speed) / lastStep;
   if (open) {
     const value = e * lastStep,
@@ -1086,7 +1095,7 @@ function frame(t) {
     $("deg").textContent = status + "°";
   }
   const overview = lab.active && !lab.comparing;
-  const geometry = [a, e, selected, mode, lab.fault, overview].join();
+  const geometry = [a, e, section, selected, mode, lab.fault, overview].join();
   if (geometry !== lastGeometry) {
     anchor = move(
       a,
@@ -1095,7 +1104,9 @@ function frame(t) {
       mode === "cut" && e === 0,
       lab.fault,
       overview,
+      section,
     );
+    if (host.dataset.section !== String(section)) host.dataset.section = section;
     redraw = true;
     floor.position(e);
     lastGeometry = geometry;
