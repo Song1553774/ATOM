@@ -1234,3 +1234,12 @@ function frame(t) {
 requestAnimationFrame(frame);
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
   requestAnimationFrame(playFilm);
+
+// TASK-009 · 沉浸式入口代理到导航既有按钮，避免重复挂载实验/导师逻辑。
+// 实验态下 hero 已被 .inLab section > :not(#labPanel) 隐藏，不参与点击。
+document.addEventListener("click", (ev) => {
+  const hit = ev.target.closest?.("#startHero, #askHero");
+  if (!hit) return;
+  ev.preventDefault();
+  $(hit.id === "startHero" ? "lab" : "ask").click();
+});
