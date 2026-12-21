@@ -151,6 +151,8 @@ engine.js ── 运动学事实源（点火顺序、相位、销高、气门升
    ├─ lesson.js ── 教学决策入口与旧协议（纯逻辑）
    │     ├─ lesson-protocol.js ── v2 设计协议、校验、预览文本（纯逻辑）
    │     └─ lesson-ui.js ── 导师面板 + 计划执行器 + window.ATOMTeaching
+   ├─ telemetry.js ── 运动学采样与整周期曲线（按缸缓存）
+   │     └─ charts.js ── uPlot 运动曲线（位移/速度/双气门，默认收起）
    └─ commands.js ── 动作白名单
          └─ tutor.js / assistant.js ── 本地课程与联网助手
 app.js ── 唯一接线层：渲染循环、相机、模式切换、面板挂载
@@ -160,6 +162,7 @@ build.js ── esbuild 打包为单文件 dist/ATOM-V12.html
 | 想改什么 | 从这里开始 |
 | --- | --- |
 | 运动学数值、点火顺序 | `engine.js` |
+| 运动曲线与采样 | `telemetry.js` + `charts.js` |
 | 几何、材质、拆装 | `model.js`、`assembly.js`、`precision.js` |
 | 失火实验 | `experiment.js` + `lab.js` |
 | 教学流程 | `lesson.js` + `lesson-ui.js` |
