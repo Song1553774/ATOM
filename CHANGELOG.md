@@ -4,6 +4,8 @@
 
 ## 未编号变更
 
+- 独立验收 522d7b6：TASK-003-R1 仍有退出语义缺陷，TASK-004 的教学路径与调用计量证据不足。更正此前将空元数据等同未调用的结论，原始交付描述留作历史。仅文档。
+
 - TASK-005：统一 Codex 工作区交接和审查入口，取消固定模型分工与交接字数要求。历史任务记录保留，产品未改。
 - TASK-004（真实 API 接入）：用户授权把密钥写入项目根 `.env`（Git 忽略）。接入阿里云百炼 DashScope OpenAI 兼容端点，实测模型 `deepseek-v4.1-flash-1214`，两轮 `node live-eval.js` 共 7 次真实调用（预算 20 内，external=0）：导师场景 A/B/D1 走在线适配器返回合法 v2 设计，普通助手 A2 走 `/api/plan` 正向回答，均 HTTP 200；场景 C/D2/E/F 按设计整条回退本地。修复两个真 bug：`/api/plan` 硬编码官方地址导致配置百炼后必失败（改用 `upstream()`）；实验面板开着时点 `#ask` 被捕获劫持切到实验而非开助手（联调脚本先 `#leaveLesson` 关面板再点 `#ask`）。新增 `ai-eval.js`（`X-ATOM-*` 观测头 + 逐行日志，永不接触密钥）、`env.js`（`.env` 加载，已有 `process.env` 优先）、`live-eval.js`（真实联调入口）；`/api/plan` 的 `ctx` 经 `planCtx()` 白名单化；界面新增 `#sourceMeta`（模型名·Token·耗时）与导师真实阶段栏（理解→设计→核对→验证）。`npm test` 48/48，四套浏览器检查与 `lesson.online.check.js`（`upstream calls: 8 · external: 0`）全部通过。
 

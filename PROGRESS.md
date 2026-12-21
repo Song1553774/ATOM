@@ -4,7 +4,9 @@
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
 
-- **当前任务**：TASK-004「DeepSeek 真实 API 接入与智能实验教学」已完成，回到 REVIEW（基线 `f625eb8`，见[看板](docs/tasks/BOARD.md)、[交付报告](docs/handoff/TASK-004.md)）。真实 API 已接入并实测通过（百炼兼容端点、模型 `deepseek-v4.1-flash-1214`，共 7 次真实调用，预算 20 次内），真实调用记录见 `docs/architecture/AI_EVALUATION.md` 与 `dist/live-eval-host.txt`。密钥存于项目根 `.env`（Git 忽略），比赛结束删除该文件即关闭在线能力。
+- **当前状态**：TASK-005 文档已交付（36fde5f）。当前无已授权的产品开发。用户要求保持产品 AI 不变，未授权本轮真实联调。
+- **独立复验**：522d7b6 独立副本 48 项单测、构建和五个浏览器脚本通过。另测发现“退出实验”只关导师，故障仍激活。[TASK-003-R1](docs/handoff/TASK-003.md) 部分通过。
+- **在线证据**：[TASK-004](docs/handoff/TASK-004.md) 有接入记录，但 A/B 误解归类相同，D1/D2 提示重复，真实执行路径和调用计数证据不足。以下历史交付数据保留原口径，审查以本段为准。
 
 ## 可运行内容
 

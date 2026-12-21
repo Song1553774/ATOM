@@ -11,7 +11,7 @@
 | TASK-004 | DeepSeek 真实 API 接入与智能实验教学 | P0 | DeepSeek 执行智能体 | REVIEW | `f625eb8` | 普通助手上下文、导师六场景联调、观测与回退、AI_EVALUATION、局部 UI | 见 [review/TASK-004.md](review/TASK-004.md)、[交接](../handoff/TASK-004.md) |
 | TASK-005 | Codex 同工作区切换与短交接 | P1 | 策划 | REVIEW | `522d7b6` | AGENTS、docs、项目记忆 | [任务书](review/TASK-005.md) |
 
-**当前指针**　等待用户指定任务。没有 ACTIVE 时不自动接续其他任务。
+**当前指针**　无 ACTIVE。TASK-003-R1 退出语义、TASK-004 教学与评估需返工，用户已暂停产品改动。TASK-005 文档已交付，待用户审阅。
 
 ## 候选方向（未授权，不得自行开始）
 
@@ -19,9 +19,7 @@
 
 | 方向 | 状态 | 前置条件 | 备注 |
 | --- | --- | --- | --- |
-| 真实 DeepSeek API 联调 | 已完成（TASK-004） | 密钥已授权、已实测 | 百炼兼容端点 + `deepseek-v4.1-flash-1214`，7 次真实调用；`DECISIONS.md` D07/D16/D18 的暂停安排被 D20 替代；`.env` 用完删除即关闭 |
 | AI 教学语言理解能力优化 | 待确认 | 依赖联调结论 | 当前为规则系统 + 受控设计协议，见 [../agents/AI_ENGINEER.md](../agents/AI_ENGINEER.md) |
-| 实验导师真实模型验收 | 已完成（TASK-004） | 已授权、已联调 | 六场景 A–F + 普通助手 A2 已实测；C/D2/E/F 真实模型下按设计回退本地，证据见 AI_EVALUATION.md |
 | 方案 C 第三阶段故障诊断挑战 | 待确认 | 用户确认范围 | `ROADMAP.md` 有设计意图，未实现 |
 | 项目整体体验优化 | 待确认 | 需明确优化目标 | 避免无验收标准的「优化」 |
 | 性能优化 | 待确认 | 需 `npm run bench` 基线数据 | 历史卡顿未测量归因 |
