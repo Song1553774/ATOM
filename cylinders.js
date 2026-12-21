@@ -166,7 +166,7 @@ export function describeCylinder(q) {
     .map((s) => s.start + "°–" + s.end + "° " + strokeIds[s.stroke])
     .join("，");
   const boundaries = segs
-    .slice(1)
+    .filter((s, i) => i > 0 && segs[i - 1].stroke !== s.stroke)
     .map((s) => s.start + "°")
     .join("、");
   return (

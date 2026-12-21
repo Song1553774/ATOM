@@ -4,6 +4,7 @@ import {
   compareCylinders,
   gradeFocus,
   hypothesisLabel,
+  hypothesisFor,
   questionFor,
   transferFor,
   planPreview,
@@ -329,7 +330,8 @@ export function mountLesson({ read, command }) {
 
     setPhase("正在理解问题");
     // Keep both the first view and the latest one; changing a prediction must not erase history.
-    if (predictionText.test(text) || (session.stage === "predict" && /我猜|我认为|肯定|说明|明明/.test(text))) {
+    if (predictionText.test(text) ||
+        (session.stage === "predict" && hypothesisFor(text, "unknown", next.goal) !== "unknown")) {
       if (!session.predictionOriginal) session.predictionOriginal = text;
       session.prediction = text;
     }

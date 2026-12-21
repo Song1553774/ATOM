@@ -25,6 +25,10 @@ import {
 import { order } from "./engine.js";
 
 const ctx = (over = {}) => ({ angle: 390, n: 1, topic: null, ...over });
+test("跨周期只报告真实冲程切换", () => {
+  const answer = describeCylinder(cylinderQuery("二缸排气时三缸在干什么"));
+  assert.match(answer, /660°–720° 进气，0°–60° 进气，60°–120° 压缩（在 60° 处切换）/);
+});
 const lab = { target: 7, angle: 108 };
 const motionCtx = (text) => ({
   text,
@@ -169,6 +173,17 @@ describe("1 预测与否定", () => {
 });
 
 describe("2 疑问与不确定", () => {
+  for (const [text, goal] of [
+    ["不点火活塞一定会停吗？", "motion"],
+    ["不点火活塞不一定会停", "motion"],
+    ["明明失火了，活塞怎么还在动？", "motion"],
+    ["不点火就肯定会停吗", "motion"],
+    ["间隔没有变短", "rhythm"],
+    ["间隔并未缩短", "rhythm"],
+    ["间隔没变长", "rhythm"],
+    ["间隔会变成多少度", "rhythm"],
+  ]) test(text, () => assert.equal(hypothesisFor(text, "unknown", goal), "unknown"));
+
   const questions = [
     "不点火会怎样",
     "不点火会怎么样",

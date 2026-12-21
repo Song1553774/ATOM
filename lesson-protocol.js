@@ -234,21 +234,24 @@ export function hypothesisFor(text, fallback = "unknown", goal = "") {
   // 怎么可能 (可 is preceded by 么), because that is a rhetorical denial, not
   // genuine uncertainty.
   if (
-    /不确定|未必|不知道|说不准|不会停|不能证明|不能说明|是否|(?<![么])可能/.test(t)
+    /不确定|不一定|未必|不知道|说不准|不会停|不能证明|不能说明|是否|(?<![么])可能/.test(t)
   )
     return fallback;
   // A rhetorical denial keeps its meaning despite a question mark:
   // "明明还在动，哪来的失火？" / "还在转，怎么可能失火？"
   if (
-    /明明|哪来|怎么可能|怎么会|根本没/.test(t) &&
-    /还在动|没停|在转|失火|燃烧|点火/.test(t)
+    /还在动|没停|在转|还动/.test(t) &&
+    /(?:哪来(?:的)?|怎么可能|怎么会|根本没(?:有)?)(?:发生|有|是)?失火/.test(t)
   )
     return "motion_proves_burn";
   // A viewing request states no expectation, so it must not be dressed up as one.
   if (/想看|看看|看一下|想了解|想确认|为什么|怎么(?!可能|会)/.test(t))
     return fallback;
   // A question or a negation is not an assertion. "会停吗" must not become "活塞会停".
-  if (/[吗？?]|吧/.test(t) && !/肯定|一定|就是/.test(t)) return fallback;
+  if (/[吗？?吧]|多少度/.test(t)) return fallback;
+  // Denying a change does not establish whether the interval stayed equal.
+  if (/(?:没有|并未|未曾|没|未|不会|不是)(?:变短|缩短|变长|延长|变大)/.test(t))
+    return fallback;
   // Open-ended consequences are questions too: "不点火会怎样" is not "会停".
   if (/会怎样|会怎么样|会不会|能不能/.test(t)) return fallback;
   if (/不是|未必|不靠|没有|不会|不能|难说/.test(t) && /曲轴|连杆|带动|驱动/.test(t))

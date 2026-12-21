@@ -131,6 +131,16 @@ try {
       await freshLesson(page);
       await runTutorCase(page, tc);
     }
+    if (!reduced) {
+      for (const input of ["不点火活塞一定会停吗？", "间隔没有变短", "明明失火了，活塞怎么还在动？", "我猜可能会停", "不点火活塞不一定会停"]) {
+        await freshLesson(page);
+        await page.fill("#student", input);
+        await page.press("#student", "Enter");
+        await page.waitForFunction(() => ["plan", "review"].includes(window.ATOMTeaching.snapshot().stage));
+        const s = await page.evaluate(() => window.ATOMTeaching.snapshot());
+        assert.deepEqual([s.hypothesis, s.predictionOriginal, s.prediction], ["unknown", "", ""], input);
+      }
+    }
     assert.deepEqual(errors, [], "tutor page errors: " + errors.join("; "));
     await page.close();
   }
