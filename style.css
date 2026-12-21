@@ -2049,3 +2049,140 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   font-size: 0.9em;
   opacity: 0.85;
 }
+
+/* ===== TASK-009 · 沉浸式入口与控制台 ===== */
+:focus-visible {
+  outline: 2px solid var(--fire);
+  outline-offset: 2px;
+}
+.heroQuestion small {
+  display: block;
+  margin-top: 14px;
+  color: var(--fire);
+  font: 600 10px "Segoe UI", "Microsoft YaHei", sans-serif;
+  letter-spacing: 4px;
+}
+#heroQuestion {
+  margin: 10px 0 0;
+  max-width: 30ch;
+  color: #f0f6ff;
+  font-size: clamp(20px, 1.7vw, 27px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+#heroActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  pointer-events: auto;
+}
+#startHero {
+  background: var(--fire);
+  color: #fff;
+  font-weight: 600;
+  border-radius: 30px;
+  padding: 11px 20px;
+}
+#startHero:hover {
+  background: #ff7b46;
+}
+#askHero {
+  border: 1px solid #ffffff2e;
+  color: #dbe6f2;
+  border-radius: 30px;
+  padding: 11px 18px;
+}
+.heroHint {
+  margin-top: 10px;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  color: #8d99a7;
+}
+/* 桌面入口列：超高时左栏内部滚动，避免气缸监视区压住底部控制台 */
+@media (min-width: 901px) {
+  section {
+    max-height: calc(100dvh - 196px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #ffffff26 transparent;
+  }
+  .heroHint {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  aside {
+    margin-top: 24px;
+  }
+  section::-webkit-scrollbar {
+    width: 6px;
+  }
+  section::-webkit-scrollbar-thumb {
+    background: #ffffff26;
+    border-radius: 3px;
+  }
+}
+/* 桌面实验态：脉冲并入底部控制台，与播放/转角/速度组成一条控制带 */
+@media (min-width: 901px) {
+  body.inLab footer {
+    border-top: 0;
+  }
+  .inLab:not(.comparing) #pulsePanel {
+    bottom: 0;
+    left: clamp(332px, 27vw, 406px);
+    right: 0;
+    padding: 10px 14px 9px;
+    background: linear-gradient(180deg, #11161ecc, #0b0f16cc);
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+  }
+  .inLab:not(.comparing) #pulseSlots {
+    margin-top: 4px;
+  }
+}
+/* 移动端：问题与主操作置顶优先，次要入口收起，依据独立滚动 */
+@media (max-width: 900px) {
+  .heroQuestion {
+    position: absolute;
+    top: 106px;
+    left: 0;
+    max-width: 74%;
+    padding: 10px 14px;
+    background: linear-gradient(180deg, #16202bcc, #0e141dcc);
+    border: 1px solid #ffffff1f;
+    border-radius: 14px;
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  .heroQuestion small {
+    margin-top: 0;
+    font-size: 9px;
+    letter-spacing: 3px;
+  }
+  #heroQuestion {
+    margin-top: 4px;
+    max-width: none;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  #heroActions {
+    position: absolute;
+    top: 8px;
+    right: 0;
+    margin-top: 0;
+  }
+  #startHero {
+    padding: 7px 14px;
+    font-size: 12px;
+  }
+  #askHero,
+  .heroHint {
+    display: none;
+  }
+  .teaching #labPanel #lesson {
+    max-height: 200px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}
