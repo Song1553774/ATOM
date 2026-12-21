@@ -134,13 +134,25 @@ export function studio(scene, renderer) {
   const dark = obsidian(scene);
   const setTheme = buildSet(scene, floor);
   let sectioned = false,
+    sectionMix = 0,
+    sectionGoal = 0,
+    sectionFrom = 0,
+    sectionStart = 0,
     activeTheme;
+  // 剖视过渡：灯光颜色与环境强度/旋转按 0..1 渐变，环境贴图在过渡中点切换。
+  const keyBase = new T.Color(0xfff2da),
+    keyCut = new T.Color(0xfffaf4),
+    rimBase = new T.Color(0x9accff),
+    rimCut = new T.Color(0xd4e5fd);
+  const noMotion = () =>
+    typeof matchMedia === "function" &&
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
   const theme = (value) => {
     activeTheme = value;
     setTheme(value);
     const black = value === "obsidian";
     scene.environment = black
-      ? sectioned
+      ? sectionMix >= 0.5
         ? sectionBoxes
         : softboxes
       : original;
@@ -150,12 +162,14 @@ export function studio(scene, renderer) {
     if (black) scene.background = dark.sky;
     key.intensity = black ? 1.17 : 2.85;
     rim.intensity = black ? 3.1 : 4;
-    scene.environmentIntensity = black ? (sectioned ? 0.87 : 1.04) : 0.64;
+    scene.environmentIntensity = black
+      ? 1.04 + (0.87 - 1.04) * sectionMix
+      : 0.64;
     if (black) {
       renderer.toneMappingExposure = 0.93;
-      key.color.setHex(sectioned ? 0xfffaf4 : 0xfff2da);
-      rim.color.setHex(sectioned ? 0xd4e5fd : 0x9accff);
-      scene.environmentRotation.y = sectioned ? 1.23 : 1.36;
+      key.color.lerpColors(keyBase, keyCut, sectionMix);
+      rim.color.lerpColors(rimBase, rimCut, sectionMix);
+      scene.environmentRotation.y = 1.36 + (1.23 - 1.36) * sectionMix;
       return;
     }
     renderer.toneMappingExposure = value === "gallery" ? 0.94 : 0.98;
@@ -176,10 +190,24 @@ export function studio(scene, renderer) {
     position,
     theme,
     section(on) {
-      if (sectioned !== on) {
-        sectioned = on;
+      if (sectioned === on) return;
+      sectioned = on;
+      if (noMotion()) {
+        sectionMix = on ? 1 : 0;
         theme(activeTheme);
+        return;
       }
+      sectionFrom = sectionMix;
+      sectionGoal = on ? 1 : 0;
+      sectionStart = performance.now();
+    },
+    tick(time) {
+      if (sectionMix === sectionGoal) return;
+      const k = Math.min(1, (time - sectionStart) / 620);
+      sectionMix =
+        sectionFrom +
+        (sectionGoal - sectionFrom) * T.MathUtils.smootherstep(k, 0, 1);
+      theme(activeTheme);
     },
     light(time, angle, signature) {
       const state = activeTheme + signature;

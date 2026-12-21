@@ -859,6 +859,25 @@ dialog::backdrop {
 .sectioned #marker span {
   border-color: #ebb886;
 }
+#cylinders button,
+#cylinders button:after,
+#marker,
+#marker span {
+  transition:
+    border-color 0.45s ease,
+    background-color 0.45s ease,
+    color 0.45s ease,
+    box-shadow 0.45s ease,
+    width 0.45s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #cylinders button,
+  #cylinders button:after,
+  #marker,
+  #marker span {
+    transition: none;
+  }
+}
 #tools #ask {
   color: #ffbb90;
   border: 1px solid #ff955660;

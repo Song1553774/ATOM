@@ -521,6 +521,7 @@ function travel(to) {
   destination = T.MathUtils.clamp(to, 0, lastStep);
 }
 function setMode(next) {
+  const wasCut = mode === "cut";
   if (next !== "cut") lab.exit();
   mode = next;
   document.body.classList.toggle("sectioned", next === "cut");
@@ -535,6 +536,7 @@ function setMode(next) {
   if (open && e < 1) travel(lastStep);
   else if (open) destination = lastStep;
   else destination = 0;
+  if (next === "cut" || wasCut) curtain();
 }
 $("auto").onclick = () => {
   if (Math.abs(destination - e * lastStep) > 0.0001) {
@@ -987,6 +989,7 @@ const updateAssistant = assistant({
 function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
+  floor.tick(t);
   const open = mode === "expand";
   if (slow && (!open || slow.joint !== inspect.joint)) slow = null;
   if (slow) {
