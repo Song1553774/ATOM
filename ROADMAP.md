@@ -43,7 +43,7 @@
 依据 [赛氪公开赛道页 · 六、国赛安排](https://m.saikr.com/vse/2026AICXYY) 整理。以下为仓库可见状态，未勾选表示尚未确认验收完成。通过大赛官网提交，最终复核 [赛道入口](https://www.boxuegu.com/matchTrack/detail/?id=10039) 与 [大赛通知](https://www.boxuegu.com/matchNotice/)。
 
 - [x] 用户确认已完成国赛报名。
-- [ ] GitHub 或 Gitee 仓库可供评审访问，保留真实的分阶段 Git 历史。已推送至 [ATOM-I4](https://github.com/Song1553774/ATOM-I4)，待验证匿名访问。
+- [x] [GitHub 公开仓库](https://github.com/Song1553774/ATOM) 可供评审访问，匿名克隆与 Git 历史完整性检查通过。
 - [ ] 至少三项核心功能的完整 AI 协作记录，覆盖提问、AI 建议、人工引导和修复。优先导出，工具不支持时用截图或录屏。候选证据见 [PROGRESS.md](PROGRESS.md)。
 - [ ] README 支持 10 分钟内复现，提供环境、依赖和环境变量模板。已有复现说明，尚需核对模板和全新环境实测。
 - [ ] 5 至 8 分钟的 1080p MP4，其中至少 2 分钟展示 AI 协作开发过程。现有分段素材不能替代完整过程记录。
