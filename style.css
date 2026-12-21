@@ -1213,6 +1213,17 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     monospace;
   color: var(--ice);
 }
+.labState small {
+  color: #8fa6ba;
+  letter-spacing: 1px;
+}
+#labState {
+  color: var(--warm);
+  font-size: 13px;
+}
+#labPanel:not(.failed) #labState {
+  color: var(--ice);
+}
 #labPanel.failed b {
   color: var(--warm);
 }
@@ -1237,6 +1248,10 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 #normal[aria-pressed="true"] {
   background: var(--ice);
   color: #101820;
+}
+#normal:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 #failed[aria-pressed="true"] {
   background: var(--warm);
@@ -1371,6 +1386,10 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   }
   .labMetrics {
     padding: 5px 0;
+  }
+  #labPanel .labState b {
+    font-size: 11px;
+    line-height: 1.2;
   }
   .labAxis,
   #labPanel #tracks button {
@@ -1713,6 +1732,9 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     max-height: 232px;
     padding-block: 5px;
   }
+  .inLab:not(.comparing) .labMetrics {
+    padding-block: 3px;
+  }
   .inLab:not(.comparing) #layers label {
     padding-block: 3px;
   }
@@ -1819,6 +1841,14 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 }
 #planSteps li[data-state="done"]::before {
   content: "✓ ";
+}
+#planFold summary {
+  cursor: pointer;
+  color: #afd4eb;
+  user-select: none;
+}
+#planFold[open] summary {
+  margin-bottom: 6px;
 }
 #labPanel #responses button[data-primary="1"] {
   background: #b4daf3;

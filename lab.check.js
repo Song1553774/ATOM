@@ -26,7 +26,19 @@ try {
   assert.equal((await read()).failed, false);
   assert.equal((await read()).comparing, false);
   assert.equal(await p.innerText("#switchLab"), "查看局部对照");
+  assert.equal(await p.locator("#normal").isDisabled(), true);
+  assert.ok((await p.textContent("#labState")).includes("7 缸 · 正常 · 整机"));
   await p.screenshot({ path: "dist/v12-normal.png" });
+  // Keyboard cylinder selection: digits jump straight, arrows step in order.
+  await p.keyboard.press("5");
+  assert.equal((await read()).target, 5);
+  assert.ok((await p.textContent("#labTarget")).includes("5 缸"));
+  await p.keyboard.press("ArrowRight");
+  assert.equal((await read()).target, 11);
+  await p.keyboard.press("ArrowLeft");
+  assert.equal((await read()).target, 5);
+  await p.keyboard.press("7");
+  assert.equal((await read()).target, 7);
   for (const id of ["burn", "flow"]) {
     await p.click("#" + id);
     assert.equal((await read())[id], false);

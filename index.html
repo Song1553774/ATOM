@@ -130,6 +130,9 @@
           <div class="labLine">
             <strong>单缸失火</strong><b><span id="labTarget"></span></b>
           </div>
+          <div class="labLine labState" role="status" aria-live="polite">
+            <small>状态</small><b id="labState"></b>
+          </div>
           <form id="lesson">
             <div class="labLine">
               <strong>实验导师</strong><span id="lessonSource">离线引导</span
@@ -145,8 +148,11 @@
             </div>
             <div id="lessonText" role="status"></div>
             <div id="planCard">
-              <div id="planWhy" hidden></div>
-              <ol id="planSteps" hidden></ol>
+              <details id="planFold">
+                <summary id="planSummary">计划步骤</summary>
+                <ol id="planSteps" hidden></ol>
+                <div id="planWhy" hidden></div>
+              </details>
             </div>
             <div id="responses"></div>
             <div class="lessonInput">

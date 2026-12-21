@@ -144,10 +144,9 @@ export function mountLab({ snapshot, enter, update, focus }) {
     if (!comparing) observe(true);
   };
   $("normal").onclick = () => {
-    if (!comparing && !lab.fault) {
-      command({ action: read().playing ? "pause" : "play" });
-      return;
-    }
+    // Play/pause stays on the shared timeline (#play). This button only clears
+    // the fault and keeps the cylinder and current angle.
+    if (!lab.fault) return;
     command({ action: "restore" });
     if (!comparing) focus(false);
   };
@@ -169,24 +168,42 @@ export function mountLab({ snapshot, enter, update, focus }) {
     };
   }
   const pulses = [];
+  function pick(n) {
+    command({ action: "select", n });
+    if (comparing) replay(true);
+    else observe(true);
+  }
+  document.addEventListener("keydown", (ev) => {
+    if (!lab.active) return;
+    const t = ev.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    const k = ev.key;
+    if (/^[1-9]$|^1[0-2]$/.test(k)) {
+      ev.preventDefault();
+      pick(Number(k));
+      return;
+    }
+    if (k === "ArrowLeft" || k === "ArrowRight") {
+      ev.preventDefault();
+      const i = order.indexOf(read().target);
+      const n = order[(i + (k === "ArrowRight" ? 1 : order.length - 1)) % order.length];
+      pick(n);
+    }
+  });
   const cells = order.map((n, i) => {
     const button = document.createElement("button");
     button.type = "button";
     button.title = n + " 缸 · " + i * 60 + "°";
     button.innerHTML =
       "<span>" + String(n).padStart(2, "0") + "</span><em></em><em></em>";
-    button.onclick = () => {
-      command({ action: "select", n });
-      if (comparing) replay(true);
-      else observe(true);
-    };
+    button.onclick = () => pick(n);
     const pulse = document.createElement("button");
     pulse.type = "button";
     pulse.innerHTML =
       '<svg viewBox="0 0 80 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 28 H17 C30 28 29 3 39 3 S48 28 64 28 H80"/></svg><span>' +
       String(n).padStart(2, "0") +
       "</span>";
-    pulse.onclick = button.onclick;
+    pulse.onclick = () => pick(n);
     pulse.title = button.title;
     pulses.push(pulse);
     $("pulseSlots").append(pulse);
@@ -196,8 +213,18 @@ export function mountLab({ snapshot, enter, update, focus }) {
   function draw() {
     const s = read();
     $("labTarget").textContent = s.target + " 缸 · 起点 " + s.start + "°";
+    const motion = s.playing ? "播放" : s.demo ? "对照动画" : "暂停";
+    $("labState").textContent =
+      s.target +
+      " 缸 · " +
+      (s.failed ? "失火" : "正常") +
+      " · " +
+      (s.comparing ? "局部对照" : "整机") +
+      " · " +
+      motion;
     $("labPanel").classList.toggle("failed", s.failed);
     $("normal").setAttribute("aria-pressed", !s.failed);
+    $("normal").disabled = !s.failed;
     $("failed").setAttribute("aria-pressed", s.failed);
     $("labCount").textContent = s.count + " / 12";
     $("labGap").textContent = s.gap + "°";
@@ -207,17 +234,13 @@ export function mountLab({ snapshot, enter, update, focus }) {
       : s.failed
         ? "重看失火"
         : "模拟 " + s.target + " 缸失火";
-    $("normal").textContent = s.failed
-      ? "恢复正常"
-      : comparing
-        ? "正常"
-        : "播放整机";
+    $("normal").textContent = "恢复正常";
     $("rowName").textContent = comparing ? "右侧" : "实验";
     $("labQuestion").textContent = comparing
       ? "失火了，活塞为什么还在动？"
       : s.failed
         ? "少了一次做功，间隔变多长？"
-        : "如果一缸不燃烧，会发生什么？";
+        : "先观察 " + s.target + " 缸亮起的时刻。";
     $("labResult").textContent = comparing
       ? s.failed
         ? "做功时，左侧燃气向下推活塞。右侧没有燃烧，但其他缸仍使曲轴旋转，通过连杆带动活塞。"
