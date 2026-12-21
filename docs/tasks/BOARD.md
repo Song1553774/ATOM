@@ -16,7 +16,7 @@
 | TASK-009 | 沉浸式前端外观与布局 | P0 | Codex 执行智能体 | REVIEW | `769f13b` | 前端展示 | 见[交接](../handoff/TASK-009.md) |
 | TASK-010 | 三个视图按钮可逆拆装 R1 | P2 | Codex 执行智能体 | REVIEW | `1883a72` | 视图切换、模型拆装 | 见[交接](../handoff/TASK-010.md) |
 | TASK-011 | AI 自然语言理解与机械交互能力强化 | P0 | Codex 执行智能体 | REVIEW | `79bfe0d` | 导师、助手、语言回归 | 见[交接](../handoff/TASK-011.md)、[任务书](review/TASK-011.md) |
-| TASK-012 | 三维联动与运动曲线 | P0 | Codex 执行智能体 | PENDING | `10a8897` | 运动学采样、曲线与时间轴 | 接续 TASK-011，见[任务书](pending/TASK-012.md) |
+| TASK-012 | 三维联动与运动曲线 | P0 | Codex 执行智能体 | ACTIVE | `1022dbc` | 运动学采样、曲线与时间轴 | 接续 TASK-011，见[任务书](active/TASK-012.md) |
 | TASK-013 | 失火定量对照与导师读图 | P0 | Codex 执行智能体 | PENDING | `10a8897` | 同角对照、实验记录与导师 | 接续 TASK-012，见[任务书](pending/TASK-013.md) |
 | TASK-014 | 离线实验报告与数据导出 | P1 | Codex 执行智能体 | PENDING | `10a8897` | 报告快照、PDF 与 CSV | 接续 TASK-013，见[任务书](pending/TASK-014.md) |
 
