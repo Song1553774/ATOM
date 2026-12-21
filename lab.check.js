@@ -30,6 +30,9 @@ try {
   assert.ok((await p.textContent("#labState")).includes("7 缸 · 正常 · 整机"));
   await p.screenshot({ path: "dist/v12-normal.png" });
   // Keyboard cylinder selection: digits jump straight, arrows step in order.
+  await p.keyboard.type("12");
+  assert.equal((await read()).target, 12);
+  assert.equal(await p.innerText("#normal"), "恢复正常");
   await p.keyboard.press("5");
   assert.equal((await read()).target, 5);
   assert.ok((await p.textContent("#labTarget")).includes("5 缸"));

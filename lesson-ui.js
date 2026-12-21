@@ -162,6 +162,7 @@ export function mountLesson({ read, command }) {
     return b;
   }
   function show(stage, text, buttons = []) {
+    if (["report", "review", "transfer", "predict"].includes(stage)) setPhase("");
     session.stage = stage;
     $("topics").hidden = stage !== "predict";
     for (const b of $("topics").children)
@@ -206,7 +207,7 @@ export function mountLesson({ read, command }) {
     const preview = planPreview(design);
     const fold = $("planFold");
     $("planSummary").textContent = "计划步骤";
-    fold.open = true;
+    fold.open = !matchMedia("(max-width: 600px)").matches;
     stepsList.hidden = false;
     stepsList.replaceChildren();
     for (const label of preview.steps) {
@@ -341,8 +342,8 @@ export function mountLesson({ read, command }) {
       controller.signal,
       transport === requestDesign ? 12000 : 5000,
     );
-    busy = false;
     if (pending !== controller || !open) return;
+    busy = false;
     pending = null;
     controller.abort();
     session.source = sourceLabel(result.source);
@@ -433,8 +434,9 @@ export function mountLesson({ read, command }) {
   }
   // A short, cancellable gap after each frame so two phases can actually be seen.
   async function frame(ms = 650) {
+    const current = token;
     await new Promise((resolve) => setTimeout(resolve, ms));
-    return !token.cancelled;
+    return !current.cancelled;
   }
   function pairOf(normal, failed) {
     return {

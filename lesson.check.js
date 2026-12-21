@@ -50,6 +50,18 @@ try {
     ...patch,
   });
 
+  for (const action of ["退出实验", "结束实验", "自由探索", "恢复正常"]) {
+    await fresh();
+    await choose("活塞会停");
+    await choose("开始验证");
+    if (action === "自由探索") await p.click("#leaveLesson");
+    else await say(action);
+    const immediate = await read();
+    await p.waitForTimeout(1900);
+    const later = await read();
+    for (const key of ["active", "failed", "comparing", "playing", "angle"])
+      assert.equal(later[key], immediate[key], action + " " + key);
+  }
   // A. Adjacent valid events come from the timeline, including the 1-cylinder wrap.
   await fresh();
   await mock(
@@ -491,6 +503,7 @@ try {
     { timeout: 25000 },
   );
   s = await snap();
+  assert.equal(s.runs[0].pair.valid, true);
   assert.equal(s.runs[0].id, "paired_motion");
   assert.equal(s.runs[0].failed, true);
   assert.equal(await p.evaluate(() => window.ATOMLab.read().comparing), true);

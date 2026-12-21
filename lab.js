@@ -30,7 +30,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
   function execute(cmd) {
     const was = lab.active;
     if (!lab.command(cmd)) return false;
-    if (!["restore", "misfire"].includes(cmd.action)) demo = false;
+    if (cmd.action !== "misfire") demo = false;
     observing = false;
     const { active, target, start } = read();
     if (!active) {
@@ -66,7 +66,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
         jump ? start : null,
         cmd.action === "play"
           ? true
-          : cmd.action === "pause" || cmd.action === "overview" || jump
+          : ["pause", "overview", "restore"].includes(cmd.action) || jump
             ? false
             : null,
       );
@@ -173,14 +173,17 @@ export function mountLab({ snapshot, enter, update, focus }) {
     if (comparing) replay(true);
     else observe(true);
   }
+  let digitOneAt = -Infinity;
   document.addEventListener("keydown", (ev) => {
     if (!lab.active) return;
     const t = ev.target;
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     const k = ev.key;
-    if (/^[1-9]$|^1[0-2]$/.test(k)) {
+    const combined = performance.now() - digitOneAt < 700 && /^[0-2]$/.test(k);
+    digitOneAt = k === "1" && !combined ? performance.now() : -Infinity;
+    if (combined || /^[1-9]$/.test(k)) {
       ev.preventDefault();
-      pick(Number(k));
+      pick(combined ? 10 + Number(k) : Number(k));
       return;
     }
     if (k === "ArrowLeft" || k === "ArrowRight") {
@@ -212,9 +215,15 @@ export function mountLab({ snapshot, enter, update, focus }) {
   });
   function draw() {
     const s = read();
+    showState(s);
     $("labTarget").textContent = s.target + " 缸 · 起点 " + s.start + "°";
-    const motion = s.playing ? "播放" : s.demo ? "对照动画" : "暂停";
-    $("labState").textContent =
+    $("labPanel").classList.toggle("failed", s.failed);
+    // Render remaining controls only on commands.
+    renderControls(s);
+  }
+  function showState(s) {
+    const motion = s.playing ? "播放" : "暂停";
+    const label =
       s.target +
       " 缸 · " +
       (s.failed ? "失火" : "正常") +
@@ -222,7 +231,9 @@ export function mountLab({ snapshot, enter, update, focus }) {
       (s.comparing ? "局部对照" : "整机") +
       " · " +
       motion;
-    $("labPanel").classList.toggle("failed", s.failed);
+    if ($("labState").textContent !== label) $("labState").textContent = label;
+  }
+  function renderControls(s) {
     $("normal").setAttribute("aria-pressed", !s.failed);
     $("normal").disabled = !s.failed;
     $("failed").setAttribute("aria-pressed", s.failed);
@@ -277,7 +288,9 @@ export function mountLab({ snapshot, enter, update, focus }) {
   }
   function tick(angle) {
     lesson.tick();
-    if (!lab.active || last === Math.floor(angle)) return;
+    if (!lab.active) return;
+    showState(read());
+    if (last === Math.floor(angle)) return;
     last = Math.floor(angle);
     const s = read();
     if (comparing) {
@@ -294,8 +307,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
       $("replayLab").textContent = demo ? "慢放中 · 从头播放" : "重播做功冲程";
     }
     if (!comparing) {
-      if (!s.failed)
-        $("normal").textContent = s.playing ? "暂停整机" : "播放整机";
+
       const gap = s.failed && s.event === s.target;
       $("eventNow").textContent =
         (observing ? "慢放 · " : "") +
