@@ -1,0 +1,191 @@
+[
+  {
+    "http": 200,
+    "x-atom-tokens": "663",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "2754",
+    "input": "没点火它肯定就停了",
+    "source": "在线适配器",
+    "design": {
+      "version": 2,
+      "goal": "motion",
+      "n": 7,
+      "hypothesis": "motion_stops",
+      "observations": [
+        "paired_motion",
+        "piston_height"
+      ],
+      "move": "design",
+      "questionFocus": "motion_source"
+    },
+    "rejected": "",
+    "stage": "plan",
+    "review": "· 同缸并排运动：185° 停帧，右侧无燃烧（失火缸）\n· 两个相位的活塞销高度：108° 销高 2.431，175° 销高 1.657（在动）；同角度对照 108° 正常 2.431 / 失火 2.431，工况一致\n\n失火缸的活塞是谁带动的？",
+    "report": "最初判断 · 没点火它肯定就停了\n学习假设 · 失火后活塞会停\n实际采样 · 7 缸\n· 同缸并排运动：185° 停帧，右侧无燃烧（失火缸）\n· 两个相位的活塞销高度：108° 销高 2.431，175° 销高 1.657（在动）；同角度对照 108° 正常 2.431 / 失火 2.431，工况一致\n同角度 228° 正常销高 2.431、失火销高 2.431；另一相位 295° 销高 1.657。机构仍在动，燃烧却没有发生。\n提示 · 1 次\n换缸作答 · 11 缸 还会动 讲解后答对，与采样吻合\n仍未验证 · 已看过讲解，未独立复述传动关系",
+    "result": "首测漏燃烧标记，已修复"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "822",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "1748",
+    "input": "没点火它肯定就停了",
+    "source": "在线适配器",
+    "design": {
+      "version": 2,
+      "goal": "motion",
+      "n": 7,
+      "hypothesis": "motion_stops",
+      "observations": [
+        "combustion_marker",
+        "piston_height"
+      ],
+      "move": "design",
+      "questionFocus": "motion_source"
+    },
+    "rejected": "",
+    "stage": "plan",
+    "review": "· 同角度燃烧标记：7 缸 108° 无燃烧\n· 两个相位的活塞销高度：108° 销高 2.431，175° 销高 1.657（在动）；同角度对照 108° 正常 2.431 / 失火 2.431，工况一致\n\n失火缸的活塞是谁带动的？",
+    "report": "最初判断 · 没点火它肯定就停了\n学习假设 · 失火后活塞会停\n实际采样 · 7 缸\n· 同角度燃烧标记：7 缸 108° 无燃烧\n· 两个相位的活塞销高度：108° 销高 2.431，175° 销高 1.657（在动）；同角度对照 108° 正常 2.431 / 失火 2.431，工况一致\n同角度 228° 正常销高 2.431、失火销高 2.431；另一相位 295° 销高 1.657。机构仍在动，燃烧却没有发生。\n提示 · 1 次\n换缸作答 · 11 缸 还会动 讲解后答对，与采样吻合\n仍未验证 · 已看过讲解，未独立复述传动关系",
+    "result": "常规动画复测通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "822",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "1791",
+    "input": "不点火活塞肯定会停止运动",
+    "source": "在线适配器",
+    "design": {
+      "version": 2,
+      "goal": "motion",
+      "n": 7,
+      "hypothesis": "motion_stops",
+      "observations": [
+        "combustion_marker",
+        "piston_height"
+      ],
+      "move": "design",
+      "questionFocus": "motion_source"
+    },
+    "rejected": "",
+    "stage": "plan",
+    "review": "· 同角度燃烧标记：7 缸 108° 无燃烧\n· 两个相位的活塞销高度：108° 销高 2.431，175° 销高 1.657（在动）；同角度对照 108° 正常 2.431 / 失火 2.431，工况一致\n\n失火缸的活塞是谁带动的？",
+    "report": "最初判断 · 不点火活塞肯定会停止运动\n学习假设 · 失火后活塞会停\n实际采样 · 7 缸\n· 同角度燃烧标记：7 缸 108° 无燃烧\n· 两个相位的活塞销高度：108° 销高 2.431，175° 销高 1.657（在动）；同角度对照 108° 正常 2.431 / 失火 2.431，工况一致\n同角度 228° 正常销高 2.431、失火销高 2.431；另一相位 295° 销高 1.657。机构仍在动，燃烧却没有发生。\n提示 · 0 次\n换缸作答 · 11 缸 还会动 独立答对，与采样吻合\n仍未验证 · 尚未独立解释曲轴如何带动活塞",
+    "result": "减少动态效果通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "828",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "843",
+    "input": "还在动说明没失火",
+    "source": "在线适配器",
+    "design": {
+      "version": 2,
+      "goal": "motion",
+      "n": 7,
+      "hypothesis": "motion_proves_burn",
+      "observations": [
+        "pulse_timeline",
+        "combustion_marker"
+      ],
+      "move": "design",
+      "questionFocus": "evidence_of_combustion"
+    },
+    "rejected": "",
+    "stage": "plan",
+    "review": "· 脉冲缺口位置：缺失缸 7，缺口起点 60°，间隔 120°\n· 同角度燃烧标记：7 缸 108° 无燃烧\n\n活塞仍在运动，单凭这一点能说明发生了燃烧吗？",
+    "report": "最初判断 · 还在动说明没失火\n学习假设 · 活塞还在动，所以没有失火\n实际采样 · 7 缸\n· 脉冲缺口位置：缺失缸 7，缺口起点 60°，间隔 120°\n· 同角度燃烧标记：7 缸 108° 无燃烧\n同角度 228° 正常销高 2.431、失火销高 2.431；另一相位 295° 销高 1.657。机构仍在动，燃烧却没有发生。\n提示 · 0 次\n换缸作答 · 11 缸 还会动 独立答对，与采样吻合\n仍未验证 · 尚未独立解释曲轴如何带动活塞",
+    "result": "失火反问对照通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "817",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "884",
+    "input": "我知道曲轴带动，想看节奏",
+    "source": "在线适配器",
+    "design": {
+      "version": 2,
+      "goal": "rhythm",
+      "n": 7,
+      "hypothesis": "unknown",
+      "observations": [
+        "event_gap",
+        "adjacent_events"
+      ],
+      "move": "rhythm",
+      "questionFocus": "gap_arithmetic"
+    },
+    "rejected": "",
+    "stage": "plan",
+    "review": "· 缺失事件与最大间隔：每周期 11 次，最大间隔 120°（缺口起点 60°）\n· 缺口前后有效事件：1 缸 0° → 5 缸 120°（缺失 7 缸 60°；采样角 108°，本缸相位 48°）\n\n缺口前后两次有效做功之间隔了多少度？",
+    "report": "最初判断 · 未记录\n学习假设 · 有效做功间隔变长\n实际采样 · 7 缸\n· 缺失事件与最大间隔：每周期 11 次，最大间隔 120°（缺口起点 60°）\n· 缺口前后有效事件：1 缸 0° → 5 缸 120°（缺失 7 缸 60°；采样角 108°，本缸相位 48°）\n缺口前后相隔 120°（5 缸 120° → 3 缸 240°，缺失 11 缸 180°）。\n提示 · 0 次\n换缸作答 · 11 缸 120° 独立答对，与采样吻合\n仍未验证 · 尚未独立解释缺口两侧的间隔",
+    "result": "节奏通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "811",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "966",
+    "input": "换一缸影响一样吗",
+    "source": "在线适配器",
+    "design": {
+      "version": 2,
+      "goal": "repeat",
+      "n": 7,
+      "hypothesis": "unknown",
+      "observations": [
+        "event_gap",
+        "adjacent_events"
+      ],
+      "move": "repeat",
+      "questionFocus": "transfer_difference"
+    },
+    "rejected": "",
+    "stage": "plan",
+    "review": "· 缺失事件与最大间隔：每周期 11 次，最大间隔 120°（缺口起点 60°）\n· 缺口前后有效事件：1 缸 0° → 5 缸 120°（缺失 7 缸 60°；采样角 108°，本缸相位 48°）\n\n换一个缸失火，哪些量会变？",
+    "report": "最初判断 · 未记录\n学习假设 · 不同缸失火影响不同\n实际采样 · 7 缸\n· 缺失事件与最大间隔：每周期 11 次，最大间隔 120°（缺口起点 60°）\n· 缺口前后有效事件：1 缸 0° → 5 缸 120°（缺失 7 缸 60°；采样角 108°，本缸相位 48°）\n7 缸缺口 60°，11 缸缺口 180°；两次都是 11 次、最大 120°。变的只有缺失缸号和角度。\n7 缸缺口 60°，11 缸缺口 180°；两次都是 11 次、最大 120°。变的只有缺失缸号和角度。\n提示 · 2 次\n换缸作答 · 11 缸 什么都不变 需复习，11 缸 只有缺失缸号和角度变了 提示后答对，与采样吻合\n仍未验证 · 还没有独立说明换缸后哪些量保持、哪些量改变",
+    "result": "换缸重试通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "1755",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "1273",
+    "input": "活塞下面那根斜着的杆子有什么用",
+    "source": "DeepSeek",
+    "answer": "那是连杆。活塞只能上下走，连杆却斜着摆，把活塞的往复运动传给曲轴，让曲轴转起来。它的两头分别是活塞销和曲柄销，靠摆动把直线变成旋转。",
+    "result": "连杆通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "1845",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "2316",
+    "input": "它有什么用",
+    "source": "DeepSeek",
+    "answer": "你现在选中的是飞轮，一个大圆盘。它的作用是把转动能量存起来：做功冲程时吸收能量，其他冲程再放出来，帮助曲轴转得更平稳，减小转速波动。它不直接推活塞。想看清它和连杆、曲轴怎么连，我可以把视角对准它们。",
+    "result": "已点选飞轮，指代通过"
+  },
+  {
+    "http": 200,
+    "x-atom-tokens": "1817",
+    "x-atom-model": "deepseek-v4.1-flash-1214",
+    "x-atom-status": "200",
+    "x-atom-ms": "1666",
+    "input": "一缸进气的时候七缸在干什么",
+    "source": "DeepSeek",
+    "answer": "一缸进气时，七缸在六点火序中错开，可能是做功或排气，取决于点火顺序；当前曲轴约171.5°，七缸显示做功。光凭‘一缸进气’不能唯一确定七缸，得看V12的点火顺序。\n两缸共用曲柄销，缸轴夹角为 60°。按点火顺序，7 缸比 1 缸晚 60°。活塞随曲轴运动，气门按各缸相位开闭。",
+    "result": "模型答错且启动比较，修复后由本地模型负责"
+  }
+]
