@@ -2,6 +2,7 @@ import { partReply } from "./part-questions.js";
 import { order, stages, state } from "./engine.js";
 import { catalog } from "./catalog.js";
 import { local, validate } from "./commands.js";
+import { cylinderQuery, describeCylinder } from "./cylinders.js";
 export const topics = {
   piston: [
     "活塞",
@@ -58,6 +59,21 @@ export const topics = {
     "crank",
   ],
 };
+const CN = "零 一 二 三 四 五 六 七 八 九 十 十一 十二".split(" ");
+// "比较1和7缸" and "六缸和七缸有什么不同" both map to the same compare tool.
+// The command whitelist (validate) is unchanged; only the wording is widened.
+function compareCylinders(text) {
+  const t = String(text ?? "")
+    .replace(/[\s，。？！、,?!]/g, "")
+    .replace(/十二|十一|[一二三四五六七八九十]/g, (x) => CN.indexOf(x));
+  const m = t.match(
+    /^(?:请)?(?:帮我)?(?:为什么|比较|对比|查看)?第?(\d+)号?(?:气?缸)?(?:和|与|跟|对比)第?(\d+)号?气?缸(?:的)?(?:运动状态|运动|相位|冲程)?(?:有什么)?(?:不同|不一样|有什么区别|差异|对比)?$/,
+  );
+  if (!m) return null;
+  const a = +m[1];
+  const b = +m[2];
+  return order.includes(a) && order.includes(b) && a !== b ? { a, b } : null;
+}
 export function experiment([first, second], a, b) {
   let best = null,
     score = Infinity;
@@ -133,6 +149,13 @@ export function coach(text, c) {
   if (invalidCylinder(text))
     return { answer: "无法确认目标。这台 V12 的气缸编号为 1 到 12。" };
 
+  // Dual-cylinder facts are answered from the local phase model, never from a
+  // single sampled frame, with the angle basis stated in the reply.
+  const query = cylinderQuery(text);
+  if (query) return { answer: describeCylinder(query) };
+  const cmp = compareCylinders(text);
+  if (cmp) return { tool: { action: "compare", a: cmp.a, b: cmp.b }, answer: "" };
+
   const reply = partReply(text, c.topic, c);
   if (reply)
     return {
@@ -201,7 +224,11 @@ export function coach(text, c) {
       answer:
         "功率取决于转矩和转速。这个模型只有运动学和理想配气数据，无法测出真实马力。",
     };
+  // "活塞下面那根斜着的杆子" refers to the connecting rod, not the piston:
+  // a positional rod hint must win over the earlier piston keyword.
+  const rodHint = /活塞.*(?:下面|下方).*斜着?.*(?:杆|连杆)/.test(text);
   const topic =
+    (rodHint ? "rod" : null) ||
     Object.keys(topics).find((k) => text.includes(topics[k][0])) ||
     Object.keys(topics).find((k) => new RegExp(topics[k][1]).test(text)) ||
     (/它|这个|那个|刚才/.test(text) ? c.topic : null);

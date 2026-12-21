@@ -15,9 +15,11 @@ export const moveIds = [
 ];
 export const hypothesisIds = [
   "motion_stops",
+  "motion_continues",
   "motion_proves_burn",
   "crank_drives_piston",
   "rhythm_unchanged",
+  "rhythm_gap_shorter",
   "rhythm_gap_doubles",
   "fault_local",
   "fault_cylinder_specific",
@@ -84,9 +86,11 @@ const goalObservations = {
 };
 const hypothesisText = {
   motion_stops: "失火后活塞会停",
+  motion_continues: "不点火活塞还会动",
   motion_proves_burn: "活塞还在动，所以没有失火",
   crank_drives_piston: "是曲轴在带动活塞",
   rhythm_unchanged: "有效做功间隔不变",
+  rhythm_gap_shorter: "有效做功间隔变短",
   rhythm_gap_doubles: "有效做功间隔变长",
   fault_local: "哪一缸失火都一样",
   fault_cylinder_specific: "不同缸失火影响不同",
@@ -207,28 +211,46 @@ export function gradeFocus(focus, id, facts = {}) {
   return false;
 }
 export function parseTarget(text, current) {
-  const m = String(text).match(
+  const s = String(text);
+  // "换一缸/换一个缸" uses 一 as an indefinite article: keep the current
+  // target cylinder. Only an explicit 换到/换成/换第 pins a new cylinder.
+  const pin = s.match(
+    /换(?:到|成|第)\s*第?\s*([零一二三四五六七八九十两\d]+)\s*号?\s*(?:气缸|缸|号)/,
+  );
+  const m = s.match(
     /第?([零一二三四五六七八九十两\d]+)\s*号?\s*(?:气缸|缸|号)/,
   );
-  if (!m) return current;
+  if (!pin && !m) return current;
+  const raw = (pin && pin[1]) || m[1];
   const n =
-    Number(m[1]) ||
-    "零 一 二 三 四 五 六 七 八 九 十 十一 十二".split(" ").indexOf(m[1]);
+    Number(raw) ||
+    "零 一 二 三 四 五 六 七 八 九 十 十一 十二".split(" ").indexOf(raw);
+  if (n === 1 && !pin && /换\s*一\s*(?:个)?\s*缸/.test(s)) return current;
   return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(n) ? n : null;
 }
 export function hypothesisFor(text, fallback = "unknown", goal = "") {
   const t = String(text ?? "");
-  if (/不确定|未必|可能|不知道|说不准|不会停|不能证明|不能说明/.test(t)) return fallback;
-  // A viewing request states no expectation, so it must not be dressed up as one.
-  if (/想看|看看|看一下|想了解|想确认|为什么|怎么/.test(t)) return fallback;
-  // A rhetorical denial is still an assertion: "哪来的失火", "明明还在动".
+  // Hedged or uncertain wording is never an assertion. 可能 only counts outside
+  // 怎么可能 (可 is preceded by 么), because that is a rhetorical denial, not
+  // genuine uncertainty.
+  if (
+    /不确定|未必|不知道|说不准|不会停|不能证明|不能说明|是否|(?<![么])可能/.test(t)
+  )
+    return fallback;
+  // A rhetorical denial keeps its meaning despite a question mark:
+  // "明明还在动，哪来的失火？" / "还在转，怎么可能失火？"
   if (
     /明明|哪来|怎么可能|怎么会|根本没/.test(t) &&
     /还在动|没停|在转|失火|燃烧|点火/.test(t)
   )
     return "motion_proves_burn";
+  // A viewing request states no expectation, so it must not be dressed up as one.
+  if (/想看|看看|看一下|想了解|想确认|为什么|怎么(?!可能|会)/.test(t))
+    return fallback;
   // A question or a negation is not an assertion. "会停吗" must not become "活塞会停".
   if (/[吗？?]|吧/.test(t) && !/肯定|一定|就是/.test(t)) return fallback;
+  // Open-ended consequences are questions too: "不点火会怎样" is not "会停".
+  if (/会怎样|会怎么样|会不会|能不能/.test(t)) return fallback;
   if (/不是|未必|不靠|没有|不会|不能|难说/.test(t) && /曲轴|连杆|带动|驱动/.test(t))
     return fallback;
   if (goal === "repeat") {
@@ -237,9 +259,17 @@ export function hypothesisFor(text, fallback = "unknown", goal = "") {
   }
   if (goal === "rhythm") {
     if (/不变|一样|相同|没变/.test(t)) return "rhythm_unchanged";
-    if (/变长|变大|变短|多少度|间隔|缺口/.test(t)) return "rhythm_gap_doubles";
+    if (/变短|缩短/.test(t)) return "rhythm_gap_shorter";
+    if (/变长|变大|多少度|间隔|缺口/.test(t)) return "rhythm_gap_doubles";
   }
-  if (/不点火|活塞.*停|不会动|不动了|肯定停/.test(t)) return "motion_stops";
+  // Keep the student's own direction for ignition-off statements: "还能动" is
+  // not "会停".
+  if (/没点火|不点火/.test(t)) {
+    if (/还能动|也能动|照动|照样|还在动/.test(t)) return "motion_continues";
+    if (/不动|停/.test(t)) return "motion_stops";
+  }
+  if (/活塞.*(?:会停|停了|停住|停下来)|肯定停|不动了|不会动/.test(t))
+    return "motion_stops";
   if (/还在动|没停|没失火|没有失火|根本没/.test(t))
     return "motion_proves_burn";
   if (/曲轴|连杆|带动|驱动|惯性/.test(t)) return "crank_drives_piston";
@@ -266,9 +296,15 @@ export function designFromLegacy(plan, ctx) {
   const list =
     hypothesis === "motion_proves_burn"
       ? ["pulse_timeline", "combustion_marker"]
-      : (legacyObservations[move] ?? ["combustion_marker"]).filter((id) =>
-          goalObservations[goal].includes(id),
-        );
+      : hypothesis === "motion_continues"
+        ? ["piston_height", "combustion_marker"]
+        : hypothesis === "motion_stops"
+          ? ["combustion_marker", "piston_height"]
+        : hypothesis === "rhythm_gap_shorter"
+          ? ["event_gap", "adjacent_events"]
+          : (legacyObservations[move] ?? ["combustion_marker"]).filter((id) =>
+              goalObservations[goal].includes(id),
+            );
   let questionFocus = focusFromMove[move] ?? "clarify";
   // A prediction inside a rhythm or cross-cylinder goal must not fall back to a combustion question.
   if (["design", "compare", "rhythm", "repeat"].includes(move))

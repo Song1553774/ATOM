@@ -195,6 +195,8 @@ test("system prompt states enums, limits and prohibitions", () => {
     "pulse_timeline",
     "adjacent_events",
     "valve_state",
+    "motion_continues",
+    "rhythm_gap_shorter",
     "questionFocus",
     "禁止",
   ])

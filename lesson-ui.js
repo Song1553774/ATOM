@@ -397,6 +397,15 @@ export function mountLesson({ read, command }) {
     session.goal = design.goal;
     session.hypothesis = design.hypothesis;
     session.reason = planPreview(design).why;
+    // Free-text predictions keep the student's own wording for the review,
+    // even when no button phrase matched ("不点火活塞也能动" etc.).
+    if (
+      session.stage === "predict" &&
+      design.hypothesis &&
+      design.hypothesis !== "unknown" &&
+      !session.predictionOriginal
+    )
+      session.predictionOriginal = text;
 
     updateEvidence();
     if (design.n !== read().target) run("select", design.n);
