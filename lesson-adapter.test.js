@@ -19,7 +19,7 @@ const lab = {
 };
 const request = {
   text: "第七缸不点火，活塞会停吗",
-  ctx: { stage: "predict", goal: "motion", prediction: "", hint: 0, attempts: 0, observed: [], lab },
+  ctx: { stage: "predict", goal: "motion", prediction: "", hint: 0, attempts: 0, observed: [], rounds: [{answer: "我看到了缺口", reason: ""}], verified: ["event_gap"], missing: ["adjacent_events"], lab },
 };
 const design = {
   version: VERSION,
@@ -78,6 +78,7 @@ test("adapter sends a bounded JSON-mode request and returns a validated plan", a
   assert.ok(sink.body.messages[0].content.includes("questionFocus"));
   assert.ok(sink.body.messages[0].content.includes("禁止"));
   const payload = JSON.parse(sink.body.messages[1].content);
+  for (const key of ["rounds", "verified", "missing"]) assert.deepEqual(payload[key], request.ctx[key]);
   assert.equal(payload.n, 7);
   assert.equal(payload.lab.angle, 108);
   assert.equal(Object.hasOwn(payload, "session"), false);

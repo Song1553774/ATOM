@@ -358,6 +358,7 @@ test("rhythm and cross-cylinder predictions no longer ask about combustion", () 
 });
 
 test("questions are not predictions and negations are not understanding", () => {
+  for (const text of ["活塞不会停", "活塞还在动，但不能证明有燃烧", "活塞明明还在动，是否失火我不确定"]) assert.equal(hypothesisFor(text), "unknown");
   assert.equal(hypothesisFor("活塞会停吗"), "unknown");
   assert.equal(hypothesisFor("不是曲轴带动的吧"), "unknown");
   assert.equal(hypothesisFor("曲轴真的会带动它吗？"), "unknown");

@@ -38,6 +38,8 @@ export function localPlan({ text, lab, stage, goal }) {
     )
   )
     return plan("limits");
+  if (/直接.*(原理|解释)|讲.*原理/.test(text)) return plan("explain");
+  if (/看清.*(不懂|不明白|不理解)/.test(text)) return plan("clarify");
   if (/提示|没看|看不|不懂|不确定|不知道/.test(text)) return plan("hint");
   if (/不同.*缸|每个缸|换.*缸|多次|一样吗/.test(text))
     return plan("repeat", "repeat");

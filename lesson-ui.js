@@ -1,4 +1,4 @@
-import { goals, evidence, checkPair, decideDesign } from "./lesson.js";
+import { goals, evidence, checkPair, decideDesign, localPlan } from "./lesson.js";
 import {
   adjacentFrom,
   compareCylinders,
@@ -58,6 +58,7 @@ export function mountLesson({ read, command }) {
       hint: 0,
       attempts: [],
       transferBase: null,
+      completed: [],
       rounds: [],
       verified: [],
       missing: [],
@@ -129,6 +130,7 @@ export function mountLesson({ read, command }) {
     token = { cancelled: false };
     pending?.abort();
     pending = null;
+    waitingFor?.(true);
     waitingFor = null;
     clearTimeout(waitTimer);
     busy = false;
@@ -142,7 +144,8 @@ export function mountLesson({ read, command }) {
         resolve(value);
       };
       waitTimer = setTimeout(() => done(null), ms);
-      waitingFor = () => {
+      waitingFor = (cancelled = false) => {
+        if (cancelled) return done(null);
         if (predicate()) done(read());
       };
     });
@@ -315,13 +318,18 @@ export function mountLesson({ read, command }) {
     }
     cancel();
     safe("pause");
+    const next = localPlan({text, stage: session.stage, goal: session.goal, lab: read()});
+    if (next.goal !== session.goal || (next.n && next.n !== read().target)) {
+      reset();
+      session.goal = next.goal;
+    }
     record("你", text);
     // Keep only the latest two answered rounds for the decision maker.
-    session.rounds.push({ answer: text });
-    if (session.rounds.length > 2) session.rounds.shift();
+    rememberAnswer(text);
+
     setPhase("正在理解问题");
     // Keep both the first view and the latest one; changing a prediction must not erase history.
-    if (predictionText.test(text)) {
+    if (predictionText.test(text) || (session.stage === "predict" && /我猜|我认为|肯定|说明|明明/.test(text))) {
       if (!session.predictionOriginal) session.predictionOriginal = text;
       session.prediction = text;
     }
@@ -377,15 +385,22 @@ export function mountLesson({ read, command }) {
     return res.json();
   }
   function adopt(design, text) {
+    if (session.goal !== design.goal) {
+      const latest = session.rounds.at(-1);
+      const source = session.source;
+      const meta = session.meta;
+      const rejected = session.rejected;
+      reset();
+      Object.assign(session, {source, meta, rejected, rounds: latest ? [latest] : []});
+    }
     session.design = design;
     session.goal = design.goal;
     session.hypothesis = design.hypothesis;
     session.reason = planPreview(design).why;
-    if (session.rounds.length)
-      session.rounds[session.rounds.length - 1].reason = session.reason;
+
     updateEvidence();
     if (design.n !== read().target) run("select", design.n);
-    if (["limits", "clarify", "explain", "hint"].includes(design.move))
+    if (["limits", "clarify", "explain", "hint", "transfer"].includes(design.move))
       return textOnly(design, text);
     return preview(design);
   }
@@ -405,10 +420,7 @@ export function mountLesson({ read, command }) {
     planCard(design);
     show(
       "plan",
-      "计划：" +
-        p.steps.join(" → ") +
-        "\n" +
-        "先看这些现象，再决定下一步。",
+      p.steps.join(" → "),
       [
         ["开始验证", () => runDesign(design)],
         ["修改预测", predict],
@@ -416,7 +428,7 @@ export function mountLesson({ read, command }) {
       ],
     );
   }
-  function textOnly(design) {
+  function textOnly(design, text) {
     clearPlan();
     setPhase("");
     if (design.move === "limits")
@@ -425,6 +437,10 @@ export function mountLesson({ read, command }) {
         "本实验只支持 1–12 缸中一缸失火。事件数无法换算成功率、缸压、振动或转速。",
         [["验证单缸", predict]],
       );
+    if (design.move === "transfer") return transfer();
+    if (design.move === "clarify" && /看清.*(不懂|不明白|不理解)/.test(text)) {
+      return show("review", {motion: "你判断燃烧的依据是活塞位置，还是燃烧标记？", rhythm: "你量的是相邻计划点，还是缺口两侧的有效峰？", repeat: "你比较的是缺口的位置，还是每周期的总次数？"}[session.goal], [["直接讲原理", explain], ["重新探究", predict]]);
+    }
     if (design.move === "clarify") return clarify();
     if (design.move === "explain") return explain();
     return hint();
@@ -514,31 +530,7 @@ export function mountLesson({ read, command }) {
       return { id, n: s.target, ...a };
     }
     // Motion evidence: a real normal/misfire pair at one angle, then a second misfire phase.
-    if (id === "piston_height") {
-      run("overview");
-      if (read().failed) run("restore");
-      const normal = run("sample");
-      if (!(await frame())) return null;
-      run("misfire");
-      const a = run("sample");
-      if (!(await frame())) return null;
-      const b = run("still");
-      return {
-        id,
-        n: a.target,
-        ...pairOf(normal, a),
-        angleA: a.angle,
-        angleB: b.angle,
-        pinA: a.pin,
-        pinB: b.pin,
-        normalPin: normal.pin,
-        failed: a.failed,
-        moving: a.failed && Math.abs(a.pin - b.pin) > 1e-6,
-        samples: [evidence(normal), evidence(a), evidence(b)],
-      };
-    }
-    // paired_motion: real animation when motion is allowed, two static phases otherwise.
-    if (reduced()) {
+    if (id === "piston_height" || reduced()) {
       run("overview");
       if (read().failed) run("restore");
       const normal = run("sample");
@@ -549,7 +541,7 @@ export function mountLesson({ read, command }) {
       const b = run("still");
       return {
         id: "piston_height",
-        substitutedFrom: "paired_motion",
+        ...(id === "paired_motion" ? { substitutedFrom: id } : {}),
         n: a.target,
         ...pairOf(normal, a),
         angleA: a.angle,
@@ -563,7 +555,9 @@ export function mountLesson({ read, command }) {
       };
     }
     run("overview");
-    if (!read().failed) run("misfire");
+    if (read().failed) run("restore");
+    const normal = run("sample");
+    run("misfire");
     const before = run("sample");
     run("replay");
     const done = await waitFor(() => !read().demo, 6000);
@@ -576,12 +570,15 @@ export function mountLesson({ read, command }) {
       comparing: done.comparing,
       failed: done.failed,
       pin: done.pin,
-      ...pairOf(before, done),
+      ...pairOf(normal, before),
+      moving: Math.abs(done.pin - before.pin) > 1e-6,
+      samples: [evidence(normal), evidence(before), evidence(done)],
     };
   }
   async function runDesign(design) {
     const mine = token;
     session.runs = [];
+    updateEvidence();
     if (stepsList.children.length)
       for (const li of stepsList.children) li.dataset.state = "active";
     for (const id of design.observations) {
@@ -599,7 +596,7 @@ export function mountLesson({ read, command }) {
         r = null;
       }
       if (mine.cancelled) return;
-      if (!r) {
+      if (!r || (r.pair && (!r.pair.valid || !r.moving))) {
         session.reason = "观察没有完成，已交还控制。";
         return takeOver();
       }
@@ -611,6 +608,7 @@ export function mountLesson({ read, command }) {
       record("引导", id);
     }
     if (mine.cancelled) return;
+    session.completed.push(read().target + " 缸\n" + describe());
     collapsePlan();
     review(design);
   }
@@ -771,7 +769,13 @@ export function mountLesson({ read, command }) {
       ],
     );
   }
+  function rememberAnswer(answer) {
+    session.rounds.push({ answer, reason: answer.match(/因为(.+)/)?.[1] ?? "" });
+    session.rounds = session.rounds.slice(-2);
+  }
   function judge(id, design) {
+    rememberAnswer(labelOf(questionFor(design.questionFocus), id));
+    if (id === "unsure") return hint();
     const facts = focusFacts(design);
     if (design.questionFocus === "transfer_difference") {
       // This one is a prediction; real mastery is only recorded after the cross-cylinder samples.
@@ -783,8 +787,7 @@ export function mountLesson({ read, command }) {
       return wrongAnswer(labelOf(questionFor(design.questionFocus), id), design);
     if (design.questionFocus === "gap_arithmetic")
       session.hypothesis = "rhythm_gap_doubles";
-    if (["motion_source", "evidence_of_combustion"].includes(design.questionFocus))
-      session.hypothesis = "crank_drives_piston";
+
     return transfer();
   }
   function labelOf(q, id) {
@@ -795,6 +798,8 @@ export function mountLesson({ read, command }) {
     clearPlan();
     const s = read();
     const goal = session.design?.goal ?? session.goal;
+    if (s.failed) safe(goal === "motion" && (s.comparing || session.hint > 1) ? "still" : "sample");
+    if (session.goal === "repeat") return show("review", session.hint === 1 ? "定位缺口，记下当前缸号和角度。" : "换缸后分别比较缺口位置、次数和最大间隔。", [["没看清", hint], ["换缸验证", transfer], ["直接讲原理", explain]]);
     if (session.hint === 1)
       return show(
         "review",
@@ -814,7 +819,7 @@ export function mountLesson({ read, command }) {
         "review",
         goal === "rhythm"
           ? "把画面停在缺口同一角度：缺口前的峰仍按 60° 出现，缺口让下一个有效峰多等了一段。看缺口两侧的峰和它们之间的间隔。"
-          : "把画面停在同一角度：左侧有橙光，右侧没有；两侧活塞销高度相同。这说明机构仍被曲轴带着。",
+          : "在同一角度比较燃烧标记和活塞销高度，再换一个相位检查机构是否仍在运动。",
         [
           ["再看一次", () => rerun()],
           ["直接讲原理", explain],
@@ -828,14 +833,11 @@ export function mountLesson({ read, command }) {
   }
   function explain() {
     clearPlan();
-    safe("overview");
-    if (!read().failed) safe("misfire");
-    safe("still");
     session.assisted = true;
-    session.reason = "用同一时刻的两组机构定位传动关系，右侧蓝色标出连杆。";
+    session.reason = "原理讲解";
     show(
       "review",
-      "下方旋转的是曲轴，右侧蓝色斜杆是连杆。其他缸做功和系统惯性维持曲轴旋转，连杆仍带动失火缸的活塞。活塞运动不能证明燃烧发生。",
+      session.goal === "motion" ? "其他缸做功和系统惯性维持曲轴旋转，连杆仍带动失火缸的活塞。活塞运动不能证明燃烧发生。" : session.goal === "rhythm" ? "相邻计划事件相隔 60°。跳过一次做功后，两侧有效峰相隔 120°。" : "换缸改变缺口位置。单缸持续失火时，每周期仍有 11 次有效事件，最大间隔仍为 120°。",
       [
         ["换缸验证", transfer],
         ["看节奏", () => answer("想看做功间隔")],
@@ -849,7 +851,7 @@ export function mountLesson({ read, command }) {
     if (session.clarifyCount > 1)
       return show(
         "review",
-        "换个角度：你卡住的是“燃烧有没有发生”，不是“活塞动不动”。先看整机少掉的那次做功在哪，再看目标缸橙光有没有亮。",
+        "你想核对哪条证据？可以先定位缺口，也可以观察目标缸的燃烧标记。",
         [
           ["看整机缺口", () => answer("想看做功间隔")],
           ["看目标缸橙光", () => answer("想看活塞为什么还在动")],
@@ -877,6 +879,8 @@ export function mountLesson({ read, command }) {
     safe("select", n);
     run("overview");
     session.runs = [];
+    session.verified = [];
+    session.missing = [];
     const t = transferFor(session.goal, n);
     session.reason =
       "换一个缸，先答再核对；答错可以重试。跨缸只比较可比较的量。";
@@ -887,6 +891,7 @@ export function mountLesson({ read, command }) {
     );
   }
   function verify(id, t, label) {
+    rememberAnswer(label);
     const before = session.transferBase;
     const s = read();
     safe("overview");
@@ -952,7 +957,7 @@ export function mountLesson({ read, command }) {
       extra = { ...facts, after: { n: after.target, start: after.start } };
       session.rows.push(evidence(after));
     }
-    session.attempts.push({ n: s.target, id, label, ok, before, extra });
+    session.attempts.push({ n: s.target, id, label, ok, before, extra, truth, assisted: session.assisted, hints: session.hint });
     if (!ok) {
       session.hint++;
       return show(
@@ -960,7 +965,7 @@ export function mountLesson({ read, command }) {
         "记录你的答案：" +
           label +
           "。先别急，回到画面再核对一次。\n" +
-          (session.hint === 1
+          (session.goal === "motion" ? "提示：比较同缸两个相位的销高，再检查燃烧标记。" : session.goal === "rhythm" ? "提示：从缺口前一个有效峰数到下一个有效峰。" : session.hint === 1
             ? "提示：把两缸的证据并排看，逐项比较缺失缸号、角度、次数和间隔。"
             : "提示：次数和间隔是周期统计，缺失缸号和角度是位置。"),
         [
@@ -983,7 +988,7 @@ export function mountLesson({ read, command }) {
     clearPlan();
     const a = session.attempts;
     session.reason = "记录本次实际采样和换缸作答。提示次数不代表掌握程度。";
-    const runs = session.runs.length ? describe() : "还没有完成观察";
+    const runs = [...session.completed, ...a.map(x => x.truth)].filter(Boolean).join("\n") || "还没有完成观察";
     const first = session.predictionOriginal || session.prediction || "未记录";
     const latest = session.prediction || first;
     show(
@@ -992,7 +997,7 @@ export function mountLesson({ read, command }) {
         first +
         (latest !== first ? "\n最新预测 · " + latest : "") +
         "\n学习假设 · " +
-        hypothesisLabel(session.design?.hypothesis ?? session.hypothesis ?? "unknown") +
+        hypothesisLabel(session.hypothesis) +
         "\n实际采样 · " +
         runs +
         "\n提示 · " +
@@ -1007,16 +1012,16 @@ export function mountLesson({ read, command }) {
                   " 缸 " +
                   (x.label || x.id) +
                   " " +
-                  (x.ok ? "与采样吻合" : "需复习"),
+                  (x.ok ? (x.assisted ? "讲解后" : x.hints ? "提示后" : "独立") + "答对，与采样吻合" : "需复习"),
               )
               .join("，")
           : "未验证") +
         "\n仍未验证 · " +
         (session.assisted
-          ? "已看过讲解，未独立复述传动关系"
+          ? (session.goal === "motion" ? "已看过讲解，未独立复述传动关系" : "已看过本课讲解，未独立复述原因")
           : session.goal === "repeat"
             ? "还没有独立说明换缸后哪些量保持、哪些量改变"
-            : "尚未独立解释曲轴如何带动活塞"),
+             : session.goal === "rhythm" ? "尚未独立解释缺口两侧的间隔" : "尚未独立解释曲轴如何带动活塞"),
       [
         [
           "恢复正常",
@@ -1129,6 +1134,7 @@ export function mountLesson({ read, command }) {
         return;
       }
       cancel();
+      if (name === "select") reset();
       record("手动", name);
       if (open) takeOver(true);
     },

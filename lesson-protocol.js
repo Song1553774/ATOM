@@ -94,8 +94,8 @@ const hypothesisText = {
 };
 const questionText = {
   evidence_of_combustion:
-    "橙光消失了，活塞还在动。下面哪一条观察能说明它仍在燃烧？",
-  motion_source: "两侧活塞高度相同，右侧没有橙光。右侧活塞是谁带动的？",
+    "活塞仍在运动，单凭这一点能说明发生了燃烧吗？",
+  motion_source: "失火缸的活塞是谁带动的？",
   gap_arithmetic: "缺口前后两次有效做功之间隔了多少度？",
   transfer_difference: "换一个缸失火，哪些量会变？",
   limits: "这个实验能说明功率损失吗？",
@@ -218,6 +218,7 @@ export function parseTarget(text, current) {
 }
 export function hypothesisFor(text, fallback = "unknown", goal = "") {
   const t = String(text ?? "");
+  if (/不确定|未必|可能|不知道|说不准|不会停|不能证明|不能说明/.test(t)) return fallback;
   // A viewing request states no expectation, so it must not be dressed up as one.
   if (/想看|看看|看一下|想了解|想确认|为什么|怎么/.test(t)) return fallback;
   // A rhetorical denial is still an assertion: "哪来的失火", "明明还在动".
@@ -337,26 +338,9 @@ export function planPreview(design) {
   };
 }
 export function whyText(design) {
-  const map = {
-    motion_stops:
-      "你用「活塞会不会停」判断是否燃烧。把两次画面停在同一角度，再对照燃烧标记。",
-    motion_proves_burn:
-      "你想用「还在动」说明没失火。先看整机的缺失事件，再决定要不要并排对照。",
-    crank_drives_piston:
-      "你已经提到曲轴带动。跳过零件讲解，直接核对缺口和间隔。",
-    rhythm_unchanged: "你预计节奏不变。先采正常状态，再只改变燃烧。",
-    rhythm_gap_doubles: "你预计间隔变长。用缺口前后的有效事件核对。",
-    fault_local: "你认为换缸影响一样。逐缸采样同一周期再比较。",
-    fault_cylinder_specific: "你认为不同缸影响不同。先固定一个缸取证据，再换缸。",
-    unknown: "先记录现象，再决定要不要换缸。",
-  };
-  if (design?.hypothesis === "unknown") {
-    if (design.goal === "rhythm")
-      return "先记下缺口前的有效事件和间隔，再看换缸会不会改变它们。";
-    if (design.goal === "repeat")
-      return "先固定这一缸取样，再换一缸逐项比较缺失缸号、角度、次数和间隔。";
-  }
-  return map[design?.hypothesis] ?? map.unknown;
+  const focus = { motion: "燃烧与活塞运动的关系", rhythm: "有效做功间隔", repeat: "换缸后的缺口与周期统计" };
+  const steps = design.observations.map(id => observations[id].label);
+  return "要核对" + focus[design.goal] + "，先看" + steps.join("，再看") + "。";
 }
 export function hypothesisLabel(id) {
   return hypothesisText[id] ?? hypothesisText.unknown;

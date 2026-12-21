@@ -259,6 +259,8 @@ try {
   await stage("transfer");
   s = await snap();
   assert.deepEqual(s.runs, []);
+  assert.deepEqual(s.verified, []);
+  assert.equal(s.rounds.at(-1).answer, "不能说明燃烧");
   assert.equal((await text()).includes("7 缸"), false);
   await choose("还会动");
   s = await snap();
@@ -567,6 +569,17 @@ try {
   assert.notEqual(d3, d1);
   assert.ok(!d3.includes("我还不能确定你的意思"), d3);
 
+  await fresh();
+  await say("直接讲原理");
+  assert.equal((await read()).failed, false);
+  await say("我知道曲轴带动，想看节奏");
+  await choose("开始验证");
+  await choose("120°");
+  await choose("120°");
+  await p.click("#lessonReport");
+  assert.match(await text(), /11 缸.*独立答对/);
+  assert.doesNotMatch(await text(), /还没有完成观察|曲轴如何/);
+  assert.equal(await p.textContent("#lessonPhase"), "");
   // H. Viewports and overflow.
   for (const [w, h, name] of [
     [1600, 900, "t3-1600.png"],

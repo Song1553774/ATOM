@@ -8,6 +8,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   let observing = false;
   let last = -1;
+  let lastPlaying;
   let comparing = false,
     demo = false;
   const read = () => {
@@ -289,10 +290,12 @@ export function mountLab({ snapshot, enter, update, focus }) {
   function tick(angle) {
     lesson.tick();
     if (!lab.active) return;
-    showState(read());
-    if (last === Math.floor(angle)) return;
+    const playing = snapshot().playing;
+    if (last === Math.floor(angle) && playing === lastPlaying) return;
+    lastPlaying = playing;
     last = Math.floor(angle);
     const s = read();
+    showState(s);
     if (comparing) {
       const power = s.phase < 180;
       $("referenceNote").textContent = power
