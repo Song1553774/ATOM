@@ -1,3 +1,4 @@
+import "./env.js";
 import { validReply, topics } from "./tutor.js";
 import { catalog } from "./catalog.js";
 import { state, stages } from "./engine.js";
@@ -11,14 +12,59 @@ import {
   validateDesign,
 } from "./lesson-protocol.js";
 import { pathToFileURL } from "node:url";
+import { observe, headerSet } from "./ai-eval.js";
 const key = process.env.DEEPSEEK_API_KEY;
 const lessonOnline = () => process.env.ATOM_LESSON_ONLINE === "1";
 const upstream = () =>
   process.env.DEEPSEEK_API_URL || "https://api.deepseek.com/chat/completions";
 const prompt =
   '只将用户的单个 V12 教学意图转换成 JSON。仅允许以下形式。比较两个不同气缸 {"action":"compare","a":1,"b":7}。观察拆解 {"action":"inspect","part":"rod","n":1}，rod 连杆或活塞连杆组，piston 活塞，pin 活塞销，三者 n 为 1 至 12 的缸号，未指定时用当前缸。crank 曲轴和 fly 飞轮的 n 必须为 null。整机复位、剖视、暂停、播放分别为 {"action":"home"}、{"action":"cut"}、{"action":"pause"}、{"action":"play"}。未知零件、越界、无关或冲突请求返回 {}。';
-export async function plan(text, n, send = fetch, ctx = null) {
-  const r = await send("https://api.deepseek.com/chat/completions", {
+// Server-side context whitelist for /api/plan: bounded enums and numbers only,
+// no free-form objects that could carry secrets or oversized histories.
+function planCtx(ctx) {
+  if (!ctx || typeof ctx !== "object" || Array.isArray(ctx)) return {};
+  const lab = ctx.lab;
+  const safeLab =
+    lab && typeof lab === "object"
+      ? {
+          active: !!lab.active,
+          target: lab.target,
+          angle: Math.round(Number(lab.angle) || 0),
+          phase: Math.round(Number(lab.phase) || 0),
+          stroke: lab.stroke,
+          pin: Number(lab.pin) || 0,
+          intake: Number(lab.intake) || 0,
+          exhaust: Number(lab.exhaust) || 0,
+          failed: !!lab.failed,
+          count: Number(lab.count) || 12,
+          gap: Number(lab.gap) || 60,
+          start: Number(lab.start) || 0,
+        }
+      : null;
+  return {
+    n: order.includes(ctx.n) ? ctx.n : undefined,
+    topic: typeof ctx.topic === "string" ? ctx.topic.slice(0, 40) : undefined,
+    stageName:
+      typeof ctx.stageName === "string" ? ctx.stageName.slice(0, 20) : undefined,
+    mode: typeof ctx.mode === "string" ? ctx.mode.slice(0, 20) : undefined,
+    view: typeof ctx.view === "string" ? ctx.view.slice(0, 20) : undefined,
+    playing: !!ctx.playing,
+    step: Number(ctx.step) || 0,
+    angle: Number(ctx.angle) || 0,
+    selection:
+      typeof ctx.selection === "string" ? ctx.selection.slice(0, 40) : undefined,
+    history: Array.isArray(ctx.history)
+      ? ctx.history.slice(-6).map((h) => ({
+          question: String(h?.question ?? "").slice(0, 200),
+          answer: String(h?.answer ?? "").slice(0, 600),
+        }))
+      : [],
+    lab: safeLab,
+  };
+}
+export async function plan(text, n, send = fetch, ctx = null, onMeta = null) {
+  const startedAt = Date.now();
+  const r = await send(upstream(), {
     method: "POST",
     headers: {
       Authorization: "Bearer " + key,
@@ -36,10 +82,21 @@ export async function plan(text, n, send = fetch, ctx = null) {
       ],
     }),
   });
-  if (!r.ok) throw Error("DeepSeek unavailable");
-  const out = (await r.json()).choices[0];
-  if (out.finish_reason !== "stop") return null;
-  return (ctx ? validReply : validate)(JSON.parse(out.message.content));
+  if (!r.ok) {
+    onMeta?.(observe(r, startedAt));
+    throw Error("DeepSeek unavailable");
+  }
+  const json = await r.json();
+  onMeta?.(observe(r, startedAt, json));
+  const out = json?.choices?.[0];
+  if (!out || out.finish_reason !== "stop") return null;
+  let content;
+  try {
+    content = JSON.parse(out.message.content);
+  } catch {
+    return null;
+  }
+  return (ctx ? validReply : validate)(content);
 }
 const stages7 = [
   "predict",
@@ -122,11 +179,13 @@ export async function lessonPlan(
     endpoint = upstream(),
     model = process.env.DEEPSEEK_MODEL || "deepseek-flash",
     timeout = 15000,
+    onMeta = null,
   } = {},
 ) {
   if (!apiKey) return null;
   const body = validLessonRequest(request);
   if (!body) return null;
+  const startedAt = Date.now();
   let r;
   try {
     r = await send(endpoint, {
@@ -163,10 +222,16 @@ export async function lessonPlan(
     }),
   });
   } catch {
+    onMeta?.({ status: 0, ms: Date.now() - startedAt });
     return null;
   }
-  if (!r.ok) return null;
-  const choice = (await r.json())?.choices?.[0];
+  if (!r.ok) {
+    onMeta?.(observe(r, startedAt));
+    return null;
+  }
+  const json = await r.json();
+  onMeta?.(observe(r, startedAt, json));
+  const choice = json?.choices?.[0];
   if (!choice || choice.finish_reason !== "stop") return null;
   const content = choice.message?.content;
   if (typeof content !== "string" || !content.trim() || content.length > 2000)
@@ -241,8 +306,14 @@ if (
       }
       res.setHeader("Content-Type", "application/json");
       if (req.url === "/api/lesson") {
-        const design = await lessonPlan(request);
+        let meta = null;
+        const design = await lessonPlan(request, {
+          onMeta: (m) => {
+            meta = m;
+          },
+        });
         if (!design) return fail(502);
+        if (request.needMeta && meta) headerSet(res, meta);
         return res.end(JSON.stringify(design));
       }
       const { text, n } = request ?? {};
@@ -262,17 +333,24 @@ if (
       )
         return fail(400);
       const q = state(ctx.angle, n);
-      res.end(
-        JSON.stringify(
-          await plan(text, n, fetch, {
-            ...ctx,
-            phase: q.phase,
-            stroke: stages[q.stage],
-            intake: q.intake,
-            exhaust: q.exhaust,
-          }),
-        ),
+      let meta = null;
+      const result = await plan(
+        text,
+        n,
+        fetch,
+        {
+          ...planCtx(ctx),
+          phase: q.phase,
+          stroke: stages[q.stage],
+          intake: q.intake,
+          exhaust: q.exhaust,
+        },
+        (m) => {
+          meta = m;
+        },
       );
+      if (request.needMeta && meta) headerSet(res, meta);
+      res.end(JSON.stringify(result));
     } catch {
       fail(502);
     }

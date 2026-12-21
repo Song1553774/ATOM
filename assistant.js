@@ -4,6 +4,7 @@ import { invalidCylinder, coach, validReply, experiment } from "./tutor.js";
 import { catalog } from "./catalog.js";
 import { validate, local, parts } from "./commands.js";
 import { order, state, stages, R, L } from "./engine.js";
+import { steps } from "./assembly.js";
 const $ = (id) => document.getElementById(id);
 export function assistant({
   teachLab,
@@ -188,11 +189,34 @@ export function assistant({
     cancel();
     const id = ticket,
       n = current(),
+      snap = snapshot(),
+      labRaw = window.ATOMLab?.read?.() ?? null,
+      lab = labRaw
+        ? {
+            active: !!labRaw.active,
+            target: labRaw.target,
+            angle: labRaw.angle,
+            phase: labRaw.phase,
+            stroke: labRaw.stroke,
+            pin: labRaw.pin,
+            intake: labRaw.intake,
+            exhaust: labRaw.exhaust,
+            failed: !!labRaw.failed,
+            count: labRaw.count,
+            gap: labRaw.gap,
+            start: labRaw.start,
+          }
+        : null,
       ctx = {
-        ...snapshot(),
+        ...snap,
         n,
         topic: $("inspection").hidden ? topic : $("inspection").dataset.part,
         history: history.slice(-6),
+        lab,
+        stageName:
+          steps[
+            Math.min(steps.length - 1, Math.max(0, Math.floor(snap.step ?? 0)))
+          ][0],
       };
     if (lastQuestion) {
       entry("reply", answer.textContent);
@@ -217,11 +241,25 @@ export function assistant({
         const res = await fetch("/api/plan", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text, n, ctx }),
+          body: JSON.stringify({ text, n, ctx, needMeta: true }),
           signal: AbortSignal.timeout(20000),
         });
-        if (res.ok) r = validReply(await res.json());
-      } catch {}
+        const metaEl = $("sourceMeta");
+        if (res.ok) {
+          r = validReply(await res.json());
+          if (metaEl) {
+            const ms = res.headers.get("X-ATOM-Ms");
+            const tokens = res.headers.get("X-ATOM-Tokens");
+            const model = res.headers.get("X-ATOM-Model");
+            metaEl.textContent = [model, tokens ? tokens + " tok" : "", ms ? (Number(ms) / 1000).toFixed(1) + "s" : ""]
+              .filter(Boolean)
+              .join(" · ");
+          }
+        } else if (metaEl) metaEl.textContent = "";
+      } catch {
+        const metaEl = $("sourceMeta");
+        if (metaEl) metaEl.textContent = "";
+      }
     if (id !== ticket) return;
     waiting = false;
     $("source").textContent = r

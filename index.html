@@ -75,7 +75,7 @@
         <form id="assistant" hidden>
           <div class="aiRow">
             <b>实验导师</b><button type="button" id="fresh">新对话</button
-            ><small id="source"></small
+            ><small id="source"></small><small id="sourceMeta"></small
             ><button type="button" id="hideAI" aria-label="关闭助手并停止引导">
               ×
             </button>
@@ -133,6 +133,7 @@
           <form id="lesson">
             <div class="labLine">
               <strong>实验导师</strong><span id="lessonSource">离线引导</span
+              ><span id="lessonPhase"></span
               ><button type="button" id="leaveLesson">自由探索</button>
             </div>
             <progress id="lessonProgress" max="7"></progress>

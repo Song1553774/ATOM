@@ -2007,3 +2007,15 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   white-space: nowrap;
   color: #ffbd79;
 }
+
+#sourceMeta {
+  opacity: 0.7;
+  font-size: 0.85em;
+  margin-left: 0.4em;
+}
+#lessonPhase {
+  display: inline-block;
+  margin-left: 0.6em;
+  font-size: 0.9em;
+  opacity: 0.85;
+}
