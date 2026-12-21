@@ -161,6 +161,10 @@ Content-Type: application/json
 | `hint` | `0` | 已用提示次数 |
 | `attempts` | `[]` | 换缸作答 `{n, id, label, ok, before, extra}` |
 | `transferBase` | `null` | 换缸前原缸的真实样本 `{n, start, count, gap}` |
+| `rounds` | `[]` | 最近两轮问答摘要（`answer`/`reason`），只用于判断卡点 |
+| `verified` | `[]` | 已完成观察 id（含替换来源），决策器据此不重复已完成观察 |
+| `missing` | `[]` | 当前计划尚缺观察 id，优先补能区分误解的一项 |
+| `clarifyCount` | `0` | 本次会话澄清次数，第二次改用换目标证据的追问 |
 | `source` | `"离线引导"` | 决策来源 |
 | `reason` | 固定首句 | 面向学生的「为什么这样安排」 |
 
@@ -233,7 +237,7 @@ const result = await decideDesign(ctx, transport, controller.signal, timeout);
 7. 传输层自报拒绝（`{rejected:"…"}`，服务端 400/204/502 时前端这样返回）→ 回退并记录原因。
 8. `null`（超时/取消）→ `rejected:"超时或已取消"`；其他杂形 → `rejected:"结构不符"`；抛错 → `rejected:"异常"`。
 
-`providerRequest(ctx)` 只给模型必要且有界的信息：`text`（≤200）、`stage`、`goal`、`n`、`prediction`（≤60）、`hypothesis`、`observed`（最近 4 项）、`hint`、`attempts`（次数）、`lab{target, angle, phase, failed, count, gap}` 和枚举 `schema`。**不含**命令、读数、正确答案、来源、日志、密钥、端点、模型名，`lesson-protocol.test.js` 逐键断言。
+`providerRequest(ctx)` 只给模型必要且有界的信息：`text`（≤200）、`stage`、`goal`、`n`、`prediction`（≤60）、`hypothesis`、`observed`（最近 4 项）、`rounds`（最近 2 轮，各含 `answer`≤80 与 `reason`≤60）、`verified`（已完成观察 id，最近 6 项）、`missing`（尚缺观察 id，前 3 项）、`hint`、`attempts`（次数）、`lab{target, angle, phase, failed, count, gap}` 和枚举 `schema`。**不含**命令、读数、正确答案、来源、日志、密钥、端点、模型名，`lesson-protocol.test.js` 逐键断言。
 
 ### 3.4 服务端适配器 `POST /api/lesson`
 
@@ -250,9 +254,9 @@ const result = await decideDesign(ctx, transport, controller.signal, timeout);
 | `validLessonRequest()` 不通过 | 502（`lessonPlan` 返回 `null`） |
 | 上游异常、非 2xx、`finish_reason !== "stop"`、content 空或 >2000、JSON 解析失败、`validateDesign` 不通过 | 502 |
 
-`validLessonRequest()` 白名单化上下文：`text` 去空格 ≤200；`stage` 必须是 7 阶段之一；`goal` 合法；`prediction` ≤60；`hypothesis` 不合法则 `unknown`；`hint`/`attempts` 夹在 0–9；`observed` 过滤后保留最近 4 项；`lab` 只保留 `angle/phase/target/failed/count/gap/start/pin`。未知字段一律丢弃，客户端无法覆盖密钥、端点、模型或系统提示词。
+`validLessonRequest()` 白名单化上下文：`text` 去空格 ≤200；`stage` 必须是 7 阶段之一；`goal` 合法；`prediction` ≤60；`hypothesis` 不合法则 `unknown`；`hint`/`attempts` 夹在 0–9；`observed` 过滤后保留最近 4 项；`rounds` 过滤后保留最近 2 轮（`answer`/`reason` 各限长）；`verified` 过滤后保留最近 6 项；`missing` 过滤后保留前 3 项；`lab` 只保留 `angle/phase/target/failed/count/gap/start/pin`。未知字段一律丢弃，客户端无法覆盖密钥、端点、模型或系统提示词。
 
-上游参数固定：`model = DEEPSEEK_MODEL || "deepseek-flash"`、`thinking:{type:"disabled"}`、`temperature:0.2`、`max_tokens:400`、`response_format:{type:"json_object"}`、15 秒超时、`Authorization: Bearer <key>`。系统提示词由 `lessonPrompt` 构造，包含全部枚举、目标与观察的对应、禁止项与一个示例。
+上游参数固定：`model = DEEPSEEK_MODEL || "deepseek-flash"`、`thinking:{type:"disabled"}`、`temperature:0.2`、`max_tokens:400`、`response_format:{type:"json_object"}`、15 秒超时、`Authorization: Bearer <key>`。系统提示词由 `lessonPrompt` 构造，包含全部枚举、目标与观察的对应、`rounds`/`verified`/`missing` 的用法（不重复已完成观察、优先补尚缺证据）、禁止项与一个示例。
 
 上游地址同样由 `upstream()` 决定（`DEEPSEEK_API_URL` 或默认官方地址）。浏览器无法设置端点、模型、密钥或系统提示词。`request.needMeta=true` 时，`lessonPlan()` 通过 `observe()` 记录模型/Token/耗时/状态，并以 `X-ATOM-*` 自定义头回传（`ai-eval.js` 的 `headerSet`），响应体结构与校验不变；前端把观测写入 `session.meta` 供快照查看。`lesson.ui` 阶段栏（`#lessonPhase`）按真实代码路径显示：正在理解问题 → 正在设计实验 → 正在核对机械状态（回退时标注）→ 准备开始验证；不是定时假进度。
 
@@ -294,7 +298,7 @@ const result = await decideDesign(ctx, transport, controller.signal, timeout);
 | `transfer_difference` | `gap_only` | 两次真实采样：`count`、`gap` 相同且缺口位置改变 |
 | `limits` | `cannot` | 能力边界 |
 
-**R1 修正**：旧实现用 `/一样/.test(label)` 判「换缸影响」，导致「不一样」通过；也接受「次数与最大间隔」这种把不变量说成变化量的答案。现在不再对文本做包含匹配。换缸验证会先记录原缸样本（7 缸 60°、11 次、120°），换到 11 缸后再采（180°、11 次、120°），用 `compareCylinders()` 逐项比较；答错可用同一组选项重试，`attempts` 记录每次的 id、ok 与前后样本，复盘分开显示「需复习」与「与采样吻合」。
+**R1 修正**：旧实现用 `/一样/.test(label)` 判「换缸影响」，导致「不一样」通过；也接受「次数与最大间隔」这种把不变量说成变化量的答案。现在不再对文本做包含匹配。换缸验证会先记录原缸样本（7 缸 60°、11 次、120°），换到 11 缸后再采（180°、11 次、120°），用 `compareCylinders()` 逐项比较；答错可用同一组选项重试，`attempts` 记录每次的 id、ok 与前后样本。复盘区分「与采样吻合」（自主答对）、「需复习」、「已看过讲解，未独立复述传动关系」（assisted）、「尚未验证」。
 
 ### 3.6 取消、过期与接管
 

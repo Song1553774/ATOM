@@ -93,7 +93,7 @@ function replay(auto = false)  { demo = !(auto && reduced()); … }
 界面按钮还会叠加：
 
 - 「模拟 N 缸失火」：`command(misfire)` 后若不在对照，再 `observe(true)` → 立刻进入慢放（减少动态效果时停在 `start+48`）。
-- 「恢复正常」：若不在对照且本来无故障，按钮变成播放/暂停切换；否则 `command(restore)` 后 `focus(false)`。
+- 「恢复正常」（`#normal`）：只清故障——`command(restore)` 保留缸号与当前角度，若不在对照再 `focus(false)`；无故障时按钮禁用并同步 `aria-pressed`。播放/暂停由共享时间轴 `#play` 负责，不再由该按钮兼管。
 
 ### 2.5 exit 会清除故障
 
