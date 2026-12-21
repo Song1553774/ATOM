@@ -2,11 +2,7 @@
 
 ## 下一位接手者先看这里
 
-- **当前任务**：TASK-003-R1 返工已完成并回到 REVIEW，见[看板](docs/tasks/BOARD.md)、[任务书](docs/tasks/review/TASK-003.md)和[交接](docs/handoff/TASK-003.md)。相邻事件读数、跨缸判分、正常/失火成对证据与教学追问已修正，等 Codex 验收；未自行判定通过。
-- **接入边界**：普通助手与实验导师都有可选服务端适配，但**实验导师默认关闭**（需密钥 + `ATOM_LESSON_ONLINE=1`），且只用本机假上游验证过，真实调用待用户明确恢复（TASK-004）。诊断挑战尚未实施。
-- **最近完成**：TASK-003-R1（`44c2645` 数据与判分、`9f2556b` 对照与教学、docs 提交）。此前 TASK-003（`a6ddaeb`、`5632454`、`0553bd3`、`de0bdf0`），把固定教学分支改为「模型给设计、本地执行并核验」。
-- **实验导师**：v2 协议 [lesson-protocol.js](lesson-protocol.js)，执行器 [lesson-ui.js](lesson-ui.js)，服务端 `/api/lesson` [assistant-server.js](assistant-server.js)。此前离线决策与证据校验 `e8603c0`、导师与实验联动 `89c92ee`、三种目标与节奏重试 `c48694b` 保留。
-- **功能基线**：派单前为 `025440d`，R1 修复前为 `ad8eb59`，最近一次功能变更 `9f2556b`。包版本仍为 `0.14.0`。接手时用 `git status --short --branch` 和 `git log -5 --oneline` 核实实际分支、最新提交及未提交工作。
+- **当前任务**：TASK-004「DeepSeek 真实 API 接入与智能实验教学」正在 ACTIVE（基线 `f625eb8`，见[看板](docs/tasks/BOARD.md)、[任务书](docs/tasks/active/TASK-004.md)）。TASK-003-R1 保持 REVIEW。密钥未配置前完成独立开发与离线测试；真实联调限 20 次，见 `docs/architecture/AI_EVALUATION.md`。
 
 ## 可运行内容
 
