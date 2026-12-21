@@ -10,8 +10,10 @@
 | TASK-003 | 单缸失火实验设计、动态教学与可选 DeepSeek 适配（含 R1 返工） | P0 | DeepSeek 执行智能体 | REVIEW | `025440d` | 导师协议、服务端适配、局部 UI、测试、记忆文档 | 见 [review/TASK-003.md](review/TASK-003.md)、[交接](../handoff/TASK-003.md) |
 | TASK-004 | DeepSeek 真实 API 接入与智能实验教学 | P0 | DeepSeek 执行智能体 | REVIEW | `f625eb8` | 普通助手上下文、导师六场景联调、观测与回退、AI_EVALUATION、局部 UI | 见 [review/TASK-004.md](review/TASK-004.md)、[交接](../handoff/TASK-004.md) |
 | TASK-005 | Codex 同工作区切换与短交接 | P1 | 策划 | REVIEW | `522d7b6` | AGENTS、docs、项目记忆 | [任务书](review/TASK-005.md) |
+| TASK-006 | 实验操作与整体体验 | P0 | 待执行 | PENDING | `901c33c` | 操作与显示 | [执行提示词](pending/TASK-006.md) |
+| TASK-007 | 自适应教学与证据反馈 | P1 | 待执行 | PENDING | `901c33c` | 导师与测试 | [执行提示词](pending/TASK-007.md) |
 
-**当前指针**　无 ACTIVE。TASK-003-R1 退出语义、TASK-004 教学与评估需返工，用户已暂停产品改动。TASK-005 文档已交付，待用户审阅。
+**当前指针**　无 ACTIVE。建议先执行 TASK-006，再单独授权 TASK-007。TASK-004 在线验收与计量仍需返工。TASK-005 文档待审。
 
 ## 候选方向（未授权，不得自行开始）
 
@@ -25,6 +27,7 @@
 | 性能优化 | 待确认 | 需 `npm run bench` 基线数据 | 历史卡顿未测量归因 |
 | 国赛材料准备（视频/PDF/对话导出） | 持续，时间紧 | 用户决定录制与授权方式 | 截止 2026-12-27，见 [../agents/COMPETITION.md](../agents/COMPETITION.md) |
 | 演示视频与技术文档 | 待确认 | 同上 | 硬性材料，非加分项 |
+| 机械表模型 | 待定，未排期 | 用户确认启动及范围 | 先评估发条、轮系、擒纵和摆轮的可观察关系，不与本轮 V12 开发捆绑 |
 | 更多机械实验 | 待确认 | 用户确认对象 | 当前只做 V12 |
 
 ## 更新规则
