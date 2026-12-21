@@ -215,6 +215,22 @@
           </div>
           <p id="labResult" role="status"></p>
           <button id="switchLab"></button>
+          <details id="chartsFold">
+            <summary id="chartsSummary">实验数据</summary>
+            <div
+              id="charts"
+              tabindex="0"
+              role="img"
+              aria-label="所选缸 0 到 720 度运动曲线，可用方向键微调"
+            ></div>
+            <div id="chartsReadout" role="status" aria-live="polite"></div>
+            <div id="chartsLegend" aria-hidden="true">
+              <span style="--c: #ff9045">做功</span
+              ><span style="--c: #b6a4ff">排气</span
+              ><span style="--c: #51e4dc">进气</span
+              ><span style="--c: #61aaff">压缩</span>
+            </div>
+          </details>
         </div>
         <aside>
           <div class="line">气缸监测 <small>CYLINDERS</small></div>
@@ -375,3 +391,4 @@
     </script>
   </body>
 </html>
+

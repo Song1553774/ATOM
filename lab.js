@@ -1,6 +1,7 @@
 import { mountLesson } from "./lesson-ui.js";
 import { createExperiment } from "./experiment.js";
 import { order, L, R } from "./engine.js";
+import { mountCharts } from "./charts.js";
 const $ = (id) => document.getElementById(id);
 export function mountLab({ snapshot, enter, update, focus }) {
   const lab = createExperiment();
@@ -23,6 +24,20 @@ export function mountLab({ snapshot, enter, update, focus }) {
     };
   };
   const lesson = mountLesson({ read, command });
+  const charts = mountCharts({
+    container: $("charts"),
+    readout: $("chartsReadout"),
+    snapshot: read,
+    seek(angle) {
+      demo = observing = false;
+      if (lab.active) lesson.change("angle");
+      last = -1;
+      update(read().target, angle, false);
+    },
+  });
+  $("chartsFold").addEventListener("toggle", () => {
+    if ($("chartsFold").open) charts.ensure();
+  });
   function command(cmd) {
     const ok = execute(cmd);
     if (ok) lesson.change(cmd.action);
@@ -35,6 +50,8 @@ export function mountLab({ snapshot, enter, update, focus }) {
     observing = false;
     const { active, target, start } = read();
     if (!active) {
+      charts.destroy();
+      $("chartsFold").open = false;
       setCompare(false);
       update(target, null, false);
     }
@@ -46,6 +63,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
     $("lab").setAttribute("aria-pressed", String(active));
     document.body.classList.toggle("inLab", active);
     if (active) {
+      charts.setCylinder(target);
       if (["still", "sample"].includes(cmd.action)) {
         setCompare(cmd.action === "still");
         update(target, (start + (comparing ? 115 : 48)) % 720, false);
@@ -330,6 +348,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
       Math.floor(s.phase) +
       "° · " +
       (s.failed && s.phase < 180 ? "失火" : s.stroke);
+    charts.sync(angle);
   }
   window.ATOMLab = Object.freeze({ read, command });
   return {
@@ -368,3 +387,4 @@ export function mountLab({ snapshot, enter, update, focus }) {
     },
   };
 }
+
