@@ -10,10 +10,10 @@
 | TASK-003 | 单缸失火实验设计、动态教学与可选 DeepSeek 适配（含 R1 返工） | P0 | DeepSeek 执行智能体 | REVIEW | `025440d` | 导师协议、服务端适配、局部 UI、测试、记忆文档 | 见 [review/TASK-003.md](review/TASK-003.md)、[交接](../handoff/TASK-003.md) |
 | TASK-004 | DeepSeek 真实 API 接入与智能实验教学 | P0 | DeepSeek 执行智能体 | REVIEW | `f625eb8` | 普通助手上下文、导师六场景联调、观测与回退、AI_EVALUATION、局部 UI | 见 [review/TASK-004.md](review/TASK-004.md)、[交接](../handoff/TASK-004.md) |
 | TASK-005 | Codex 同工作区切换与短交接 | P1 | 策划 | REVIEW | `522d7b6` | AGENTS、docs、项目记忆 | [任务书](review/TASK-005.md) |
-| TASK-006 | 实验操作与整体体验 | P0 | Codex 执行智能体 | REVIEW | `901c33c` | 操作与显示 | 见 [review/TASK-006.md](review/TASK-006.md)、[交接](../handoff/TASK-006.md) |
-| TASK-007 | 自适应教学与证据反馈 | P1 | Codex 执行智能体 | REVIEW | `901c33c` | 导师与测试 | 见 [review/TASK-007.md](review/TASK-007.md)、[交接](../handoff/TASK-007.md) |
+| TASK-006 | 实验操作与整体体验 | P0 | Codex 执行智能体 | REVIEW | `901c33c` | 操作与显示 | 需返工，见 [review/TASK-006.md](review/TASK-006.md)、[交接](../handoff/TASK-006.md) |
+| TASK-007 | 自适应教学与证据反馈 | P1 | Codex 执行智能体 | REVIEW | `901c33c` | 导师与测试 | 需返工，见 [review/TASK-007.md](review/TASK-007.md)、[交接](../handoff/TASK-007.md) |
 
-**当前指针**　无 ACTIVE。TASK-006/007 已交付（82eb0cb、a0bfcaa），待独立审查。TASK-004 在线验收与计量仍需返工。TASK-005 文档待审。
+**当前指针**　无 ACTIVE。TASK-006/007 在 e591e27 独立验收均未通过。返工待授权，暂留 REVIEW。TASK-004 在线验收与计量仍需返工。TASK-005 文档待审。
 
 ## 候选方向（未授权，不得自行开始）
 
@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | AI 教学语言理解能力优化 | 待确认 | 依赖联调结论 | 当前为规则系统 + 受控设计协议，见 [../agents/AI_ENGINEER.md](../agents/AI_ENGINEER.md) |
 | 方案 C 第三阶段故障诊断挑战 | 待确认 | 用户确认范围 | `ROADMAP.md` 有设计意图，未实现 |
-| 项目整体体验优化 | 待确认 | 需明确优化目标 | 避免无验收标准的「优化」 |
+| 前端外观与布局 | 范围已明确，排期待确认 | 先确定参赛演示路径 | 3D 模型工作后置 |
 | 性能优化 | 待确认 | 需 `npm run bench` 基线数据 | 历史卡顿未测量归因 |
 | 国赛材料准备（视频/PDF/对话导出） | 持续，时间紧 | 用户决定录制与授权方式 | 截止 2026-12-27，见 [../agents/COMPETITION.md](../agents/COMPETITION.md) |
 | 演示视频与技术文档 | 待确认 | 同上 | 硬性材料，非加分项 |

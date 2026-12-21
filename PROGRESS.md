@@ -4,11 +4,11 @@
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
 
-- **当前状态**：TASK-006/007 已交付（实现 82eb0cb、a0bfcaa，基线 `901c33c`），任务书已移至 review，等待独立审查。限流相关保持现状，本轮未诊断未修复。
-- **独立复验**：522d7b6 独立副本 48 项单测、构建和五个浏览器脚本通过。另测发现“退出实验”只关导师，故障仍激活。[TASK-003-R1](docs/handoff/TASK-003.md) 部分通过。
+- **当前状态**：[006](docs/handoff/TASK-006.md) 与 [007](docs/handoff/TASK-007.md) 在 `e591e27` 独立验收均需返工。隔离克隆 50/50 单测、构建和五项 Edge 检查通过，假上游 8 次，未用真实 API。补测发现延迟回调重启失火、状态不同步、普通动画错误配对仍计入证据、换缸复盘矛盾。未测实体手机。
+- **前次复验**：522d7b6 独立副本 48 项单测、构建和五个浏览器脚本通过。另测发现“退出实验”只关导师，故障仍激活。[TASK-003-R1](docs/handoff/TASK-003.md) 部分通过。
 - **在线证据**：[TASK-004](docs/handoff/TASK-004.md) 有接入记录，但 A/B 误解归类相同，D1/D2 提示重复，真实执行路径和调用计数证据不足。以下历史交付数据保留原口径，审查以本段为准。
 
-- **待执行方案**：见[看板](docs/tasks/BOARD.md)。TASK-006/007 待独立审查；真实 API、计费修复与在线复验另行授权。机械表仅列候选。
+- **待执行方案**：见[看板](docs/tasks/BOARD.md)。返工尚未启动。前端聚焦外观布局，3D 模型后置。真实 API、计费修复与在线复验另行授权。
 
 ## 可运行内容
 
@@ -16,12 +16,12 @@
 | --- | --- | --- |
 | V12 | 整机、剖视、按缸跟踪、角度拖动、单步和慢放 | 720° 循环，按点火顺序每 60° 开始一次做功 |
 | 装配 | 16 步可逆拆装、76 枚紧固件、装配引导、悬浮特写 | 第 0 步是整机。第 12 步推出活塞连杆组，第 13 步抽销，第 14 步分离连杆 |
-| 实验 | 整机十二缸燃烧、缺失慢放、脉冲、动力路径、同缸对照与恢复、`#labState` 状态行、键盘选缸（1–12 直达、方向键按点火顺序） | 浏览器接口 window.ATOMLab，见 README。实验中用时序/键盘选缸，关闭后恢复普通点选；“恢复正常”只清故障、保留缸号与角度，播放/暂停在共享时间轴 |
+| 实验 | 整机十二缸燃烧、缺失慢放、脉冲、动力路径、同缸对照与恢复、`#labState` 状态行、键盘选缸（1–9 直达、方向键按点火顺序） | 浏览器接口 window.ATOMLab，见 README。实验中用时序/键盘选缸，关闭后恢复普通点选；“恢复正常”只清故障、保留缸号与角度，播放/暂停在共享时间轴 |
 | 外观 | 多场景、可跳过开场、三种剖视微距、实时光照与局部反射 | 实时显示和 Blender 静帧存在差异 |
 | 实验引导 | 三类探究、计划预览（执行后折叠为“查看依据”）、按设计执行、分级提示、讲解后复盘区分、按回答与证据调教学 | [lesson-ui.js](lesson-ui.js)、[lesson.js](lesson.js)、[lesson-protocol.js](lesson-protocol.js)，规则系统非真实模型 |
 | 离线导师 | 预设课程、部分外观描述和指代、点选提问、分步演示、双缸实验 | 本地规则有覆盖范围，不能当成真实模型推理 |
 | 在线导师 | 普通助手：服务端适配、最近六轮问答、结构化教学回答 | 真实 API 已联调（A2 实测 200）；无密钥时本地规则照常 |
-| 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游 + 真实模型均已验证；默认关闭（密钥 + `ATOM_LESSON_ONLINE=1`) |
+| 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游已验证，历史真实接入有记录，新版在线教学效果待验；默认关闭（密钥 + `ATOM_LESSON_ONLINE=1`) |
 
 ## 验证记录
 TASK-006/007（2026-12-21）在基线 `901c33c` 之后的 82eb0cb、a0bfcaa 上实测：`npm test` 50/50 通过，`npm run build` 通过，`node lab.check.js` 输出 `misfire lab passed`（新增键盘选缸、`#labState` 文案、`#normal` 无故障禁用断言），`node lesson.check.js` 输出 `adaptive teaching branches passed`（新增计划折叠/展开、讲解后复盘区分、“有点绕”第三次递进断言），`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 8 · external: 0` 与 `lesson adapter disabled by default passed`，`npm run check` 输出 `offline controls passed`。视口 1600×900、1366×768、390×844 与减少动态效果均实测；**未测实体手机**。截图 `dist/v12-normal.png`、`dist/v12-missing.png`、`dist/misfire.png`、`dist/misfire-mobile.png`、`dist/v12-mobile.png`、`dist/t3-*.png`（Git 忽略）。在线链路全为假上游，未访问真实端点。

@@ -99,7 +99,7 @@ function replay(auto = false)  { demo = !(auto && reduced()); … }
 
 `exit` 在状态机里同时把 `active` 与 `failed` 置 false，随后 `execute` 退出对照、把播放置 false、隐藏面板、移除 `body.inLab`。
 
-所以「退出实验后仍显示故障」不成立；需要保留故障现场的是**在实验中打开 AI**，而不是退出。
+退出时立即清除故障。`e591e27` 有已知缺陷，若在导师两相位采样之间退出，旧回调可能再次开启失火对照。复现见 [TASK-006](../handoff/TASK-006.md)。
 
 ### 2.6 play / pause 不受实验状态机限制
 

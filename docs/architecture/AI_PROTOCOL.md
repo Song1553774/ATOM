@@ -356,7 +356,7 @@ window.ATOMLab.command({ action, n });        // 唯一能改变实验的入口
 | **本地事实校验**（代码强制） | 事件的缸号/角度/缺失、相位、冲程、间隔、证据比对 | `experiment.read()`、`engine.state()`、`checkPair()` |
 | **仅提示词约束**（无强制） | 教学设计是否真的适合这个学生、追问措辞是否恰当 | `lessonPrompt` 里的教学目标与禁止项 |
 
-换句话说：模型说「这一缸的活塞在上行」不会被任何代码核对；能保证的只是它拿到的是本地算好的 `phase`/`stroke`，它不能说出一台 13 缸发动机，也不能指定任意命令或读数。「模型选出的观察顺序更懂学生」已有 TASK-004 真实联调证据（A/B/D1 返回合法 v2 设计并实际驱动实验），但样本量小（7 次真实调用），**不能据此宣称准确率或通用理解能力**。
+换句话说：模型说「这一缸的活塞在上行」不会被任何代码核对；能保证的只是它拿到的是本地算好的 `phase`/`stroke`，它不能说出一台 13 缸发动机，也不能指定任意命令或读数。TASK-004 的 A、B 同假设同计划，日志只记到计划。不同方案驱动画面有模拟验证，**真实模型能否按误解改变实验仍待验证**。见 [007 复验](../handoff/TASK-007.md)。
 
 ## 六、超时、取消、过期、回退
 
@@ -389,10 +389,10 @@ window.ATOMLab.command({ action, n });        // 唯一能改变实验的入口
 TASK-004 已按下列步骤完成真实联调（密钥配置在项目 `.env`，已 Git 忽略；用完即删可关闭在线能力）：
 
 1. ✅ 设置密钥与 `ATOM_LESSON_ONLINE=1` 后 `node live-eval.js`，页面带 `data-lesson` / `data-deepseek`，导师来源显示「在线适配器」；联调期间截图已存 `dist/live-c-{1600,1366,390}.png`。
-2. ✅ 六场景 A–F + 普通助手 A2 各提问一次；A/B/D1 返回合法 v2 设计且 `observations` 顺序不同（见 [AI_EVALUATION.md](AI_EVALUATION.md)）。
+2. ✅ 六场景 A–F + 普通助手 A2 各提问一次；A/B/D1 返回合法 v2 设计，A 与 B 的 `observations` 相同（见 [AI_EVALUATION.md](AI_EVALUATION.md)）。
 3. ✅ 非法/不合意返回整条回退：C/D2/E/F 在真实模型下回退本地设计，`rejected` 有原因，无半执行。
 4. ✅ 超时与回退：`decideDesign()` 12 秒竞速与回退路径由 `lesson-protocol.test.js` 覆盖；真实运行未触发超时。
-5. ✅ 检查真实回复合规率与延迟：4 次真实调用均 HTTP 200，`finish_reason=stop`，样本见 `dist/live-eval-host.txt`。
+5. ✅ 检查真实回复合规率与延迟：A/B/D1 有 HTTP 200 记录，A2 有普通助手回复，样本见 `dist/live-eval-host.txt`。
 6. ✅ 全量回归：`npm test` 48/48、`node lab.check.js / lesson.check.js / questions.check.js / lesson.online.check.js` 全部 exit 0、`lesson.online.check.js` 报告 `upstream calls: 8 · external: 0`。
 7. ✅ 记录真实调用与回退过程作为证据（[AI_EVALUATION.md](AI_EVALUATION.md)、[../competition/EVIDENCE.md](../competition/EVIDENCE.md)）.未执行的是「断网实体验证」，离线断网能力由离线构建与 `lesson.online.check.js` 的假上游覆盖。
 
@@ -400,7 +400,7 @@ TASK-004 已按下列步骤完成真实联调（密钥配置在项目 `.env`，�
 
 | 风险 | 表现 | 影响 |
 | --- | --- | --- |
-| 真实样本量小 | 真实联调完成但仅 7 次调用 | 不能声称「真实模型理解准确」或给准确率；文档与界面只标注「真实调用已联调」 |
+| 真实样本量小 | 有接入记录，跨轮调用总数未核实 | 不能声称「真实模型理解准确」或给准确率；文档与界面只标注「真实调用已联调」 |
 | 导师设计质量 | 枚举合法不等于教学设计合理 | 合法但重复的观察顺序仍可能低效 |
 | 动态字段 | `snapshot()` 字段随进度变化 | 外部脚本若断言字段集合会误判 |
 | 拆解期间动作 | `pause`/`play` 被 `begin()` 拒绝，但 `ATOMLab.command({action:"play"})` 不受限 | 两条通路的限制不一致 |

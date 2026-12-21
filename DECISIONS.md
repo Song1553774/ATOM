@@ -25,5 +25,6 @@
 | D19 | TASK-003-R1 返工原则 | 读数必须来自事件时间轴而非等距推算；判分只认选项 ID 与两次真实采样，不对答案文本做包含匹配；运动证据必须是同缸同角度的正常/失火成对读数（`checkPair()`），且两个相位之间留可见停留；「暂停/恢复正常/退出」属于本地即时指令，先取消在途请求再执行。以上由 Node 17 项与浏览器专项共同锁定，避免回归。 | [lesson-protocol.js](lesson-protocol.js)、[lesson-ui.js](lesson-ui.js)、[lesson.check.js](lesson.check.js) |
 | D20 | TASK-004 授权与实现（替代 D07/D16/D18 的「真实 API 暂停」） | 用户明确授权把密钥写入项目根 `.env`（Git 忽略，KPI 固定额度、比赛结束删除即关闭）。真实 API 经阿里云百炼 DashScope OpenAI 兼容端点接入，实测模型 `deepseek-v4.1-flash-1214`；`/api/plan` 改用 `upstream()`（`DEEPSEEK_API_URL` 或官方默认），不再硬编码官方地址。新增 `ai-eval.js`（`X-ATOM-*` 观测头 + 逐行评估日志，永不读写密钥）与 `env.js`（`.env` 加载，已有 `process.env` 优先）；`/api/plan` 的 `ctx` 经 `planCtx()` 白名单化；界面新增真实阶段栏与调用观测显示。真实联调 7 次（预算 20 内）通过，A/B/D1/A2 均为 HTTP 200。 | [env.js](env.js)、[ai-eval.js](ai-eval.js)、[assistant-server.js](assistant-server.js)、[AI_EVALUATION.md](docs/architecture/AI_EVALUATION.md) |
 | D21 | 用户确认 TASK-005 | 用户在同一 Codex 工作区手动切换模型。策划、执行、审查按当前任务分工。看板定位，短交接保留证据，继续必读五份记忆并分次提交。不改变产品模型或真实调用权限。 | [AGENTS.md](AGENTS.md) |
+| D22 | 用户确认 2026-12-21 | 考虑国赛时间，前端美化聚焦外观和布局，3D 模型后置。本轮先验收 006、007，再讨论下一步。 | [路线图](ROADMAP.md) |
 
 后续新增决策时记录来源、影响和依据。若决定发生变化，注明哪一条被替代，保留原来的背景。
