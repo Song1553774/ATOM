@@ -45,7 +45,7 @@ const upstreamServer = createServer(async (req, res) => {
     version: 2,
     goal: "motion",
     n: 7,
-    hypothesis: "motion_proves_burn",
+    hypothesis: "unknown",
     observations: ["paired_motion", "combustion_marker"],
     move: "compare",
     questionFocus: "motion_source",
@@ -113,7 +113,9 @@ try {
   // 1. Full browser path: request -> server -> adapter -> validation -> execution.
   await p.click("#lab");
   await p.click("#startLesson");
-  await choose("活塞会停");
+  // Exercise the paired animation substitution on an explicit viewing request.
+  await p.fill("#student", "想并排看");
+  await p.press("#student", "Enter");
   await stage("plan");
   let s = await snap();
   assert.equal(s.source, "在线适配器");
@@ -263,6 +265,22 @@ try {
   assert.equal(Object.hasOwn(planCtxOut, "attack"), false);
   assert.equal(planSent.body.model, "test-model");
   assert.deepEqual(planSent.body.response_format, { type: "json_object" });
+  // Even when connected, phase calculations belong to the local engine.
+  const beforePhase = calls.length;
+  await p.reload();
+  await p.click("#ask");
+  for (const [input, expected] of [
+    ["一缸进气的时候七缸在干什么", "360°–420° 排气，420°–540° 进气"],
+    ["二缸排气时三缸在干什么", "（在 60° 处切换）"],
+  ]) {
+    await p.fill("#question", input);
+    await p.press("#question", "Enter");
+    await p.waitForFunction(() => !document.querySelector("#answer").textContent.startsWith("正在结合当前模型分析"));
+    assert.equal(calls.length, beforePhase);
+    assert.equal(await p.textContent("#source"), "本地课程");
+    assert.ok((await p.textContent("#answer")).includes(expected));
+    assert.equal(await p.locator("#pair").isVisible(), false);
+  }
   // 6. No request ever leaves 127.0.0.1.
   assert.deepEqual(external, []);
   console.log(

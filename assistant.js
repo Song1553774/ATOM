@@ -1,5 +1,6 @@
 import { prompts } from "./part-questions.js";
 import { experimentQuery } from "./lesson.js";
+import { cylinderQuery, describeCylinder } from "./cylinders.js";
 import { invalidCylinder, coach, validReply, experiment } from "./tutor.js";
 import { catalog } from "./catalog.js";
 import { validate, local, parts } from "./commands.js";
@@ -235,8 +236,10 @@ export function assistant({
     answer.textContent = "正在结合当前模型分析…";
     bottom();
     const recommendation = suggested;
+    // A phase question is a calculation, not a command to move the camera.
+    const phaseQuery = !recommendation && !invalidCylinder(text) && cylinderQuery(text);
     let r;
-    if (!recommendation && connected && !invalidCylinder(text))
+    if (!phaseQuery && !recommendation && connected && !invalidCylinder(text))
       try {
         const res = await fetch("/api/plan", {
           method: "POST",
@@ -267,7 +270,11 @@ export function assistant({
       : connected
         ? "本地回退"
         : "本地课程";
-    if (recommendation) {
+    if (phaseQuery) {
+      r = { answer: describeCylinder(phaseQuery) };
+      $("source").textContent = "本地课程";
+      $("sourceMeta").textContent = "";
+    } else if (recommendation) {
       const [, answer, demo] = recommendation;
       r = { answer, lesson: demo?.list };
       $("source").textContent = "本地课程";

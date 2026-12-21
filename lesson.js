@@ -123,7 +123,17 @@ export async function decideDesign(ctx, provider, signal, timeout = 5000) {
     ]);
     if (answer?.version === VERSION) {
       const checked = validateDesign(answer, ctx);
-      if (checked.ok) return { design: checked.plan, source: "模拟模型" };
+      if (checked.ok) {
+        // The model may add a third observation, but must preserve the two
+        // discriminating measurements for a clearly stated motion prediction.
+        if (ctx.stage === "predict" && fallback.goal === "motion" &&
+            ["motion_stops", "motion_continues", "motion_proves_burn"].includes(fallback.hypothesis) &&
+            (answer.goal !== fallback.goal || answer.hypothesis !== fallback.hypothesis ||
+             !["design", "compare"].includes(answer.move) ||
+             fallback.observations.some((id, i) => answer.observations[i] !== id)))
+          return { design: fallback, source: "本地回退", rejected: "预测或观察顺序与学生观点不符" };
+        return { design: checked.plan, source: "模拟模型" };
+      }
       return { design: fallback, source: "本地回退", rejected: checked.reason };
     }
     // A transport may report its own refusal without inventing a plan.

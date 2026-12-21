@@ -120,7 +120,11 @@ export const lessonPrompt =
   schemaSpec.observations
     .map((id) => id + "=" + schemaSpec.observationText[id])
     .join("，") +
-  "。goal 为 motion 时只能选 combustion_marker、paired_motion、piston_height、valve_state；goal 为 rhythm 或 repeat 时只能选 event_gap、pulse_timeline、adjacent_events。" +
+  "。motion 用 combustion_marker、paired_motion、piston_height、valve_state，判断燃烧还可先用 pulse_timeline；rhythm 或 repeat 用 event_gap、pulse_timeline、adjacent_events。" +
+  "预测阶段先区分提问与断言。疑问、含糊或只要求观察用 unknown。明确运动判断用 design 或 compare，前两项观察严格按下列顺序：" +
+  "预测会停 motion_stops 用 combustion_marker、piston_height，追问 motion_source；不点火仍能动 motion_continues 用 piston_height、combustion_marker；" +
+  "用运动否认失火 motion_proves_burn 用 pulse_timeline、combustion_marker，追问 evidence_of_combustion。" +
+  "询问换缸影响用 repeat 目标，观察 event_gap、adjacent_events，追问 transfer_difference。换一缸不指定编号。要求看节奏用 rhythm 目标，观察 event_gap、adjacent_events，追问 gap_arithmetic。" +
   "move 取 " +
   schemaSpec.move.join(" / ") +
   "，只选一个最合适的教学动作。" +

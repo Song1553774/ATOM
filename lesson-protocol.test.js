@@ -40,6 +40,24 @@ const good = {
   questionFocus: "evidence_of_combustion",
 };
 
+test("online predictions cannot omit or invert required motion evidence", async () => {
+  for (const [text, hypothesis, observations] of [
+    ["没点火它肯定就停了", "motion_stops", ["combustion_marker", "piston_height"]],
+    ["还在动说明没失火", "motion_proves_burn", ["pulse_timeline", "combustion_marker"]],
+    ["不点火活塞也能动", "motion_continues", ["piston_height", "combustion_marker"]],
+  ]) {
+    const ctx = { ...base, text };
+    const plan = { ...good, hypothesis, observations };
+    const run = patch => decideDesign(ctx, async () => ({ ...plan, ...patch }), new AbortController().signal);
+    assert.equal((await run({})).source, "模拟模型");
+    for (const patch of [{ observations: ["paired_motion", "piston_height"] }, { hypothesis: "unknown" }]) {
+      const result = await run(patch);
+      assert.equal(result.source, "本地回退");
+      assert.deepEqual(result.design.observations, observations);
+    }
+  }
+});
+
 test("legacy three-field plan stays strictly validated", async () => {
   const plan = { n: 7, move: "compare", goal: "motion" };
   const run = (answer) =>
