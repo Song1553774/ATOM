@@ -12,10 +12,10 @@
 | TASK-005 | Codex 同工作区切换与短交接 | P1 | 策划 | REVIEW | `522d7b6` | AGENTS、docs、项目记忆 | [任务书](review/TASK-005.md) |
 | TASK-006 | 实验操作与整体体验 | P0 | Codex 执行智能体 | REVIEW | `901c33c` | 操作与显示 | R1 已交付待审，见 [review/TASK-006.md](review/TASK-006.md)、[交接](../handoff/TASK-006.md) |
 | TASK-007 | 自适应教学与证据反馈 | P1 | Codex 执行智能体 | REVIEW | `901c33c` | 导师与测试 | R1 已交付待审，见 [review/TASK-007.md](review/TASK-007.md)、[交接](../handoff/TASK-007.md) |
-| TASK-008 | 三堂实验课与开放问答最终验证 | P0 | Codex 执行智能体 | ACTIVE | `769f13b` | 导师、适配器与评估 | [任务书](active/TASK-008.md) |
-| TASK-009 | 沉浸式前端外观与布局 | P0 | Codex 执行智能体 | ACTIVE | `769f13b` | 前端展示 | [任务书](active/TASK-009.md) |
+| TASK-008 | 三堂实验课与开放问答最终验证 | P0 | Codex 执行智能体 | ACTIVE | `769f13b` | 导师、适配器与评估 | [任务书](active/TASK-008.md)；阶段 2 模拟守卫已完成 `aa78eac`，真实端点等额度授权，见[交接](../handoff/TASK-008.md) |
+| TASK-009 | 沉浸式前端外观与布局 | P0 | Codex 执行智能体 | REVIEW | `769f13b` | 前端展示 | 见[交接](../handoff/TASK-009.md) |
 
-**当前指针**　006/007 R1 自动回归复验通过（769f13b）。008/009 执行中（Codex）：008 真实端点因额度挂起，交付模拟结果与待测清单；009 纯离线推进，真实调用等待授权时优先做。006/007 待最终独立审查。
+**当前指针**　009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c，见[交接](../handoff/TASK-009.md)）。008 阶段 2 假上游守卫完成（aa78eac），真实端点因额度挂起，交付待测清单等待授权。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。
 
 ## 候选方向（未授权，不得自行开始）
 

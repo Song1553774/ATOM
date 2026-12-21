@@ -4,8 +4,8 @@
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
 
-- **当前状态**　006/007 的 R1（9c9dbe8、769f13b）自动回归独立复验通过，仍待最终独立审查。008/009 已转 ACTIVE（Codex 执行中）：008 真实端点因额度挂起，先交付独立复验与模拟结果；009 纯离线推进。
-- **008/009 执行计划（2026-12-21，无额度）**　阶段 0 独立复验 R1（已完成，见验证记录）；阶段 1 实施 009 沉浸式前端（桌面入口 → 实验与导师 → 窄屏与动作 → 七项回归，改前后同视口截图对比）；阶段 2 008 模拟上游 + 普通助手检查 + 待测清单（真实端点等用户授权额度）。全部完成后分次提交、同步交接与看板。
+- **当前状态**　006/007 的 R1（9c9dbe8、769f13b）自动回归独立复验通过，仍待最终独立审查。009 沉浸式前端已完成并转 REVIEW（0039281、a790daf，见[交接](docs/handoff/TASK-009.md)）。008 阶段 2 模拟守卫验证完成（aa78eac，见[交接](docs/handoff/TASK-008.md)），真实端点仍因额度挂起，交付待测清单。
+- **008/009 执行计划（2026-12-21，无额度）**　阶段 0 独立复验 R1（已完成，见验证记录）；阶段 1 实施 009 沉浸式前端（已完成并验证：桌面入口 → 实验与导师 → 窄屏与动作 → 七项回归 + 三视口截图）；阶段 2 008 模拟上游 + 普通助手检查 + 待测清单（模拟部分已完成；真实端点等用户授权额度后按交接待测清单复验）。
 - **上次审查**：[006](docs/handoff/TASK-006.md) 与 [007](docs/handoff/TASK-007.md) 在 `e591e27` 独立验收均需返工。隔离克隆 50/50 单测、构建和五项 Edge 检查通过，假上游 8 次，未用真实 API。补测发现延迟回调重启失火、状态不同步、普通动画错误配对仍计入证据、换缸复盘矛盾。未测实体手机。
 - **前次复验**：522d7b6 独立副本 48 项单测、构建和五个浏览器脚本通过。另测发现“退出实验”只关导师，故障仍激活。[TASK-003-R1](docs/handoff/TASK-003.md) 部分通过。
 - **在线证据**：[TASK-004](docs/handoff/TASK-004.md) 有接入记录，但 A/B 误解归类相同，D1/D2 提示重复，真实执行路径和调用计数证据不足。以下历史交付数据保留原口径，审查以本段为准。
@@ -26,6 +26,10 @@
 | 导师设计决策 | v2 七字段设计协议、服务端 `/api/lesson`、本地执行器 | 假上游已验证，历史真实接入有记录，新版在线教学效果待验；默认关闭（密钥 + `ATOM_LESSON_ONLINE=1`) |
 
 ## 验证记录
+TASK-009（2026-12-21）在实现提交 0039281、a790daf（基线 8b3aa4c）上实测：`npm test` 50/50、`npm run build` 通过，`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`，`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 8 · external: 0` 与 `lesson adapter disabled by default passed`，`npm run check` 输出 `offline controls passed`。交互断言覆盖 1600×900、1366×768、390×844：hero 主操作中心真实命中、实验态 hero 隐藏、退出恢复、移动端提问隐藏、无横向溢出、桌面实验态脉冲面板并入底部且不遮时间轴；390 重叠矩阵确认 hero 卡片不再压导航（与 `#stage` 重叠可接受：卡片 `pointer-events:none`，窄屏优先模型与主操作）。截图 `dist/review-009-after/{home,lab}-{1600,1366,390}.png`（Git 忽略）。**未测实体手机**；设计稿未直接比对，按任务书文字实施。已知小瑕疵：1366×768 主页选缸后说明文字落入透明 footer 控制带（不阻断任何点击），见交接。
+
+TASK-008 阶段 2（2026-12-21，无额度）新增 `server.guard.check.js`（提交 aa78eac）：对运行中的服务端做假上游守卫矩阵，`node server.guard.check.js` 输出 `server guard checks passed · upstream calls: 8 · external: 0`。覆盖：拒绝不触网（403/404/400/413/502/204）、发送前预算裁剪（历史最近 6 轮、单字段限长、lesson 400 / plan 1000 tokens、ctx 白名单剔除 session/key/token/events）、错误计量保留上游状态（429/500/空/坏 JSON 均整条回退）、超时取消记录 status 0、普通助手假上游回复被采纳、无密钥/禁用时服务端不触网。单测与既有浏览器回归不受影响。真实端点待用户授权额度后按交接待测清单复验。
+
 TASK-006/007（2026-12-21）在基线 `901c33c` 之后的 82eb0cb、a0bfcaa 上实测：`npm test` 50/50 通过，`npm run build` 通过，`node lab.check.js` 输出 `misfire lab passed`（新增键盘选缸、`#labState` 文案、`#normal` 无故障禁用断言），`node lesson.check.js` 输出 `adaptive teaching branches passed`（新增计划折叠/展开、讲解后复盘区分、“有点绕”第三次递进断言），`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 8 · external: 0` 与 `lesson adapter disabled by default passed`，`npm run check` 输出 `offline controls passed`。视口 1600×900、1366×768、390×844 与减少动态效果均实测；**未测实体手机**。截图 `dist/v12-normal.png`、`dist/v12-missing.png`、`dist/misfire.png`、`dist/misfire-mobile.png`、`dist/v12-mobile.png`、`dist/t3-*.png`（Git 忽略）。在线链路全为假上游，未访问真实端点。
 
 TASK-004（2026-12-21）真实联调在 `f625eb8` 之后的改动上实测：`npm test` 48 项通过；`node lab.check.js` 输出 `misfire lab passed`，`node lesson.check.js` 输出 `adaptive teaching branches passed`，`node questions.check.js` 输出 `part selection, phase changes, drafts, motion and stop passed`，`node lesson.online.check.js` 输出 `online lesson path passed · upstream calls: 8 · external: 0` 与 `lesson adapter disabled by default passed`。真实联调用 `node live-eval.js` 跑两轮，共 7 次真实调用（预算 20 次内，external=0）：场景 A/B/D1 经 `/api/lesson` 在线适配器返回合法 v2 设计，普通助手 A2 经 `/api/plan` 返回正向回答，均为 HTTP 200、模型 `deepseek-v4.1-flash-1214`；场景 C/D2/E/F 按设计回退本地（整条丢弃，无半执行）。逐条记录在 `dist/live-eval-host.txt`，三视口截图 `dist/live-c-{1600,1366,390}.png`（Git 忽略）。视图 1600×900、1366×768、390×844 均实测；**未测实体手机**。
