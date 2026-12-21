@@ -1,5 +1,7 @@
 # AI 协议
+观察顺序同样按学生假设固定：停转预测（`motion_stops`）验证「同缸同角燃烧标记 → 第二相位活塞销高度」，即使本地计划走 `compare` 分支也不退回 `paired_motion`；继续运动预测（`motion_continues`）先看活塞销高度再看燃烧标记；节奏变短预测（`rhythm_gap_shorter`）看有效做功间隔与两段相邻事件。
 
+学生假设的判定也按目标区分，并且**问题与否定不算断言**：`活塞会停吗`、`不是曲轴带动的吧`、`曲轴真的会带动它吗？`、`不点火会怎样`、`不点火会不会停` 都记为 `unknown`；含糊措辞（`不确定/未必/不知道/说不准/是否/可能`）同样回落 `unknown`，其中 `可能` 仅在前面不是「么」（即非「怎么可能」）时才算不确定。反问式否定优先于不确定：`明明还在动，哪来的失火？`、`还在转，怎么可能失火？` 在带运动或燃烧证据词时按 `motion_proves_burn` 断言处理。`影响相同`/`不一样` 在 `repeat` 目标下分别映射 `fault_local` 与 `fault_cylinder_specific`；`没点火/不点火` 的陈述保留学生方向：`还能动/也能动/照动` → `motion_continues`，`会停/停了/不动` → `motion_stops`。
 最后核对：2026-12-21（TASK-004） · 基线 `f625eb8` → HEAD · 核对方式：逐行阅读 `assistant.js`、`assistant-server.js`、`ai-eval.js`、`env.js`、`live-eval.js`、`commands.js`、`tutor.js`、`lesson.js`、`lesson-protocol.js`、`lesson-ui.js`、`lab.js`、`experiment.js`、`app.js`，并核对 `engine.test.js`、`lesson-protocol.test.js`、`lesson-adapter.test.js`、`lesson.check.js`、`lesson.online.check.js` 的实际断言
 
 本文只写**代码里真实存在**的行为。TASK-004 已获用户授权接入真实 API：使用阿里云百炼 DashScope OpenAI 兼容端点实测通过（模型 `deepseek-v4.1-flash-1214`，真实调用记录见 [AI_EVALUATION.md](AI_EVALUATION.md)）。在线能力默认关闭（需密钥 + `ATOM_LESSON_ONLINE=1`），无密钥时离线规则照常可用，真实调用失败一律整条回退本地。
@@ -183,7 +185,7 @@ Content-Type: application/json
 ```
 
 - `goal`：`motion` / `rhythm` / `repeat`
-- `hypothesis`：`motion_stops`、`motion_proves_burn`、`crank_drives_piston`、`rhythm_unchanged`、`rhythm_gap_doubles`、`fault_local`、`fault_cylinder_specific`、`unknown`
+- `hypothesis`：`motion_stops`、`motion_continues`、`motion_proves_burn`、`crank_drives_piston`、`rhythm_unchanged`、`rhythm_gap_shorter`、`rhythm_gap_doubles`、`fault_local`、`fault_cylinder_specific`、`unknown`
 - `observations`：`combustion_marker`、`paired_motion`、`piston_height`、`event_gap`、`pulse_timeline`、`adjacent_events`、`valve_state`，1–3 项且不重复
 - `move`：`design/compare/rhythm/repeat/explain/hint/transfer/limits/clarify`
 - `questionFocus`：`evidence_of_combustion/motion_source/gap_arithmetic/transfer_difference/limits/clarify`
@@ -217,7 +219,8 @@ Content-Type: application/json
 
 旧协议转换（`designFromLegacy()`）的追问方向按目标对齐：`motion` → `evidence_of_combustion`（`compare` 动作为 `motion_source`），`rhythm`/`repeat` → `gap_arithmetic`，换缸验证阶段再由 `transferFor()` 给出 `repeat` 的「哪些量会变」。R1 之前 `rhythm`/`repeat` 的预测会被默认成 `evidence_of_combustion`，出现「节奏目标 + 燃烧提问」的不一致。
 
-学生假设的判定也按目标区分，并且**问题与否定不算断言**：`活塞会停吗`、`不是曲轴带动的吧`、`曲轴真的会带动它吗？` 都记为 `unknown`；`影响相同`/`不一样` 在 `repeat` 目标下分别映射 `fault_local` 与 `fault_cylinder_specific`。
+观察顺序同样按学生假设固定：停转预测（`motion_stops`）验证「同缸同角燃烧标记 → 第二相位活塞销高度」，即使本地计划走 `compare` 分支也不退回 `paired_motion`；继续运动预测（`motion_continues`）先看活塞销高度再看燃烧标记；节奏变短预测（`rhythm_gap_shorter`）看有效做功间隔与两段相邻事件。
+学生假设的判定也按目标区分，并且**问题与否定不算断言**：`活塞会停吗`、`不是曲轴带动的吧`、`曲轴真的会带动它吗？`、`不点火会怎样`、`不点火会不会停` 都记为 `unknown`；含糊措辞（`不确定/未必/不知道/说不准/是否/可能`）同样回落 `unknown`，其中 `可能` 仅在前面不是「么」（即非「怎么可能」）时才算不确定。反问式否定优先于不确定：`明明还在动，哪来的失火？`、`还在转，怎么可能失火？` 在带运动或燃烧证据词时按 `motion_proves_burn` 断言处理。`影响相同`/`不一样` 在 `repeat` 目标下分别映射 `fault_local` 与 `fault_cylinder_specific`；`没点火/不点火` 的陈述保留学生方向：`还能动/也能动/照动` → `motion_continues`，`会停/停了/不动` → `motion_stops`。
 
 旧协议**保持不变**：`validPlan(p, ctx)` 仍只接受 `{goal, move, n}` 三字段、`n` 必须与文本一致、`transfer` 只能在 `review`，由 `engine.test.js` 继续断言。
 
