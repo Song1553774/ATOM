@@ -10,10 +10,12 @@
 | TASK-003 | 单缸失火实验设计、动态教学与可选 DeepSeek 适配（含 R1 返工） | P0 | DeepSeek 执行智能体 | REVIEW | `025440d` | 导师协议、服务端适配、局部 UI、测试、记忆文档 | 见 [review/TASK-003.md](review/TASK-003.md)、[交接](../handoff/TASK-003.md) |
 | TASK-004 | DeepSeek 真实 API 接入与智能实验教学 | P0 | DeepSeek 执行智能体 | REVIEW | `f625eb8` | 普通助手上下文、导师六场景联调、观测与回退、AI_EVALUATION、局部 UI | 见 [review/TASK-004.md](review/TASK-004.md)、[交接](../handoff/TASK-004.md) |
 | TASK-005 | Codex 同工作区切换与短交接 | P1 | 策划 | REVIEW | `522d7b6` | AGENTS、docs、项目记忆 | [任务书](review/TASK-005.md) |
-| TASK-006 | 实验操作与整体体验 | P0 | Codex 执行智能体 | REVIEW | `901c33c` | 操作与显示 | 需返工，见 [review/TASK-006.md](review/TASK-006.md)、[交接](../handoff/TASK-006.md) |
-| TASK-007 | 自适应教学与证据反馈 | P1 | Codex 执行智能体 | REVIEW | `901c33c` | 导师与测试 | 需返工，见 [review/TASK-007.md](review/TASK-007.md)、[交接](../handoff/TASK-007.md) |
+| TASK-006 | 实验操作与整体体验 | P0 | Codex 执行智能体 | REVIEW | `901c33c` | 操作与显示 | R1 已交付待审，见 [review/TASK-006.md](review/TASK-006.md)、[交接](../handoff/TASK-006.md) |
+| TASK-007 | 自适应教学与证据反馈 | P1 | Codex 执行智能体 | REVIEW | `901c33c` | 导师与测试 | R1 已交付待审，见 [review/TASK-007.md](review/TASK-007.md)、[交接](../handoff/TASK-007.md) |
+| TASK-008 | 三堂实验课与开放问答最终验证 | P0 | Codex 执行智能体 | ACTIVE | `769f13b` | 导师、适配器与评估 | [任务书](active/TASK-008.md) |
+| TASK-009 | 沉浸式前端外观与布局 | P0 | Codex 执行智能体 | ACTIVE | `769f13b` | 前端展示 | [任务书](active/TASK-009.md) |
 
-**当前指针**　无 ACTIVE。TASK-006/007 在 e591e27 独立验收均未通过。返工待授权，暂留 REVIEW。TASK-004 在线验收与计量仍需返工。TASK-005 文档待审。
+**当前指针**　006/007 R1 自动回归复验通过（769f13b）。008/009 执行中（Codex）：008 真实端点因额度挂起，交付模拟结果与待测清单；009 纯离线推进，真实调用等待授权时优先做。006/007 待最终独立审查。
 
 ## 候选方向（未授权，不得自行开始）
 

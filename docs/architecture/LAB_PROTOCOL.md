@@ -86,9 +86,9 @@ function replay(auto = false)  { demo = !(auto && reduced()); … }
 
 | 前置状态 | `misfire` / `restore` 的行为 |
 | --- | --- |
-| 实验已激活 | 角度与 `playing` 不变；`observing` 被清为 false；`demo` 保持原值；`comparing` 不变 |
+| 实验已激活 | 两者均保留角度与对照视图。restore 清除播放和慢放，misfire 保留播放 |
 | 实验未激活 | 激活并 `enter()`；因为 `was=false` 触发 `jump`，角度跳到 `start` 且**暂停**；对照被清除 |
-| 处理中（`demo` 或 `observing` 为 true） | 命令本身不停止演示（`demo` 不动），但 `observing` 被清 false |
+| 处理中（`demo` 或 `observing` 为 true） | restore 终止两种慢放并暂停。misfire 清 observing，保留 demo |
 
 界面按钮还会叠加：
 
@@ -99,7 +99,7 @@ function replay(auto = false)  { demo = !(auto && reduced()); … }
 
 `exit` 在状态机里同时把 `active` 与 `failed` 置 false，随后 `execute` 退出对照、把播放置 false、隐藏面板、移除 `body.inLab`。
 
-退出时立即清除故障。`e591e27` 有已知缺陷，若在导师两相位采样之间退出，旧回调可能再次开启失火对照。复现见 [TASK-006](../handoff/TASK-006.md)。
+退出时立即清除故障。`e591e27` 有已知缺陷，若在导师两相位采样之间退出，旧回调可能再次开启失火对照。R1 已修复此问题。复现见 [TASK-006](../handoff/TASK-006.md)。
 
 ### 2.6 play / pause 不受实验状态机限制
 
