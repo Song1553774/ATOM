@@ -43,7 +43,7 @@
 依据 [赛氪公开赛道页 · 六、国赛安排](https://m.saikr.com/vse/2026AICXYY) 整理。以下为仓库可见状态，未勾选表示尚未确认验收完成。通过大赛官网提交，最终复核 [赛道入口](https://www.boxuegu.com/matchTrack/detail/?id=10039) 与 [大赛通知](https://www.boxuegu.com/matchNotice/)。
 
 - [x] 用户确认已完成国赛报名。
-- [ ] GitHub 或 Gitee 仓库可供评审访问，保留真实的分阶段 Git 历史。本次核对时本地未配置远端。公开或授权访问方式待确定。
+- [ ] GitHub 或 Gitee 仓库可供评审访问，保留真实的分阶段 Git 历史。已推送至 [ATOM-I4](https://github.com/Song1553774/ATOM-I4)，待验证匿名访问。
 - [ ] 至少三项核心功能的完整 AI 协作记录，覆盖提问、AI 建议、人工引导和修复。优先导出，工具不支持时用截图或录屏。候选证据见 [PROGRESS.md](PROGRESS.md)。
 - [ ] README 支持 10 分钟内复现，提供环境、依赖和环境变量模板。已有复现说明，尚需核对模板和全新环境实测。
 - [ ] 5 至 8 分钟的 1080p MP4，其中至少 2 分钟展示 AI 协作开发过程。现有分段素材不能替代完整过程记录。
@@ -58,7 +58,7 @@
 
 ## 当前暂停点与验收缺口
 
-用户暂缓远端发布。真实联调另需当次授权。[TASK-004](docs/handoff/TASK-004.md) 有部分在线记录，当前证据见 [AI 评估](docs/architecture/AI_EVALUATION.md)。
+首次 GitHub 推送已完成。真实联调另需当次授权。[TASK-004](docs/handoff/TASK-004.md) 有部分在线记录，当前证据见 [AI 评估](docs/architecture/AI_EVALUATION.md)。
 
 - [x] 本地机械对照、精确判分、不同模拟方案的画面差异及离线回归。
 - [x] R1 回归覆盖退出实验清故障与在途回调，关闭导师保留现场。
