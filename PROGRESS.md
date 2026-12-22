@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　[TASK-016](docs/tasks/review/TASK-016.md) R2 已转 REVIEW，待用户或独立审查者验收。Codex 按用户要求移除遮挡擒纵轮的附加层并新增开口检查（`dcfc8a2`）。底板纹理作为非阻塞遗留。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
+**当前任务 · M01**　用户已验收 [TASK-016 R2](docs/tasks/completed/TASK-016.md)。DeepSeek 从 [TASK-017 机芯工艺推广](docs/tasks/active/TASK-017.md) 开始，按[共用规范](docs/superpowers/plans/2026-12-23-m01-modeling.md)执行、自测、转 REVIEW 后停止。Codex 通过后依次激活 [018 表盘指针](docs/tasks/pending/TASK-018.md)、[019 外壳钢带](docs/tasks/pending/TASK-019.md)。TASK-015 仍为 REVIEW。以[看板](docs/tasks/BOARD.md)为准。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 

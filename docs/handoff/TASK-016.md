@@ -1,8 +1,8 @@
 # TASK-016 · M01 机芯局部高精度样板
 
-[任务书](../tasks/review/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
+[任务书](../tasks/completed/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
 
-**最新状态**　R2 已恢复擒纵轮五个开口，转 REVIEW。用户指定 Codex 执行本次修复，待用户或独立审查者验收。历史记录保留，最新交接见文末。
+**最新状态**　用户已明确验收通过 TASK-016 R2（实现 `dcfc8a2`，交接 `11502aa`），已归档 COMPLETED。底板纹理在 017 按可见性处理，轴尖间隔留给 020 校验。下文保留原交接和复验历史。
 
 **2026-12-23 Codex 首次独立验收未通过，退回 ACTIVE。** 返工要求见文末。以下保留执行者原交接。
 

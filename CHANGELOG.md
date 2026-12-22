@@ -4,6 +4,8 @@
 
 ## 未编号变更
 
+- 用户验收通过 TASK-016 R2。新增 TASK-017 至 019 三份建模任务书与[共用执行规范](docs/superpowers/plans/2026-12-23-m01-modeling.md)，017 进入 ACTIVE，018、019 等待前项验收。仅更新规划和状态，未改模型。
+
 - 2026-12-23　TASK-016 R2（`dcfc8a2`）恢复擒纵轮五个开口，保留轮毂与缎面轮缘，新增轮辐和开口交替检测。[交接](docs/handoff/TASK-016.md)已转 REVIEW。
 
 - 2026-12-23　TASK-016 R1 独立复验退回 ACTIVE。GLB 确认新增薄层覆盖五个轮辐开口，见[复验记录](docs/handoff/TASK-016.md)。仅更新验收文档。
