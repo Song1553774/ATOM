@@ -197,6 +197,17 @@
             </div>
             <div id="tracks"><div id="sweep"></div></div>
           </div>
+          <div class="labLine labCaption">
+            <span>对齐对照 · 正常 / 失火 · 点缺口回事件起点</span>
+          </div>
+          <div
+            id="compareTracks"
+            aria-label="正常与失火对齐对照，每行 12 个计划位置"
+          >
+            <div class="compareRow" id="rowNormal" aria-label="正常行"></div>
+            <div class="compareRow" id="rowFault" aria-label="失火行"></div>
+          </div>
+          <p id="compareReadout" role="status"></p>
           <div class="labLine labScale">
             <span>0°</span><span>360°</span><span>720°</span>
           </div>
@@ -224,6 +235,7 @@
               aria-label="所选缸 0 到 720 度运动曲线，可用方向键微调"
             ></div>
             <div id="chartsReadout" role="status" aria-live="polite"></div>
+            <p id="consistencyNote" role="status"></p>
             <div id="chartsLegend" aria-hidden="true">
               <span style="--c: #ff9045">做功</span
               ><span style="--c: #b6a4ff">排气</span

@@ -1333,6 +1333,73 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   background: #fff;
   box-shadow: 0 0 6px #fff8;
 }
+/* TASK-013 对齐对照两行：正常 / 失火，每行 12 个计划位置 */
+#compareTracks {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px;
+  align-self: stretch;
+}
+.compareRow {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 2px;
+}
+.compareRow button {
+  display: grid;
+  grid-template-rows: 14px 12px;
+  justify-items: center;
+  align-items: center;
+  padding: 2px 0;
+  font: 10px Consolas, monospace;
+  color: #cfe0ec;
+  background: #111a24;
+  border: 1px solid #2b3c4d;
+  border-radius: 5px;
+}
+.compareRow button i {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--ice);
+  font-style: normal;
+  line-height: 6px;
+  font-size: 11px;
+}
+.compareRow button[aria-pressed="true"] {
+  background: #96ccff1f;
+  border-color: #95c4e298;
+}
+.compareRow button.missing {
+  color: var(--warm);
+  border: 1.5px dashed var(--warm);
+  background: #2a1710;
+}
+.compareRow button.missing i {
+  background: none;
+  color: var(--warm);
+  font-weight: 700;
+  width: auto;
+}
+.labCaption.labLine {
+  align-self: stretch;
+  justify-content: flex-start;
+  color: #8fa6ba;
+  letter-spacing: 0.5px;
+}
+#compareReadout {
+  margin: 2px 0 0;
+  font: 11px Consolas, monospace;
+  color: #b4c4d4;
+  min-height: 16px;
+}
+#consistencyNote {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #7de2a0;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
 .labScale {
   margin: -11px 0 0 calc(30px + 4%);
   color: #899cae;
@@ -2261,6 +2328,53 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 @media (max-width: 900px) {
   /* 手机紧凑面板保留模型与时间轴；曲线折叠留桌面与平板查看 */
   #chartsFold {
+    display: none;
+  }
+}
+
+
+/* TASK-013 mobile: keep aligned compare compact so the 232px lab panel does not scroll */
+@media (max-width: 900px) {
+  .inLab:not(.comparing) #labPanel .labLine:nth-child(2) {
+    display: none;
+  }
+  .inLab:not(.comparing) #compareTracks {
+    gap: 2px;
+  }
+  .inLab:not(.comparing) .compareRow {
+    gap: 1px;
+  }
+  .inLab:not(.comparing) #labPanel .compareRow button {
+    grid-template-rows: 10px 8px;
+    padding: 0 1px;
+    font-size: 9px;
+    border-radius: 3px;
+  }
+  .inLab:not(.comparing) #labPanel .compareRow button i {
+    height: 4px;
+    width: 4px;
+    line-height: 4px;
+    font-size: 9px;
+  }
+  .inLab:not(.comparing) #labPanel .compareRow button.missing i {
+    font-size: 9px;
+  }
+  .inLab:not(.comparing) #compareReadout {
+    margin: 0;
+    min-height: 12px;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .inLab:not(.comparing) #labPanel .labMetrics {
+    padding-block: 2px;
+  }
+  .inLab:not(.comparing) #labPanel .labMetrics b {
+    font-size: 13px;
+  }
+  .inLab:not(.comparing) #labResult {
     display: none;
   }
 }

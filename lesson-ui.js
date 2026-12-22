@@ -22,7 +22,9 @@ const labels = {
   valve_state: "目标缸气门状态",
 };
 // Same mechanical site, different student answers, different observation order.
-export function mountLesson({ read, command }) {
+export function mountLesson({ read, command, records }) {
+  // 当前引导观察的起录标记：观察被打断/超时后取消该批采样，不计证据。
+  let pendingMark = null;
   const panel = $("lesson"),
     choices = $("responses"),
     input = $("student"),
@@ -114,7 +116,9 @@ export function mountLesson({ read, command }) {
   function safe(action, n) {
     acting = true;
     try {
-      return command(n ? { action, n } : { action }) ? read() : null;
+      return command(n ? { action, n, via: "guide" } : { action, via: "guide" })
+        ? read()
+        : null;
     } catch {
       return null;
     } finally {
@@ -399,6 +403,11 @@ export function mountLesson({ read, command }) {
     session.goal = design.goal;
     session.hypothesis = design.hypothesis;
     session.reason = planPreview(design).why;
+    records?.meta?.({
+      goal: session.goal,
+      hypothesis: session.hypothesis,
+      prediction: session.prediction ?? "",
+    });
     // Free-text predictions keep the student's own wording for the review,
     // even when no button phrase matched ("不点火活塞也能动" etc.).
     if (
@@ -476,6 +485,7 @@ export function mountLesson({ read, command }) {
   }
   async function observe(id, plan) {
     ensureLayers();
+    pendingMark = records?.mark?.() ?? null;
     if (id === "combustion_marker") {
       run("overview");
       if (!read().failed) run("misfire");
@@ -615,6 +625,7 @@ export function mountLesson({ read, command }) {
       updateEvidence();
       if (Array.isArray(r.samples)) session.rows.push(...r.samples);
       else session.rows.push(evidence(read()));
+      pendingMark = null;
       markStep(id);
       record("引导", id);
     }
@@ -1002,6 +1013,18 @@ export function mountLesson({ read, command }) {
     const runs = [...session.completed, ...a.map(x => x.truth)].filter(Boolean).join("\n") || "还没有完成观察";
     const first = session.predictionOriginal || session.prediction || "未记录";
     const latest = session.prediction || first;
+    const rs = records?.stats?.();
+    const recordLine = rs
+      ? "\n结构化记录 · " +
+        rs.exp +
+        " · 有效采样 " +
+        rs.kept +
+        "（同缸同角对照 " +
+        rs.pairs +
+        " 对）" +
+        (rs.cancelled ? " · 已取消 " + rs.cancelled : "") +
+        (rs.expired ? " · 已过期 " + rs.expired : "")
+      : "";
     show(
       "report",
       "最初判断 · " +
@@ -1027,7 +1050,7 @@ export function mountLesson({ read, command }) {
               )
               .join("，")
           : "未验证") +
-        "\n仍未验证 · " +
+        recordLine + "\n仍未验证 · " +
         (session.assisted
           ? (session.goal === "motion" ? "已看过讲解，未独立复述传动关系" : "已看过本课讲解，未独立复述原因")
           : session.goal === "repeat"
@@ -1056,6 +1079,8 @@ export function mountLesson({ read, command }) {
   }
   function takeOver(manual = false) {
     cancel();
+    if (records?.cancelSince && pendingMark) records.cancelSince(pendingMark);
+    pendingMark = null;
     clearPlan();
     setPhase("");
     if (!manual) safe("pause");

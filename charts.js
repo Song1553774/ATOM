@@ -10,14 +10,37 @@ const HEIGHT = 206;
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const round = (v) => Math.round(v);
 
-function makeData(target) {
+// 失火与正常共用同一套运动学：两组曲线数值完全相同。对照模式下失火组用
+// 虚线叠画在正常组之下，视觉上完全重合，不引入任何伪造偏差。
+function makeData(target, compare = false) {
   const rows = cycle(target);
+  const x = rows.map((_, i) => i),
+    d = rows.map((r) => r.displacement),
+    v = rows.map((r) => r.velocity),
+    e = rows.map((r) => r.exhaust),
+    i = rows.map((r) => r.intake);
+  if (!compare) return [x, d, v, e, i];
+  return [x, d, v, e, i, d, v, e, i];
+}
+
+function seriesList(compare) {
+  const base = [
+    { label: "位移", scale: "y", stroke: "#8fd0ff", width: 2, points: { show: false } },
+    { label: "速度", scale: "vel", stroke: "#ffb47b", width: 2, points: { show: false } },
+    { label: "排气", scale: "y", stroke: "#ff9a9a", width: 1.4, points: { show: false } },
+    { label: "进气", scale: "y", stroke: "#7de2a0", width: 1.4, points: { show: false } },
+  ];
+  if (!compare) return base;
   return [
-    rows.map((_, i) => i),
-    rows.map((r) => r.displacement),
-    rows.map((r) => r.velocity),
-    rows.map((r) => r.exhaust),
-    rows.map((r) => r.intake),
+    ...base,
+    ...base.map((s) => ({
+      ...s,
+      label: s.label + "·失火",
+      width: 1.1,
+      dash: [6, 4],
+      stroke: s.stroke + "aa",
+      points: { show: false },
+    })),
   ];
 }
 
@@ -29,6 +52,7 @@ export function mountCharts({ container, readout, snapshot, seek }) {
   let syncing = false;
   let lastFloor = -1;
   let rafId = 0;
+  let comparingFailed = false;
 
   function drawBands(self) {
     // 本缸相位四段冲程色带，全局角 0/720 跨零分段，绘制在曲线之下。
@@ -127,6 +151,7 @@ export function mountCharts({ container, readout, snapshot, seek }) {
     if (u) return u;
     const target = cyl >= 0 ? cyl : snapshot().target;
     cyl = target;
+    comparingFailed = !!snapshot().failed;
     u = new uPlot(
       {
         width: container.clientWidth || 320,
@@ -136,37 +161,7 @@ export function mountCharts({ container, readout, snapshot, seek }) {
           y: { min: 0, max: 1 },
           vel: { min: -1, max: 1 },
         },
-        series: [
-          {},
-          {
-            label: "位移",
-            scale: "y",
-            stroke: "#8fd0ff",
-            width: 2,
-            points: { show: false },
-          },
-          {
-            label: "速度",
-            scale: "vel",
-            stroke: "#ffb47b",
-            width: 2,
-            points: { show: false },
-          },
-          {
-            label: "排气",
-            scale: "y",
-            stroke: "#ff9a9a",
-            width: 1.4,
-            points: { show: false },
-          },
-          {
-            label: "进气",
-            scale: "y",
-            stroke: "#7de2a0",
-            width: 1.4,
-            points: { show: false },
-          },
-        ],
+        series: [{}, ...seriesList(comparingFailed)],
         axes: [
           {
             scale: "x",
@@ -219,7 +214,7 @@ export function mountCharts({ container, readout, snapshot, seek }) {
           ],
         },
       },
-      makeData(target),
+      makeData(target, comparingFailed),
       container,
     );
     u.over.addEventListener("mousedown", (e) => {
@@ -266,7 +261,16 @@ export function mountCharts({ container, readout, snapshot, seek }) {
   function setCylinder(target) {
     cyl = target;
     if (!u) return;
-    u.setData(makeData(target));
+    u.setData(makeData(target, comparingFailed));
+    u.redraw();
+    updateReadout(snapshot().angle);
+  }
+
+  // TASK-013 两组对照：失火时把正常与失火曲线叠画（数值一致，虚线重合）。
+  function setCompare(failed) {
+    comparingFailed = !!failed;
+    if (!u) return;
+    u.setData(makeData(cyl >= 0 ? cyl : snapshot().target, comparingFailed));
     u.redraw();
     updateReadout(snapshot().angle);
   }
@@ -290,5 +294,5 @@ export function mountCharts({ container, readout, snapshot, seek }) {
     cancelAnimationFrame(rafId);
   }
 
-  return { ensure, setCylinder, sync, destroy, get ready() { return !!u; } };
+  return { ensure, setCylinder, setCompare, sync, destroy, get ready() { return !!u; } };
 }

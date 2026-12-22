@@ -2,9 +2,12 @@ import { mountLesson } from "./lesson-ui.js";
 import { createExperiment } from "./experiment.js";
 import { order, L, R } from "./engine.js";
 import { mountCharts } from "./charts.js";
+import { createRecords } from "./records.js";
+import { sample as telemetrySample } from "./telemetry.js";
 const $ = (id) => document.getElementById(id);
 export function mountLab({ snapshot, enter, update, focus }) {
   const lab = createExperiment();
+  const records = createRecords();
   const settings = { burn: true, flow: true };
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   let observing = false;
@@ -12,10 +15,18 @@ export function mountLab({ snapshot, enter, update, focus }) {
   let lastPlaying;
   let comparing = false,
     demo = false;
+  let telKey = "", telCache = null;
   const read = () => {
     const { angle, playing } = snapshot();
+    const base = lab.read(angle);
+    const key = angle + "|" + base.target;
+    if (key !== telKey) {
+      telKey = key;
+      telCache = telemetrySample(angle, base.target);
+    }
     return {
-      ...lab.read(angle),
+      ...base,
+      telemetry: telCache,
       playing,
       comparing,
       demo,
@@ -23,7 +34,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
       ...settings,
     };
   };
-  const lesson = mountLesson({ read, command });
+  const lesson = mountLesson({ read, command, records });
   const charts = mountCharts({
     container: $("charts"),
     readout: $("chartsReadout"),
@@ -45,10 +56,29 @@ export function mountLab({ snapshot, enter, update, focus }) {
   }
   function execute(cmd) {
     const was = lab.active;
-    if (!lab.command(cmd)) return false;
+    // experiment.command 只接受 {action} / {action,n}；内部 via 仅用于记录来源，先剥离。
+    const base =
+      cmd.n === undefined
+        ? { action: cmd.action }
+        : { action: cmd.action, n: cmd.n };
+    if (!lab.command(base)) return false;
     if (cmd.action !== "misfire") demo = false;
     observing = false;
-    const { active, target, start } = read();
+    const s = read();
+    const { active, target, start } = s;
+    // TASK-013 结构化记录：开缸建档、切缸隔离历史块、失火/恢复与采样留痕。
+    records.addOp(cmd.action, s);
+    if (cmd.action === "open" && !was) {
+      records.begin({ target });
+    } else if (cmd.action === "select" && target !== cmd.n) {
+      records.isolate(target);
+    } else if (cmd.action === "exit") {
+      records.end();
+    }
+    if (cmd.action === "sample" || cmd.action === "still")
+      records.addSample(s, cmd.via === "guide" ? "guide" : "manual");
+    if (cmd.action === "misfire" || cmd.action === "restore")
+      charts.setCompare(s.failed);
     if (!active) {
       charts.destroy();
       $("chartsFold").open = false;
@@ -232,6 +262,36 @@ export function mountLab({ snapshot, enter, update, focus }) {
     $("tracks").append(button);
     return button;
   });
+  // TASK-013 对齐对照两行：上"正常"下"失火"，每行固定 12 个计划位置。
+  const compareCells = { normal: [], fault: [] };
+  for (const key of ["normal", "fault"]) {
+    const row = $("row" + key[0].toUpperCase() + key.slice(1));
+    compareCells[key] = order.map((n, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.title =
+        (key === "fault" ? "失火" : "正常") + " " + n + " 缸 " + i * 60 + "°";
+      b.innerHTML =
+        "<span>" + String(n).padStart(2, "0") + "</span><i></i>";
+      b.onclick = () => selectSlot(key, n);
+      row.append(b);
+      return b;
+    });
+  }
+  function selectSlot(key, n) {
+    // 普通格沿用选缸观察；失火行缺口格联动三维与游标到事件起点。
+    const s = read();
+    if (s.target !== n) command({ action: "select", n });
+    if (key === "fault" && s.events?.find((e) => e.n === n)?.missing) {
+      command({ action: "pause" });
+      const now = read();
+      update(now.target, now.start, false);
+      focus(true);
+      draw();
+      return;
+    }
+    pick(n);
+  }
   function draw() {
     const s = read();
     showState(s);
@@ -251,6 +311,17 @@ export function mountLab({ snapshot, enter, update, focus }) {
       " · " +
       motion;
     if ($("labState").textContent !== label) $("labState").textContent = label;
+  }
+  function adjacentOf(s) {
+    const i = order.indexOf(s.target);
+    return {
+      previous: order[(i + 11) % 12],
+      previousStart: ((i + 11) % 12) * 60,
+      next: order[(i + 1) % 12],
+      nextStart: ((i + 1) % 12) * 60,
+      missing: s.target,
+      missingStart: i * 60,
+    };
   }
   function renderControls(s) {
     $("normal").setAttribute("aria-pressed", !s.failed);
@@ -302,7 +373,29 @@ export function mountLab({ snapshot, enter, update, focus }) {
       pulse.setAttribute("aria-label", b.getAttribute("aria-label"));
       b.classList.toggle("missing", missing);
       b.lastChild.textContent = missing ? "×" : "";
+      // 对齐对照两行：正常行永不缺失，失火行缺口用文字+形状+颜色标记。
+      const norm = compareCells.normal[i],
+        fault = compareCells.fault[i];
+      norm.setAttribute("aria-pressed", n === s.target);
+      norm.setAttribute("aria-label", "正常 " + n + " 缸 " + angle + "°");
+      fault.classList.toggle("missing", missing);
+      fault.setAttribute("aria-pressed", n === s.target);
+      fault.setAttribute(
+        "aria-label",
+        "失火 " + n + " 缸 " + angle + "°" + (missing ? " · 缺失" : ""),
+      );
+      fault.lastChild.textContent = missing ? "×" : "·";
     });
+    const adj = adjacentOf(s);
+    $("compareReadout").textContent = s.failed
+      ? "有效 " + s.count + " 次 / 12 · 缺失 " + adj.missing + " 缸 " + adj.missingStart +
+        "° · 缺口两侧 " + adj.previous + " 缸 " + adj.previousStart + "° → " +
+        adj.next + " 缸 " + adj.nextStart + "°（间隔 " + s.gap + "°）"
+      : "有效 12 次 / 12 · 无缺失 · 相邻计划间隔 60°";
+    $("consistencyNote").textContent =
+      s.failed || s.comparing
+        ? "两组一致 · 位移、归一化速度与气门升程逐度重合，无偏差"
+        : "";
     last = -1;
   }
   function tick(angle) {
@@ -350,7 +443,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
       (s.failed && s.phase < 180 ? "失火" : s.stroke);
     charts.sync(angle);
   }
-  window.ATOMLab = Object.freeze({ read, command });
+  window.ATOMLab = Object.freeze({ read, command, records });
   return {
     teach: lesson.start,
     settings,
@@ -387,4 +480,5 @@ export function mountLab({ snapshot, enter, update, focus }) {
     },
   };
 }
+
 
