@@ -580,6 +580,94 @@ try {
   assert.match(await text(), /11 缸.*独立答对/);
   assert.doesNotMatch(await text(), /还没有完成观察|曲轴如何/);
   assert.equal(await p.textContent("#lessonPhase"), "");
+  // H. TASK-013 guided comparison evidence: typing the motion prediction runs
+  // the same two-phase plan, and the structured record/report carry samples.
+  await fresh();
+  await say("没点火它肯定就停了");
+  await stage("plan");
+  s = await snap();
+  assert.equal(s.goal, "motion");
+  assert.equal(s.hypothesis, "motion_stops");
+  assert.deepEqual(
+    s.design.observations,
+    ["combustion_marker", "piston_height"],
+  );
+  await choose("开始验证");
+  await stage("review");
+  s = await snap();
+  assert.deepEqual(
+    s.runs.map((x) => x.id),
+    ["combustion_marker", "piston_height"],
+  );
+  assert.equal(s.runs[1].pair.valid, true);
+  assert.equal(s.runs[1].moving, true);
+  // Normal/misfire are paired at the same 108°; the second phase is another angle.
+  assert.equal(s.runs[1].pair.normal.angle, s.runs[1].pair.failed.angle);
+  assert.equal(s.runs[1].pair.normal.angle, 108);
+  assert.notEqual(s.runs[1].angleA, s.runs[1].angleB);
+  // The 108° slow-motion stop frame is a sample angle, never a missing event.
+  let ev = await read();
+  assert.deepEqual(
+    ev.events.filter((e) => e.missing).map((e) => [e.n, e.angle]),
+    [[7, 60]],
+  );
+  assert.deepEqual([ev.count, ev.gap], [11, 120]);
+  // Both conditions reuse the same kinematics; the note says the curves match.
+  assert.ok(
+    (await p.textContent("#consistencyNote")).includes("两组一致"),
+    await p.textContent("#consistencyNote"),
+  );
+  const recProbe = await p.evaluate(() => window.ATOMLab.records.stats());
+  assert.equal(recProbe.exp, "LAB-01");
+  assert.ok(recProbe.kept >= 4, "kept " + recProbe.kept);
+  assert.ok(recProbe.pairs >= 1, "pairs " + recProbe.pairs);
+  assert.deepEqual(recProbe.cylinders, [7]);
+  // Restore returns the 60° cadence without moving the current angle.
+  const beforeRestore = await read();
+  await p.evaluate(() => window.ATOMLab.command({ action: "restore" }));
+  const afterRestore = await read();
+  assert.equal(afterRestore.angle, beforeRestore.angle);
+  assert.deepEqual([afterRestore.count, afterRestore.gap], [12, 60]);
+  assert.equal(afterRestore.events.some((e) => e.missing), false);
+  // Back in the whole-engine view the comparison note clears; in comparing view
+  // it stays because the same kinematics still match.
+  await p.evaluate(() => window.ATOMLab.command({ action: "overview" }));
+  assert.equal((await read()).comparing, false);
+  assert.equal(await p.textContent("#consistencyNote"), "");
+  // Switching cylinder isolates the historical block; cross-block never pairs.
+  await p.evaluate(() => {
+    window.ATOMLab.command({ action: "select", n: 11 });
+    window.ATOMLab.command({ action: "misfire" });
+    window.ATOMLab.command({ action: "sample" });
+  });
+  const recSwitch = await p.evaluate(() => window.ATOMLab.records.stats());
+  assert.deepEqual(recSwitch.cylinders.slice().sort((a, b) => a - b), [7, 11]);
+  assert.equal(recSwitch.pairs, recProbe.pairs);
+  // Cancel since the mark removes only the unconfirmed samples.
+  const cancelProbe = await p.evaluate(() => {
+    const r = window.ATOMLab.records;
+    const before = r.stats();
+    const m = r.mark();
+    window.ATOMLab.command({ action: "misfire" });
+    window.ATOMLab.command({ action: "sample" });
+    const cancelled = r.cancelSince(m);
+    const after = r.stats();
+    return {
+      cancelled,
+      keptBefore: before.kept,
+      keptAfter: after.kept,
+      pairs: after.pairs,
+    };
+  });
+  assert.equal(cancelProbe.cancelled, 1);
+  assert.equal(cancelProbe.keptAfter, cancelProbe.keptBefore);
+  // The report quotes the same structured record.
+  await p.click("#lessonReport");
+  await stage("report");
+  review = await text();
+  assert.ok(review.includes("结构化记录 · LAB-01"), review);
+  assert.ok(review.includes("有效采样"), review);
+  assert.ok(review.includes("同缸同角对照"), review);
   // H. Viewports and overflow.
   for (const [w, h, name] of [
     [1600, 900, "t3-1600.png"],
@@ -598,3 +686,6 @@ try {
 } finally {
   await browser.close();
 }
+
+
+
