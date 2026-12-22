@@ -1,6 +1,6 @@
 # TASK-016 · M01 机芯局部高精度样板
 
-[任务书](../tasks/active/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
+[任务书](../tasks/review/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
 
 **2026-12-23 Codex 独立验收未通过，退回 ACTIVE。** 返工要求见文末。以下保留执行者原交接。
 
@@ -70,3 +70,61 @@ before 使用 `git HEAD watch/*` 源码（dist/task-016/before-src），并现�
 4. 复现与成本（§4）。现存 before-src 的 calibre.js 与 a228055 对应文件哈希一致。sample-check.js 使用浮动 HEAD，现按交接重跑 before 会覆盖原基线并触发无样板断言，故保留原图。锁定基线，修正整表冻结方式（main.js 读取 RAF 时间戳，仅覆盖 performance.now 不足），记录实际模型时刻。补两版绘制调用，预热后仅采活动渲染帧。现有探针从导航开始统计 RAF，仅去除前两帧，无法确认 10.1 ms 代表活动渲染 P95。
 
 复跑 npm.cmd test（148/148）、run build、run watch:check、run check、run watch:export 均通过。回读 GLB 节点、材质与网格边界，16,071,464 字节、28 材质。已查看原三组 PNG，整表读时清楚，螺钉槽和夹板宽纹可见。未独立逐帧确认亮边连续性或导出渲染外观。返工后按原任务书复验，暂不推广。
+
+## 2026-12-23 · R1 返工交付（回 REVIEW）
+
+返工区间 `c4fcde2`（退回 ACTIVE 基线）→ 本次交付。四项验收意见逐项修复，自测与对照全部通过，转 REVIEW 等待 Codex 再次验收。任务书已移入 docs/tasks/review/。
+
+### ① 轴尖归属（验收意见 1）
+
+`watch/sample.js` 的 `jewelBearing(p, axle, x, y, z, r)` 增加 `axle` 参数：金座圈、红宝石、孔壁仍挂 bridges 下的支承组，钢轴尖改挂 train[4]（escape arbor），静止位为 axle 本地 z = 1.545（轴尖世界 z = 2.175，轴 0.63）。`watch/calibre.js` 调用改为 `jewelBearing(bridges, rotors[4], x, y, 1.99, 0.74)`。
+
+证据：sample-check 新增 `worldProof`，按 main.js 同式 `applyPose(t)` 在合拢(0)/夹板分离(0.87)/全展开(1)/归位(0) 四状态采样世界坐标：pivot−axle 恒 1.545、jewel−bridges 恒 1.99，`pivotParentIsArbor: true`，四状态均已写入断言。after report.json 摘要：
+
+```json
+{ "available": true, "pivotParentIsArbor": true,
+  "states": [
+    { "t":0,   "pivotZ":2.175,    "axleZ":0.63,    "jewelZ":1.99,  "bridgesZ":0,   "pivotMinusAxle":1.545, "jewelMinusBridges":1.99 },
+    { "t":0.87,"pivotZ":2.175,    "axleZ":0.63,    "jewelZ":16.99, "bridgesZ":15,  "pivotMinusAxle":1.545, "jewelMinusBridges":1.99 },
+    { "t":1,   "pivotZ":-41.7888, "axleZ":-43.3338,"jewelZ":16.99, "bridgesZ":15,  "pivotMinusAxle":1.545, "jewelMinusBridges":1.99 },
+    { "t":0,   "pivotZ":2.175,    "axleZ":0.63,    "jewelZ":1.99,  "bridgesZ":0,   "pivotMinusAxle":1.545, "jewelMinusBridges":1.99 } ] }
+```
+
+### ② 轮辐限制在轮辐与轮毂（验收意见 2）
+
+新增 `parts.spokeShape(inner, outer, k = 5)`：与 `wheel()` 相同的 5 辐切口公式（同 0.22/outer 切角、0.23/inner 内弧），但**无齿**。`giltEscapeWheel` 附加层由带齿 `s` 改为 `spokeShape(0.67, 1.72)` 辐盘：厚 0.02、居中于 z+0.155（即 0.145..0.165），齿带区只保留原车轮身 z±0.155（总厚 0.310 不变）。
+
+GLB 对比（`npm run watch:export`，旧 R1 产物备份在 `dist/task-016/before-glb/`）：
+
+| 网格 | before（R1，16,071,464 B） | after（15,990,860 B） |
+| --- | --- | --- |
+| 车轮身 gilt | mesh196/197 均 16,968 顶点（附加层复用带全齿 `s`，齿带加厚到 0.320） | mesh195 16,968 顶点，z ±0.155（0.310，齿带轮廓与上下界不变） |
+| 附加层 | 同上（带齿） | mesh196 14,448 顶点辐盘（无齿，r≤1.72，z 0.145..0.165） |
+| 缎面 rim / hub | giltRim / giltHub | giltRim 513、giltHub 225（独立，不变） |
+
+### ③ 鱼鳞纹交叠（验收意见 3）
+
+`finishPerlage` 改为六角交错排布：奇数行偏移 dx/2、dy = 0.866·cell、行内与上下相邻行取最近格点；`cell 0.62 → 0.42`，`dotR = 0.72·cell ≈ 0.302 > 0.21`（半格距，圆相交叠）；修正 `disc`、`region` 中反向的 smoothstep 参数为升序。新增 perlage 微距视图（正交，x∈[−8.7,−5.3]、y∈[−9.5625,−7.4375]）。perlage 视图前后 38.25% 像素变化，整表 whole 仅 0.11%，不抢读、远处 fwidth 衰减仍生效。
+
+### ④ 复现与成本（验收意见 4）
+
+- `sample-check.js` 基线锁定 `a228055`（`git ls-tree a228055:watch` + `git show a228055:watch/<f>`），不再用浮动 HEAD；before-src 重建后 before/ 重写（原 R1 资料备份在 `dist/task-016/before-r1/`）。
+- 整表冻结改为 `performance.now = () => 0` **且** `requestAnimationFrame` 时间戳置 0（main.js 直接读 RAF 时间戳），`report.modelTime` 记录 0。
+- 新增 `closeup`、`perlage` 正交微距视图，默认五视图；bench 预热 2 s 后**仅采活动渲染帧**（`data-state=still` + `data-t=0` + loading 隐藏），并在页面内包裹 WebGL2 draw 系列 API 计数绘制调用。
+
+同设备同浏览器（Edge + SwiftShader 软渲染）实测：
+
+| 指标 | before | after |
+| --- | --- | --- |
+| 网格 / 三角面 | 543 / 434,964 | 545 / 438,488 |
+| 整表 HTML 字节 | 2,841,909 | 2,846,923（+0.18%） |
+| 活动帧基准 | n=211，P50 5.0 / P95 5.2 / max 5.2 | n=225，P50 5.0 / P95 5.1 / max 5.2 |
+| 绘制调用 | 263 / 帧 | 271 / 帧（+3.0%） |
+
+五视图像素差（同冻结帧，>8/255 占比 / 平均绝对差）：whole 0.11% / 0.05、front 17.52% / 9.98、oblique 13.8% / 7.01、closeup 28.99% / 16.75、perlage 38.25% / 17.96。
+
+**方法变更说明**：R1 的 9.9/10.1 ms 从导航起统计全部 RAF（含非渲染帧），本次只采活动渲染帧并排除 2 s 预热，与 R1 数值不可直接比较、不标为“性能提升”；同方法下 before/after 无实质差异。
+
+### 自测与停止点
+
+`npm test` 148/148、`npm run build`、`npm run watch:check`（M01 offline film, freeze, reverse, cut, mobile clasp passed）、`npm run check`（offline controls passed）、`npm run watch:export` 全部通过；GLB 解析确认槽口（ExtrudeGeometry）与轮辐（spokeShape）几何在导出网格内。对照图 `dist/task-016/{before,after}/`（Git 忽略），另保留 `before-r1/` 与 `before-glb/` 备份。任务书移入 docs/tasks/review/。未推送、未提交 dist、未自验收、未开始下一阶段。等待 Codex 再次验收。

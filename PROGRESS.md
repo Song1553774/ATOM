@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　[TASK-016](docs/tasks/active/TASK-016.md) 独立验收未通过，退回 ACTIVE。R1 返工范围见交接。原交付覆盖：一字螺钉几何凹槽、宝石与镶座、左下夹板宽纹亮边、擒纵轮黄铜轮辐、底板局部鱼鳞纹。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
+**当前任务 · M01**　[TASK-016](docs/tasks/review/TASK-016.md) R1 返工已交付转 REVIEW，等待 Codex 再次验收。四项验收意见已修复并附证据：轴尖改挂 train[4]、轮辐无齿辐盘、鱼鳞纹六角交叠、锁定基线 + 活动帧基准。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 
@@ -14,6 +14,7 @@
 
 - **最新交付（2026-12-22）**　[TASK-014](docs/handoff/TASK-014.md) 离线实验报告与数据导出已转 REVIEW：`2b34345` report.js 离线报告与 CSV（UTF-8 BOM、11 列表头、每工况 720 行周期 + 实际采样、事件单次计数、公式注入防护），`e818dd1` 实验/复盘面板接线导出（修复教学导出拿到空 exportApi）。145/145 单测全通过，lab/lesson/charts/language/online/mode/questions/server.guard/report 专项全绿（离线打开 dist，CSV 1442 行解析、打印钩子 A4、三处读数一致、取消导出状态不变、390×844 无溢出）。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-016](docs/handoff/TASK-016.md) 机芯五项局部样板已转 REVIEW：`d596d00` 接入 slotScrew 几何凹槽、jewelBearing 金座圈/红宝/钢轴尖、linedBridge 宽纹亮边、giltEscapeWheel 轮辐缎面、finishPerlage 局部鱼鳞纹；`25c320a` 可复现 before/after 整表+检查视图与性能脚本（before 用 git HEAD 源码重建真实整表页）。148/148 单测、build、watch:check、check、GLB 导出与 Blender 回读全过；整表 HTML +0.14%、帧 P95 10.1ms 前后不变。对照图 dist/task-016/{before,after}/（Git 忽略）。待独立审查。
+- **最新交付（2026-12-23）**　[TASK-016 R1](docs/handoff/TASK-016.md) 返工完成转 REVIEW：轴尖改挂 train[4]（worldProof 四状态 world z 差值恒 1.545/1.99）、轮辐改为无齿 spokeShape（GLB 16,968×2 → 16,968+14,448 顶点，齿带 z ±0.155 不变）、鱼鳞纹六角交叠（cell 0.42、dotR≈0.302）并修正 smoothstep、sample-check 锁定 a228055 + RAF 时间戳冻结 + closeup/perlage 微距 + 预热后仅采活动帧（263→271 draw/帧，P50/P95 5.0/5.1ms）。148/148 单测与全部离线检查通过；五视图对照 dist/task-016/{before,after}/（Git 忽略）。待 Codex 再次验收。
 - **最新交付（2026-12-22）**　[TASK-013](docs/handoff/TASK-013.md) 失火定量对照与导师读图已转 REVIEW：d46a34b 结构化实验记录（同缸同角配对、换缸隔离、取消/过期不计证据），c95a6ea 正常/失火对齐与 8 条曲线逐度重合对照（不伪造偏差）、390×844 无溢出，49c1ad 导师读图验收断言。138/138 单测全通过，lab/lesson/charts/language/online（仅假上游 8 次）专项全绿。规则见 [DECISIONS.md](DECISIONS.md) D30。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-012](docs/handoff/TASK-012.md) 运动曲线已实施转 REVIEW：`a2e62a1` 挂载 uPlot 曲线（默认收起、拖图/键盘微调、720°/0° 一致），`2d45a9e` 浏览器专项 charts.check.js。121→131 项单测全通过，构建增量 57.3 KB，收起/展开帧耗时 17.9/16.6 ms。uPlot 1.6.32（MIT）选型见 [DECISIONS.md](DECISIONS.md) D29。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-011 R1](docs/handoff/TASK-011.md) `5d86fbf` 修复语言与跨周期解释。[TASK-008](docs/handoff/TASK-008.md) `752242e` 增加在线教学顺序校验，双缸条件问答联网时也由本地计算。9 次真实请求 10,180 Token，详见[评估](docs/architecture/AI_EVALUATION.md)。两项均待独立审查。本次授权联调结束，不自动继续付费测试。机械表展示仅讨论。暂不推送。
