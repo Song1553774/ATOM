@@ -4,6 +4,8 @@
 
 ## 未编号变更
 
+- 2026-12-23　TASK-016 R2（`dcfc8a2`）恢复擒纵轮五个开口，保留轮毂与缎面轮缘，新增轮辐和开口交替检测。[交接](docs/handoff/TASK-016.md)已转 REVIEW。
+
 - 2026-12-23　TASK-016 R1 独立复验退回 ACTIVE。GLB 确认新增薄层覆盖五个轮辐开口，见[复验记录](docs/handoff/TASK-016.md)。仅更新验收文档。
 
 - 2026-12-23　TASK-016 R1 返工完成转 REVIEW，四项验收意见修复：轴尖改挂 train[4]（worldProof 四状态 world z 差值恒 1.545/1.99）、轮辐改为无齿 spokeShape（GLB 16,968×2 → 16,968+14,448 顶点，齿带 z ±0.155/0.310 不变）、鱼鳞纹六角交错交叠（cell 0.42）并修正 smoothstep 边界、sample-check 锁定 a228055 基线 + RAF 时间戳冻结 + closeup/perlage 微距 + 预热后仅采活动帧基准（263→271 draw/帧，P50/P95 5.0/5.1ms）。148/148 单测与全部离线检查通过。见[交接](docs/handoff/TASK-016.md)。

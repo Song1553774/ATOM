@@ -1,8 +1,8 @@
 # TASK-016 · M01 机芯局部高精度样板
 
-[任务书](../tasks/active/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
+[任务书](../tasks/review/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
 
-**最新结论**　R1 复验退回 ACTIVE。仅轮辐开口遮挡阻塞验收，详见文末。
+**最新状态**　R2 已恢复擒纵轮五个开口，转 REVIEW。用户指定 Codex 执行本次修复，待用户或独立审查者验收。历史记录保留，最新交接见文末。
 
 **2026-12-23 Codex 首次独立验收未通过，退回 ACTIVE。** 返工要求见文末。以下保留执行者原交接。
 
@@ -141,3 +141,12 @@ GLB 对比（`npm run watch:export`，旧 R1 产物备份在 `dist/task-016/befo
 4. 复现与成本通过。用仅重定向输出目录的 sample-check.js 副本执行两版五视图与 --bench，a228055 和 6928161 的 modelTime 均为 0。绘制调用 263 → 271。与其他检查并跑时 P95 为 5.1 → 10.0 ms，单独重测各 400 帧均为 5.1 ms。仅代表本地浏览器测试。
 
 npm.cmd test 148/148、build、watch:check、check、watch:export 均通过。GLB 15,990,860 字节，28 材质。对照索引 dist/review-6928161/compare.png，异常见 after/closeup.png，单独复测记录在 dist/rebench-6928161/。本次只改文档，未启动 AI 开发。
+
+## 2026-12-23 · Codex 执行 R2，待独立验收
+
+起点 `2384414`，修复与回归检查 `dcfc8a2`。仅处理 R1 遗留的开口遮挡。移除共边开孔的附加圆盘及其构造函数，沿用原轮片、黄铜材质、轮毂和缎面轮缘。未调整齿形、轴位、运动或灯光。轴尖间隔及底板纹理仍按 R1 记录保留。未启动 AI 功能。
+
+- 在批处理前沿半径 1.2 mm 每隔 36° 向轮面投射一条射线。修复前十条全部命中，修复后五次命中与五次穿过交替，原版和新版均通过。导出 GLB 15,527,564 字节，28 材质。回读仅余一个 gilt 轮面，按 R1 的 180 点检查覆盖 55 点，五个开口均畅通，工作厚度 0.310 mm。
+- npm.cmd test（148/148）、npm.cmd run build、npm.cmd run watch:export、npm.cmd run watch:check、npm.cmd run check 全部通过。
+- 构建后分别运行 `node watch/sample-check.js --stage=before --bench` 与 `node watch/sample-check.js --stage=after --bench`。五组同机位视图与 report.json 见 dist/task-016/{before,after}/。R1 与 R2 正面、斜侧局部对照见 dist/task-016/R1-R2.png（左旧右新）。截图不入库。
+- a228055 → dcfc8a2，HTML 2,841,909 → 2,846,653 字节，检查场景三角面 434,964 → 433,672，每帧绘制调用 263 → 270。Edge 软渲染与离线检查并行，351 / 301 帧，P95 均为 10.1 ms。未测硬件帧率。
