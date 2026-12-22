@@ -23,8 +23,16 @@ export function studio(scene, r) {
         panel(0.425, 0.31, 0.069, 0.12) * 1.8 +
         panel(0.64, 0.36, 0.014, 0.3) * 4 +
         panel(0.87, 0.68, 0.095, 0.024) * 4;
+      // Feathered flags next to softboxes give broad steel faces a dark return.
+      const flag =
+        panel(0.47, 0.46, 0.031, 0.22) + panel(0.74, 0.52, 0.04, 0.21);
+      const strip =
+        panel(0.53, 0.47, 0.016, 0.23) * 1.45 +
+        panel(0.795, 0.53, 0.019, 0.26) * 1.12;
       for (let k = 0; k < 3; k++)
-        data[i + k] = Math.min(10, data[i + k] * 0.48) + p + 0.033;
+        data[i + k] =
+          (Math.min(7, data[i + k] * 0.43) + p + 0.025) * (1 - 0.84 * flag) +
+          strip;
     }
   const map = new T.DataTexture(data, w, h, T.RGBAFormat, T.FloatType);
   map.mapping = T.EquirectangularReflectionMapping;
@@ -73,6 +81,8 @@ function finish(color, roughness, grain = "", metalness = 1) {
       radial: "length(stock.xy)+stock.z",
       linear: "stock.x+.27*stock.z",
       vertical: "stock.y+.42*stock.z",
+      circumferential: "stock.z+.12*length(stock.xy)",
+      buckle: "stock.x+.15*stock.z",
     }[grain];
     s.fragmentShader =
       "varying vec3 stock;\n" +
@@ -88,12 +98,41 @@ function finish(color, roughness, grain = "", metalness = 1) {
   };
   return m;
 }
+// WebGL screen-space transmission skips transparent dial markings and blurs
+// the fine gearing. Composite only the surface reflection over the live dial.
+// GLB keeps the physical transmission and thickness defined below.
+export function useCrystalReflection(crystal) {
+  crystal.transmission = 0;
+  crystal.transparent = true;
+  crystal.depthWrite = false;
+  crystal.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+      float facing = clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+      float grazing = pow(1.-facing, 4.);
+      // Reflection is already weighted by the physical material's Fresnel term.
+      // A long, narrow softbox resolved in world space beyond HDR resolution.
+      vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      float offset = dot(ray.xy,vec2(.54,.842))-.137;
+      float panel = exp(-pow(abs(offset)/.041,2.)) * smoothstep(.28,.75,ray.z);
+      totalSpecular += vec3(.052,.075,.102)*panel;
+      float intensity = dot(totalSpecular,vec3(.2126,.7152,.0722));
+      diffuseColor.a = clamp(.026 + .66*grazing + .67*sqrt(intensity),.03,.84);
+      outgoingLight = totalSpecular / max(diffuseColor.a,.08);
+      #include <opaque_fragment>
+    `,
+    );
+  };
+}
+
 export const m = {
   satin: finish(0xc7ccd1, 0.295, "linear"),
   turn: finish(0xc6cacf, 0.277, "radial"),
   edge: finish(0xe3e7eb, 0.134),
   smoke: finish(0xbabec5, 0.25, "vertical"),
-  body: finish(0xafb5bf, 0.315, "vertical"),
+  body: finish(0xbec3c9, 0.282, "circumferential"),
+  buckle: finish(0xbec3c8, 0.244, "buckle"),
   gold: finish(0xedc884, 0.255, "radial"),
   pale: finish(0xffe4af, 0.16),
   bridge: finish(0x545b68, 0.36, "linear"),
@@ -103,12 +142,14 @@ export const m = {
   ruby: finish(0xb81238, 0.14, "", 0.38),
   mark: finish(0xf1ebdf, 0.27, "", 0.13),
   glass: new T.MeshPhysicalMaterial({
-    color: 0x9fbbc9,
-    transparent: true,
-    opacity: 0.045,
-    roughness: 0.09,
-    metalness: 0.1,
-    depthWrite: false,
+    color: 0xf9fcff,
+    transmission: 1,
+    thickness: 0.8,
+    ior: 1.76,
+    specularIntensity: 0.46,
+    specularColor: 0xb4d4ff,
+    roughness: 0.045,
+    metalness: 0,
     side: T.FrontSide,
   }),
 };

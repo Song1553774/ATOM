@@ -80,7 +80,25 @@ export function makeCase(root) {
   ]);
   ring(bezel, m.edge, 19.93, 18.71, 5.06, 0.23, 0.087);
   ring(bezel, m.ink, 18.72, 18.51, 4.43, 1.43, 0.08);
-  ring(glass, m.glass, 18.5, 0, 5.35, 0.8, 0.125);
+  // Slight convex outer face, flat underside and two polished edge facets.
+  const dome = Array.from({ length: 25 }, (_, i) => {
+    const t = 1 - i / 24;
+    return [18.22 * t, 0.4 + 0.36 * (1 - t * t)];
+  });
+  lathe(
+    glass,
+    m.glass,
+    [
+      [0, -0.4],
+      [18.32, -0.4],
+      [18.48, -0.24],
+      [18.48, 0.14],
+      [18.39, 0.29],
+      ...dome,
+    ],
+    5.35,
+    192,
+  );
   ring(glass, m.smoke, 18.51, 18.4, 5.26, 0.69, 0.047);
   ring(back, m.ink, 20.22, 17.65, -3.01, 0.36, 0.05);
   ring(back, m.turn, 20.34, 16.48, -3.98, 1.65, 0.285);
@@ -207,7 +225,18 @@ export function bracelet(root) {
     const clasp = group(side),
       leaf = group(clasp, 0, 0.51, -0.96);
     clasp.name = "Clasp";
-    box(clasp, m.satin, 0, 7.38, 0.12, 18.24, 14.67, 2.67, 0.49);
+    const lid = box(clasp, m.buckle, 0, 7.38, 0.12, 18.24, 14.67, 2.67, 0.49);
+    // Slight crown in the finish across the width. Keep shared box normals intact.
+    lid.geometry = lid.geometry.clone();
+    const { normal, position } = lid.geometry.attributes;
+    const v = new T.Vector3();
+    for (let i = 0; i < normal.count; i++) {
+      v.fromBufferAttribute(normal, i);
+      if (v.z <= 0) continue;
+      v.x += position.getX(i) * 0.017 * v.z;
+      v.normalize();
+      normal.setXYZ(i, v.x, v.y, v.z);
+    }
     for (const x of [-1, 1]) {
       box(clasp, m.edge, x * 8.42, 7.38, 1.41, 0.32, 13.47, 0.113, 0.04);
       box(clasp, m.smoke, x * 5.84, 7.38, 1.44, 0.19, 13.95, 0.052, 0.02);

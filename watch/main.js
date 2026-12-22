@@ -1,6 +1,6 @@
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { studio, m } from "./studio.js";
+import { studio, m, useCrystalReflection } from "./studio.js";
 import { calibre } from "./calibre.js";
 import { makeCase, bracelet } from "./case.js";
 import { group, batch } from "./parts.js";
@@ -16,6 +16,7 @@ const r = new T.WebGLRenderer({
   powerPreference: "high-performance",
 });
 studio(scene, r);
+useCrystalReflection(m.glass);
 const controls = new OrbitControls(cam, canvas);
 controls.enablePan = false;
 controls.minDistance = 14;
@@ -109,7 +110,6 @@ function layout() {
         ? T.MathUtils.lerp(from.roll, roll, ease(tween, 0, 1))
         : roll;
   }
-  m.glass.opacity = 0.046 + 0.17 * p.glass;
   r.shadowMap.needsUpdate = true;
   scene.environmentRotation.y = 1.29 + 0.88 * p.detach + 0.35 * p.plates;
 }

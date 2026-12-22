@@ -50,6 +50,15 @@ try {
   assert.equal(glb.toString("ascii", 0, 4), "glTF");
   const obj = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
   assert.equal(obj.nodes.filter((o) => o.name?.startsWith("Link ")).length, 24);
+  const glass = obj.materials.find((o) => o.name === "glass");
+  assert.equal(glass.pbrMetallicRoughness.metallicFactor, 0);
+  assert.equal(
+    glass.extensions.KHR_materials_transmission.transmissionFactor,
+    1,
+  );
+  assert.equal(glass.extensions.KHR_materials_ior.ior, 1.76);
+  assert.equal(glass.extensions.KHR_materials_volume.thicknessFactor, 0.8);
+  assert.ok(obj.materials.some((o) => o.name === "buckle"));
   mkdirSync("dist", { recursive: true });
   writeFileSync("dist/ATOM-M01.glb", glb);
   console.log(

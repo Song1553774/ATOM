@@ -12,6 +12,9 @@ try {
   });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
+  p.on("console", (msg) => {
+    if (msg.type() === "error") errors.push(msg.text().slice(0, 300));
+  });
   p.on("request", (r) => {
     if (/^https?:/.test(r.url())) errors.push(r.url());
   });

@@ -16,7 +16,7 @@ export function group(p, x = 0, y = 0, z = 0) {
 export function mesh(p, geo, mat, x = 0, y = 0, z = 0) {
   const o = new T.Mesh(geo, mat);
   o.position.set(x, y, z);
-  o.castShadow = o.receiveShadow = !mat.transparent;
+  o.castShadow = o.receiveShadow = !mat.transparent && !mat.transmission;
   p.add(o);
   return o;
 }
