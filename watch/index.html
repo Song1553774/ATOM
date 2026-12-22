@@ -1,0 +1,21 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ATOM · M01 手动机械腕表</title>
+<style>CSS_HERE</style>
+<body>
+<canvas id="view" aria-label="机械腕表，可拖动旋转，滚轮缩放"></canvas>
+<header><div class="brand">AT<span>O</span>M<i></i><small>万物解构</small></div>
+<nav aria-label="展示方式"><button id="home">整表</button><button id="cut">剖视</button><button id="explode">分层拆解</button></nav>
+<div class="tools"><button id="strap" aria-pressed="true">显示表带</button><button id="reset" aria-label="复位镜头" title="复位镜头"><svg viewBox="0 0 24 24"><path d="M3 4v6h6 M3.6 10A8.6 8.6 0 1 1 5 18"/></svg></button></div></header>
+<aside><small>CALIBRE &nbsp; / &nbsp; 01</small><h1>M01</h1><h2>手动机械腕表</h2>
+<div class="spec">Ø 42 mm <i></i> 2.5 Hz</div>
+<button id="film"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M10 8l6 4-6 4z"/></svg>播放拆装演示</button>
+</aside>
+<section id="status"><small id="index"></small><h2 id="step"></h2><div id="info"></div></section>
+<footer>
+<div class="row"><button id="run" title="暂停或继续走时"><b id="beat"></b><span>暂停走时</span></button>
+<div class="choices"><label for="camera">镜头</label><select id="camera">
+<option value="auto">自动运镜</option><option value="front">正面读时</option><option value="side">表冠与壳肩</option><option value="link">链节微距</option><option value="clasp">背面表扣</option><option value="balance">摆轮游丝</option><option value="gear">轮系微距</option><option value="back">机芯背面</option><option value="free" hidden>自由观察</option>
+</select></div><span class="hint">拖动旋转　·　滚轮缩放</span></div>
+<div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><output>0%</output><button id="restore">重新装配</button></div>
+</footer><div id="loading">A T O M　 /　准备机芯</div>
+<script>JS_HERE</script></body></html>

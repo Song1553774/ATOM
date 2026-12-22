@@ -1,0 +1,408 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { studio, m } from "./studio.js";
+import { calibre } from "./calibre.js";
+import { makeCase, bracelet } from "./case.js";
+import { group, batch } from "./parts.js";
+import { pose, ease, train } from "./motion.js";
+const $ = (q) => document.querySelector(q);
+const canvas = $("#view"),
+  scene = new T.Scene(),
+  cam = new T.PerspectiveCamera(30, 1, 0.18, 1600);
+const r = new T.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: true,
+  powerPreference: "high-performance",
+});
+studio(scene, r);
+const controls = new OrbitControls(cam, canvas);
+controls.enablePan = false;
+controls.minDistance = 14;
+controls.maxDistance = 690;
+const world = group(scene),
+  head = group(world),
+  body = makeCase(head),
+  cal = calibre(head),
+  band = bracelet(world);
+m.mark.emissive.setHex(0x494337);
+const sync = batch(head),
+  reduce = matchMedia("(prefers-reduced-motion:reduce)");
+const slider = $("#progress"),
+  select = $("#camera");
+let progress = 0,
+  direction = 0,
+  film = false,
+  time = 0,
+  running = true,
+  hasBand = true,
+  dirty = true,
+  manual = false,
+  paused = false;
+let mode = "auto",
+  from = null,
+  tween = 1,
+  viewX = 0,
+  last = performance.now();
+const V = (...a) => new T.Vector3(...a);
+const stages = [
+  [0, "整表", "表冠位于三点，六点为小秒盘"],
+  [0.001, "表带舒展", "折叠扣打开，链节沿销轴依次伸展"],
+  [0.16, "释放生耳", "两端销头收回，解除表耳连接"],
+  [0.205, "分离表带", "两段表带向外移开"],
+  [0.29, "退出表冠", "柄轴沿三点方向退出"],
+  [0.38, "表镜与底盖", "沿表壳轴线分离前后组件"],
+  [0.52, "针组与刻度环", "时分针与小秒针沿轴拔出"],
+  [0.64, "机芯剖视", "表镜与针盘移开，查看机芯内部"],
+  [0.655, "旋出螺钉", "先松开固定件，再移开夹板"],
+  [0.75, "移开夹板", "露出宝石支承下方的传动轮系"],
+  [0.87, "分离轮系", "发条盒、传动轮与摆轮错层排列"],
+  [0.9999, "侧向分层", "从左到右 · 表镜 / 针盘 / 中壳 / 机芯 / 底盖"],
+];
+const closeups = {
+  front: ["正面读时", "中央时分针与六点小秒盘"],
+  side: ["表冠与壳肩", "滚花表冠 · 抛光倒角"],
+  link: ["链节微距", "三排渐窄链节与连接销"],
+  clasp: ["隐藏式表扣", "两侧扣翼沿内侧折叠"],
+  balance: ["摆轮与游丝", "振频 2.5 Hz · 每小时 18,000 次半振"],
+  gear: ["轮系微距", "发条盒与传动轮系"],
+  back: ["背透机芯", "上链轮系与夹板"],
+};
+function layout() {
+  const p = pose(progress);
+  band(p, hasBand && progress < 0.29);
+  body.crown.position.x = 16 * p.crown;
+  body.crown.position.y = -24 * p.plates;
+  body.bezel.position.z = 65 * p.bezel;
+  body.glass.position.z = 88 * p.glass;
+  body.back.position.z = -91 * p.back;
+  cal.hands.position.z = 48 * p.hands;
+  cal.dial.position.z = 32 * p.dial;
+  // Lift the hands off-axis after the pinion clears, keeping the lens corridor open.
+  const clearance =
+    ease(progress, 0.51, 0.6) * (1 - ease(progress, 0.74, 0.84));
+  cal.hands.position.x = -27 * clearance;
+  cal.dial.position.x =
+    -38 * ease(progress, 0.59, 0.634) * (1 - ease(progress, 0.72, 0.83));
+
+  for (const [s, a] of cal.screws) {
+    s.position.z = 1.99 + 5.7 * p.screws;
+    s.rotation.z = a + Math.PI * 7 * p.screws;
+  }
+  cal.base.position.z = -64 * p.train;
+  cal.rotors.forEach((g, i) => {
+    const a = i * 2.15;
+    g.position.z = -1.25 + i * 0.47 - (46 + 3 * Math.cos(a)) * p.train;
+    g.position.y =
+      train[i].y + Math.sin(a + 1.5) * 4.1 * ease(p.train, 0.48, 1);
+  });
+  cal.bal.position.z = 0.55 - 33 * p.train;
+  cal.fork.position.z = 0.64 - 38 * p.train;
+  cal.bal.position.y = -1.37 + 9 * ease(p.train, 0.52, 1);
+  cal.fork.position.y = -7.41 - 6 * ease(p.train, 0.52, 1);
+  // Separate the fixing bridge towards the observer before the gear planes separate.
+  cal.bridges.position.z = 15 * p.plates;
+  if (!manual) {
+    const roll = mode === "auto" ? -0.48 * (1 - ease(progress, 0, 0.28)) : 0;
+    world.rotation.z =
+      from && tween < 1
+        ? T.MathUtils.lerp(from.roll, roll, ease(tween, 0, 1))
+        : roll;
+  }
+  m.glass.opacity = 0.046 + 0.17 * p.glass;
+  r.shadowMap.needsUpdate = true;
+  scene.environmentRotation.y = 1.29 + 0.88 * p.detach + 0.35 * p.plates;
+}
+function ui() {
+  const detail = progress > 0 || mode !== "auto" || film;
+  const wide = progress > 0 || mode === "free";
+  document.body.classList.toggle("detail", detail);
+  document.body.classList.toggle("wide", wide);
+  const entry = stages.findLast((s) => progress >= s[0]),
+    num = stages.indexOf(entry);
+  const [title, note] =
+    closeups[mode] ??
+    (mode === "free"
+      ? ["自由观察", "拖动旋转 · 缩放查看局部"]
+      : entry.slice(1));
+  $("#index").textContent =
+    mode === "auto"
+      ? "M01   /   " + String(num).padStart(2, "0")
+      : "M01   /   DETAIL";
+  $("#step").textContent = title;
+  $("#info").textContent =
+    hasBand || !num || num > 3 ? note : "表带已隐藏 · 进入表头拆解";
+  slider.value = Math.round(progress * 1000);
+  $("output").textContent = Math.round(progress * 100) + "%";
+  $("#action").textContent = direction
+    ? "暂停"
+    : progress === 1
+      ? "装回整表"
+      : paused
+        ? "继续"
+        : "开始拆解";
+  $("#restore").disabled = progress === 0 && !direction;
+  $("#run span").textContent =
+    progress > 0 ? "停表拆装" : running ? "暂停走时" : "继续走时";
+  $("#run").disabled = progress > 0;
+  $("#run").setAttribute("aria-pressed", running && progress === 0);
+  $("#strap").setAttribute("aria-pressed", hasBand);
+  for (const id of ["home", "cut", "explode"])
+    $("#" + id).classList.toggle(
+      "active",
+      id === (progress === 0 ? "home" : progress < 0.8 ? "cut" : "explode"),
+    );
+  select.value = mode;
+}
+const mobile = () => innerWidth <= 850 || cam.aspect < 1.1;
+function framing() {
+  const t = progress,
+    phone = mobile(),
+    p = pose(t);
+  const view = (xyz, target, size, shift = 0) => ({
+    xyz: V(...xyz).normalize(),
+    target: V(...target),
+    size,
+    shift,
+  });
+  const details = {
+    front: [[0, 0, 1], [1, 0, 0], 53],
+    side: [[1, -0.32, 0.33], [17, 0, 0], 26],
+    link: [[0.42, -0.12, 1], [0, 28, -8], 24],
+    clasp: [[0.12, -0.24, -1], [0, 0, -53], 40],
+    balance: [[0.08, -0.18, 1], [-10.44, -1.37, 0.5], 14],
+    gear: [[0.08, 0.35, 1], [-2, 5, 0], 28],
+    back: [[-0.1, 0.07, -1], [0, 0, -1], 53],
+  };
+  if (details[mode]) {
+    const [v, c, k] = details[mode];
+    return view(
+      v,
+      c,
+      k * (phone ? Math.max(1.4, 1.14 / cam.aspect) : 1.41),
+      phone ? 0 : 0.105,
+    );
+  }
+  const moving = hasBand ? ease(t, 0, 0.16) : 0;
+  const angled = ease(t, 0.3, 0.72);
+  const across = Math.max(1, 1.18 / cam.aspect);
+  const hero = hasBand ? 107 : 73;
+  const base =
+    hero + (260 - hero) * moving - (260 - 74) * moving * ease(t, 0.177, 0.31);
+  const size =
+    base + (Math.max(94, 232 / cam.aspect) - base) * ease(t, 0.32, 0.61);
+  const f = view(
+    [0.46 + 0.5 * angled, -0.31 + 0.19 * angled, 0.99 - 0.55 * angled],
+    [1, -5.5 * (1 - p.open) * (hasBand ? 1 : 0), -10 * (1 - p.open)],
+    size * (phone ? 1.24 : 1),
+    phone ? 0 : 0.105 * (1 - ease(t, 0, 0.2)),
+  );
+  if (phone)
+    f.size = Math.max(f.size, ((hasBand ? 66 : 54) + 22 * moving) / cam.aspect);
+  // Cross the empty bezel after the central pin clears. The same path
+  // backs out through the opening before turning towards the separated stack.
+  const cut = ease(t, 0.485, 0.64) * (1 - ease(t, 0.69, 0.845));
+  if (cut > 0) {
+    const macro = film ? ease(t, 0.61, 0.68) * (1 - ease(t, 0.705, 0.76)) : 0;
+    f.xyz
+      .lerp(
+        V(0.074, -0.087, 0.993),
+        ease(t, 0.47, 0.564) * (1 - ease(t, 0.79, 0.86)),
+      )
+      .normalize();
+    f.size = T.MathUtils.lerp(f.size, (30 - 19 * macro) * across, cut);
+    f.target.lerp(V(-0.8 - 9.7 * macro, 1 + 11.69 * macro, 1.6), cut);
+  }
+  if (film && hasBand) {
+    const spring = ease(t, 0.06, 0.17) * (1 - ease(t, 0.205, 0.285));
+    f.target.lerp(V(6, 22, -1), spring);
+    f.size = T.MathUtils.lerp(f.size, 27 * across, spring);
+    f.xyz.lerp(V(0.43, 0.32, 0.84), spring).normalize();
+  }
+
+  return f;
+}
+function setCamera() {
+  if (manual) return;
+  const f = framing();
+  if (from && tween < 1) {
+    const u = ease(tween, 0, 1);
+    f.target.lerp(from.target, 1 - u);
+    f.size = T.MathUtils.lerp(from.size, f.size, u);
+    const q = new T.Quaternion().setFromUnitVectors(from.xyz, f.xyz);
+    f.xyz = from.xyz.clone().applyQuaternion(new T.Quaternion().slerp(q, u));
+    f.shift = T.MathUtils.lerp(from.shift, f.shift, u);
+  }
+  controls.target.copy(f.target);
+  cam.position
+    .copy(f.target)
+    .addScaledVector(f.xyz, f.size / (2 * Math.tan(Math.PI / 12)));
+  viewX = f.shift;
+  cam.setViewOffset(
+    innerWidth,
+    innerHeight,
+    -innerWidth * viewX,
+    mobile() ? -innerHeight * 0.035 : 0,
+    innerWidth,
+    innerHeight,
+  );
+  controls.update();
+}
+function focus(key, smooth = true) {
+  from = {
+    roll: world.rotation.z,
+    target: controls.target.clone(),
+    xyz: cam.position.clone().sub(controls.target).normalize(),
+    size: cam.position.distanceTo(controls.target) * 2 * Math.tan(Math.PI / 12),
+    shift: viewX,
+  };
+  tween = smooth && !reduce.matches ? 0 : 1;
+  manual = false;
+  mode = key;
+  dirty = true;
+}
+let goal = 1,
+  hold = 0,
+  previousBand = true;
+function go(end, cinema = false) {
+  if (mode === "front" || mode === "back") hasBand = previousBand;
+  focus("auto");
+  goal = end;
+  direction = Math.sign(end - progress);
+  film = cinema;
+  hold = 0;
+  paused = false;
+  if (reduce.matches) {
+    progress = end;
+    direction = 0;
+    film = false;
+  }
+  dirty = true;
+}
+function pause() {
+  paused = !!direction || paused;
+  direction = 0;
+  hold = 0;
+  dirty = true;
+}
+$("#home").onclick = () => go(0);
+$("#explode").onclick = () => go(1);
+$("#cut").onclick = () => go(0.64);
+$("#restore").onclick = () => go(0);
+$("#film").onclick = () => go(1, true);
+$("#action").onclick = () =>
+  direction
+    ? pause()
+    : go(paused ? goal : progress === 1 ? 0 : 1, paused && film);
+$("#run").onclick = () => {
+  running = !running;
+  dirty = true;
+};
+$("#strap").onclick = () => {
+  hasBand = !hasBand;
+  previousBand = hasBand;
+  if (!hasBand && ["link", "clasp"].includes(mode)) focus("auto");
+  dirty = true;
+};
+$("#reset").onclick = () => {
+  pause();
+  film = false;
+  focus("auto");
+  paused = false;
+};
+select.onchange = () => {
+  const key = select.value;
+  pause();
+  film = false;
+  paused = false;
+  if (mode === "back" || mode === "front") hasBand = previousBand;
+  previousBand = hasBand;
+  if (key !== "auto") progress = 0;
+  if (["clasp", "link"].includes(key)) hasBand = true;
+  if (key === "back" || key === "front") hasBand = false;
+  focus(key);
+};
+slider.oninput = () => {
+  pause();
+  film = false;
+  paused = false;
+  focus("auto", false);
+  progress = +slider.value / 1000;
+  dirty = true;
+};
+controls.addEventListener("start", () => {
+  pause();
+  film = false;
+  manual = true;
+  tween = 1;
+  mode = "free";
+  dirty = true;
+});
+controls.addEventListener("change", () => {
+  if (manual) dirty = true;
+});
+window.onresize = () => {
+  cam.aspect = innerWidth / innerHeight;
+  r.setPixelRatio(
+    Math.min(
+      Math.max(1.22, devicePixelRatio),
+      Math.sqrt(3200000 / (innerWidth * innerHeight)),
+    ),
+  );
+  r.setSize(innerWidth, innerHeight, false);
+  if (manual) focus("auto", false);
+  dirty = true;
+};
+window.onresize();
+function frame(now) {
+  const elapsed = Math.max(0, (now - last) / 1000),
+    dt = Math.min(0.2, elapsed);
+  last = now;
+  requestAnimationFrame(frame);
+  if (direction) {
+    if (hold > 0) {
+      hold -= dt;
+      return;
+    }
+    const next = progress + (direction * dt) / (film ? 12 : 7);
+    progress = direction > 0 ? Math.min(goal, next) : Math.max(goal, next);
+    if (progress === goal) {
+      if (film && goal === 1) {
+        hold = 1.35;
+        goal = 0;
+        direction = -1;
+      } else {
+        direction = 0;
+        film = false;
+        paused = false;
+      }
+    }
+    dirty = true;
+  }
+  if (tween < 1) {
+    tween = Math.min(1, tween + dt * 1.5);
+    dirty = true;
+  }
+  const live = running && progress === 0;
+  if (live) time += elapsed;
+  if (!dirty && !live) return;
+  if (dirty) {
+    layout();
+    ui();
+    setCamera();
+  }
+  cal.tick(time);
+  sync(dirty);
+  r.render(scene, cam);
+  dirty = false;
+  $("#loading").hidden = true;
+  canvas.dataset.state = direction
+    ? direction > 0
+      ? "opening"
+      : "closing"
+    : "still";
+  canvas.dataset.links = String(hasBand);
+  canvas.dataset.time = String(time);
+  canvas.dataset.t = String(progress);
+}
+requestAnimationFrame(frame);
