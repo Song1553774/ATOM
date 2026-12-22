@@ -116,8 +116,8 @@ export function bearing(p, x, y, z, r = 0.68) {
   ring(g, m.edge, 0.17, 0, 0.19, 0.14);
   return g;
 }
-export function wheel(p, r, n, z, pinion = false, escape = false) {
-  const mat = pinion ? m.turn : m.gold,
+export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dress) {
+  const face = mat || (pinion ? m.turn : m.gold),
     pts = [];
   const pitch = (tau * r) / n,
     h = Math.min(0.17, pitch * 0.28);
@@ -140,10 +140,12 @@ export function wheel(p, r, n, z, pinion = false, escape = false) {
       pts.push([(r + dr) * Math.cos(a), (r + dr) * Math.sin(a)]);
     }
   const s = shape(pts);
+  let inner = 1.04,
+    outer = r - h - 0.52;
   if (!pinion) {
-    const k = escape ? 5 : 6,
-      outer = r - h - (escape ? 0.59 : 0.52),
-      inner = escape ? 0.67 : 1.04;
+    const k = escape ? 5 : 6;
+    outer = r - h - (escape ? 0.59 : 0.52);
+    inner = escape ? 0.67 : 1.04;
     for (let i = 0; i < k; i++) {
       const a = (tau * i) / k,
         b = a + tau / k,
@@ -153,9 +155,10 @@ export function wheel(p, r, n, z, pinion = false, escape = false) {
       cut.closePath();
       s.holes.push(cut);
     }
-    ring(p, m.pale, outer + 0.12, outer + 0.035, z + 0.155, 0.026, 0.008);
+    ring(p, rim || m.pale, outer + 0.12, outer + 0.035, z + 0.155, 0.026, 0.008);
   }
-  plate(p, mat, s, z, 0.31, 0.018);
+  plate(p, face, s, z, 0.31, 0.018);
+  if (dress) dress(p, { s, z, inner, outer, face });
 }
 export function text(p, txt, x, y, z, w, h, color = "#f0eee3") {
   const c = document.createElement("canvas");

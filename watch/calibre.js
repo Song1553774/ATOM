@@ -15,6 +15,7 @@ import {
   radial,
 } from "./parts.js";
 import { train, rate } from "./motion.js";
+import { slotScrew, jewelBearing, linedBridge, giltEscapeWheel } from "./sample.js";
 
 function hand(p, length, width, z) {
   const g = group(p, 0, 0, z);
@@ -64,7 +65,8 @@ export function calibre(root) {
   const window = new T.Path();
   window.absarc(-10.44, -1.37, 5.14, 0, tau, true);
   mainplate.holes.push(window);
-  plate(base, m.dark, mainplate, -2.06, 0.38, 0.062);
+  const mainMesh = plate(base, m.plateMain, mainplate, -2.06, 0.38, 0.062);
+  mainMesh.userData.sample = "perlage";
   ring(base, m.gold, 16.04, 15.87, -1.44, 0.12);
   // Back side: coiled barrel, ratchet and winding train under a stepped bridge.
   const rear = group(base, 0, 0, -2.3);
@@ -179,7 +181,12 @@ export function calibre(root) {
     const g = group(root, t.x, t.y, alt[i]);
     g.userData.moving = true;
     rotors.push(g);
-    wheel(g, t.r, t.teeth, 0, false, i === 4);
+    if (i === 4) {
+      giltEscapeWheel(g, t.r, t.teeth, 0);
+      g.userData.sample = "gilt";
+    } else {
+      wheel(g, t.r, t.teeth, 0, false, false);
+    }
     if (i) wheel(g, t.pin, t.leaves, -0.47, true);
     if (i === 0) {
       ring(g, m.gold, t.r - 0.39, t.r - 0.92, -0.12, 0.57, 0.07);
@@ -270,7 +277,7 @@ export function calibre(root) {
     [6.04, -3.69],
     [9.39, -4.81],
   ]);
-  bridge([
+  linedBridge(bridges, [
     [-14.5, -8.47],
     [-11.1, -12.69],
     [-6.12, -12.03],
@@ -279,7 +286,10 @@ export function calibre(root) {
     [-9.3, -9.33],
   ]);
   for (const { x, y } of train)
-    if (y !== -10) bearing(bridges, x, y, 1.99, 0.74);
+    if (y !== -10) {
+      if (x === -5.9 && y === -10.7) jewelBearing(bridges, x, y, 1.99, 0.74);
+      else bearing(bridges, x, y, 1.99, 0.74);
+    }
   for (const [x, y] of [
     [-10.5, 12.69],
     [14.08, 4.47],
@@ -287,7 +297,10 @@ export function calibre(root) {
     [-10.9, -10.9],
     [0.06, 6.36],
   ]) {
-    const s = screw(bridges, x, y, 1.99, 0.68);
+    const s =
+      x === -10.9 && y === -10.9
+        ? slotScrew(bridges, x, y, 1.99, 0.68)
+        : screw(bridges, x, y, 1.99, 0.68);
     ring(s, m.turn, 0.34, 0, -0.75, 1.5);
     for (let i = 0; i < 7; i++)
       ring(s, m.smoke, 0.386, 0.31, -0.19 - 0.175 * i, 0.065);

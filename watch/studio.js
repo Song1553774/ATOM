@@ -98,6 +98,99 @@ function finish(color, roughness, grain = "", metalness = 1) {
   };
   return m;
 }
+// TASK-016 ③ bridge face: wide low-contrast parallel bands on the top face,
+// fine vertical brushing on the side walls, and a narrow polished bevel around
+// the true outline (detected via object normals). Sample-only material.
+function finishPlate(color, roughTop, roughSide) {
+  const mat = new T.MeshStandardMaterial({
+    color,
+    roughness: roughTop,
+    metalness: 1,
+  });
+  mat.customProgramCacheKey = () => "M01-plateW";
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader =
+      "varying vec3 vStock;\nvarying vec3 vON;\n" +
+      s.vertexShader
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvStock=position;",
+        )
+        .replace(
+          "#include <beginnormal_vertex>",
+          "#include <beginnormal_vertex>\nvON=normalize(objectNormal);",
+        );
+    s.fragmentShader =
+      "varying vec3 vStock;\nvarying vec3 vON;\n" +
+      s.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+ float nz=abs(vON.z);
+ float top=smoothstep(.42,.72,nz);
+ float bevel=smoothstep(.5,.76,nz)*(1.-smoothstep(.86,.97,nz));
+ float uW=(.36*vStock.x+.93*vStock.y)*4.6;
+ float wide=(sin(uW+.55*sin(uW*.5))*.5+sin(uW*1.29)*.28)*.55;
+ float uS=(vStock.y+.34*vStock.z)*58.;
+ float fine=(sin(uS+.6*sin(uS*.32))*.53+sin(uS*1.77)*.26)*.55;
+ float r=clamp(mix(${roughSide},${roughTop},top)+wide*.026*top+fine*.02*(1.-top),.08,.6);
+ r=mix(r,.13,.82*bevel);
+ roughnessFactor=r;
+ diffuseColor.rgb*=1.+wide*.016*top+fine*.012*(1.-top);
+`,
+      );
+  };
+  return mat;
+}
+// TASK-016 ⑤ mainplate perlage: overlapping circular scales in a local region
+// near the samples, tuned on roughness plus a faint diffuse crescent, fading
+// with distance and dropping out when the plate is too small on screen.
+// Front face only, base attributes mirror m.dark outside the region.
+function finishPerlage(color, roughness, metalness, cx, cy, radius, cell) {
+  const mat = new T.MeshStandardMaterial({ color, roughness, metalness });
+  mat.customProgramCacheKey = () => "M01-perlage";
+  mat.onBeforeCompile = (s) => {
+    s.vertexShader =
+      "varying vec3 vStock;\nvarying vec3 vON;\n" +
+      s.vertexShader
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvStock=position;",
+        )
+        .replace(
+          "#include <beginnormal_vertex>",
+          "#include <beginnormal_vertex>\nvON=normalize(objectNormal);",
+        );
+    s.fragmentShader =
+      "varying vec3 vStock;\nvarying vec3 vON;\n" +
+      s.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+ // base radial grain identical to m.dark
+ float uCut=(length(vStock.xy)+vStock.z)*83.;
+ float hair=sin(uCut+.6*sin(uCut*.32))*.53+sin(uCut*1.77)*.26+sin(uCut*.334)*.28;
+ hair*=1.-smoothstep(.6,6.,fwidth(uCut));
+ roughnessFactor=clamp(roughnessFactor+hair*.034,.1,.58);
+ diffuseColor.rgb*=1.+hair*.036;
+ // perlage scales: staggered grid, crescent lit on one side, soft disc edge
+ vec2 pp=vStock.xy;
+ vec2 ci=floor(pp/${cell}+.5);
+ vec2 cc=ci*${cell};
+ float rr=length(pp-cc);
+ float disc=smoothstep(${cell}*.5,${cell}*.42,rr);
+ float ang=atan(cc.y-pp.y,cc.x-pp.x)+.75;
+ float cres=.5+.5*cos(ang);
+ float per=disc*cres;
+ float region=smoothstep(${radius}+1.6,${radius},length(pp-vec2(${cx},${cy})));
+ float front=smoothstep(.3,.7,vON.z);
+ float guard=1.-smoothstep(1.1,8.5,fwidth(pp).x*55.);
+ float perlage=per*region*front*guard;
+ roughnessFactor=clamp(roughnessFactor+perlage*.055,.1,.62);
+ diffuseColor.rgb*=1.+perlage*.04;
+`,
+      );
+  };
+  return mat;
+}
 // WebGL screen-space transmission skips transparent dial markings and blurs
 // the fine gearing. Composite only the surface reflection over the live dial.
 // GLB keeps the physical transmission and thickness defined below.
@@ -140,6 +233,12 @@ export const m = {
   ink: finish(0x101419, 0.47, "", 0.48),
   blue: finish(0x446192, 0.235),
   ruby: finish(0xb81238, 0.14, "", 0.38),
+  rubyV: finish(0xb81238, 0.14, "", 0),
+  gilt: finish(0xd9b87f, 0.34, "radial"),
+  giltHub: finish(0xd2b076, 0.3, "radial"),
+  giltRim: finish(0xe9cf9d, 0.24, "circumferential"),
+  plateW: finishPlate(0xb9bdc5, 0.34, 0.3),
+  plateMain: finishPerlage(0x222837, 0.43, 0.86, -7, -8.5, 6.4, 0.62),
   mark: finish(0xf1ebdf, 0.27, "", 0.13),
   glass: new T.MeshPhysicalMaterial({
     color: 0xf9fcff,
