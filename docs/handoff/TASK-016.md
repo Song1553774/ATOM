@@ -1,6 +1,8 @@
 # TASK-016 · M01 机芯局部高精度样板
 
-[任务书](../tasks/review/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
+[任务书](../tasks/active/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
+
+**2026-12-23 Codex 独立验收未通过，退回 ACTIVE。** 返工要求见文末。以下保留执行者原交接。
 
 规划基线 `9d5c3a0`，模型基线 `7ca5c90`，实际起点 HEAD `a228055`。实现提交 `d596d00`（几何与材质）、`25c320a`（可复现对照/性能脚本），本文档随 `docs` 提交。状态 REVIEW，待 Codex 独立验收。本轮未调用教学 API、未推送公开库、未提交 dist。执行者不自验收、不开始下一阶段。
 
@@ -57,3 +59,14 @@ before 使用 `git HEAD watch/*` 源码（dist/task-016/before-src），并现�
 ## 停止点
 
 任务书已移至 docs/tasks/review/，BOARD.md、PROGRESS.md、CHANGELOG.md 已同步。等待 Codex 独立审查差异、复现测试并查看对照图，决定返工或通过。
+
+## 2026-12-23 · Codex 独立验收与 R1 返工要求
+
+结论为未通过，退回 ACTIVE。审查区间 `a228055..2f3ec80`。原任务书范围与保护项不变。
+
+1. 轴承（§3②）。watch/sample.js 的 jewelBearing 把钢轴尖和金座同挂在 bridges 下。watch/main.js 拆装时夹板向 +Z 抬升 15 mm，轮轴随 train 向 −Z 移动。轴尖会离开轮轴。将轴尖接回 train[4] 并核实与原轴衔接，用合拢、夹板分离、全展开和归位时的世界坐标证明轴尖跟轴、座圈跟板。
+2. 轮辐（§3④）。giltEscapeWheel 复用了带全部轮齿的 s。导出 GLB 的网格 196 和 197 均为 16,968 个位置顶点。原层 z 为 ±0.155 mm，附加层为 0.155 ± 0.010 mm，齿区总厚由 0.310 增到 0.320 mm。将精修限制在轮辐和轮毂，复核齿区轮廓和上下界。
+3. 鱼鳞纹（§3⑤）。watch/studio.js 的 finishPerlage 只计算最近格点，间距 0.62 mm，半径最多 0.31 mm，圆之间无交叠。正视和斜视图均未能辨出交叠弧纹。修正排布及 disc、region 中反向的 smoothstep 边界，补露出区微距对照并复查整表。
+4. 复现与成本（§4）。现存 before-src 的 calibre.js 与 a228055 对应文件哈希一致。sample-check.js 使用浮动 HEAD，现按交接重跑 before 会覆盖原基线并触发无样板断言，故保留原图。锁定基线，修正整表冻结方式（main.js 读取 RAF 时间戳，仅覆盖 performance.now 不足），记录实际模型时刻。补两版绘制调用，预热后仅采活动渲染帧。现有探针从导航开始统计 RAF，仅去除前两帧，无法确认 10.1 ms 代表活动渲染 P95。
+
+复跑 npm.cmd test（148/148）、run build、run watch:check、run check、run watch:export 均通过。回读 GLB 节点、材质与网格边界，16,071,464 字节、28 材质。已查看原三组 PNG，整表读时清楚，螺钉槽和夹板宽纹可见。未独立逐帧确认亮边连续性或导出渲染外观。返工后按原任务书复验，暂不推广。

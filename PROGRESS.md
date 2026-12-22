@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　[TASK-016](docs/tasks/review/TASK-016.md) 五项机芯局部样板已实施完成转 REVIEW，由 Codex 独立验收：一字螺钉几何凹槽、宝石与镶座、左下夹板宽纹亮边、擒纵轮黄铜轮辐、底板局部鱼鳞纹。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
+**当前任务 · M01**　[TASK-016](docs/tasks/active/TASK-016.md) 独立验收未通过，退回 ACTIVE。R1 返工范围见交接。原交付覆盖：一字螺钉几何凹槽、宝石与镶座、左下夹板宽纹亮边、擒纵轮黄铜轮辐、底板局部鱼鳞纹。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 
