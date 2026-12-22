@@ -3,7 +3,7 @@
   "version": "0.14.0",
   "description": "",
   "scripts": {
-    "test": "node --test engine.test.js assembly.test.js commands.test.js lesson-protocol.test.js lesson-adapter.test.js language.test.js telemetry.test.js records.test.js",
+    "test": "node --test engine.test.js assembly.test.js commands.test.js lesson-protocol.test.js lesson-adapter.test.js language.test.js telemetry.test.js records.test.js report.test.js",
     "build": "node build.js",
     "check": "node check.js",
     "bench": "node benchmark.js",
