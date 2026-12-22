@@ -17,12 +17,12 @@
 | TASK-010 | 三个视图按钮可逆拆装 R1 | P2 | Codex 执行智能体 | REVIEW | `1883a72` | 视图切换、模型拆装 | 见[交接](../handoff/TASK-010.md) |
 | TASK-011 | AI 自然语言理解与机械交互能力强化 | P0 | Codex 执行智能体 | REVIEW | `79bfe0d` | 导师、助手、语言回归 | 见[交接](../handoff/TASK-011.md)、[任务书](review/TASK-011.md) |
 | TASK-012 | 三维联动与运动曲线 | P0 | Codex 执行智能体 | REVIEW | `1022dbc` | 运动学采样、曲线与时间轴 | 见[交接](../handoff/TASK-012.md)、[任务书](review/TASK-012.md) |
-| TASK-013 | 失火定量对照与导师读图 | P0 | Codex 执行智能体 | PENDING | `10a8897` | 同角对照、实验记录与导师 | 接续 TASK-012，见[任务书](pending/TASK-013.md) |
+| TASK-013 | 失火定量对照与导师读图 | P0 | Codex 执行智能体 | ACTIVE | `3c6b3e7` | 同角对照、实验记录与导师 | 接续 TASK-012，见[任务书](active/TASK-013.md) |
 | TASK-014 | 离线实验报告与数据导出 | P1 | Codex 执行智能体 | PENDING | `10a8897` | 报告快照、PDF 与 CSV | 接续 TASK-013，见[任务书](pending/TASK-014.md) |
 
 **开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**当前指针**　TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。
+**当前指针**　TASK-013 失火定量对照与导师读图已激活（开发基线 `3c6b3e7`，规划基线 `10a8897`），见[任务书](active/TASK-013.md)。TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。
 
 ## 候选方向（未授权，不得自行开始）
 
