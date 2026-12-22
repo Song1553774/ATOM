@@ -19,11 +19,11 @@
 | TASK-012 | 三维联动与运动曲线 | P0 | Codex 执行智能体 | REVIEW | `1022dbc` | 运动学采样、曲线与时间轴 | 见[交接](../handoff/TASK-012.md)、[任务书](review/TASK-012.md) |
 | TASK-013 | 失火定量对照与导师读图 | P0 | Codex 执行智能体 | REVIEW | `3c6b3e7` | 同角对照、实验记录与导师 | 见[任务书](review/TASK-013.md)、[交接](../handoff/TASK-013.md) |
 | TASK-014 | 离线实验报告与数据导出 | P1 | Codex 执行智能体 | REVIEW | `b49c1ad` | 报告快照、PDF 与 CSV | 见[任务书](review/TASK-014.md)、[交接](../handoff/TASK-014.md) |
-| TASK-015 | M01 机械腕表与三排钢带 | P0 | Codex | ACTIVE | `1b3b15e` | watch/、构建、测试 | [任务书](active/TASK-015.md) |
+| TASK-015 | M01 机械腕表与三排钢带 | P0 | Codex | REVIEW | `1b3b15e` | watch/、构建、测试 | [任务书](review/TASK-015.md) |
 
 **开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**当前指针**　TASK-015 腕表已启动，独立于 V12。TASK-014 离线实验报告与数据导出已实施完成转 REVIEW（开发基线 `b49c1ad`，规划基线 `10a8897`，提交 2b34345、e818dd1 及本次文档同步，见[交接](../handoff/TASK-014.md)）。TASK-013 失火定量对照与导师读图已实施完成转 REVIEW（基线 `3c6b3e7`，提交 d46a34b、c95a6ea、b49c1ad，见[交接](../handoff/TASK-013.md)）。TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。
+**当前指针**　TASK-015 M01 腕表独立展示转 REVIEW，见[交接](../handoff/TASK-015.md)。TASK-014 离线实验报告与数据导出已实施完成转 REVIEW（开发基线 `b49c1ad`，规划基线 `10a8897`，提交 2b34345、e818dd1 及本次文档同步，见[交接](../handoff/TASK-014.md)）。TASK-013 失火定量对照与导师读图已实施完成转 REVIEW（基线 `3c6b3e7`，提交 d46a34b、c95a6ea、b49c1ad，见[交接](../handoff/TASK-013.md)）。TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。
 
 ## 候选方向（未授权，不得自行开始）
 
