@@ -22,7 +22,7 @@ const labels = {
   valve_state: "目标缸气门状态",
 };
 // Same mechanical site, different student answers, different observation order.
-export function mountLesson({ read, command, records }) {
+export function mountLesson({ read, command, records, export: exportApi = {} }) {
   // 当前引导观察的起录标记：观察被打断/超时后取消该批采样，不计证据。
   let pendingMark = null;
   const panel = $("lesson"),
@@ -1074,6 +1074,8 @@ export function mountLesson({ read, command, records }) {
             predict();
           },
         ],
+        ["导出报告（PDF）", () => exportApi.report?.()],
+        ["导出 CSV", () => exportApi.csv?.()],
       ],
     );
   }

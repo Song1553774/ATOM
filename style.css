@@ -1801,6 +1801,24 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 #pulseSlots button:hover {
   filter: brightness(1.18);
 }
+/* TASK-014 留存成果导出：A4 打印样式与 CSV 下载 */
+.labExport {
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+  width: max-content;
+}
+.labExport > span {
+  margin-right: auto;
+  color: #ffc58d;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+.labExport button {
+  color: #ffd9b8;
+  border-color: #ff9f5a33;
+  white-space: nowrap;
+}
 #pulseSlots button:focus-visible {
   outline-offset: -2px;
 }
@@ -1814,15 +1832,15 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     bottom: 235px;
   }
   .inLab:not(.comparing) #labPanel {
-    gap: 4px;
+    gap: 2px;
     max-height: 232px;
     padding-block: 5px;
   }
   .inLab:not(.comparing) .labMetrics {
-    padding-block: 3px;
+    padding-block: 2px;
   }
   .inLab:not(.comparing) #layers label {
-    padding-block: 3px;
+    padding-block: 2px;
   }
   .inLab:not(.comparing) #labResult {
     line-height: 1.45;
@@ -1832,7 +1850,19 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   }
   .inLab:not(.comparing) #conditions button,
   .inLab:not(.comparing) #labPanel #switchLab {
-    padding: 6px;
+    padding: 4px;
+  }
+  .inLab:not(.comparing) .labExport {
+    padding-top: 0;
+    gap: 4px;
+    line-height: 1;
+  }
+  .inLab:not(.comparing) .labExport > span {
+    display: none;
+  }
+  .inLab:not(.comparing) .labExport button {
+    padding: 2px 5px;
+    font-size: 10px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

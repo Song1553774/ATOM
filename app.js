@@ -18,6 +18,12 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio } from "./studio.js";
 import { engine } from "./model.js";
 import { state, colors, stages, order } from "./engine.js";
+import {
+  freezeSnapshot,
+  buildCsv,
+  buildReportHtml,
+  csvFileName,
+} from "./report.js";
 const $ = (id) => document.getElementById(id),
   host = $("stage"),
   scene = new T.Scene(),
@@ -799,7 +805,9 @@ function labCamera(focus, instant = false) {
   );
 }
 
+const exportApi = { report: exportReport, csv: exportCsv };
 const lab = mountLab({
+  export: exportApi,
   focus: labCamera,
   snapshot: () => ({ angle: a, playing }),
   enter() {
@@ -818,6 +826,65 @@ const lab = mountLab({
     redraw = true;
   },
 });
+// TASK-014 离线报告与 CSV 导出：冻结同一份快照，导出不发网络请求。
+function atomSnapshot() {
+  return freezeSnapshot({
+    read: () => window.ATOMLab.read(),
+    records: window.ATOMLab.records,
+    lesson:
+      window.ATOMTeaching && typeof window.ATOMTeaching.snapshot === "function"
+        ? window.ATOMTeaching.snapshot()
+        : null,
+  });
+}
+function exportCsv() {
+  const snap = atomSnapshot();
+  const blob = new Blob([buildCsv(snap)], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = csvFileName(snap);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function exportReport() {
+  const snap = atomSnapshot();
+  let frameImage = null;
+  try {
+    renderer.render(scene, camera);
+    frameImage = renderer.domElement.toDataURL("image/png");
+  } catch {
+    frameImage = null;
+  }
+  const iframe = document.createElement("iframe");
+  iframe.setAttribute("data-atom-report", "1");
+  iframe.style.cssText =
+    "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.append(iframe);
+  const doc = iframe.contentDocument;
+  doc.open();
+  doc.write(buildReportHtml(snap, { frameImage }));
+  doc.close();
+  const printWindow = (win) => {
+    try {
+      win.focus();
+      win.print();
+    } catch {
+      /* 打印被拦截时保留现场，不改变实验状态 */
+    }
+  };
+  // 测试钩子：浏览器专项可在点击前替换 window.__atomReportPrint 拦截打印对话框。
+  const print = window.__atomReportPrint || printWindow;
+  if (doc.readyState === "complete") print(iframe.contentWindow);
+  else iframe.addEventListener("load", () => print(iframe.contentWindow));
+  setTimeout(() => iframe.remove(), 60000);
+}
+$("exportReport").onclick = exportReport;
+$("exportCsv").onclick = exportCsv;
 const updateAssistant = assistant({
   teachLab: lab.teach,
   current: () => selected,

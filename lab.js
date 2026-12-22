@@ -5,7 +5,7 @@ import { mountCharts } from "./charts.js";
 import { createRecords } from "./records.js";
 import { sample as telemetrySample } from "./telemetry.js";
 const $ = (id) => document.getElementById(id);
-export function mountLab({ snapshot, enter, update, focus }) {
+export function mountLab({ snapshot, enter, update, focus, export: exportApi = {} }) {
   const lab = createExperiment();
   const records = createRecords();
   const settings = { burn: true, flow: true };
@@ -34,7 +34,7 @@ export function mountLab({ snapshot, enter, update, focus }) {
       ...settings,
     };
   };
-  const lesson = mountLesson({ read, command, records });
+  const lesson = mountLesson({ read, command, records, export: exportApi });
   const charts = mountCharts({
     container: $("charts"),
     readout: $("chartsReadout"),
