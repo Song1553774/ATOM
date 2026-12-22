@@ -3,7 +3,7 @@
 // unique (uncached) keys so batch() never applies it to other parts.
 import * as T from "three";
 import { m } from "./studio.js";
-import { ring, group, plate, shape, mesh, wheel, tau, spokeShape } from "./parts.js";
+import { ring, group, plate, shape, mesh, wheel, tau } from "./parts.js";
 
 // ① Slot-head screw: keep the original shaft, body, unscrew anchor and initial
 // angle (same rotation formula as parts.screw). The dark raised bar is replaced
@@ -83,14 +83,10 @@ export function linedBridge(p, a) {
   return meshP;
 }
 
-// ④ Escape-wheel spoke finish: identical teeth, phase and working thickness
-// (same wheel() path), with a raised spoke step for light/dark facets, a
-// chamfered hub boss and a dedicated circular-satin rim material.
+// ④ Keep the original five open spokes and tooth profile. Only the hub
+// needs additional geometry, entirely inside the spoke cutouts.
 export function giltEscapeWheel(p, r, n, z) {
-  wheel(p, r, n, z, false, true, m.gilt, m.giltRim, (p2, { z: wz, inner, outer, face }) => {
-    // Raised step restricted to spokes/hub: a spoke-only disc (no teeth) keeps
-    // the toothed band outline and its z bounds [z-0.155, z+0.155] untouched.
-    plate(p2, face, spokeShape(inner, outer), wz + 0.155, 0.02, 0.007);
-    ring(p2, m.giltHub, inner * 0.86, 0, wz + 0.17, 0.08, 0.028);
+  wheel(p, r, n, z, false, true, m.gilt, m.giltRim, (parent, { inner }) => {
+    ring(parent, m.giltHub, inner * 0.86, 0, z + 0.17, 0.08, 0.028);
   });
 }

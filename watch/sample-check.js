@@ -138,6 +138,15 @@ scene.add(root)
 const cal = calibre(root)
 // Inspection view: movement only. Hidden items (recorded): dial, hands.
 cal.dial.visible = cal.hands.visible = false
+// Probe alternating spokes and openings outside the hub before batching.
+const escapeWheel = cal.rotors[4]
+escapeWheel.updateWorldMatrix(true, true)
+const wheelHits = Array.from({ length: 10 }, (_, i) => {
+  const angle = i * Math.PI / 5
+  const origin = new T.Vector3(1.2 * Math.cos(angle), 1.2 * Math.sin(angle), 0.4)
+  const ray = new T.Raycaster(escapeWheel.localToWorld(origin), new T.Vector3(0, 0, -1), 0, 0.6)
+  return ray.intersectObject(escapeWheel, true).length > 0
+})
 const sync = batch(root)
 cal.tick(0)
 sync(true)
@@ -274,6 +283,7 @@ function render(view) {
 window.__sample = {
   render,
   stats,
+  wheelHits,
   world: worldProof,
   modelTime: 0,
   train: train.map((t) => ({ x: t.x, y: t.y, teeth: t.teeth, leaves: t.leaves || 0, r: +t.r.toFixed(3) })),
@@ -381,6 +391,7 @@ try {
       return { ...s, stats: s.stats(), probe: s.probe(), world: s.world() };
     });
     report.info = {
+      wheelHits: info.wheelHits,
       train: info.train,
       screws: info.screws,
       rotors: info.rotors,
@@ -391,6 +402,11 @@ try {
     };
     report.worldProof = info.world.available ? info.world : null;
     // Invariants (both stages).
+    assert.deepEqual(
+      info.wheelHits,
+      Array.from({ length: 10 }, (_, i) => i % 2 === 0),
+      "escape wheel must retain five spokes and five open gaps",
+    );
     assert.equal(info.groups.rotors, 5);
     assert.equal(info.groups.screws, 5);
     assert.deepEqual(
