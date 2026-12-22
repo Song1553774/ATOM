@@ -1,0 +1,35 @@
+// Coordinates in mm. Front is +Z. One reversible progress parameter, no timers.
+export const ease=(x,a,b)=>{let t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+export const pose=t=>({
+ open:ease(t,0,.16),pin:ease(t,.16,.205),detach:ease(t,.205,.29),
+ crown:ease(t,.29,.38),bezel:ease(t,.32,.54),glass:ease(t,.37,.61),
+ back:ease(t,.36,.59),hands:ease(t,.46,.65),dial:ease(t,.54,.71),
+ screws:ease(t,.64,.75),plates:ease(t,.75,.87),train:ease(t,.87,1)
+})
+export function chain(u){
+ let y=22,z=-1.9
+ const links=[]
+ for(let i=0;i<12;i++){
+ const angle=-Math.PI/180*((22+152*i/11)*(1-u)+(10+8*i/11)*u)
+ links.push({y,z,angle})
+ y+=6.3*Math.cos(angle);z+=6.3*Math.sin(angle)
+ }
+ return links.concat({y,z,angle:-Math.PI*(1-u)-.32*u})
+}
+// Barrel, centre, third, small seconds, escape. Pitch circles are shared by
+// each driving wheel and the pinion on the following arbor.
+export const train=[
+ {x:-4.6,y:9.6,teeth:80},{x:0,y:0,teeth:72,leaves:32},
+ {x:4.8,y:-5.2,teeth:80,leaves:12},{x:0,y:-10,teeth:90,leaves:8},
+ {x:-5.9,y:-10.7,teeth:15,leaves:9,r:2.48}
+]
+export const rate=[1/9000]
+for(let k=1;k<train.length;k++){
+ const a=train[k-1],b=train[k],d=Math.hypot(a.x-b.x,a.y-b.y)
+ a.r=d*a.teeth/(a.teeth+b.leaves)
+ b.pin=d-a.r
+ rate.push(-rate[k-1]*a.teeth/b.leaves)
+ // At zero, a tooth centre meets a space on the next pinion.
+ const alpha=Math.atan2(b.y-a.y,b.x-a.x)
+ b.phase=alpha+Math.PI+(Math.PI-a.teeth*(alpha-(a.phase||0)))/b.leaves
+}
