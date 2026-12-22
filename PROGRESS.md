@@ -8,6 +8,7 @@
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
 
+- **最新交付（2026-12-22）**　[TASK-014](docs/handoff/TASK-014.md) 离线实验报告与数据导出已转 REVIEW：`2b34345` report.js 离线报告与 CSV（UTF-8 BOM、11 列表头、每工况 720 行周期 + 实际采样、事件单次计数、公式注入防护），`e818dd1` 实验/复盘面板接线导出（修复教学导出拿到空 exportApi）。145/145 单测全通过，lab/lesson/charts/language/online/mode/questions/server.guard/report 专项全绿（离线打开 dist，CSV 1442 行解析、打印钩子 A4、三处读数一致、取消导出状态不变、390×844 无溢出）。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-013](docs/handoff/TASK-013.md) 失火定量对照与导师读图已转 REVIEW：d46a34b 结构化实验记录（同缸同角配对、换缸隔离、取消/过期不计证据），c95a6ea 正常/失火对齐与 8 条曲线逐度重合对照（不伪造偏差）、390×844 无溢出，49c1ad 导师读图验收断言。138/138 单测全通过，lab/lesson/charts/language/online（仅假上游 8 次）专项全绿。规则见 [DECISIONS.md](DECISIONS.md) D30。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-012](docs/handoff/TASK-012.md) 运动曲线已实施转 REVIEW：`a2e62a1` 挂载 uPlot 曲线（默认收起、拖图/键盘微调、720°/0° 一致），`2d45a9e` 浏览器专项 charts.check.js。121→131 项单测全通过，构建增量 57.3 KB，收起/展开帧耗时 17.9/16.6 ms。uPlot 1.6.32（MIT）选型见 [DECISIONS.md](DECISIONS.md) D29。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-011 R1](docs/handoff/TASK-011.md) `5d86fbf` 修复语言与跨周期解释。[TASK-008](docs/handoff/TASK-008.md) `752242e` 增加在线教学顺序校验，双缸条件问答联网时也由本地计算。9 次真实请求 10,180 Token，详见[评估](docs/architecture/AI_EVALUATION.md)。两项均待独立审查。本次授权联调结束，不自动继续付费测试。机械表展示仅讨论。暂不推送。
