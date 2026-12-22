@@ -10,7 +10,7 @@
 | 导师 P0 | 首版已提交，在线验收待完成 | 开放问答接口、对话上下文、点击提问、按需选择回答方式 |
 | 导师 P1 | 首版已提交，在线验收待完成 | 零件语义与关系、场景联动、分步讲解、按冲程设计对照实验 |
 
-[TASK-011 R1](docs/tasks/review/TASK-011.md) 和 [TASK-008](docs/tasks/review/TASK-008.md) 真实联调已交付审查；[TASK-012](docs/tasks/review/TASK-012.md) 曲线已实施转 REVIEW。项目完成后再更新公开库。
+[TASK-011 R1](docs/tasks/review/TASK-011.md) 和 [TASK-008](docs/tasks/review/TASK-008.md) 真实联调已交付审查；[TASK-012](docs/tasks/review/TASK-012.md) 曲线与 [TASK-013](docs/tasks/review/TASK-013.md) 失火对照已实施转 REVIEW。项目完成后再更新公开库。
 
 ## 实验数据分析与报告系统
 
@@ -19,8 +19,8 @@
 | 阶段 | 学生可以完成的操作 | 验收重点 |
 | --- | --- | --- |
 | [TASK-012](docs/tasks/review/TASK-012.md) 观察运动（已实施，REVIEW） | 选缸，在 720° 周期内拖动曲线或三维时间轴，查看位移、归一化速度、进排气门升程 | 共用曲轴角，区分本缸相位，跨周期同步 |
-| [TASK-013](docs/tasks/pending/TASK-013.md) 验证失火 | 对齐正常与失火两行时序，按导师提示采样并解释差异 | 7 缸 60° 缺失，间隔变为 120°，运动曲线重合 |
-| [TASK-014](docs/tasks/pending/TASK-014.md) 留存成果 | 将预测、关键帧、数据、结论和反馈保存为 PDF，导出 CSV | 同一快照，区分计算值与实采点，离线可复核 |
+| [TASK-013](docs/tasks/review/TASK-013.md) 验证失火（已实施，REVIEW） | 对齐正常与失火两行时序，按导师提示采样并解释差异 | 7 缸 60° 缺失，间隔变为 120°，运动曲线重合 |
+| [TASK-014](docs/tasks/active/TASK-014.md) 留存成果（ACTIVE） | 将预测、关键帧、数据、结论和反馈保存为 PDF，导出 CSV | 同一快照，区分计算值与实采点，离线可复核 |
 
 复用现有 V12、做功时序和同缸对照。位移以行程百分比表示，升程基于理想配气，速度不随播放倍率改变。保留原实验入口，不扩展真实动力学求解。
 

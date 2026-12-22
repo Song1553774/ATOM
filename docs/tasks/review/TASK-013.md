@@ -1,8 +1,14 @@
 # TASK-013 · 失火定量对照与导师读图
 
-实验数据分析与报告系统第 2 阶段 · P0 · Codex 执行智能体 · [任务看板](../BOARD.md)
+实验数据分析与报告系统第 2 阶段 · P0 · Codex 执行智能体 · [任务看板](../BOARD.md) · 状态：REVIEW（已实施，待独立审查）
 
 用户于 2026-12-22 确认排在 TASK-011 后。规划基线 `10a8897`；实际开发基线 `3c6b3e7`（2026-12-22 激活，接续 TASK-012 交付）。保留规划基线。按[流程](../README.md)同步目录和链接。
+
+## 实施记录（2026-12-22）
+
+- 实施提交：`d46a34b`（结构化实验记录与同缸同角配对）、`c95a6ea`（正常/失火对齐与四曲线逐度对照）、`b49c1ad`（导师读图验收断言）。文档同步提交随本轮。
+- 验证：`npm test` 138/138、`npm run build`、`npm run check`（offline controls passed）、`node lab.check.js`（misfire lab passed）、`node lesson.check.js`（adaptive teaching branches passed）、`node charts.check.js`、`node language.check.js`、`node lesson.online.check.js`（仅假上游 8 次、external 0）全部通过。
+- 未测项：未调用真实 API；实体触屏设备未测（已用 Playwright 模拟触摸）。
 
 ## 用户目标
 
