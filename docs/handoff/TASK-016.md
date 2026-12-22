@@ -1,8 +1,10 @@
 # TASK-016 · M01 机芯局部高精度样板
 
-[任务书](../tasks/review/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
+[任务书](../tasks/active/TASK-016.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [R1 交接](TASK-015.md)
 
-**2026-12-23 Codex 独立验收未通过，退回 ACTIVE。** 返工要求见文末。以下保留执行者原交接。
+**最新结论**　R1 复验退回 ACTIVE。仅轮辐开口遮挡阻塞验收，详见文末。
+
+**2026-12-23 Codex 首次独立验收未通过，退回 ACTIVE。** 返工要求见文末。以下保留执行者原交接。
 
 规划基线 `9d5c3a0`，模型基线 `7ca5c90`，实际起点 HEAD `a228055`。实现提交 `d596d00`（几何与材质）、`25c320a`（可复现对照/性能脚本），本文档随 `docs` 提交。状态 REVIEW，待 Codex 独立验收。本轮未调用教学 API、未推送公开库、未提交 dist。执行者不自验收、不开始下一阶段。
 
@@ -128,3 +130,14 @@ GLB 对比（`npm run watch:export`，旧 R1 产物备份在 `dist/task-016/befo
 ### 自测与停止点
 
 `npm test` 148/148、`npm run build`、`npm run watch:check`（M01 offline film, freeze, reverse, cut, mobile clasp passed）、`npm run check`（offline controls passed）、`npm run watch:export` 全部通过；GLB 解析确认槽口（ExtrudeGeometry）与轮辐（spokeShape）几何在导出网格内。对照图 `dist/task-016/{before,after}/`（Git 忽略），另保留 `before-r1/` 与 `before-glb/` 备份。任务书移入 docs/tasks/review/。未推送、未提交 dist、未自验收、未开始下一阶段。等待 Codex 再次验收。
+
+## 2026-12-23 · Codex 独立复验 R1
+
+审查 c4fcde2..6928161。退回 ACTIVE，R2 只修第 2 项的开口遮挡。原保护范围不变。
+
+1. 轴尖随动通过。合拢、87%、全展开、归位四个姿态，轴尖相对 train[4] 的 Z 偏移均为 1.545 mm，镶座相对夹板均为 1.990 mm。随动检查不代表实体连续，原轴顶面 Z 1.315 与轴尖底面 2.150 mm 仍有间隔，留待机械关系校验。
+2. 齿区厚度恢复 0.310 mm。回读新导出 GLB，附加层最大半径 1.727 mm，未延伸到齿部。但 watch/parts.js 的 spokeShape 开孔外弧与外圆共边，watch/sample.js 加上的薄层实际封住轮辐间隙。对两个 gilt 网格分别沿局部 Z 检测，半径 1.2 mm、每 2° 取样一次（起始 0.026°），原轮面覆盖 55/180，附加层覆盖 180/180，五个孔中心方向均被挡住。请改为独立轮辐面或移除封孔薄层。复验正面、斜侧及导出网格应保留原五个开口和齿厚。
+3. 鱼鳞纹部分达成。微距仍有竖向重复边界。watch/studio.js 中相邻行只变 X 偏移，Y 仍取当前行，交叠弧纹不清晰。整表读时正常，按本轮优先级记非阻塞。
+4. 复现与成本通过。用仅重定向输出目录的 sample-check.js 副本执行两版五视图与 --bench，a228055 和 6928161 的 modelTime 均为 0。绘制调用 263 → 271。与其他检查并跑时 P95 为 5.1 → 10.0 ms，单独重测各 400 帧均为 5.1 ms。仅代表本地浏览器测试。
+
+npm.cmd test 148/148、build、watch:check、check、watch:export 均通过。GLB 15,990,860 字节，28 材质。对照索引 dist/review-6928161/compare.png，异常见 after/closeup.png，单独复测记录在 dist/rebench-6928161/。本次只改文档，未启动 AI 开发。

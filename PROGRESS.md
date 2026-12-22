@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　[TASK-016](docs/tasks/review/TASK-016.md) R1 返工已交付转 REVIEW，等待 Codex 再次验收。四项验收意见已修复并附证据：轴尖改挂 train[4]、轮辐无齿辐盘、鱼鳞纹六角交叠、锁定基线 + 活动帧基准。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
+**当前任务 · M01**　[TASK-016](docs/tasks/active/TASK-016.md) R1 复验退回 ACTIVE。齿厚已恢复，但附加层盖住五个轮辐开口，R2 仅修此项。底板纹理作为非阻塞遗留。交付见[交接](docs/handoff/TASK-016.md)，暂不推广整机。TASK-015 仍为 REVIEW。详见[总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)和[看板](docs/tasks/BOARD.md)。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 
