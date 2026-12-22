@@ -3,7 +3,7 @@
 // unique (uncached) keys so batch() never applies it to other parts.
 import * as T from "three";
 import { m } from "./studio.js";
-import { ring, group, plate, shape, mesh, wheel, tau } from "./parts.js";
+import { ring, group, plate, shape, mesh, wheel, tau, spokeShape } from "./parts.js";
 
 // ① Slot-head screw: keep the original shaft, body, unscrew anchor and initial
 // angle (same rotation formula as parts.screw). The dark raised bar is replaced
@@ -50,14 +50,26 @@ export function slotScrew(p, x, y, z, r = 0.59) {
 
 // ② Jewel and chaton for the escape-wheel bridge bearing: gold bezel, ruby
 // jewel (non-metal dielectric, no emission), concentric bore and a steel pivot
-// standing through the hole. Moves with its parent group (bridges).
-export function jewelBearing(p, x, y, z, r = 0.74) {
+// standing through the hole. The chaton rides with the bridge; the pivot rides
+// with the escape arbor (train[4]) so it never detaches from the wheel during
+// disassembly. Its local z is chosen so the tip stays inside the bore at the
+// assembled pose (pivot world z - axle world z = 1.545).
+export function jewelBearing(p, axle, x, y, z, r = 0.74) {
   const g = group(p, x, y, z);
   ring(g, m.gold, r * 1.24, r * 0.86, 0.015, 0.15, 0.025);
   ring(g, m.ink, r * 0.34, 0, 0.055, 0.02);
   ring(g, m.rubyV, r * 0.86, r * 0.34, 0.105, 0.13, 0.035);
   ring(g, m.edge, r * 0.34, r * 0.24, 0.175, 0.028, 0.006);
-  ring(g, m.turn, r * 0.19, 0, 0.185, 0.05, 0.01);
+  const pivot = ring(
+    axle,
+    m.turn,
+    r * 0.19,
+    0,
+    z - axle.position.z + 0.185,
+    0.05,
+    0.01,
+  );
+  pivot.userData.sample = "pivot";
   g.userData.sample = "jewel";
   return g;
 }
@@ -75,8 +87,10 @@ export function linedBridge(p, a) {
 // (same wheel() path), with a raised spoke step for light/dark facets, a
 // chamfered hub boss and a dedicated circular-satin rim material.
 export function giltEscapeWheel(p, r, n, z) {
-  wheel(p, r, n, z, false, true, m.gilt, m.giltRim, (p2, { s, z: wz, inner, face }) => {
-    plate(p2, face, s, wz + 0.155, 0.02, 0.007);
+  wheel(p, r, n, z, false, true, m.gilt, m.giltRim, (p2, { z: wz, inner, outer, face }) => {
+    // Raised step restricted to spokes/hub: a spoke-only disc (no teeth) keeps
+    // the toothed band outline and its z bounds [z-0.155, z+0.155] untouched.
+    plate(p2, face, spokeShape(inner, outer), wz + 0.155, 0.02, 0.007);
     ring(p2, m.giltHub, inner * 0.86, 0, wz + 0.17, 0.08, 0.028);
   });
 }

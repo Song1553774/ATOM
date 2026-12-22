@@ -287,7 +287,8 @@ export function calibre(root) {
   ]);
   for (const { x, y } of train)
     if (y !== -10) {
-      if (x === -5.9 && y === -10.7) jewelBearing(bridges, x, y, 1.99, 0.74);
+      if (x === -5.9 && y === -10.7)
+        jewelBearing(bridges, rotors[4], x, y, 1.99, 0.74);
       else bearing(bridges, x, y, 1.99, 0.74);
     }
   for (const [x, y] of [

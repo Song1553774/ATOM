@@ -86,6 +86,22 @@ export function plate(p, mat, s, z, h, b = 0.05, key) {
     }).translate(0, 0, b - h / 2);
   return mesh(p, key ? shared(key, fn) : fn(), mat, 0, 0, z);
 }
+// TASK-016 ④ spoke-only disc: same hub/spoke cutouts as wheel() but with no
+// teeth, so a raised finish layer never thickens the toothed band.
+export function spokeShape(inner, outer, k = 5) {
+  const s = new T.Shape();
+  s.absarc(0, 0, outer, 0, tau, false);
+  for (let i = 0; i < k; i++) {
+    const a = (tau * i) / k,
+      b = a + tau / k,
+      cut = new T.Path();
+    cut.absarc(0, 0, outer, a + 0.22 / outer, b - 0.22 / outer, false);
+    cut.absarc(0, 0, inner, b - 0.23 / inner, a + 0.23 / inner, true);
+    cut.closePath();
+    s.holes.push(cut);
+  }
+  return s;
+}
 export function radial(p, n, R, z, fn, offset = 0) {
   for (let i = 0; i < n; i++) {
     const a = offset + (i * tau) / n,

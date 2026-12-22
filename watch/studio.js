@@ -171,16 +171,36 @@ function finishPerlage(color, roughness, metalness, cx, cy, radius, cell) {
  hair*=1.-smoothstep(.6,6.,fwidth(uCut));
  roughnessFactor=clamp(roughnessFactor+hair*.034,.1,.58);
  diffuseColor.rgb*=1.+hair*.036;
- // perlage scales: staggered grid, crescent lit on one side, soft disc edge
+ // perlage scales: hex-packed rows (odd rows offset half a cell, dy=0.866*cell)
+ // so neighbouring circles overlap; crescent lit on one side, soft disc edge.
  vec2 pp=vStock.xy;
- vec2 ci=floor(pp/${cell}+.5);
- vec2 cc=ci*${cell};
- float rr=length(pp-cc);
- float disc=smoothstep(${cell}*.5,${cell}*.42,rr);
+ float dx=${cell};
+ float dy=${cell}*.866;
+ float row=floor(pp.y/dy);
+ vec2 offs=vec2(dx*.5,0.)*mod(row,2.);
+ vec2 q=pp-offs;
+ vec2 gq=floor(q/vec2(dx,dy));
+ vec2 o0=gq*vec2(dx,dy)+offs;
+ float r0=length(pp-o0);
+ float rowA=row-1.;
+ vec2 offsA=vec2(dx*.5,0.)*mod(rowA,2.);
+ vec2 gA=floor((pp-offsA)/vec2(dx,dy));
+ vec2 oA=gA*vec2(dx,dy)+offsA;
+ float rA=length(pp-oA);
+ float rowB=row+1.;
+ vec2 offsB=vec2(dx*.5,0.)*mod(rowB,2.);
+ vec2 gB=floor((pp-offsB)/vec2(dx,dy));
+ vec2 oB=gB*vec2(dx,dy)+offsB;
+ float rB=length(pp-oB);
+ vec2 cc=r0<rA?o0:oA;
+ float rr=min(r0,rA);
+ if(rB<rr){rr=rB;cc=oB;}
+ float dotR=${cell}*.72;
+ float disc=1.-smoothstep(dotR-.03,dotR+.03,rr);
  float ang=atan(cc.y-pp.y,cc.x-pp.x)+.75;
  float cres=.5+.5*cos(ang);
  float per=disc*cres;
- float region=smoothstep(${radius}+1.6,${radius},length(pp-vec2(${cx},${cy})));
+ float region=1.-smoothstep(${radius},${radius}+1.6,length(pp-vec2(${cx},${cy})));
  float front=smoothstep(.3,.7,vON.z);
  float guard=1.-smoothstep(1.1,8.5,fwidth(pp).x*55.);
  float perlage=per*region*front*guard;
@@ -238,7 +258,7 @@ export const m = {
   giltHub: finish(0xd2b076, 0.3, "radial"),
   giltRim: finish(0xe9cf9d, 0.24, "circumferential"),
   plateW: finishPlate(0xb9bdc5, 0.34, 0.3),
-  plateMain: finishPerlage(0x222837, 0.43, 0.86, -7, -8.5, 6.4, 0.62),
+  plateMain: finishPerlage(0x222837, 0.43, 0.86, -7, -8.5, 6.4, 0.42),
   mark: finish(0xf1ebdf, 0.27, "", 0.13),
   glass: new T.MeshPhysicalMaterial({
     color: 0xf9fcff,
