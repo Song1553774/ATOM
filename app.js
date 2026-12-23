@@ -1100,6 +1100,7 @@ function frame(t) {
     const value = e * lastStep,
       moving = value !== destination;
     const current = Math.ceil(value);
+    $("advanceStep").disabled = value >= lastStep;
     $("stepName").textContent =
       current + " / " + lastStep + "　" + steps[current][0];
     $("stepNote").textContent =
@@ -1324,3 +1325,5 @@ document.addEventListener("click", (ev) => {
   ev.preventDefault();
   $(hit.id === "startHero" ? "lab" : "ask").click();
 });
+
+$("advanceStep").onclick = () => $("next").click();

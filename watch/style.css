@@ -509,3 +509,250 @@ body.directing aside,body.directing #status{display:none}
  #director .row:last-child{margin-top:3px}
 }
 @media(max-height:560px){#director{top:20%;width:40%;max-height:48vh;overflow:auto}}
+
+
+/* ATOM viewing controls */
+body {
+  --warm: #ff853d;
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+#screen svg {
+  height: 19px;
+  width: 19px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+}
+#guide {
+  font-weight: 600;
+  color: #f6f6f6;
+}
+#guide:before {
+  content: "✦";
+  margin-right: 7px;
+  color: var(--warm);
+}
+#view {
+  background: radial-gradient(
+    ellipse 62% 64% at 54% 44%,
+    #333a41,
+    #13181d 60%,
+    #07090c
+  );
+}
+nav {
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+nav button,
+nav button.active,
+nav button.active:hover {
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+}
+nav button.active,
+nav button.active:hover {
+  color: var(--warm);
+  border-color: currentColor;
+}
+#action,
+#send,
+#observe,
+#examples button {
+  border-radius: 5px;
+}
+#guidePanel {
+  border-radius: 6px;
+  background: #11161c;
+}
+#guidePanel small {
+  font-size: 17px;
+  color: #fff;
+  font-weight: 600;
+}
+#asked:not(:empty) {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #272d35;
+  color: #fff;
+  width: fit-content;
+  margin: 18px 0 18px auto;
+}
+#observe {
+  background: var(--warm);
+  color: #141414;
+  padding: 11px 18px;
+}
+#observe:before {
+  content: "▶　";
+}
+#query {
+  min-width: 0;
+}
+@media (min-width: 851px) and (min-height: 550px) {
+  header,
+  footer {
+    left: 0;
+    right: 0;
+    padding: 0 3.5%;
+    background: #090c10ed;
+  }
+  header {
+    top: 0;
+    height: 68px;
+    border-bottom: 1px solid var(--line);
+  }
+  nav {
+    gap: 1.3vw;
+  }
+  nav button {
+    font-size: 16px;
+    padding: 21px 0.8vw 18px;
+  }
+  footer {
+    bottom: 0;
+    padding-block: 12px;
+    border-top: 1px solid var(--line);
+  }
+  footer .timeline {
+    margin-top: 8px;
+    padding-top: 8px;
+    border: 0;
+  }
+  #action {
+    order: 3;
+    width: 130px;
+  }
+  #restore {
+    order: 2;
+  }
+  body.wide section {
+    top: max(83px, 12%);
+    background: #0c10158a;
+    border-left-width: 4px;
+  }
+  body.wide section h2 {
+    font-size: 25px;
+  }
+  #guidePanel[open] {
+    margin: 68px 0 0 auto;
+    max-height: none;
+    height: calc(100dvh - 68px);
+    width: clamp(340px, 32vw, 495px);
+    border-radius: 0;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #guidePanel.left[open] {
+    margin: 68px auto 0 0;
+  }
+  #guidePanel > * {
+    flex-shrink: 0;
+  }
+  #guidePanel #question {
+    order: 10;
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+  }
+  #guidePanel #observe {
+    align-self: flex-start;
+  }
+  #guidePanel::backdrop {
+    background: transparent;
+  }
+  #guidePanel #examples {
+    margin: 0;
+  }
+  #guidePanel:has(#answer:not(:empty)) #commandHint {
+    display: none;
+  }
+  #guidePanel #answer {
+    font-size: 17px;
+  }
+  #guidePanel #send {
+    background: var(--warm);
+    color: #100e0b;
+  }
+  #guidePanel #guideTitle {
+    font-size: 18px;
+  }
+}
+@media (max-width: 1150px) {
+  .tools {
+    gap: 10px;
+  }
+  nav button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 850px) {
+  .tools {
+    gap: 8px;
+  }
+  #guide:before {
+    display: none;
+  }
+  nav {
+    background: #10151bef;
+  }
+  nav button {
+    padding: 8px 11px;
+  }
+  #screen {
+    display: none;
+  }
+}
+@media (max-height: 549px) {
+  #powerPath,
+  #screen {
+    display: none;
+  }
+}
+
+#partsKey {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#partsKey span {
+  position: absolute;
+  top: 24%;
+  transform: translateX(-50%);
+  font-size: 15px;
+}
+#partsKey span:after {
+  content: "";
+  display: block;
+  width: 1px;
+  background: #d8dde2aa;
+  height: 6vh;
+  margin: 8px auto;
+}
+body:has(#guidePanel[open]) #partsKey,
+body.directing #partsKey {
+  display: none;
+}
+@media (max-height: 650px), (max-width: 1050px) {
+  #partsKey {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (min-height: 550px) {
+  body:has(#guidePanel[open]) footer {
+    right: clamp(340px, 32vw, 495px);
+  }
+  body:has(#guidePanel.left[open]) footer {
+    left: clamp(340px, 32vw, 495px);
+    right: 0;
+  }
+  body:has(#guidePanel[open]) .hint {
+    display: none;
+  }
+}

@@ -57,6 +57,7 @@ const gallery = read("gallery.html")
       "data:video/mp4;base64," +
       readFileSync("assets/twelve.mp4").toString("base64"),
   )
+  .replace("COVER_PLATE", () => "data:image/png;base64," + readFileSync("assets/cover.png").toString("base64"))
   .replace("V12_PLATE", () => plate("v12"))
   .replace("M01_PLATE", () => plate("m01"));
 writeFileSync(

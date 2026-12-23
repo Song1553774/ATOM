@@ -161,10 +161,11 @@ function ui() {
   $("#run").disabled = progress > 0;
   $("#run").setAttribute("aria-pressed", running && progress === 0);
   $("#strap").setAttribute("aria-pressed", hasBand);
+  $("#powerPath").classList.toggle("active", mode === "power");
   for (const id of ["home", "cut", "explode"])
     $("#" + id).classList.toggle(
       "active",
-      id === (progress === 0 ? "home" : progress < 0.8 ? "cut" : "explode"),
+      mode !== "power" && id === (progress === 0 ? "home" : progress < 0.8 ? "cut" : "explode"),
     );
   select.value = mode;
 }
@@ -357,6 +358,14 @@ $("#reset").onclick = () => {
   focus("auto");
   paused = false;
 };
+$("#powerPath").onclick = () => {
+  select.value = "power";
+  select.onchange();
+};
+$("#screen").hidden = !document.fullscreenEnabled;
+$("#screen").onclick = () => document.fullscreenElement
+  ? document.exitFullscreen()
+  : document.documentElement.requestFullscreen();
 select.onchange = () => {
   const key = select.value;
   pause();
@@ -467,6 +476,16 @@ function frame(now) {
     layout();
     ui();
     setCamera();
+    const labels = $("#partsKey");
+    labels.hidden = manual || progress !== 1 || mode !== "auto" || tween < 1 || mobile();
+    if (!labels.hidden) {
+      const points = [body.glass, head, cal.base];
+      cam.updateMatrixWorld();
+      points.forEach((part, i) => {
+        const point = part.getWorldPosition(new T.Vector3()).project(cam);
+        labels.children[i].style.left = ((1 + point.x) * 50) + "%";
+      });
+    }
   }
   if (time !== lastTick) {
     cal.tick(time);

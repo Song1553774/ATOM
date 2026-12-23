@@ -49,6 +49,12 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
   $("chartsFold").addEventListener("toggle", () => {
     if ($("chartsFold").open) charts.ensure();
   });
+  $("openPlot").onclick = () => {
+    $("chartsFold").open = true;
+    $("chartsSummary").focus();
+    $("chartsFold").scrollIntoView({ block: "nearest" });
+  };
+  $("openReport").onclick = () => $("exportReport").click();
   function command(cmd) {
     const ok = execute(cmd);
     if (ok) lesson.change(cmd.action);
@@ -128,8 +134,19 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     if (lab.active) command({ action: "exit" });
   }
 
+  // Keep one set of accessible, interactive timing rows in both layouts.
+  const desktop = matchMedia("(min-width:901px)");
+  function placeTracks() {
+    const tracks = $("compareTracks");
+    if (desktop.matches && !comparing) {
+      if (tracks.parentElement !== $("comparisonDock")) $("comparisonDock").append(tracks);
+    } else if (tracks.parentElement !== $("labPanel")) $("compareReadout").before(tracks);
+  }
+  desktop.addEventListener("change", placeTracks);
+  placeTracks();
   function setCompare(value) {
     comparing = value;
+    placeTracks();
     document.body.classList.toggle("comparing", value);
     $("switchLab").textContent = value ? "查看 V12 整机剖面" : "查看局部对照";
     last = -1;
@@ -324,6 +341,18 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     };
   }
   function renderControls(s) {
+    // Single-cylinder misfire cancels combustion, not the kinematic trajectory.
+    const comparison = $("motionComparison");
+    comparison.hidden = !s.failed;
+    if (s.failed) {
+      const rows = comparison.tBodies[0];
+      rows.replaceChildren();
+      for (const angle of [s.start, (s.start + 90) % 720]) {
+        const displacement = +(telemetrySample(angle, s.target).displacement * 100).toFixed(1) + "%";
+        const row = rows.insertRow();
+        for (const text of [angle + "°", displacement, displacement]) row.insertCell().textContent = text;
+      }
+    }
     $("normal").setAttribute("aria-pressed", !s.failed);
     $("normal").disabled = !s.failed;
     $("failed").setAttribute("aria-pressed", s.failed);

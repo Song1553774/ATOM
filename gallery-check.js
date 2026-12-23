@@ -96,6 +96,26 @@ try {
     await p.click("#full");
     await p.waitForFunction(() => !document.fullscreenElement);
   }
+  await p.click("#begin");
+  await ready("v12");
+  await f.locator("#labPanel").waitFor();
+  await f.locator("#failed").click();
+  await f.locator("#motionComparison").waitFor();
+  assert.deepEqual(await f.locator("#motionComparison tbody td").allTextContents(),
+    ["60°", "0%", "0%", "150°", "58.6%", "58.6%"]);
+  assert.equal(await f.locator("#comparisonDock .compareRow button").count(), 24);
+  await shot("lab");
+  await f.locator("#openPlot").click();
+  await f.locator("#chartsFold[open] .uplot").waitFor();
+  await f.locator("#lab").click();
+  await f.locator("#expand").click();
+  await f.locator("#jump").selectOption("7");
+  await f.locator("#advanceStep").waitFor();
+  await f.locator("#reset").click();
+  await p.waitForTimeout(1400);
+  await shot("disassembly");
+  await f.locator("#advanceStep").click();
+  await f.locator("#modelNav button").first().click();
   await p.click("#v12Link");
   await ready("v12");
   await f.locator("#cut").click();
@@ -103,6 +123,19 @@ try {
   await shot("v12");
   await f.locator("#modelNav button").last().click();
   await ready("m01");
+  await f.locator("#powerPath").click();
+  await f.locator("#powerPath.active").waitFor();
+  assert.equal(await f.locator("#camera").inputValue(), "power");
+  await f.locator("#cut").click();
+  await f.locator('#view[data-t="0.64"]').waitFor();
+  await f.locator("#guide").click();
+  if (!online) {
+    await f.locator("#query").fill("摆轮有什么用？");
+    await f.locator("#send").click();
+    await f.locator("#answer:not(:empty)").waitFor();
+    await shot("tutor");
+  }
+  await f.locator("#dismiss").click();
   await f.locator("#explode").click();
   await f.locator('#view[data-t="1"]').waitFor();
   await shot("m01");

@@ -2408,3 +2408,480 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     display: none;
   }
 }
+
+
+/* ATOM workspace */
+:root {
+  --fire: #ff8139;
+  --inspector: clamp(324px, 28vw, 420px);
+}
+header small {
+  visibility: hidden;
+  font-size: 0;
+}
+#ask {
+  font-weight: 600;
+  gap: 7px;
+  white-space: nowrap;
+}
+header #ask {
+  order: 1;
+  margin: 0;
+}
+#full {
+  order: 2;
+}
+#ask:before {
+  content: "✦";
+  color: var(--fire);
+}
+#startHero,
+#askHero,
+.transport button,
+#assistant button,
+#labPanel button {
+  border-radius: 5px;
+}
+#startHero,
+#auto {
+  color: #120e0b;
+  background: var(--fire);
+}
+#labPanel,
+#assistant {
+  background: #11161cfa;
+  border-radius: 8px;
+}
+#motionComparison {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  color: white;
+  text-align: right;
+}
+#motionComparison :is(th, td) {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#motionComparison :is(th, td):first-child {
+  text-align: left;
+}
+#motionComparison caption {
+  caption-side: bottom;
+  text-align: left;
+  padding-top: 8px;
+  font-size: 12px;
+  color: #b9c1ca;
+}
+#motionComparison tr:last-child td:not(:first-child) {
+  color: var(--fire);
+  font-weight: 600;
+}
+.inLab nav #cut.active {
+  color: #c4c9ce;
+  background: none;
+  border-color: transparent;
+}
+nav #lab[aria-pressed="true"] {
+  color: var(--fire);
+  border-bottom: 2px solid;
+}
+@media (min-width: 901px) {
+  header,
+  footer,
+  #procedure {
+    background: #090c10;
+    margin-inline: -3.6vw;
+    padding-inline: 3.6vw;
+  }
+  header {
+    gap: 8px;
+  }
+  nav {
+    top: -76px;
+    left: 50%;
+    height: 76px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    padding: 0;
+    gap: 1.4vw;
+  }
+  nav button,
+  nav button.active {
+    font-size: 16px;
+    font-weight: 500;
+    background: none;
+    border-radius: 0;
+    height: 100%;
+    min-width: 54px;
+    padding: 0 8px;
+    border-bottom: 3px solid transparent;
+  }
+  nav button.active,
+  nav #lab[aria-pressed="true"] {
+    color: var(--fire);
+    border-bottom: 3px solid;
+  }
+  .inLab section,
+  section:has(#assistant:not([hidden])) {
+    right: 0;
+    left: auto;
+    width: var(--inspector);
+    max-height: 96%;
+  }
+  section:has(#assistant:not([hidden])) > :not(#assistant) {
+    display: none;
+  }
+  .inLab:not(.comparing) #stage,
+  .comparing #stage,
+  main:has(#assistant:not([hidden])) #stage {
+    left: 0;
+    right: calc(var(--inspector) + 16px);
+  }
+  .inLab:not(.comparing) #pulsePanel {
+    left: 0;
+    right: calc(var(--inspector) + 16px);
+    background: #11161c;
+  }
+  .inLab #tools,
+  main:has(#assistant:not([hidden])) #tools {
+    right: var(--inspector);
+  }
+  main:has(#assistant:not([hidden])) .director {
+    left: 33%;
+  }
+  #labPanel {
+    font-size: 13px;
+    padding: 20px;
+    gap: 13px;
+  }
+  #labPanel #labQuestion {
+    font-size: 20px;
+    color: white;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  #labPanel.failed #normal,
+  #labPanel:not(.failed) #failed {
+    background: var(--fire);
+    color: #140f0c;
+    font-weight: 600;
+    border-color: transparent;
+  }
+  .labExport {
+    order: 10;
+  }
+  #assistant {
+    padding: 20px;
+    font-size: 15px;
+    gap: 14px;
+  }
+  #assistant #sendAI {
+    background: var(--fire);
+    color: #130f0b;
+  }
+  body:has(#procedure:not([hidden])):not(:has(#assistant:not([hidden]))) {
+    --box: clamp(295px, 28vw, 420px);
+  }
+  body:has(#procedure:not([hidden]))
+    main:not(:has(#assistant:not([hidden])))
+    #stage {
+    left: 0;
+    right: calc(var(--box) + 10px);
+  }
+  body:has(#procedure:not([hidden]))
+    main:not(:has(#assistant:not([hidden])))
+    section
+    > :not(#inspection) {
+    display: none;
+  }
+  body:has(#procedure:not([hidden]))
+    main:not(:has(#assistant:not([hidden])))
+    #tools {
+    right: var(--box);
+  }
+  body:has(#procedure:not([hidden])) .director {
+    left: 32%;
+  }
+  body:not(:has(#assistant:not([hidden]))) .processCard {
+    position: absolute;
+    right: 3.6vw;
+    width: var(--box);
+    top: 48%;
+    transform: translateY(-50%);
+    background: #12171df7;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 2vw;
+    z-index: 2;
+  }
+  .processCard:before {
+    content: "拆解工序";
+    color: #b8c0ca;
+    letter-spacing: 1px;
+  }
+  .processCard .study {
+    order: 1;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+  .processCard #stepName {
+    font-size: clamp(16px, 1.45vw, 24px);
+    color: white;
+    font-weight: 600;
+  }
+  .processCard #stepNote {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #d2d8df;
+  }
+  #procedure .sequence {
+    max-width: none;
+  }
+  #procedure .transport {
+    order: -1;
+  }
+  #procedure #timeline {
+    margin: 0;
+  }
+  body:has(#assistant:not([hidden])) .processCard:before {
+    display: none;
+  }
+  body:has(#assistant:not([hidden])) .processCard #stepNote {
+    display: none;
+  }
+  body:has(#assistant:not([hidden])) .processCard .study {
+    padding: 0;
+    border: 0;
+  }
+  #tools,
+  .director {
+    background: #10151be6;
+    box-shadow: none;
+    border-color: #ffffff24;
+  }
+}
+@media (max-width: 1100px) {
+  header > span,
+  header > small {
+    display: none;
+  }
+  #help {
+    margin-left: auto;
+  }
+  #ask {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 900px) {
+  #motionComparison {
+    display: none;
+  }
+  #ask:before {
+    display: none;
+  }
+  #ask {
+    font-size: 12px;
+    padding: 6px;
+  }
+  header {
+    gap: 3px;
+  }
+  #tools {
+    width: max-content;
+  }
+  nav button {
+    min-width: 62px;
+  }
+}
+@media (max-width: 480px) {
+  #help {
+    font-size: 0;
+    padding: 8px;
+  }
+  #help:after {
+    content: "?";
+    font-size: 15px;
+  }
+}
+
+#advanceStep,
+#comparisonDock:empty {
+  display: none;
+}
+@media (min-width: 901px) {
+  #labPanel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inLab section {
+    width: var(--inspector);
+    scrollbar-gutter: stable;
+  }
+  .inLab section #labPanel {
+    padding: 16px;
+    gap: 10px;
+  }
+  .labExport {
+    width: auto;
+    flex-wrap: wrap;
+  }
+  .inLab:not(.comparing) #conditions #normal[aria-pressed="false"],
+  .inLab:not(.comparing) #conditions #failed[aria-pressed="false"] {
+    background: var(--fire);
+    color: #141619;
+  }
+  .inLab:not(.comparing) #stage {
+    bottom: 139px;
+  }
+  #comparisonDock {
+    padding: 6px 0;
+  }
+  #comparisonDock .compareRow {
+    position: relative;
+    gap: 0;
+  }
+  #comparisonDock .compareRow:before {
+    position: absolute;
+    left: -45px;
+    content: "正常";
+    line-height: 20px;
+  }
+  #comparisonDock #rowFault:before {
+    content: "实验";
+  }
+  #comparisonDock .compareRow button {
+    display: flex;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  #comparisonDock .compareRow button[aria-pressed="true"] {
+    background: #ff823420;
+  }
+  #comparisonDock .compareRow span {
+    display: none;
+  }
+  #comparisonDock .compareRow button i {
+    height: 13px;
+    width: 4px;
+    background: #c1cbd6;
+    border-radius: 2px;
+  }
+  #comparisonDock .compareRow button.missing i {
+    background: none;
+    width: auto;
+    color: var(--fire);
+  }
+  .inLab:not(.comparing) #pulsePanel {
+    padding-left: 62px;
+  }
+  #pulsePanel .labLine {
+    margin-left: -45px;
+  }
+  #pulseSlots button svg {
+    height: 23px;
+  }
+  body:not(:has(#assistant:not([hidden]))) #advanceStep {
+    display: flex;
+    order: 2;
+    width: 100%;
+    border-radius: 5px;
+    background: var(--fire);
+    color: #100e0b;
+    font-size: 17px;
+    padding: 13px;
+    font-weight: 600;
+  }
+  #advanceStep:disabled {
+    opacity: 0.4;
+  }
+  .processCard .study button {
+    border-radius: 4px;
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  #procedure #timeline {
+    mask-image: repeating-linear-gradient(
+      90deg,
+      black 0 calc(6.25% - 3px),
+      transparent calc(6.25% - 3px) 6.25%
+    );
+  }
+  .inLab:not(.comparing) #stage,
+  body:has(#procedure:not([hidden]))
+    main:not(:has(#assistant:not([hidden])))
+    #stage {
+    right: calc(var(--inspector) + 54px);
+  }
+}
+@media (max-width: 900px) {
+  #comparisonDock {
+    display: none;
+  }
+}
+
+#openPlot,
+#openReport {
+  display: none;
+}
+@media (min-width: 901px) {
+  .inLab:not(.teaching) #pulsePanel :is(#openPlot, #openReport) {
+    display: flex;
+    padding: 0 6px;
+    border-radius: 2px;
+    color: #e6eaf0;
+    font-size: 13px;
+  }
+  #pulsePanel .timingTitle {
+    color: var(--fire);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  #pulsePanel .pulseHint {
+    display: none;
+  }
+  #pulsePanel #eventNow {
+    margin-left: auto;
+  }
+  #comparisonDock .compareRow .missing i {
+    font: 700 18px/14px Arial;
+  }
+  section > h1 {
+    font-size: clamp(56px, 6vw, 100px);
+  }
+  section > .heroHint {
+    display: none;
+  }
+  section:has(#inspection:not([hidden])) > :is(.heroQuestion, #heroActions) {
+    display: none;
+  }
+  #heroQuestion {
+    font-size: clamp(18px, 1.42vw, 25px);
+  }
+  .inLab section #labPanel {
+    width: 100%;
+    min-width: 0;
+  }
+  .inLab #labPanel > * {
+    min-width: 0;
+  }
+  .inLab #labPanel > .labLine:first-child {
+    position: sticky;
+    top: -16px;
+    background: #11161c;
+    padding-block: 6px;
+    z-index: 2;
+  }
+}
+@media (max-width: 1050px) {
+  #pulsePanel #eventNow {
+    font-size: 10px;
+  }
+}

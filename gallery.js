@@ -8,6 +8,11 @@ const models = {
   m01: { label: "M01 手动机械腕表", path: "/watch" },
 };
 let current = null;
+let experimentRequested = false;
+document.getElementById("begin").onclick = () => {
+  experimentRequested = true;
+  location.hash = "v12";
+};
 full.hidden = !document.fullscreenEnabled;
 full.onclick = () =>
   document.fullscreenElement
@@ -30,6 +35,7 @@ function wireNavigation(doc, key) {
  #modelNav button+button{padding-left:14px;border-left:1px solid #ffffff37;color:#c4cdd4;font-size:13px}
  #modelNav button:hover{color:#f7bd8e}
  #modelNav svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.7;fill:none}
+ @media(max-width:1099px){#modelNav strong{display:none!important}}
  @media(max-width:850px){#modelNav{gap:8px}#modelNav button,#modelNav button+button{font-size:12px;gap:3px;padding-block:3px}#modelNav button+button{padding-left:8px}}
  @media(max-width:355px){#modelNav button+button{display:none}}
  `;
@@ -55,6 +61,11 @@ function wireNavigation(doc, key) {
     "",
     "切换至" + models[other].label,
   );
+  const brand = doc.createElement("strong");
+  brand.innerHTML = gallery.querySelector("h1 svg").outerHTML + "ATOM";
+  brand.style.cssText = "display:flex;align-items:center;gap:9px;font:700 21px Arial;letter-spacing:3px";
+  brand.querySelector("svg").style.cssText = "width:29px;height:29px;color:#ff8039;stroke-width:2.2";
+  bar.prepend(brand);
   if (key === "m01") header.querySelector(".brand").replaceWith(bar);
   else {
     header
@@ -128,6 +139,8 @@ function route() {
     return;
   }
   current = key;
+  const enterLab = experimentRequested && key === "v12";
+  experimentRequested = false;
   const model = models[key];
   document.title = "ATOM · " + model.label;
   gallery.hidden = true;
@@ -153,6 +166,7 @@ function route() {
         viewer.inert = false;
         loading.hidden = true;
         frame.focus();
+        if (enterLab) doc.getElementById("lab").click();
       } else if (performance.now() - start > 30000) fail();
       else requestAnimationFrame(ready);
     }

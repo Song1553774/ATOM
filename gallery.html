@@ -14,18 +14,19 @@
     <button id="full" type="button"><svg width="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/></svg><span>全屏</span></button>
     </div>
   </header>
-  <div class="collection">
-    <a href="#v12" id="v12Link" aria-label="进入 V12 发动机动力实验室">
-      <div class="index"><i></i>01　/　动力实验室</div>
-      <img src="V12_PLATE" alt="V12 发动机，进气喇叭口、排气歧管和皮带轮">
-      <div class="legend"><div><h2>V12</h2><p>十二缸发动机</p><small>60° V 型布局　·　四冲程</small></div><div class="enter">进入实验室 <span>↗</span></div></div>
-    </a>
-    <a href="#m01" id="m01Link" aria-label="进入 M01 机械腕表展示">
-      <div class="index"><i></i>02　/　精密机械</div>
-      <img src="M01_PLATE" alt="M01 半镂空机械腕表，钢带与六点小秒盘">
-      <div class="legend"><div><h2>M01</h2><p>手动机械腕表</p><small>Ø 42 mm　·　2.5 Hz</small></div><div class="enter">观察机芯 <span>↗</span></div></div>
-    </a>
-  </div>
+
+  <section class="feature">
+    <div class="copy">
+      <h2>失火了，<br>活塞还会动吗<span>？</span></h2>
+      <p>模拟单缸失火，观察活塞运动与做功时序。</p>
+      <div class="actions"><button id="begin">开始实验　→</button><a href="#v12">自由探索</a></div>
+    </div>
+    <img id="cover" src="COVER_PLATE" alt="V12 十二缸发动机">
+  </section>
+  <nav class="collection" aria-label="模型库">
+    <a href="#v12" id="v12Link"><img src="V12_PLATE" alt=""><div>V12　十二缸发动机<small>四冲程与失火对照</small></div></a>
+    <a href="#m01" id="m01Link"><img src="M01_PLATE" alt=""><div>M01　手动机械腕表<small>机芯拆装与传动</small></div></a>
+  </nav>
 </main>
 <dialog id="intro" aria-label="ATOM 开场短片">
   <video muted playsinline preload="none" aria-label="十二次点火，一圈刻度。V12 皮带轮切换至 M01 摆轮。" src="FILM_HERE"></video>

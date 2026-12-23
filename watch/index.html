@@ -4,13 +4,14 @@
 <body>
 <canvas id="view" aria-label="机械腕表，可拖动旋转，滚轮缩放"></canvas>
 <header><div class="brand">AT<span>O</span>M<i></i><small>万物解构</small></div>
-<nav aria-label="展示方式"><button id="home">整表</button><button id="cut">剖视</button><button id="explode">分层拆解</button></nav>
-<div class="tools"><button id="guide" aria-haspopup="dialog">腕表问答</button><button id="strap" aria-pressed="true">显示表带</button><button id="reset" aria-label="复位镜头" title="复位镜头"><svg viewBox="0 0 24 24"><path d="M3 4v6h6 M3.6 10A8.6 8.6 0 1 1 5 18"/></svg></button></div></header>
+<nav aria-label="展示方式"><button id="home">整表</button><button id="cut">剖视</button><button id="explode">分层拆解</button><button id="powerPath">动力路径</button></nav>
+<div class="tools"><button id="guide" aria-haspopup="dialog">AI 导师</button><button id="strap" aria-pressed="true">显示表带</button><button id="reset" aria-label="复位镜头" title="复位镜头"><svg viewBox="0 0 24 24"><path d="M3 4v6h6 M3.6 10A8.6 8.6 0 1 1 5 18"/></svg></button><button id="screen" aria-label="切换全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button></div></header>
 <aside><small>CALIBRE &nbsp; / &nbsp; 01</small><h1>M01</h1><h2>手动机械腕表</h2>
 <div class="spec">Ø 42 mm <i></i> 2.5 Hz</div>
 <button id="film"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M10 8l6 4-6 4z"/></svg>播放拆装演示</button>
 </aside>
 <section id="status"><small id="index"></small><h2 id="step"></h2><div id="info"></div></section>
+<div id="partsKey" hidden><span>表镜</span><span>中壳</span><span>机芯</span></div>
 <footer>
 <div class="row"><button id="run" title="暂停或继续走时"><b id="beat"></b><span>暂停走时</span></button>
 <div class="choices"><label for="camera">镜头</label><select id="camera">
@@ -24,7 +25,7 @@
   <div class="row"><button id="nextAction">暂停演示</button><button id="voice" hidden>开启朗读</button><button id="unmark" hidden>取消高亮</button></div>
 </div>
 <dialog id="guidePanel" aria-labelledby="guideTitle">
-  <div class="row"><small>M01　/　机芯讲解</small><button id="dismiss" aria-label="关闭问答">×</button></div>
+  <div class="row"><small>AI 导师　/　M01</small><button id="dismiss" aria-label="关闭问答">×</button></div>
   <span id="pickedMark" hidden></span>
   <h2 id="guideTitle">想了解哪一部分？</h2>
   <div class="row"><span id="sceneNote"></span><button id="clearChat">新对话</button></div>

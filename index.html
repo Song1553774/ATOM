@@ -26,6 +26,14 @@
           <path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15" />
         </svg>
       </button>
+        <button
+          id="ask"
+          aria-expanded="false"
+          aria-controls="assistant"
+          aria-label="三维助手"
+        >
+          AI 导师
+        </button>
     </header>
     <main>
       <div id="stage">
@@ -39,9 +47,10 @@
       </div>
       <div id="pulsePanel">
         <div class="labLine">
-          <span>做功脉冲 · 点缸号切换</span
+          <span class="timingTitle">做功时序</span><button id="openPlot" aria-controls="chartsFold">运动曲线</button><button id="openReport" aria-controls="exportReport">导出报告</button><span class="pulseHint">点缸号切换</span
           ><output id="eventNow" aria-live="off"></output>
         </div>
+        <div id="comparisonDock"></div>
         <div id="pulseSlots"><div id="pulseCursor"></div></div>
       </div>
       <section>
@@ -51,7 +60,7 @@
         <p>60° 夹角 &nbsp; / &nbsp; 自然吸气 &nbsp; / &nbsp; 四冲程</p>
         <div class="heroQuestion">
           <small>本次实验</small>
-          <p id="heroQuestion">失火了，活塞为什么还在动？</p>
+          <p id="heroQuestion">失火了，活塞还会动吗？</p>
         </div>
         <div id="heroActions">
           <button id="startHero" type="button">开始实验</button>
@@ -186,6 +195,11 @@
           </form>
           <p id="labQuestion">失火了，活塞为什么还在动？</p>
           <button id="replayLab">慢放做功冲程</button>
+          <table id="motionComparison" hidden>
+            <caption>活塞位移占总行程的比例 · 模型计算</caption>
+            <thead><tr><th>曲轴转角</th><th>正常</th><th>失火</th></tr></thead>
+            <tbody></tbody>
+          </table>
           <div id="conditions">
             <button id="normal" data-action="restore">恢复正常</button
             ><button id="failed" data-action="misfire">模拟失火</button>
@@ -273,8 +287,6 @@
       <nav>
         <button id="home" class="active">整机</button
         ><button id="cut">剖视</button><button id="expand">拆解</button>
-      </nav>
-      <div id="tools">
         <button
           id="lab"
           aria-controls="labPanel"
@@ -283,14 +295,8 @@
         >
           实验
         </button>
-        <button
-          id="ask"
-          aria-expanded="false"
-          aria-controls="assistant"
-          aria-label="三维助手"
-        >
-          AI
-        </button>
+      </nav>
+      <div id="tools">
         <button id="reset" title="复位视角" aria-label="复位视角">
           <svg viewBox="0 0 24 24">
             <path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
@@ -336,6 +342,7 @@
     </main>
     <div id="procedure" hidden>
       <div class="sequence">
+        <div class="processCard">
         <div class="study">
           <button id="macro">螺栓特写</button>
           <button id="lines" aria-pressed="true" hidden>引导线</button>
@@ -347,6 +354,8 @@
             aria-label="跳至拆解步骤"
           ></select></span
         ><span id="stepNote"></span>
+          <button id="advanceStep" type="button">下一步　→</button>
+        </div>
         <input
           id="timeline"
           type="range"
