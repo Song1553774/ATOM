@@ -201,14 +201,15 @@ export function facet(p, mat, x, y, z, w, l, h, chamfer) {
 }
 export function text(p, txt, x, y, z, w, h, color = "#f0eee3") {
   const c = document.createElement("canvas");
-  c.width = 1024;
+  // Match the print aspect ratio, including the nearly square crown seal.
+  c.width = Math.round(192 * w / h);
   c.height = 192;
   const ctx = c.getContext("2d");
   ctx.fillStyle = color;
   ctx.font = "600 140px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(txt, 512, 100, 996);
+  ctx.fillText(txt, c.width / 2, 100, c.width * 0.973);
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;

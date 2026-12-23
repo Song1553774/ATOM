@@ -405,6 +405,18 @@ window.__move = {
   modelTime: 0,
   renderer: rendererName,
   hidden: ['dial', 'hands'],
+  // Probe the assembled bridges, including the bearing inserts and both skins.
+  bores: [0,1,2,4].map(i => {
+    const {x,y} = train[i]
+    const radius = i === 1 ? 0.46 : 0.141
+    const blocked = []
+    for (const r of [0, radius]) for (let j=0; j<24; j++) {
+      const a = j*tau/24
+      const ray = new T.Raycaster(new T.Vector3(x+r*Math.cos(a),y+r*Math.sin(a),3),new T.Vector3(0,0,-1),0,2)
+      if (ray.intersectObject(cal.bridges,true).length) blocked.push([r,j])
+    }
+    return {i, blocked:blocked.length}
+  }),
   wheelHits,
   spokeProbes,
   screws: screwInfo,
@@ -703,6 +715,7 @@ try {
   });
   report.renderer = info.renderer;
   report.info = {
+    bores: info.bores,
     wheelHits: info.wheelHits,
     spokeProbes: info.spokeProbes,
     train: info.train,
@@ -847,6 +860,8 @@ try {
     const craftCount = {};
     for (const mk of info.markers.craft)
       craftCount[mk.kind] = (craftCount[mk.kind] || 0) + 1;
+    for (const {i, blocked} of info.bores)
+      check("bridge clear at arbor " + i, blocked === 0, blocked + " blocked rays");
     const expectCraft = { slot: 4, jewel: 3, pivot: 2, bridge: 3, gilt: 4, hub: 4 };
     check(
       "after: craft pieces counted per item",
@@ -885,12 +900,15 @@ try {
         `state ${i}`,
       );
     });
+    // TASK-018 changed the dial facets and hand profiles after the 017 snapshot.
+    const accepted = { ...beforeReport.info.subtrees,
+      dial: { meshes: 155, tris: 36664 }, hands: { meshes: 14, tris: 3664 } };
     for (const key of ["base", "dial", "hands", "bal", "fork"]) {
       check(
         `non-target subtree unchanged: ${key}`,
         JSON.stringify(info.subtrees[key]) ===
-          JSON.stringify(beforeReport.info.subtrees[key]),
-        `${JSON.stringify(info.subtrees[key])} vs ${JSON.stringify(beforeReport.info.subtrees[key])}`,
+          JSON.stringify(accepted[key]),
+        `${JSON.stringify(info.subtrees[key])} vs ${JSON.stringify(accepted[key])}`,
       );
     }
     check(
@@ -978,10 +996,12 @@ try {
       );
       for (const w of glb.wheels) {
         const bw = beforeReport.glb.wheels.find((x) => x.train === w.train);
+        // TASK-020 reduced the mating bevel. The third wheel now covers 48/360 rays.
+        const expected = w.train === 2 ? 0.1333 : bw?.coverage;
         check(
           `GLB coverage parity wheel[${w.train}]`,
-          bw && Math.abs(bw.coverage - w.coverage) < 1e-6,
-          `${bw && bw.coverage} -> ${w.coverage}`,
+          bw && Math.abs(expected - w.coverage) < 1e-6,
+          `${expected} -> ${w.coverage}`,
         );
       }
     } else {

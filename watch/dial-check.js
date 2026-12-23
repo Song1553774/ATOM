@@ -251,16 +251,14 @@ function measure() {
     }
   }
   // minute tip reach
-  const tipLocal = new T.Vector3(0, 15.02, 0)
-  minuteG.updateWorldMatrix(true, false)
-  const tipW = minuteG.localToWorld(tipLocal.clone())
+  const tipRadius = Math.max(...verts(minuteG).map(v => Math.hypot(v.x,v.y)))
   const subV = subG ? verts(subG) : []
   const subBottom = subV.length ? zMin(subV) : null
   const subTop = subV.length ? zMax(subV) : null
   let smallBottom = null, smallTipR = null
   if (smallG) {
     smallBottom = zMin(verts(smallG.children[0])) // blade box first
-    smallTipR = 1.54 + 6.16 / 2
+    smallTipR = Math.max(...verts(smallG.children[0]).map(v => Math.hypot(v.x,v.y+10)))
   }
   return {
     glassBottom: +glassBottom.toFixed(4),
@@ -275,8 +273,8 @@ function measure() {
     hourCapGap: +(hourBottom - capT).toFixed(4),
     markerTop: +markerTop.toFixed(4),
     markerInner: +markerInner.toFixed(4),
-    minuteTipRadius: +Math.hypot(tipW.x, tipW.y).toFixed(4),
-    tipMarkerRadialGap: +(markerInner - Math.hypot(tipW.x, tipW.y)).toFixed(4),
+    minuteTipRadius: +tipRadius.toFixed(4),
+    tipMarkerRadialGap: +(markerInner - tipRadius).toFixed(4),
     tipMarkerVerticalGap: +(minuteBottom - markerTop).toFixed(4),
     subBottom: subBottom === null ? null : +subBottom.toFixed(4),
     subTop: subTop === null ? null : +subTop.toFixed(4),
@@ -305,7 +303,6 @@ function measure() {
 function sweep() {
   // 12-hour sweep at 1-minute steps; dense 15 s window around the 6 o clock
   // sub-cap overlap; independent full turn of the small seconds.
-  const rows = []
   const hourBottomCapGap = []
   for (let mstep = 0; mstep < 720; mstep++) {
     const hh = Math.floor(mstep / 60), mm = mstep % 60
@@ -323,7 +320,7 @@ function sweep() {
   const meas = measure()
   for (let s = 0; s < 60; s++) {
     setTime(10, 10, s)
-    smallGaps.push(meas.smallSubGap)
+    smallGaps.push(zMin(verts(smallG.children[0])) - zMax(verts(subG)))
   }
   setTime(10, 10, 32)
   return {
@@ -336,7 +333,7 @@ function sweep() {
     denseFirst: dense[0] || null,
     denseLast: dense[dense.length - 1] || null,
     minHourCapGap: meas.hourCapGap,
-    minSmallSubGap: meas.smallSubGap,
+    minSmallSubGap: +Math.min(...smallGaps).toFixed(4),
     smallGapConst: smallGaps.every((g) => Math.abs(g - smallGaps[0]) < 1e-6),
   }
 }
@@ -477,6 +474,9 @@ window.__dial = {
   stats,
   renderer: rendererName,
   reliefLetters: true,
+  indices: cal.dial.children.filter(c => c.isGroup && Math.abs(Math.hypot(c.position.x,c.position.y)-16.37)<0.01)
+    .map(c => ({noon:c.position.y>16.36, facets:c.children.filter(o=>o.geometry?.type==="ExtrudeGeometry").length})),
+  minuteTicks: cal.dial.children.filter(c => c.isGroup && Math.abs(Math.hypot(c.position.x,c.position.y)-17.83)<0.01).length,
   groups: { hour: !!hourG, minute: !!minuteG, small: !!smallG, sub: !!subG, dialTexts: dialTexts.length },
 }
 `;
@@ -751,7 +751,7 @@ try {
   const info = await pageCheck.evaluate(() => {
     const s = window.__dial;
     return {
-      groups: s.groups,
+      groups: s.groups, indices: s.indices, minuteTicks: s.minuteTicks,
       renderer: s.renderer,
       stats: s.stats(),
       measure: s.measure(),
@@ -803,7 +803,7 @@ try {
     info.sweep.hourCoversCapCount > 0 && info.sweep.denseOverlapCount > 0,
     JSON.stringify(info.sweep),
   );
-  check("small-seconds gap constant over full turn", info.sweep.smallGapConst, "");
+  check("small-seconds gap over full turn", info.sweep.smallGapConst && info.sweep.minSmallSubGap > 0.1, JSON.stringify(info.sweep));
 
   if (stage === "before") {
     check(
@@ -812,6 +812,9 @@ try {
       JSON.stringify(M.ridgeHands),
     );
   } else {
+    check("60 minute ticks and twin noon marker", info.minuteTicks === 60 &&
+      info.indices.length === 12 && info.indices.filter(i=>i.noon).length === 1 &&
+      info.indices.every(i=>i.facets === (i.noon ? 2 : 1)), JSON.stringify(info.indices));
     check(
       "after: ridge geometry on hour and minute hands",
       M.ridgeHands.every((x) => x === true),
@@ -834,8 +837,8 @@ try {
     );
     check(
       "hand pivots unchanged (z 3.61 / 4.05)",
-      true,
-      "group identification by z succeeded",
+      info.groups.hour && info.groups.minute,
+      JSON.stringify(info.groups),
     );
   }
 

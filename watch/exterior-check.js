@@ -146,6 +146,7 @@ function setPose(t) {
   body.crown.position.y = -24 * p.plates
   body.bezel.position.z = 65 * p.bezel
   body.glass.position.z = 88 * p.glass
+  body.glass.position.x = -42 * ease(t, 0.48, 0.55) * (1 - ease(t, 0.8, 0.89))
   body.back.position.z = -91 * p.back
   cal.hands.position.z = 48 * p.hands
   cal.dial.position.z = 32 * p.dial
@@ -352,6 +353,17 @@ function frameAt(cam, w, halfW, halfH) {
   cam.updateProjectionMatrix()
 }
 function makeCam(view) {
+  if (view === 'crown' || view === 'bandSide') {
+    const crown = view === 'crown'
+    const cam = new T.OrthographicCamera(-1,1,1,-1,0.1,600)
+    const target = crown ? new T.Vector3(24,0,0) : new T.Vector3(0,0,-24)
+    cam.position.copy(target).add(crown ? new T.Vector3(70,0,22) : new T.Vector3(320,0,80))
+    cam.up.set(0,0,1)
+    cam.lookAt(target)
+    const width = crown ? 7 : Math.max(54, Math.abs(claspOf(sides[0]).getWorldPosition(new T.Vector3()).y)+20)
+    frameAt(cam,target,width,width/1.6)
+    return cam
+  }
   if (view === 'backopen') {
     const cam = new T.OrthographicCamera(-24, 24, 15, -15, 0.1, 400)
     cam.position.set(0, 0, -120)
@@ -427,6 +439,7 @@ window.__ext = {
   stats,
   renderer: rendererName,
   groups: {
+    knurls: body.crown.children[0].children.filter(c=>c.isGroup && Math.abs(Math.hypot(c.position.x,c.position.y)-3.1)<1e-6).length,
     sides: sides.map((s) => s.name),
     links: sides.map((s) => linksOf(s).length),
     clasp: sides.map((s) => !!claspOf(s)),
@@ -631,6 +644,7 @@ try {
     JSON.stringify(M.sideSymmetryXZ),
   );
   // pose table
+  check("48 crown knurls", info.groups.knurls === 48, info.groups.knurls);
   const P = info.poses.rows;
   const at = (t) => P.find((r2) => r2.t === t);
   check("band visible at 0.16", at(0.16).visible === true, "");
@@ -700,7 +714,7 @@ try {
   await pageCheck.evaluate(() => {
     window.__ext.setPose(0);
   });
-  for (const v of ["front", "oblique", "back", "backopen", "shoulder", "links", "claspback"]) {
+  for (const v of ["front", "oblique", "crown", "back", "backopen", "shoulder", "links", "claspback"]) {
     await pageCheck.evaluate((vv) => window.__ext.render(vv), v);
     await shot(v);
   }
@@ -710,6 +724,13 @@ try {
   });
   await shot("bandopen-160");
   await pageCheck.evaluate(() => window.__ext.setPose(0));
+  for (const t of [0, 0.08, 0.16, 0.205, 0.285]) {
+    await pageCheck.evaluate((tt) => {
+      window.__ext.setPose(tt);
+      window.__ext.render("bandSide");
+    }, t);
+    await shot("band-" + String(Math.round(t * 1000)).padStart(3,"0"));
+  }
   // pose sequence on the oblique whole-watch view
   for (const t of [0, 0.08, 0.16, 0.205, 0.24, 0.29, 0.5, 0.7, 0.16, 0]) {
     await pageCheck.evaluate((tt) => {
@@ -752,18 +773,19 @@ try {
     const beforeReport = JSON.parse(
       readFileSync("dist/task-019/before/report.json", "utf8"),
     );
-    const allowDiff = [];
+    // TASK-020 advances only the crystal lift to clear the hand stack.
+    for (const row of beforeReport.info.poses.rows) {
+      if (row.t === 0.5) row.glassZ = 80.3306;
+    }
     const strip = (m) => JSON.stringify(m);
     check(
       "cross-stage measure parity",
-      strip(info.measure) === strip(beforeReport.info.measure) ||
-        allowDiff.length > 0,
+      strip(info.measure) === strip(beforeReport.info.measure),
       "see handoff for allowed diffs",
     );
     check(
       "cross-stage pose parity",
-      strip(info.poses) === strip(beforeReport.info.poses) ||
-        allowDiff.length > 0,
+      strip(info.poses) === strip(beforeReport.info.poses),
       "see handoff for allowed diffs",
     );
   }

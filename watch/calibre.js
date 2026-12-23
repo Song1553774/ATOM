@@ -207,7 +207,7 @@ export function calibre(root) {
     }
     ring(g, m.turn, 0.38, 0, -alt[i], 2.63, 0.045);
     // Shoulder between the arbor end (1.315) and the sample tip (2.15).
-    if (i === 4) ring(g, m.turn, 0.14, 0, 1.71 - alt[i], 0.87, 0.006);
+    if (i === 4) ring(g, m.turn, 0.14, 0, 1.72 - alt[i], 0.89, 0.006);
     ring(g, m.pale, 0.79, 0.36, 0.24, 0.23);
   }
   const bal = group(root, -10.44, -1.37, 0.55),
@@ -260,10 +260,10 @@ export function calibre(root) {
   bearing(fork, 0, 0, 0.21, 0.4);
   // Open bridges: perimeter chamfer and satin face are separate reflectors.
   ring(bridges, m.bridge, 18.32, 16.52, 1.44, 1.25, 0.1);
-  function bridge(a) {
-    linedBridgePair(bridges, a);
+  function bridge(i, a) {
+    linedBridgePair(bridges, a, train[i]);
   }
-  bridge([
+  bridge(0, [
     [-12.65, 11.12],
     [-10.29, 14.05],
     [-5.46, 10.96],
@@ -274,7 +274,7 @@ export function calibre(root) {
     [-3.6, 8.14],
     [-5.43, 8.24],
   ]);
-  bridge([
+  bridge(1, [
     [-2.61, 15.98],
     [1.93, 16.9],
     [1.17, 8.62],
@@ -291,7 +291,7 @@ export function calibre(root) {
     [-2.07, 1.34],
     [-0.91, 3.4],
   ]);
-  bridge([
+  bridge(2, [
     [16.97, -3.78],
     [15.01, -8.33],
     [7.19, -7.54],
@@ -307,7 +307,7 @@ export function calibre(root) {
     [-4.58, -11.29],
     [-5.66, -9.53],
     [-9.3, -9.33],
-  ]);
+  ], train[4]);
   for (const [i, { x, y }] of train.entries())
     if (y !== -10) {
       if (x === -5.9 && y === -10.7)
@@ -392,8 +392,8 @@ export function calibre(root) {
   const hour = hand(hands, 10.72, 1.78, 3.61),
     minute = hand(hands, 15.02, 1.15, 4.05);
   hour.userData.moving = minute.userData.moving = true;
-  ring(hands, m.turn, 0.46, 0, 2.92, 2.21);
-  ring(small, m.turn, 0.32, 0, -0.87, 1.72);
+  ring(hands, m.turn, 0.46, 0, 2.6625, 2.725);
+  ring(small, m.turn, 0.32, 0, -0.9375, 1.855);
   ring(hands, m.edge, 1.08, 0, 4.37, 0.36, 0.094);
   ring(hands, m.gold, 0.73, 0, 4.58, 0.12);
   ring(hands, m.ink, 0.42, 0, 4.68, 0.12);

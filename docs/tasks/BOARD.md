@@ -21,9 +21,9 @@
 | TASK-014 | 离线实验报告与数据导出 | P1 | Codex 执行智能体 | REVIEW | `b49c1ad` | 报告快照、PDF 与 CSV | 见[任务书](review/TASK-014.md)、[交接](../handoff/TASK-014.md) |
 | TASK-015 | M01 机械腕表与三排钢带 | P0 | Codex | REVIEW | `1b3b15e` | watch/、构建、测试 | [任务书](review/TASK-015.md) |
 | TASK-016 | M01 机芯局部高精度样板 | P0 | DeepSeek 初版与 R1，Codex 修复 R2 | COMPLETED | `9d5c3a0` | watch/ 局部几何、材质与检查 | 用户确认通过，[任务书](completed/TASK-016.md) · [交接](../handoff/TASK-016.md) |
-| TASK-017 | M01 机芯工艺推广 | P0 | DeepSeek 执行，Codex 验收 | COMPLETED | `1428d7e` | calibre、sample、parts、studio、机芯检查 | Codex 复核通过，见 [completed/TASK-017.md](completed/TASK-017.md)、[交接](../handoff/TASK-017.md) |
-| TASK-018 | M01 表盘、指针与时标精修 | P0 | DeepSeek 执行，Codex 验收 | COMPLETED | `b3678a1` | calibre 读时件、parts、studio、扫针检查 | Codex 复核通过，见 [completed/TASK-018.md](completed/TASK-018.md)、[交接](../handoff/TASK-018.md) |
-| TASK-019 | M01 表壳、表镜与三排钢带精修 | P0 | DeepSeek 执行，Codex 验收 | COMPLETED | `d17bcf7` | case、parts、studio、外观检查 | Codex 复核通过（全部沿用），见 [completed/TASK-019.md](completed/TASK-019.md)、[交接](../handoff/TASK-019.md) |
+| TASK-017 | M01 机芯工艺推广 | P0 | DeepSeek 初版，Codex 复验与修复 | COMPLETED | `1428d7e` | calibre、sample、parts、studio、机芯检查 | Codex 复核通过，见 [completed/TASK-017.md](completed/TASK-017.md)、[交接](../handoff/TASK-017.md)、[整合复验](../handoff/M01-017-019-recheck.md) |
+| TASK-018 | M01 表盘、指针与时标精修 | P0 | DeepSeek 初版，Codex 复验与修复 | COMPLETED | `b3678a1` | calibre 读时件、parts、studio、扫针检查 | Codex 复核通过，见 [completed/TASK-018.md](completed/TASK-018.md)、[交接](../handoff/TASK-018.md)、[整合复验](../handoff/M01-017-019-recheck.md) |
+| TASK-019 | M01 表壳、表镜与三排钢带精修 | P0 | DeepSeek 初版，Codex 复验与修复 | COMPLETED | `d17bcf7` | case、parts、studio、外观检查 | Codex 复核通过，见 [completed/TASK-019.md](completed/TASK-019.md)、[交接](../handoff/TASK-019.md)、[整合复验](../handoff/M01-017-019-recheck.md) |
 | TASK-020 | M01 机械传动与拆装校验 | P0 | Codex | REVIEW | `44ae8e9` | watch/ 运动学、机芯与齿形 | [任务书](review/TASK-020.md) · [交接](../handoff/TASK-020.md) |
 | TASK-021 | M01 电影级运镜与动画 | P0 | Codex | REVIEW | `e2a4384` | watch/ 镜头、交互与检查 | [任务书](review/TASK-021.md) · [交接](../handoff/TASK-021.md) |
 | TASK-022 | M01 灯光与整体视觉统调 | P0 | Codex | REVIEW | `db16b81` | watch/ 摄影棚、背景和反射 | [任务书](review/TASK-022.md) · [交接](../handoff/TASK-022.md) |

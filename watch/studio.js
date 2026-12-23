@@ -179,34 +179,29 @@ function finishPerlage(color, roughness, metalness, cx, cy, radius, cell) {
  vec2 pp=vStock.xy;
  float dx=${cell};
  float dy=${cell}*.866;
- // TASK-017: true hex packing — nearest circle centre among the current row
- // and both adjacent rows, each row keeping its own Y and half-cell X offset
- // (the old code kept neighbour rows at the current row's Y, which left
- // repeated vertical seams and unclear overlap arcs).
- float row0=round(pp.y/dy);
- float rr=1e4;
- vec2 cc=vec2(0.);
- for(int kr=-1;kr<=1;kr++){
-   float rw=row0+float(kr);
-   float ox=dx*.5*mod(rw,2.);
-   float ox2=round((pp.x-ox)/dx)*dx+ox;
-   vec2 o=vec2(ox2,rw*dy);
-   float d=length(pp-o);
-   if(d<rr){rr=d;cc=o;}
+ // Overlapping tool passes. Paint the higher row last so that the visible
+ // boundaries are circular arcs, not the nearest-centre hexagons.
+ float dotR=dx*.72;
+ float last=floor((pp.y+dotR)/dy);
+ float per=0.;
+ for(int k=0;k<2;k++){
+   float row=last-1.+float(k);
+   float shift=.5*mod(row,2.);
+   vec2 centre=vec2((round(pp.x/dx-shift)+shift)*dx,row*dy);
+   vec2 delta=(pp-centre)/dotR;
+   float d=length(delta);
+   float cres=dot(delta,vec2(.707,-.707))/max(.15,d);
+   float grain=cos(31.*d)*.13;
+   per=mix(per,.52*cres+grain,1.-smoothstep(.94,1.,d));
  }
- float dotR=${cell}*.72;
- float disc=1.-smoothstep(dotR-.03,dotR+.03,rr);
- float ang=atan(cc.y-pp.y,cc.x-pp.x)+.75;
- float cres=.5+.5*cos(ang);
- float per=disc*cres;
  float region=1.-smoothstep(${radius},${radius}+1.6,length(pp-vec2(${cx},${cy})));
  float front=smoothstep(.3,.7,vON.z);
- float guard=1.-smoothstep(1.1,8.5,fwidth(pp).x*55.);
+ float guard=1.-smoothstep(.05,.26,length(fwidth(pp))/dx);
  // keep the balance-window edge clear of the scales
  float win=smoothstep(5.14,5.74,length(pp-vec2(-10.44,-1.37)));
  float perlage=per*region*front*guard*win;
- roughnessFactor=clamp(roughnessFactor+perlage*.055,.1,.62);
- diffuseColor.rgb*=1.+perlage*.04;
+ roughnessFactor=clamp(roughnessFactor+perlage*.094,.1,.62);
+ diffuseColor.rgb*=1.+perlage*.12;
 `,
       );
   };

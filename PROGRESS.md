@@ -2,6 +2,8 @@
 
 ## 下一位接手者先看这里
 
+**M01 复验**　[017–019 复验与修复](docs/handoff/M01-017-019-recheck.md) 由 Codex 完成。四个轴位、针盘间隙、表冠字标与钢带已复查。三个专项、GLB 传动回读、150 项单测、构建、腕表离线、模型库切换与 V12 离线回归通过。未调用真实 API。
+
 **最新交付**　[TASK-028](docs/handoff/TASK-028.md) 实现 bd557ff，统一片头待审。访问 http://127.0.0.1:4173/atom 或 dist/ATOM.html。1080p 审片见 dist/ATOM-Twelve.mp4。
 
 **上一交付**　[TASK-026](docs/handoff/TASK-026.md) 实现 9651345。三条组合指令已通过真实 API 和浏览器复测，转 REVIEW。在线 http://127.0.0.1:4173/watch ，离线包 dist/ATOM-M01-Director.zip。

@@ -74,10 +74,14 @@ export function jewelBearing(
   { mark = true, pivot = "sample" } = {},
 ) {
   const g = group(p, x, y, z);
-  ring(g, m.gold, r * 1.24, r * 0.86, 0.015, 0.15, 0.025);
-  ring(g, m.ink, r * 0.34, 0, 0.055, 0.02);
-  ring(g, m.rubyV, r * 0.86, r * 0.34, 0.105, 0.13, 0.035);
-  ring(g, m.edge, r * 0.34, r * 0.24, 0.175, 0.028, 0.006);
+  // The centre carries the wider hand pipe. Keep every insert annular.
+  const bore = pivot === "none" ? 0.49 : r * 0.24;
+  const lip = bore + 0.074;
+  const foot = mark ? 0.12 : 0.07;
+  ring(g, m.gold, r * 1.24, r * 0.86, (0.09 - foot) / 2, 0.09 + foot, 0.025);
+  ring(g, m.ink, lip, bore, 0.055, 0.02);
+  ring(g, m.rubyV, r * 0.86, lip, 0.105, 0.13, 0.035);
+  ring(g, m.edge, lip, bore, 0.175, 0.028, 0.006);
   if (pivot !== "none" && axle) {
     if (pivot === "arbor") {
       const top = z - axle.position.z + 0.18;
@@ -114,8 +118,15 @@ export function jewelBearing(
 // ③ Lined bridge (TASK-016 sample): single body plate (no overlapping bright
 // cover). Wide low-contrast bands on the top, fine brushed walls, polished
 // chamfer along the true outline via the plateW finish.
-export function linedBridge(p, a) {
-  const meshP = plate(p, m.plateW, shape(a), 1.49, 0.78, 0.045);
+function bridgeShape(a, { x, y }, radius) {
+  const outline = shape(a);
+  const bore = new T.Path();
+  bore.absarc(x, y, radius, 0, tau, true);
+  outline.holes.push(bore);
+  return outline;
+}
+export function linedBridge(p, a, axis) {
+  const meshP = plate(p, m.plateW, bridgeShape(a, axis, 0.49), 1.49, 0.78, 0.045);
   meshP.userData.sample = "bridge";
   return meshP;
 }
@@ -126,8 +137,9 @@ export function linedBridge(p, a) {
 // z=1.99 stay grounded (deleting the skin would leave them floating 0.08 mm).
 // The wide low-contrast grain and the narrow polished edge live on the skin;
 // the base walls keep their fine vertical brushing (m.smoke).
-export function linedBridgePair(p, a) {
-  const sh = shape(a);
+export function linedBridgePair(p, a, axis) {
+  // ExtrudeGeometry bevels narrow the hole by up to 0.13 mm.
+  const sh = bridgeShape(a, axis, 0.64);
   plate(p, m.smoke, sh, 1.49, 0.78, 0.13);
   const top = plate(p, m.plateW, sh, 1.881, 0.105, 0.026);
   top.userData.craft = "bridge";
