@@ -162,6 +162,7 @@ export function bracelet(root) {
     side.name = sign > 0 ? "Upper" : "Lower";
     side.rotation.z = sign === 1 ? 0 : Math.PI;
     const pin = group(side, 0, 22, -1.9);
+    pin.watchPart = "pin";
     pin.rotation.y = Math.PI / 2;
     ring(pin, m.smoke, 0.68, 0, 0, 20.3);
     const tips = [-1, 1].map((s) => {

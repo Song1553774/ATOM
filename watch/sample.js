@@ -107,6 +107,7 @@ export function jewelBearing(
   }
   if (mark) g.userData.sample = "jewel";
   else g.userData.craft = "jewel";
+  g.watchPart = "jewel";
   return g;
 }
 

@@ -471,3 +471,18 @@ output {
 #answer {line-height:1.8;margin-top:6px;overflow-wrap:anywhere}
 #observe {margin-top:16px;font-weight:600}
 @media(max-width:850px){#guidePanel{margin:auto auto 4%}#guide{font-size:12px}}
+
+#guidePanel #guideTitle{margin:8px 0 3px}
+#sceneNote,#clearChat{font-size:12px}
+#sceneNote{color:#c7cdd5}
+#clearChat{color:var(--warm);flex-shrink:0}
+#thread{max-height:22dvh;overflow:auto;scrollbar-width:thin;margin:14px 0;overscroll-behavior:contain}
+#thread p{font-size:13px;line-height:1.6;margin:0 0 10px;color:#c4cbd3;overflow-wrap:anywhere}
+#thread strong{display:block;color:var(--warm);font-weight:500;font-size:14px}
+#thread small{display:block;color:#929faa;font-size:11px}
+#pickedMark{position:fixed;pointer-events:none;border:2px solid #ffdaa0;box-shadow:0 0 0 5px #edbb6444,0 2px 9px #0009;border-radius:50%;width:15px;height:15px;transform:translate(-50%,-50%)}
+@media(min-width:851px){#guidePanel.left{margin:auto auto auto 4%}}
+#guidePanel #examples{margin-bottom:12px}
+#guidePanel #query{width:100%}
+
+#asked:not(:empty){margin-top:10px;color:var(--warm);overflow-wrap:anywhere}

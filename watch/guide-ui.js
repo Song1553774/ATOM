@@ -1,37 +1,92 @@
+import { describe, parts } from "./context.js";
 import { topics, validGuide, localAnswer } from "./guide.js";
 
-export function installGuide(onObserve) {
+export function installGuide(snapshot, onObserve) {
   const el = (id) => document.getElementById(id);
   const online = document.documentElement.hasAttribute("data-watch-online");
   const panel = el("guidePanel"),
     form = el("question"),
     input = el("query");
   const notice = online
-    ? "在线 AI · 提问会发送到配置的模型服务，请勿填写个人信息"
+    ? "在线 AI · 发送问题、场景和最近四轮问答，请勿填写个人信息"
     : "离线讲解 · 根据本机腕表资料回答";
-  let request;
-  el("source").textContent = notice;
-  el("guide").onclick = () => {
+  let request, scene;
+  const history = [];
+  const thread = el("thread");
+  const mark = el("pickedMark");
+  function renderHistory() {
+    thread.replaceChildren();
+    for (const h of history) {
+      const entry = document.createElement("p");
+      const title = document.createElement("strong");
+      title.textContent = h.text;
+      const meta = document.createElement("small");
+      const ctx = describe(h.scene);
+      meta.textContent = ctx.selected + " · " + ctx.summary;
+      entry.append(meta, title, document.createTextNode(h.answer));
+      thread.append(entry);
+    }
+    thread.scrollTop = thread.scrollHeight;
+    input.placeholder = history.length ? "继续追问…" : "输入腕表问题";
+  }
+  function resetResult() {
+    el("asked").textContent = "";
+    el("answer").textContent = "";
+    el("source").textContent = notice;
+    el("observe").hidden = true;
+    input.value = "";
+    input.readOnly = false;
+    el("send").disabled = false;
+  }
+  function cancel() {
+    request?.abort();
+    request = null;
+  }
+  function open(part = null, x, y) {
+    scene = snapshot(part);
+    panel.classList.toggle("left", x > innerWidth / 2);
+    mark.hidden = !part;
+    if (part) {
+      mark.style.left = x + "px";
+      mark.style.top = y + "px";
+    }
+    const ctx = describe(scene);
+    el("guideTitle").textContent = part ? parts[part][0] : "腕表问答";
+    el("sceneNote").textContent = ctx.summary;
+    el("examples").replaceChildren();
+    for (const q of [
+      part ? "它有什么用？" : "动力从哪里来？",
+      "现在是哪一步？",
+      "下一步怎么做？",
+    ]) {
+      const button = document.createElement("button");
+      button.textContent = q;
+      button.onclick = () => {
+        if (request) return;
+        input.value = q;
+        form.requestSubmit();
+      };
+      el("examples").append(button);
+    }
+    resetResult();
     panel.showModal();
+    renderHistory();
+    if (matchMedia("(pointer:fine)").matches) input.focus();
+    else el("dismiss").focus();
+  }
+  el("guide").onclick = () => open();
+  el("clearChat").onclick = () => {
+    cancel();
+    history.length = 0;
+    resetResult();
+    renderHistory();
     input.focus();
   };
+  window.addEventListener("resize", () => {
+    mark.hidden = true;
+  });
   el("dismiss").onclick = () => panel.close();
-  panel.onclose = () => {
-    if (request) {
-      request.abort();
-      input.readOnly = false;
-      request = null;
-      el("source").textContent = notice;
-      el("send").disabled = false;
-    }
-  };
-  for (const button of el("examples").children) {
-    button.onclick = () => {
-      if (request) return;
-      input.value = button.textContent;
-      form.requestSubmit();
-    };
-  }
+  panel.onclose = cancel;
   form.onsubmit = async (event) => {
     event.preventDefault();
     const text = input.value.trim();
@@ -39,6 +94,8 @@ export function installGuide(onObserve) {
     const current = (request = new AbortController());
     el("send").disabled = true;
     input.readOnly = true;
+    renderHistory();
+    el("asked").textContent = "";
     el("answer").textContent = "";
     el("observe").hidden = true;
     el("source").textContent = "正在查阅机芯资料…";
@@ -48,7 +105,15 @@ export function installGuide(onObserve) {
         const response = await fetch("/api/watch", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({
+            text,
+            scene,
+            history: history.map(({ text, scene, answer }) => ({
+              text,
+              scene,
+              answer,
+            })),
+          }),
           signal: AbortSignal.any([current.signal, AbortSignal.timeout(20000)]),
         });
         if (response.ok) reply = validGuide(await response.json());
@@ -65,8 +130,16 @@ export function installGuide(onObserve) {
       : online
         ? "在线服务不可用 · 已切换到离线讲解"
         : notice;
-    const { answer, action } = reply || localAnswer(text);
+    const { answer, action } = reply || localAnswer(text, scene, history);
+    history.push({ text, answer, action, scene });
+    if (history.length > 4) history.shift();
+    input.value = "";
+    input.placeholder = "继续追问…";
+    el("asked").textContent = text;
     el("answer").textContent = answer;
+    requestAnimationFrame(() => {
+      panel.scrollTop = panel.scrollHeight;
+    });
     if (action !== "none") {
       el("observe").textContent = "观察" + topics[action][0] + "　→";
       el("observe").hidden = false;
@@ -76,4 +149,5 @@ export function installGuide(onObserve) {
       };
     }
   };
+  return open;
 }

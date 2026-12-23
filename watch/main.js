@@ -1,3 +1,5 @@
+import { stages, returning } from "./context.js";
+import { installPicking } from "./pick.js";
 import { installGuide } from "./guide-ui.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -32,7 +34,7 @@ const sync = batch(head),
   reduce = matchMedia("(prefers-reduced-motion:reduce)");
 const slider = $("#progress"),
   select = $("#camera");
-let progress = 0,
+let reverse = false, progress = 0,
   direction = 0,
   film = false,
   time = 0,
@@ -47,20 +49,6 @@ let mode = "auto",
   viewX = 0,
   last = performance.now();
 const V = (...a) => new T.Vector3(...a);
-const stages = [
-  [0, "整表", "表冠位于三点，六点为小秒盘"],
-  [0.001, "表带舒展", "折叠扣打开，链节沿销轴依次伸展"],
-  [0.16, "释放生耳", "两端销头收回，解除表耳连接"],
-  [0.205, "分离表带", "两段表带向外移开"],
-  [0.29, "退出表冠", "柄轴沿三点方向退出"],
-  [0.38, "表镜与底盖", "沿表壳轴线分离前后组件"],
-  [0.52, "针组与刻度环", "时分针与小秒针沿轴拔出"],
-  [0.64, "机芯剖视", "表镜与针盘移开，查看机芯内部"],
-  [0.655, "旋出螺钉", "先松开固定件，再移开夹板"],
-  [0.75, "移开夹板", "露出宝石支承下方的传动轮系"],
-  [0.87, "分离轮系", "发条盒、传动轮与摆轮错层排列"],
-  [0.9999, "侧向分层", "从左到右 · 表镜 / 针盘 / 中壳 / 机芯 / 底盖"],
-];
 let outro = 0, tour = 0;
 const path = [
   ["发条盒", "发条释放能量，带动二轮"],
@@ -141,7 +129,7 @@ function ui() {
       mode === "power" ? path[Math.round(tour)] : closeups[mode]) ??
     (mode === "free"
       ? ["自由观察", "拖动旋转 · 缩放查看局部"]
-      : entry.slice(1));
+      : reverse && progress>0 && num>0 ? [returning[num], "逆序回装 · 拆解进度逐步归零"] : entry.slice(1));
   $("#index").textContent =
     mode === "auto"
       ? "M01   /   " + String(num).padStart(2, "0")
@@ -309,6 +297,7 @@ function go(end, cinema = false) {
   focus("auto");
   goal = end;
   direction = Math.sign(end - progress);
+  reverse=direction<0;
   film = cinema;
   hold = 0;
   paused = false;
@@ -370,10 +359,15 @@ slider.oninput = () => {
   film = false;
   paused = false;
   focus("auto", false);
+  reverse=+slider.value / 1000<progress;
   progress = +slider.value / 1000;
   dirty = true;
 };
-controls.addEventListener("start", () => {
+let interacting=false;
+controls.addEventListener("start", () => {interacting=true;});
+controls.addEventListener("end", () => {interacting=false;});
+controls.addEventListener("change", () => {
+  if(!interacting)return;
   pause();
   film = false;
   manual = true;
@@ -408,7 +402,7 @@ function frame(now) {
     if (outro >= 2.1 || !running || reduce.matches) outro = 0;
     dirty = true;
   }
-  if (mode === "power" && tour < path.length - 1) {
+  if (mode === "power" && !$("#guidePanel").open && tour < path.length - 1) {
     tour = Math.min(path.length - 1, tour + dt / 2.15);
     dirty = true;
   }
@@ -424,6 +418,7 @@ function frame(now) {
         hold = 1.35;
         goal = 0;
         direction = -1;
+        reverse=true;
       } else {
         if (film && running && !reduce.matches) outro = 0.001;
         direction = 0;
@@ -433,7 +428,7 @@ function frame(now) {
     }
     dirty = true;
   }
-  if (tween < 1) {
+  if (tween < 1 && !$("#guidePanel").open) {
     tween = Math.min(1, tween + dt * 1.5);
     dirty = true;
   }
@@ -464,7 +459,12 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 
-installGuide(action => {
+
+const openGuide=installGuide(part=>{
+  if(direction) reverse=direction<0;
+  if(direction||outro)pause();
+  return {part,t:progress,band:hasBand,running,reverse: progress>0 && reverse};
+},action => {
   if (["home", "cut", "explode"].includes(action)) {
     $("#" + action).click();
   } else {
@@ -472,3 +472,4 @@ installGuide(action => {
     select.dispatchEvent(new Event("change"));
   }
 });
+installPicking(canvas,cam,world,body,cal,openGuide);

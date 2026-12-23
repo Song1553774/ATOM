@@ -398,6 +398,7 @@ export function calibre(root) {
   ring(hands, m.gold, 0.73, 0, 4.58, 0.12);
   ring(hands, m.ink, 0.42, 0, 4.68, 0.12);
   return {
+    pickTargets: { hour, minute, small, sub, spring },
     base,
     bridges,
     dial,

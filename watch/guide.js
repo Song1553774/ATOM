@@ -1,3 +1,4 @@
+import { describe, parts } from "./context.js";
 // Only these camera and assembly commands can be offered by the guide.
 export const topics = {
   power: [
@@ -51,10 +52,70 @@ export const topics = {
     /回装|装回|复位|还原/,
   ],
 };
-export function localAnswer(text) {
+export function localAnswer(text, scene, history = []) {
+  const context = scene && describe(scene);
+  const selected = parts[scene?.part];
+  if (context && /现在|下一步|当前|这一步|接下来|为什么停/.test(text)) {
+    const state = context.state.filter((item) => item.includes("进度"));
+    const last = context.state.filter((item) => item.endsWith("完成")).at(-1);
+    return {
+      action: scene.reverse || scene.t === 1 ? "home" : "explode",
+      answer: [
+        context.summary,
+        selected ? [context.selected,context.selectedState].filter(Boolean).join(" · ") : "",
+        state.filter(x=>x!==context.selectedState).join("，") || (!state.length && context.selectedState!==last ? last : ""),
+        scene.t > 0 ? "拆装时走时机构冻结，归位后恢复原来的走时设置。" : "",
+        context.next,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    };
+  }
+  if (
+    selected &&
+    /多久|多长时间|转一圈|多快/.test(text) &&
+    /它|这个/.test(text)
+  ) {
+    const period = {
+      fourth: "一分钟，也就是60秒。",
+      small: "一分钟，也就是60秒。",
+      centre: "一小时。",
+      escape: "平均六秒。",
+      minute: "一小时。",
+      hour: "十二小时。",
+    }[scene.part];
+    if (period)
+      return {
+        action: selected[1],
+        answer:
+          selected[0] +
+          "正常走时转一圈需要" +
+          period +
+          (scene.t > 0 ? "当前拆装中，轮系已停转。" : ""),
+      };
+  }
+  if (
+    selected &&
+    /它|这个|这是什么|选中|干什么|有什么用/.test(text) &&
+    !Object.values(topics).some((t) => t[2].test(text))
+  ) {
+    return {
+      action: selected[1],
+      answer: selected[0] + " · " + selected[3] + " " + context.summary,
+    };
+  }
   const action = /装回|复位|回装|还原/.test(text)
     ? "home"
     : Object.keys(topics).find((key) => topics[key][2].test(text));
+  if (!action && history.length && /它|那|继续|为什么|还有/.test(text)) {
+    const last = history.at(-1);
+    const previous = parts[last.scene.part]?.[1] || last.action;
+    if (Object.hasOwn(topics, previous))
+      return {
+        action: previous,
+        answer: topics[previous][1] + " " + context.summary,
+      };
+  }
   return action
     ? { action, answer: topics[action][1] }
     : {
