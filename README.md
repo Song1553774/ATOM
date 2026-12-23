@@ -8,6 +8,8 @@
 
 片头精修版为 30 fps。构建后执行 `npm run film:check` 完整播放离线版，检查 510 帧和掉帧计数。已启动本地服务时可运行 `npm run film:check -- file server throttle`，依次验证离线、服务版和浏览器 CPU 四倍降速下的离线播放。运行 `npm run film:check -- load` 会另开一个无头 Edge 实例并发渲染独立 V12，用于复查资源竞争时的表现。
 
+R3 逐帧审查可打开 `dist/ATOM-Review.html`，左右方向键逐帧查看，点击「定位轴心切换」直达第 255 帧。左侧可在概念图与 R2 同帧之间切换。审片工具独立于展示网页，预览图为 640×360，细节请看 1080p 成片。若本机保留 `dist/ATOM-Twelve-R1/01.png` 至 `06.png`、`dist/ATOM-Twelve-R2.mp4` 和最新 `dist/ATOM-Twelve.mp4`，可用 FFmpeg 与 `npm run film:review` 重建审片页和 `dist/ATOM-frames.csv`。这些本地参考文件无需随网页分发。
+
 常规构建使用 assets/twelve.mp4。更新影片需 Edge 和带 libx264 的 FFmpeg，可用 FFMPEG 环境变量指定程序路径。运行 npm run film:render -- --preview 查看 dist/proof.jpg。运行 npm run film:render 输出 dist/ATOM-Twelve.mp4 并替换网页素材，再运行 npm run build。默认复用网页音轨，可用 SCORE 指向 17 秒 WAV。镜头设计与验证见[TASK-028](docs/handoff/TASK-028.md)。
 
 点击「开始实验」直接进入 V12 单缸失火实验，点击「自由探索」或底部型号进入模型。桌面端点「模拟 7 缸失火」，右侧显示起点和再转 90° 时的模型位移。正常和失火共用机构运动学，差异在做功时序。底部可切换气缸、打开运动曲线、导出报告。M01 顶栏的「动力路径」启动机芯演示，「AI 导师」打开讲解面板。
