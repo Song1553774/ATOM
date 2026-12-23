@@ -2,7 +2,9 @@
 
 ## 下一位接手者先看这里
 
-**最新交付**　[TASK-026](docs/handoff/TASK-026.md) 实现 9651345。三条组合指令已通过真实 API 和浏览器复测，转 REVIEW。在线 http://127.0.0.1:4173/watch ，离线包 dist/ATOM-M01-Director.zip。
+**最新交付**　[TASK-027](docs/handoff/TASK-027.md) 实现 ad7ba4f。使用 http://127.0.0.1:4173/atom 或 dist/ATOM.html。两套独立入口保留。用户要求后续先沟通开场动画方案，未制作统一片头。
+
+**上一交付**　[TASK-026](docs/handoff/TASK-026.md) 实现 9651345。三条组合指令已通过真实 API 和浏览器复测，转 REVIEW。在线 http://127.0.0.1:4173/watch ，离线包 dist/ATOM-M01-Director.zip。
 
 **上一交付**　[TASK-025](docs/handoff/TASK-025.md) 实现 8270259，已完成真实 API 四轮复测，等待用户审查。在线入口 http://127.0.0.1:4173/watch ，当时的离线包 dist/ATOM-M01-Interactive.zip。之前的 Showcase 包保留为 023–024 快照。
 
