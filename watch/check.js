@@ -32,6 +32,7 @@ try {
   assert.equal((await dataset()).time, frozen);
   await wait('[data-t="0"][data-state="still"]');
   assert.ok(+(await dataset()).time > +frozen);
+  assert.equal(await p.textContent("#step"), "恢复走时");
   await click("explode");
   await p.waitForFunction(
     () => +document.querySelector("#view").dataset.t > 0.32,
@@ -39,7 +40,28 @@ try {
   await click("home");
   await wait('[data-state="closing"]');
   await wait('[data-t="0"]');
+  await click("run");
+  await p.waitForSelector('#run[aria-pressed="false"]');
+  const stopped = (await dataset()).time;
+  await click("film");
+  await p.waitForFunction(() => +document.querySelector("#view").dataset.t > 0.07);
+  await click("action");
+  await wait('[data-state="still"]');
+  await p.locator("#progress").evaluate(el => {
+    el.value = "690";
+    el.dispatchEvent(new Event("input"));
+  });
+  await wait('[data-t="0.69"]');
+  await click("restore");
+  await wait('[data-t="0"][data-state="still"]');
+  assert.equal((await dataset()).time, stopped);
+  await p.selectOption("select", "power");
+  await p.waitForFunction(() => document.querySelector("#step").textContent === "二轮");
+  assert.equal((await dataset()).time, stopped);
+  await click("reset");
   await p.emulateMedia({ reducedMotion: "reduce" });
+  await click("film");
+  await wait('[data-t="0"][data-state="still"]');
   await click("cut");
   await wait('[data-t="0.64"]');
   await click("strap");

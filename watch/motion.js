@@ -73,3 +73,11 @@ export function spread(i, u) {
     z: start - 45 * u + (z - start + 45) * ease(u, 0.6, 1),
   };
 }
+
+export function shot(t) {
+  return {
+    cut: ease(t, 0.485, 0.64) * (1 - ease(t, 0.71, 0.845)),
+    screw: ease(t, 0.61, 0.68) * (1 - ease(t, 0.71, 0.765)),
+    lug: ease(t, 0.06, 0.17) * (1 - ease(t, 0.205, 0.285)),
+  };
+}

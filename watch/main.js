@@ -4,7 +4,7 @@ import { studio, m, useCrystalReflection } from "./studio.js";
 import { calibre } from "./calibre.js";
 import { makeCase, bracelet } from "./case.js";
 import { group, batch } from "./parts.js";
-import { pose, ease, spread, advanceTime } from "./motion.js";
+import { pose, ease, spread, advanceTime, shot } from "./motion.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("#view"),
   scene = new T.Scene(),
@@ -60,6 +60,17 @@ const stages = [
   [0.87, "分离轮系", "发条盒、传动轮与摆轮错层排列"],
   [0.9999, "侧向分层", "从左到右 · 表镜 / 针盘 / 中壳 / 机芯 / 底盖"],
 ];
+let outro = 0, tour = 0;
+const path = [
+  ["发条盒", "发条释放能量，带动二轮"],
+  ["二轮", "每小时一圈 · 分针同步，拨针分支为示意"],
+  ["三轮", "传递动力并提高转速"],
+  ["四轮", "每分钟一圈 · 六点小秒同步"],
+  ["擒纵轮", "每秒五次释放 · 半齿步进示意"],
+  ["擒纵叉", "交替锁止与释放 · 接触过程为示意"],
+  ["摆轮与游丝", "摆轮调节节奏 · 时针由传动分支取时"],
+];
+const anchors = [...cal.rotors, cal.fork, cal.bal];
 const closeups = {
   front: ["正面读时", "中央时分针与六点小秒盘"],
   side: ["表冠与壳肩", "滚花表冠 · 抛光倒角"],
@@ -115,14 +126,15 @@ function layout() {
   scene.environmentRotation.y = 1.29 + 0.88 * p.detach + 0.35 * p.plates;
 }
 function ui() {
-  const detail = progress > 0 || mode !== "auto" || film;
+  const detail = progress > 0 || mode !== "auto" || film || outro > 0;
   const wide = progress > 0 || mode === "free";
   document.body.classList.toggle("detail", detail);
   document.body.classList.toggle("wide", wide);
   const entry = stages.findLast((s) => progress >= s[0]),
     num = stages.indexOf(entry);
   const [title, note] =
-    closeups[mode] ??
+    (outro ? ["恢复走时", "摆轮起振 · 每秒五次半振"] :
+      mode === "power" ? path[Math.round(tour)] : closeups[mode]) ??
     (mode === "free"
       ? ["自由观察", "拖动旋转 · 缩放查看局部"]
       : entry.slice(1));
@@ -175,6 +187,17 @@ function framing() {
     gear: [[0.08, 0.35, 1], [-2, 5, 0], 28],
     back: [[-0.1, 0.07, -1], [0, 0, -1], 53],
   };
+  if (mode === "power" && reduce.matches)
+    return view([0, 0, 1], [-2, 0, 0], 43 * Math.max(1, 1.1 / cam.aspect));
+  if (mode === "power") {
+    const i = Math.floor(tour), j = Math.min(i + 1, anchors.length - 1);
+    const blend = ease(tour - i, 0.27, 0.73);
+    const center = anchors[i].getWorldPosition(V()).lerp(anchors[j].getWorldPosition(V()), blend);
+    const sizes = [25, 20, 18, 17, 13, 13, 16];
+    return view([0.05, -0.08, 1], center.toArray(),
+      T.MathUtils.lerp(sizes[i], sizes[j], blend) * Math.max(1.25, 1.3 / cam.aspect),
+      phone ? 0 : 0.1);
+  }
   if (details[mode]) {
     const [v, c, k] = details[mode];
     return view(
@@ -202,9 +225,9 @@ function framing() {
     f.size = Math.max(f.size, ((hasBand ? 66 : 54) + 22 * moving) / cam.aspect);
   // Cross the empty bezel after the central pin clears. The same path
   // backs out through the opening before turning towards the separated stack.
-  const cut = ease(t, 0.485, 0.64) * (1 - ease(t, 0.69, 0.845));
+  const { cut, screw, lug } = shot(t);
   if (cut > 0) {
-    const macro = film ? ease(t, 0.61, 0.68) * (1 - ease(t, 0.705, 0.76)) : 0;
+    const macro = film ? screw : 0;
     f.xyz
       .lerp(
         V(0.074, -0.087, 0.993),
@@ -212,15 +235,23 @@ function framing() {
       )
       .normalize();
     f.size = T.MathUtils.lerp(f.size, (30 - 19 * macro) * across, cut);
-    f.target.lerp(V(-0.8 - 9.7 * macro, 1 + 11.69 * macro, 1.6), cut);
+    const center = V(-0.8, 1, 1.6);
+    if (macro) center.lerp(cal.screws[0][0].getWorldPosition(V()), macro);
+    f.target.lerp(center, cut);
   }
   if (film && hasBand) {
-    const spring = ease(t, 0.06, 0.17) * (1 - ease(t, 0.205, 0.285));
+    const spring = lug;
     f.target.lerp(V(6, 22, -1), spring);
     f.size = T.MathUtils.lerp(f.size, 27 * across, spring);
     f.xyz.lerp(V(0.43, 0.32, 0.84), spring).normalize();
   }
 
+  if (outro) {
+    const u = ease(outro, 0, 0.8) * (1 - ease(outro, 1.28, 2.1));
+    f.target.lerp(cal.bal.getWorldPosition(V()), u);
+    f.xyz.lerp(V(0.08, -0.18, 1), u).normalize();
+    f.size = T.MathUtils.lerp(f.size, 20 * across, u);
+  }
   return f;
 }
 function setCamera() {
@@ -250,6 +281,7 @@ function setCamera() {
   controls.update();
 }
 function focus(key, smooth = true) {
+  outro = tour = 0;
   from = {
     roll: world.rotation.z,
     target: controls.target.clone(),
@@ -265,8 +297,11 @@ function focus(key, smooth = true) {
 let goal = 1,
   hold = 0,
   previousBand = true;
+function restoreBand() {
+  if (["front", "back", "clasp", "link"].includes(mode)) hasBand = previousBand;
+}
 function go(end, cinema = false) {
-  if (mode === "front" || mode === "back") hasBand = previousBand;
+  restoreBand();
   focus("auto");
   goal = end;
   direction = Math.sign(end - progress);
@@ -274,13 +309,14 @@ function go(end, cinema = false) {
   hold = 0;
   paused = false;
   if (reduce.matches) {
-    progress = end;
+    progress = cinema ? 0 : end;
     direction = 0;
     film = false;
   }
   dirty = true;
 }
 function pause() {
+  outro = 0;
   paused = !!direction || paused;
   direction = 0;
   hold = 0;
@@ -306,6 +342,7 @@ $("#strap").onclick = () => {
   dirty = true;
 };
 $("#reset").onclick = () => {
+  restoreBand();
   pause();
   film = false;
   focus("auto");
@@ -316,7 +353,7 @@ select.onchange = () => {
   pause();
   film = false;
   paused = false;
-  if (mode === "back" || mode === "front") hasBand = previousBand;
+  restoreBand();
   previousBand = hasBand;
   if (key !== "auto") progress = 0;
   if (["clasp", "link"].includes(key)) hasBand = true;
@@ -324,6 +361,7 @@ select.onchange = () => {
   focus(key);
 };
 slider.oninput = () => {
+  restoreBand();
   pause();
   film = false;
   paused = false;
@@ -360,6 +398,15 @@ function frame(now) {
     dt = Math.min(0.2, elapsed);
   last = now;
   requestAnimationFrame(frame);
+  if (outro) {
+    outro += dt;
+    if (outro >= 2.1 || !running || reduce.matches) outro = 0;
+    dirty = true;
+  }
+  if (mode === "power" && tour < path.length - 1) {
+    tour = Math.min(path.length - 1, tour + dt / 2.15);
+    dirty = true;
+  }
   if (direction) {
     if (hold > 0) {
       hold -= dt;
@@ -373,6 +420,7 @@ function frame(now) {
         goal = 0;
         direction = -1;
       } else {
+        if (film && running && !reduce.matches) outro = 0.001;
         direction = 0;
         film = false;
         paused = false;
