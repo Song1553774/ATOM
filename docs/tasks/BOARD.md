@@ -27,10 +27,12 @@
 | TASK-020 | M01 机械传动与拆装校验 | P0 | Codex | REVIEW | `44ae8e9` | watch/ 运动学、机芯与齿形 | [任务书](review/TASK-020.md) · [交接](../handoff/TASK-020.md) |
 | TASK-021 | M01 电影级运镜与动画 | P0 | Codex | REVIEW | `e2a4384` | watch/ 镜头、交互与检查 | [任务书](review/TASK-021.md) · [交接](../handoff/TASK-021.md) |
 | TASK-022 | M01 灯光与整体视觉统调 | P0 | Codex | REVIEW | `db16b81` | watch/ 摄影棚、背景和反射 | [任务书](review/TASK-022.md) · [交接](../handoff/TASK-022.md) |
+| TASK-023 | M01 性能优化与国赛展示交付 | P0 | Codex | REVIEW | `0ab1ae4` | watch/、演示包 | [任务书](review/TASK-023.md) · [交接](../handoff/TASK-023.md) |
+| TASK-024 | M01 AI 智能交互系统规划与真实 API 联调 | P0 | Codex | REVIEW | `97c06ac` | watch/、assistant-server.js | [任务书](review/TASK-024.md) · [交接](../handoff/TASK-024.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**当前指针**　017–019 已复核通过。020–022 已交付 REVIEW，等待用户审查。023 未启动。
+**当前指针**　017–019 已复核通过。020–024 已交付 REVIEW，等待用户审查。
 
 **R1 返工（2026-12-23）**　TASK-016 轴尖改挂 train[4]、轮辐无齿 spokeShape、鱼鳞纹六角交叠、sample-check 锁定 a228055 + 活动帧基准，已转 REVIEW，见[交接](../handoff/TASK-016.md)。
 **历史交付**　TASK-016 五项机芯局部样板已实施完成转 REVIEW（规划基线 `9d5c3a0`，模型基线 `7ca5c90`，起点 `a228055`，实现提交 d596d00、25c320a，见[交接](../handoff/TASK-016.md)）。TASK-015 M01 腕表 R1 材质返工转 REVIEW，见[交接](../handoff/TASK-015.md)。TASK-014 离线实验报告与数据导出已实施完成转 REVIEW（开发基线 `b49c1ad`，规划基线 `10a8897`，提交 2b34345、e818dd1 及本次文档同步，见[交接](../handoff/TASK-014.md)）。TASK-013 失火定量对照与导师读图已实施完成转 REVIEW（基线 `3c6b3e7`，提交 d46a34b、c95a6ea、b49c1ad，见[交接](../handoff/TASK-013.md)）。TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。

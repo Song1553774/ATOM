@@ -1,6 +1,6 @@
 # 路线图
 
-**国赛展示 · M01**　按[精修总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)推进。[016 样板](docs/handoff/TASK-016.md)已获用户验收。DeepSeek 依次执行 017 机芯推广、018 表盘指针、019 表壳表镜与钢带，Codex 逐项独立验收。后续由 Codex 负责 020 机械校验、021 [拆装运镜](docs/superpowers/plans/2026-12-22-m01-demo.md)、022 灯光与视觉统调、023 性能与展示交付，另行独立复核。024 AI 交互在展示交付后规划。017–019 已复核，020–022 待用户审查。023 起另行安排。详见[看板](docs/tasks/BOARD.md)。
+**国赛展示 · M01**　按[精修总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)推进。[016 样板](docs/handoff/TASK-016.md)已获用户验收。DeepSeek 依次执行 017 机芯推广、018 表盘指针、019 表壳表镜与钢带，Codex 逐项独立验收。后续由 Codex 负责 020 机械校验、021 [拆装运镜](docs/superpowers/plans/2026-12-22-m01-demo.md)、022 灯光与视觉统调、023 性能与展示交付，另行独立复核。用户追加授权 024 真实 API 调试，已完成[腕表问答规划与首版](docs/superpowers/plans/m01-guide.md)。017–019 已复核，020–024 待用户审查。详见[看板](docs/tasks/BOARD.md)。
 
 路线按已确认的工作范围整理。P0、P1 分别在导师与整机实验模块内表示需求优先级，不代表比赛阶段或发布版本。
 

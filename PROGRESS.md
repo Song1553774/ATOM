@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　017–019 已复核通过。[020 机械](docs/handoff/TASK-020.md)、[021 运镜](docs/handoff/TASK-021.md)、[022 灯光](docs/handoff/TASK-022.md) 已本地实施自测，待用户审查。150 项单测、构建、离线腕表、V12、GLB 导出和专项检查通过。未验证现场投影、性能和连续碰撞。023 尚未启动。
+**当前任务 · M01**　017–019 已复核通过。[020 机械](docs/handoff/TASK-020.md)、[021 运镜](docs/handoff/TASK-021.md)、[022 灯光](docs/handoff/TASK-022.md) 已本地实施自测，待用户审查。150 项单测、构建、离线腕表、V12、GLB 导出和专项检查通过。未验证现场投影、性能和连续碰撞。[023 国赛展示](docs/handoff/TASK-023.md) 和 [024 腕表问答](docs/handoff/TASK-024.md) 已交付 REVIEW。本机断网三轮及真实 API 联调通过。离线包位于 dist/ATOM-M01-Showcase.zip，在线入口为 http://127.0.0.1:4173/watch 。现场设备尚未测试。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 
