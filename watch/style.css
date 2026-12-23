@@ -480,8 +480,6 @@ output {
 #thread p{font-size:13px;line-height:1.6;margin:0 0 10px;color:#c4cbd3;overflow-wrap:anywhere}
 #thread strong{display:block;color:var(--warm);font-weight:500;font-size:14px}
 #thread small{display:block;color:#929faa;font-size:11px}
-#pickedMark{position:fixed;pointer-events:none;border:2px solid #ffdaa0;box-shadow:0 0 0 5px #edbb6444,0 2px 9px #0009;border-radius:50%;width:15px;height:15px;transform:translate(-50%,-50%)}
-@media(min-width:851px){#guidePanel.left{margin:auto auto auto 4%}}
 #guidePanel #examples{margin-bottom:12px}
 #guidePanel #query{width:100%}
 
@@ -648,9 +646,6 @@ nav button.active:hover {
     flex-direction: column;
     gap: 8px;
   }
-  #guidePanel.left[open] {
-    margin: 68px auto 0 0;
-  }
   #guidePanel > * {
     flex-shrink: 0;
   }
@@ -716,6 +711,131 @@ nav button.active:hover {
   }
 }
 
+/* M01 inspection stays outside the modal tutor so orbit and picking remain live. */
+#inspection {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  --mint: #72ebd4;
+}
+#inspection > svg {
+  width: 100%;
+  height: 100%;
+  stroke: var(--mint);
+  stroke-width: 1.25;
+  filter: drop-shadow(0 1px 3px #0008);
+}
+#inspection > svg path { opacity: .76 }
+#inspection > svg circle { fill: #102222; stroke-width: 2 }
+#partCard {
+  position: absolute;
+  pointer-events: auto;
+  width: 246px;
+  padding: 16px 18px;
+  border: 1px solid #bedee132;
+  border-radius: 11px;
+  background: linear-gradient(125deg,#1c282fee,#10161bf5 72%);
+  box-shadow: 0 10px 38px #0004, inset 0 1px #ffffff09;
+  backdrop-filter: blur(15px);
+  animation: inspect-in .22s ease-out;
+}
+#partName {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: .025em;
+}
+#partName::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 10px #64ebd455;
+}
+#partFact {
+  color: #c0cbd3;
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 7px 0 15px;
+}
+#partClose {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  top: 10px;
+  right: 8px;
+  font: 21px Arial;
+  color: #acbbc5;
+}
+#partClose:hover { color: white }
+.partActions { display: flex; gap: 10px }
+.partActions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  flex: 1;
+  border-radius: 6px;
+  border: 1px solid #ffffff30;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#partZoom svg { width: 15px; stroke-width: 1.65; stroke-linecap: round }
+#partZoom:hover { border-color: #ffffff68 }
+#partAsk { background: var(--warm); border: none; color: #16110d; font-weight: 600 }
+#partAsk:hover { background: #ffac79 }
+#partAsk span { font-size: 16px }
+#inspection.docked > svg, body:has(#inspection:not([hidden])) #partsKey,
+body:has(#inspection.floating:not([hidden])) > aside { display: none }
+body:has(#inspection.replacesStatus:not([hidden])) #status { visibility: hidden }
+#inspection.overhead #partCard {
+  width: 460px;
+  display: flex;
+  align-items: center;
+  padding: 10px 42px 10px 16px;
+  gap: 15px;
+}
+.overhead #partName { font-size: 16px }
+.overhead #partFact { margin: 2px 0 0 }
+.overhead #partCard > div:first-child { flex: 1 }
+.overhead .partActions { flex: 0 0 172px }
+.overhead #partClose { top: calc(50% - 17px) }
+#inspection.docked #partCard {
+  display: flex;
+  align-items: center;
+  width: min(800px, 94vw);
+  gap: 19px;
+  padding: 12px 48px 12px 18px;
+}
+.docked #partCard > div:first-child { flex: 1 }
+.docked #partName { font-size: 16px }
+.docked #partFact { margin: 1px 0 0 }
+.docked .partActions { flex: 0 0 206px }
+.docked #partClose { top: calc(50% - 17px) }
+@keyframes inspect-in {
+  from { opacity: 0; transform: translateY(7px) }
+}
+@media(max-width: 680px) {
+  #inspection.docked #partCard { display: block; padding: 9px 14px 11px }
+  .docked #partFact { font-size: 12px; line-height: 1.45; margin: 3px 0 9px }
+  .docked #partClose { top: 4px }
+  .docked .partActions button { min-height: 36px }
+}
+@media(max-width: 850px), (max-height: 549px) {
+  #guidePanel[open] { margin: auto auto 0; width: 100%; max-height: 52dvh; border-radius: 14px 14px 0 0 }
+  #guidePanel::backdrop { background: transparent }
+  body:has(#guidePanel[open]) footer { visibility: hidden }
+}
+body:has(#guidePanel[open]) > :is(aside, #status) { visibility: hidden }
+@media(prefers-reduced-motion: reduce) {
+  #partCard { animation: none }
+}
+
 #partsKey {
   position: absolute;
   inset: 0;
@@ -747,10 +867,6 @@ body.directing #partsKey {
 @media (min-width: 851px) and (min-height: 550px) {
   body:has(#guidePanel[open]) footer {
     right: clamp(340px, 32vw, 495px);
-  }
-  body:has(#guidePanel.left[open]) footer {
-    left: clamp(340px, 32vw, 495px);
-    right: 0;
   }
   body:has(#guidePanel[open]) .hint {
     display: none;

@@ -16,7 +16,7 @@
 <div class="row"><button id="run" title="暂停或继续走时"><b id="beat"></b><span>暂停走时</span></button>
 <div class="choices"><label for="camera">镜头</label><select id="camera">
 <option value="auto">自动运镜</option><option value="front">正面读时</option><option value="side">表冠与壳肩</option><option value="link">链节微距</option><option value="clasp">背面表扣</option><option value="balance">摆轮游丝</option><option value="gear">轮系微距</option><option value="power">动力路径</option><option value="back">机芯背面</option><option value="free" hidden>自由观察</option>
-</select></div><span class="hint">点选零件提问　·　拖动旋转</span></div>
+</select></div><span class="hint">点选零件查看　·　拖动旋转</span></div>
 <div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><output>0%</output><button id="restore">重新装配</button></div>
 </footer><div id="loading">A T O M　 /　准备机芯</div>
 <div id="director" hidden>
@@ -24,9 +24,22 @@
   <strong id="directTitle"></strong><div id="caption"></div>
   <div class="row"><button id="nextAction">暂停演示</button><button id="voice" hidden>开启朗读</button><button id="unmark" hidden>取消高亮</button></div>
 </div>
+<div id="inspection" hidden>
+  <svg aria-hidden="true"><path/><circle r="4"/></svg>
+  <div id="partCard" role="region" aria-label="选中零件">
+    <div aria-live="polite" aria-atomic="true">
+      <strong id="partName"></strong>
+      <p id="partFact"></p>
+    </div>
+    <div class="partActions">
+      <button id="partZoom"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>观察特写</button>
+      <button id="partAsk" aria-haspopup="dialog">询问 AI <span aria-hidden="true">↗</span></button>
+    </div>
+    <button id="partClose" aria-label="取消零件选择">×</button>
+  </div>
+</div>
 <dialog id="guidePanel" aria-labelledby="guideTitle">
   <div class="row"><small>AI 导师　/　M01</small><button id="dismiss" aria-label="关闭问答">×</button></div>
-  <span id="pickedMark" hidden></span>
   <h2 id="guideTitle">想了解哪一部分？</h2>
   <div class="row"><span id="sceneNote"></span><button id="clearChat">新对话</button></div>
   <div id="commandHint">直接输入操作指令会执行演示，提问只讲解。</div>

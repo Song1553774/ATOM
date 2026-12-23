@@ -1,6 +1,7 @@
 import { mountAcademy } from "../academy-ui.js";
 import { director } from "./director.js";
 import { stages, returning } from "./context.js";
+import { inspection } from "./inspection.js";
 import { installPicking } from "./pick.js";
 import { installGuide } from "./guide-ui.js";
 import * as T from "three";
@@ -291,6 +292,8 @@ function setCamera() {
   controls.update();
 }
 function focus(key, smooth = true) {
+  detailMove = null;
+  inspector.clear();
   outro = tour = 0;
   from = {
     roll: world.rotation.z,
@@ -389,8 +392,37 @@ slider.oninput = () => {
   progress = +slider.value / 1000;
   dirty = true;
 };
+// Move toward the actual hit without reassembling the movement or changing
+// the viewing direction. OrbitControls can take over at any point.
+let detailMove = null;
+function zoomPart(target) {
+  demo.stop();
+  pause();
+  const offset = cam.position.clone().sub(controls.target);
+  detailMove = {
+    target, offset, start: controls.target.clone(), shift: viewX,
+    distance: Math.max(controls.minDistance, cam.position.distanceTo(target) * 0.48),
+    t: 0,
+  };
+  manual = true;
+  mode = "free";
+  tween = 1;
+}
+function advanceDetail(dt) {
+  const move = detailMove;
+  move.t = reduce.matches ? 1 : Math.min(1, move.t + dt / 0.54);
+  const u = ease(move.t, 0, 1);
+  controls.target.lerpVectors(move.start, move.target, u);
+  cam.position.copy(move.offset).setLength(T.MathUtils.lerp(move.offset.length(), move.distance, u)).add(controls.target);
+  viewX = move.shift * (1 - u);
+  cam.setViewOffset(innerWidth, innerHeight, -innerWidth * viewX, mobile() ? -0.035 * innerHeight : 0, innerWidth, innerHeight);
+  controls.update();
+  if (move.t === 1) detailMove = null;
+  dirty = true;
+}
 let interacting = false;
 controls.addEventListener("start", () => {
+  detailMove = null;
   interacting = true;
 });
 controls.addEventListener("end", () => {
@@ -418,16 +450,19 @@ window.onresize = () => {
     ),
   );
   r.setSize(innerWidth, innerHeight, false);
-  if (manual) focus("auto", false);
+  if (manual) {
+    cam.setViewOffset(innerWidth, innerHeight, -innerWidth * viewX, mobile() ? -0.035 * innerHeight : 0, innerWidth, innerHeight);
+  }
   dirty = true;
 };
 window.onresize();
-let lastTick = -1;
+let lastTick = -1, repaint = false;
 function frame(now) {
   const elapsed = Math.max(0, (now - last) / 1000),
     dt = Math.min(0.2, elapsed);
   last = now;
   requestAnimationFrame(frame);
+  if (detailMove) advanceDetail(dt);
   demo.advance(dt);
   if (!demo.paused) {
     if (outro) {
@@ -435,7 +470,7 @@ function frame(now) {
       if (outro >= 2.1 || !running || reduce.matches) outro = 0;
       dirty = true;
     }
-    if (mode === "power" && !$("#guidePanel").open && tour < path.length - 1) {
+    if (mode === "power" && !inspector.active && !$("#guidePanel").open && tour < path.length - 1) {
       tour = Math.min(path.length - 1, tour + dt / 2.15);
       dirty = true;
     }
@@ -472,7 +507,8 @@ function frame(now) {
   }
   const live = running && progress === 0 && !demo.paused;
   time = advanceTime(time, elapsed, live, progress);
-  if (!dirty && !live) return;
+  if (!dirty && !live && !repaint) return;
+  repaint = false;
   if (dirty) {
     layout();
     ui();
@@ -494,7 +530,10 @@ function frame(now) {
   }
   sync(dirty);
   demo.update(progress, reverse, mode, hasBand);
-  r.render(scene, cam);
+  cam.updateMatrixWorld();
+  inspector.update(dirty, mobile() || ["side", "link", "clasp", "balance", "gear", "power"].includes(mode)
+    || (manual && cam.position.distanceTo(controls.target) < 100), progress > 0);
+  r.render(scene, guideCamera());
   dirty = false;
   $("#loading").hidden = true;
   canvas.dataset.state =
@@ -534,12 +573,13 @@ const openGuide = installGuide(
   },
   (...args) => demo.start(...args),
 );
-const picking = installPicking(canvas, cam, world, body, cal, (id, x, y, root) => {
-  openGuide(id, x, y);
-  demo.preview(id, root);
-});
-$("#guidePanel").addEventListener("close", () => {
-  if (!$("#guidePanel").open) demo.preview(null);
+const picking = installPicking(canvas, cam, world, body, cal, (hit) => {
+  if (hit) {
+    if (demo.active) demo.pause();
+    if (direction || outro) pause();
+  }
+  detailMove = null;
+  inspector.pick(hit);
 });
 const demo = director(scene, picking, {
   go,
@@ -557,10 +597,34 @@ const demo = director(scene, picking, {
       dirty = true;
     }
   },
+  repaint() {
+    repaint = true;
+  },
   redraw() {
     dirty = true;
   },
 });
+const inspector = inspection(cam, picking, demo, openGuide, zoomPart);
+const guideView = new T.PerspectiveCamera();
+const guidePanel = $("#guidePanel");
+new MutationObserver(() => { dirty = true; }).observe(guidePanel, {
+  attributes: true, attributeFilter: ["open"],
+});
+// Fit the same image into the remaining area without disturbing orbit or picking.
+function guideCamera() {
+  if (!guidePanel.open) return cam;
+  const rect = guidePanel.getBoundingClientRect();
+  const side = innerWidth > 850 && innerHeight >= 550;
+  const scale = side ? 1 - rect.width / innerWidth : rect.top / innerHeight;
+  guideView.copy(cam);
+  const e = guideView.projectionMatrix.elements;
+  e[0] *= scale;
+  e[5] *= scale;
+  e[8] = e[8] * scale + (side ? 1 - scale : 0);
+  e[9] = e[9] * scale - (side ? 0 : 1 - scale);
+  guideView.projectionMatrixInverse.copy(guideView.projectionMatrix).invert();
+  return guideView;
+}
 for (const id of [
   "home",
   "cut",
@@ -572,7 +636,10 @@ for (const id of [
   "run",
   "action",
 ]) {
-  $("#" + id).addEventListener("click", () => demo.stop(false), true);
+  $("#" + id).addEventListener("click", () => {
+    if (id !== "run") inspector.clear();
+    demo.stop(false);
+  }, true);
 }
 slider.addEventListener("input", () => demo.stop(false), true);
 select.addEventListener("change", () => demo.stop(false), true);
@@ -583,6 +650,7 @@ function studyView(key) {
 }
 mountAcademy("m01", {
   prepare() {
+    inspector.clear();
     if ($("#guidePanel").open) $("#guidePanel").close();
     demo.stop();
     pause();

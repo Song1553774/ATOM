@@ -49,8 +49,13 @@ try {
       n,
     );
   }
-  async function pick(x, y, title) {
+  async function pick(x, y, title, askNow = true) {
     await p.mouse.click(x, y);
+    await p.waitForSelector("#partCard");
+    assert.equal(await p.textContent("#partName"), title);
+    assert.ok(!(await p.isVisible("#guidePanel")));
+    if (!askNow) return;
+    await p.click("#partAsk");
     await p.waitForSelector("#guidePanel[open]", { timeout: 4000 });
     assert.equal(await p.textContent("#guideTitle"), title);
     assert.ok(await p.getAttribute("#view", "data-highlight"));
@@ -67,6 +72,10 @@ try {
     assert.match(await p.textContent("#source"), live ? /在线 AI/ : /离线讲解/);
     assert.match(answer, expected);
   }
+  await pick(790, 127, "钢带链节", false);
+  await p.waitForSelector("#inspection.floating");
+  await p.mouse.click(450, 350);
+  await p.waitForSelector("#inspection[hidden]", { state: "attached" });
   await seek(1000);
   for (const [x, y, label] of [
     [862, 301, "发条盒"],
@@ -74,9 +83,10 @@ try {
     [888, 422, "三轮"],
     [797, 428, "擒纵轮"],
   ]) {
-    await pick(x, y, label);
-    await p.keyboard.press("Escape");
+    await pick(x, y, label, false);
   }
+  await p.keyboard.press("Escape");
+  await p.waitForSelector('#view[data-highlight=""]');
   await pick(840, 474, "四轮");
   assert.equal(await p.getAttribute("#view", "data-highlight"), "fourth");
   await ask("它有什么用？", /四轮|小秒/);
@@ -135,7 +145,13 @@ try {
   assert.ok(!(await p.isVisible("#guidePanel")));
   await p.setViewportSize({ width: 390, height: 844 });
   await seek(1000);
-  await pick(294, 426, "发条盒");
+  await pick(294, 426, "发条盒", false);
+  await p.waitForSelector("#inspection.docked");
+  await p.click("#partZoom");
+  await p.waitForFunction(() => document.querySelector("#camera").value === "free");
+  assert.equal(await p.getAttribute("#view", "data-highlight"), "barrel");
+  await p.click("#partAsk");
+  await p.waitForSelector("#guidePanel[open]");
   await p.screenshot({ path: "dist/thread-mobile.png" });
   assert.deepEqual(errors, []);
 } finally {

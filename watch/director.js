@@ -31,33 +31,62 @@ const forwardNotes = [
   "从左到右观察表镜、针盘、中壳、机芯和底盖。",
 ];
 // Overlay the original geometry without changing shared materials or batch membership.
-function highlighter(scene, { sources, owners, band, bandMeshes }) {
+function highlighter(scene, { sources, owners, band, bandMeshes }, redraw) {
   const group = new T.Group();
   scene.add(group);
   const tint = new T.MeshBasicMaterial({
     color: 0x39ffe0,
     transparent: true,
-    opacity: 0.54,
+    opacity: 0.22,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -2,
     toneMapped: false,
   });
-  const through = tint.clone();
-  through.depthFunc = T.GreaterDepth;
-  through.opacity = 0.045;
+  // Expand back faces by a constant number of CSS pixels. The scene depth
+  // occludes hidden edges, even on repeated instances of the same geometry.
+  const rim = tint.clone();
+  rim.side = T.BackSide;
+  rim.polygonOffset = false;
+  rim.color.setHex(0x65ffe1);
+  const pixel = new T.Vector2();
+  rim.onBeforeCompile = (shader) => {
+    shader.uniforms.pixel = { value: pixel };
+    shader.vertexShader = "uniform vec2 pixel;\n" + shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+       vec3 n = normalize(normalMatrix * normal);
+       vec2 d = n.xy - mvPosition.xy * n.z / mvPosition.z;
+       gl_Position.xy += d / max(length(d), .1) * pixel * gl_Position.w;`,
+    );
+  };
+  let fade;
+  function reveal() {
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, Math.max(12, now - start) / 180);
+      const strength = 1 - (1 - t) ** 3;
+      tint.opacity = 0.22 * strength;
+      rim.opacity = 0.93 * strength;
+      redraw();
+      if (t < 1) fade = requestAnimationFrame(step);
+    }
+    step(start + (matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : 12));
+  }
   const copies = [];
   let part = null;
-  // A click temporarily overrides the director's mark while the dialog is open.
+  // A selection temporarily overrides the director's mark.
   let previewing = false;
   function paint(id, root) {
+    cancelAnimationFrame(fade);
+    if (id) reveal();
     group.clear();
     copies.length = 0;
     $("view").dataset.highlight = id || "";
     for (const src of sources.get(id) || []) {
       if (root && owners.get(src).root !== root) continue;
-      for (const mat of [through, tint]) {
+      for (const mat of [rim, tint]) {
         const copy = new T.Mesh(src.geometry, mat);
         copy.matrixAutoUpdate = false;
         copy.renderOrder = mat === tint ? 12 : 11;
@@ -80,6 +109,7 @@ function highlighter(scene, { sources, owners, band, bandMeshes }) {
       return part;
     },
     update() {
+      pixel.set(3.6 / innerWidth, 3.6 / innerHeight);
       for (const [src, copy] of copies) {
         copy.visible = band.visible || !bandMeshes.has(src);
         copy.matrix.copy(src.matrixWorld);
@@ -89,7 +119,7 @@ function highlighter(scene, { sources, owners, band, bandMeshes }) {
   };
 }
 export function director(scene, picking, api) {
-  const glow = highlighter(scene, picking),
+  const glow = highlighter(scene, picking, api.repaint),
     panel = $("director");
   let captionAt = 0, explanation = "";
   let queue = [],

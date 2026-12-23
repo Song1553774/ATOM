@@ -23,7 +23,6 @@ export function installGuide(snapshot, onObserve, execute) {
   let request, scene, selectedDemo;
   const history = [];
   const thread = el("thread");
-  const mark = el("pickedMark");
   function renderHistory() {
     thread.replaceChildren();
     for (const h of history) {
@@ -53,14 +52,8 @@ export function installGuide(snapshot, onObserve, execute) {
     request?.abort();
     request = null;
   }
-  function open(part = null, x, y) {
+  function open(part = null) {
     scene = snapshot(part);
-    panel.classList.toggle("left", x > innerWidth / 2);
-    mark.hidden = !part;
-    if (part) {
-      mark.style.left = x + "px";
-      mark.style.top = y + "px";
-    }
     const ctx = describe(scene);
     el("guideTitle").textContent = part ? parts[part][0] : "腕表问答";
     el("sceneNote").textContent = ctx.summary;
@@ -109,7 +102,6 @@ export function installGuide(snapshot, onObserve, execute) {
     if (matchMedia("(pointer:fine)").matches) input.focus();
     else el("dismiss").focus();
   }
-  el("guide").onclick = () => open();
   el("clearChat").onclick = () => {
     cancel();
     history.length = 0;
@@ -117,9 +109,6 @@ export function installGuide(snapshot, onObserve, execute) {
     renderHistory();
     input.focus();
   };
-  window.addEventListener("resize", () => {
-    mark.hidden = true;
-  });
   el("dismiss").onclick = () => panel.close();
   panel.onclose = cancel;
   form.onsubmit = async (event) => {

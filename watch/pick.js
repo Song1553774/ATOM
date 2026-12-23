@@ -57,17 +57,18 @@ export function installPicking(canvas, camera, world, body, cal, open) {
       meshes.push(obj);
     });
     let windowPart = null;
-    for (const { object } of ray.intersectObjects(meshes, false)) {
+    for (const { object, point } of ray.intersectObjects(meshes, false)) {
       const part = owners.get(object);
       if (!part) continue;
+      const hit = { ...part, object, local: object.worldToLocal(point) };
       if (
         (part.id === "glass" || part.id === "back") &&
         object.material.transparent
       ) {
-        windowPart ??= part;
+        windowPart ??= hit;
         continue;
       }
-      return part;
+      return hit;
     }
     return windowPart;
   }
@@ -94,8 +95,7 @@ export function installPicking(canvas, camera, world, body, cal, open) {
       Math.hypot(e.clientX - start.x, e.clientY - start.y) > 5
     )
       return;
-    const part = hit(e.clientX, e.clientY);
-    if (part) open(part.id, e.clientX, e.clientY, part.root);
+    open(hit(e.clientX, e.clientY));
   });
   return { sources, owners, band, bandMeshes };
 }
