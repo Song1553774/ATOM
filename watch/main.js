@@ -534,7 +534,13 @@ const openGuide = installGuide(
   },
   (...args) => demo.start(...args),
 );
-const picking = installPicking(canvas, cam, world, body, cal, openGuide);
+const picking = installPicking(canvas, cam, world, body, cal, (id, x, y, root) => {
+  openGuide(id, x, y);
+  demo.preview(id, root);
+});
+$("#guidePanel").addEventListener("close", () => {
+  if (!$("#guidePanel").open) demo.preview(null);
+});
 const demo = director(scene, picking, {
   go,
   pause,

@@ -31,7 +31,7 @@ const forwardNotes = [
   "从左到右观察表镜、针盘、中壳、机芯和底盖。",
 ];
 // Overlay the original geometry without changing shared materials or batch membership.
-function highlighter(scene, { sources, band, bandMeshes }) {
+function highlighter(scene, { sources, owners, band, bandMeshes }) {
   const group = new T.Group();
   scene.add(group);
   const tint = new T.MeshBasicMaterial({
@@ -49,14 +49,14 @@ function highlighter(scene, { sources, band, bandMeshes }) {
   through.opacity = 0.045;
   const copies = [];
   let part = null;
-  function set(id) {
-    if (id === part) return;
-    part = id;
+  // A click temporarily overrides the director's mark while the dialog is open.
+  let previewing = false;
+  function paint(id, root) {
     group.clear();
     copies.length = 0;
-    $("unmark").hidden = !part;
     $("view").dataset.highlight = id || "";
-    for (const src of sources.get(part) || []) {
+    for (const src of sources.get(id) || []) {
+      if (root && owners.get(src).root !== root) continue;
       for (const mat of [through, tint]) {
         const copy = new T.Mesh(src.geometry, mat);
         copy.matrixAutoUpdate = false;
@@ -67,7 +67,15 @@ function highlighter(scene, { sources, band, bandMeshes }) {
     }
   }
   return {
-    set,
+    set(id) {
+      part = id;
+      $("unmark").hidden = !part;
+      if (!previewing) paint(part);
+    },
+    preview(id, root) {
+      previewing = !!id;
+      paint(id || part, root);
+    },
     get part() {
       return part;
     },
@@ -227,8 +235,8 @@ export function director(scene, picking, api) {
     api.redraw();
   }
   function update(t, reverse, mode, band) {
-    if (!active) return;
     glow.update();
+    if (!active) return;
     const i = stages.findLastIndex((s) => t >= s[0]);
     const title = $("step").textContent;
     const part = glow.part;
@@ -264,6 +272,10 @@ export function director(scene, picking, api) {
   };
   $("nextAction").onclick = () => (paused ? resume() : pause());
   return {
+    preview(id, root) {
+      glow.preview(id, root);
+      api.redraw();
+    },
     start,
     stop,
     pause,

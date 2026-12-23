@@ -26,13 +26,16 @@ export function installPicking(canvas, camera, world, body, cal, open) {
   function identify(object) {
     for (let node = object; node; node = node.parent) {
       const id = ids.get(node) || node.watchPart;
-      if (id) return id;
+      if (id) return { id, root: node };
     }
   }
-  const sources = new Map();
+  const sources = new Map(), owners = new Map();
   world.traverse((obj) => {
     if (!obj.isMesh || obj.isInstancedMesh) return;
-    const key = identify(obj);
+    const owner = identify(obj);
+    if (!owner) return;
+    owners.set(obj, owner);
+    const key = owner.id;
     if (!sources.has(key)) sources.set(key, []);
     sources.get(key).push(obj);
   });
@@ -55,10 +58,10 @@ export function installPicking(canvas, camera, world, body, cal, open) {
     });
     let windowPart = null;
     for (const { object } of ray.intersectObjects(meshes, false)) {
-      const part = identify(object);
+      const part = owners.get(object);
       if (!part) continue;
       if (
-        (part === "glass" || part === "back") &&
+        (part.id === "glass" || part.id === "back") &&
         object.material.transparent
       ) {
         windowPart ??= part;
@@ -92,7 +95,7 @@ export function installPicking(canvas, camera, world, body, cal, open) {
     )
       return;
     const part = hit(e.clientX, e.clientY);
-    if (part) open(part, e.clientX, e.clientY);
+    if (part) open(part.id, e.clientX, e.clientY, part.root);
   });
-  return { sources, band, bandMeshes };
+  return { sources, owners, band, bandMeshes };
 }

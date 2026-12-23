@@ -53,6 +53,7 @@ try {
     await p.mouse.click(x, y);
     await p.waitForSelector("#guidePanel[open]", { timeout: 4000 });
     assert.equal(await p.textContent("#guideTitle"), title);
+    assert.ok(await p.getAttribute("#view", "data-highlight"));
   }
   async function ask(text, expected) {
     await p.fill("#query", text);
@@ -77,12 +78,14 @@ try {
     await p.keyboard.press("Escape");
   }
   await pick(840, 474, "四轮");
+  assert.equal(await p.getAttribute("#view", "data-highlight"), "fourth");
   await ask("它有什么用？", /四轮|小秒/);
   await ask("那它转一圈要多久？", /分钟|60秒|60 秒/);
   await p.screenshot({
     path: "dist/thread-" + (live ? "live" : "offline") + ".png",
   });
   await p.keyboard.press("Escape");
+  await p.waitForSelector('#view[data-highlight=""]');
   await seek(700);
   await pick(640, 360, "机芯夹板");
   assert.match(await p.textContent("#sceneNote"), /70%.*回装/);
