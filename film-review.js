@@ -1,4 +1,4 @@
-// Offline contact print and frame viewer. R1 concepts and R2 master are
+// Offline contact print and frame viewer. R1 concepts and R3 master are
 // local review sources, never embedded into the public gallery.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,31 +18,6 @@ function output(file, params) {
     [...args, "-i", file, ...params, "pipe:1"],
     { maxBuffer: 96 * 1024 * 1024 },
   );
-}
-function decode(file, n) {
-  const data = output(file, [
-    "-an",
-    "-vf",
-    "scale=640:360:flags=lanczos",
-    "-q:v",
-    "3",
-    "-f",
-    "mjpeg",
-  ]);
-  const frames = [];
-  for (let start = 0; start < data.length; ) {
-    const end = data.indexOf(Buffer.from([255, 217]), start);
-    if (end < 0 || data[start] !== 255 || data[start + 1] !== 216)
-      throw Error("Invalid review JPEG");
-    frames.push(
-      "data:image/jpeg;base64," +
-        data.subarray(start, end + 2).toString("base64"),
-    );
-    start = end + 2;
-  }
-  if (frames.length !== n)
-    throw Error(file + " unexpected frame count " + frames.length);
-  return frames;
 }
 function samples(file, n) {
   const data = output(file, [
@@ -92,13 +67,13 @@ function measure(bytes, prior) {
   ].map((v) => +v.toFixed(3));
 }
 const refs = shots.map((_, i) => "dist/ATOM-Twelve-R1/0" + (i + 1) + ".png");
-const files = ["dist/ATOM-Twelve-R2.mp4", "dist/ATOM-Twelve.mp4"];
+const files = ["dist/ATOM-Twelve-R3.mp4", "assets/twelve.mp4"];
 const metrics = refs.map((f) => measure(samples(f, 1)[0]));
 const runs = files.map((file) =>
   samples(file, count).map((frame, i, list) => measure(frame, list[i - 1])),
 );
 const rows = [
-  "frame,seconds,concept,R2mean,R3mean,refMean,R3darkPct,refDarkPct,R3highPct,refHighPct,R3redMinusBlue,refRedMinusBlue,R3delta",
+  "frame,seconds,concept,R3mean,R4mean,refMean,R4darkPct,refDarkPct,R4highPct,refHighPct,R4redMinusBlue,refRedMinusBlue,R4delta",
 ];
 for (let i = 0; i < count; i++) {
   const index = shots.findLastIndex(([start]) => i >= start);
@@ -125,8 +100,12 @@ for (let i = 0; i < count; i++) {
 writeFileSync("dist/ATOM-frames.csv", rows.join("\n"));
 const data = {
   shots,
-  refs: refs.map((f) => decode(f, 1)[0]),
-  versions: files.map((f) => decode(f, count)),
+  refs: refs.map(
+    (f) => "data:image/png;base64," + readFileSync(f).toString("base64"),
+  ),
+  versions: files.map(
+    (f) => "data:video/mp4;base64," + readFileSync(f).toString("base64"),
+  ),
 };
 const html = readFileSync("film-review.html", "utf8").replace(
   "EVIDENCE_DATA",
@@ -137,8 +116,8 @@ console.table(
   shots.map(([, i, name], k) => ({
     name,
     concept: metrics[k][0],
-    R2: runs[0][i][0],
-    R3: runs[1][i][0],
+    R3: runs[0][i][0],
+    R4: runs[1][i][0],
     oldShadow: runs[0][i][1],
     newShadow: runs[1][i][1],
     refShadow: metrics[k][1],

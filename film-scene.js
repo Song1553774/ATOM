@@ -5,12 +5,13 @@ import { makeCase, bracelet } from "./watch/case.js";
 import { calibre } from "./watch/calibre.js";
 import { pose } from "./watch/motion.js";
 import { bearing, dressWheel, sweep } from "./film-bearing.js";
-import { rig } from "./film-studio.js";
+import { rig, finishBells } from "./film-studio.js";
 
 const { lerp: mix, smootherstep: ramp } = T.MathUtils;
 const v = (...p) => new T.Vector3(...p);
-const W = 1920,
-  H = 1080;
+const S = FILM_SCALE,
+  W = 1920 * S,
+  H = 1080 * S;
 function canvas() {
   const c = document.createElement("canvas");
   c.width = W;
@@ -23,9 +24,12 @@ let move, cal, watchFloor;
 const world = new T.Group(),
   marks = new T.Group();
 const jewelMount = new T.Group();
+const chase = new T.PointLight(0xffbb69, 0, 0.94, 2);
 const motor = rig((scene) => {
   move = engine(scene);
-  scene.add(marks);
+  move(0, 0, 1);
+  finishBells(scene);
+  scene.add(marks, chase);
   marks.position.set(5.45, 3.39, 1.96);
   for (let i = 0; i < 12; i++) {
     const a = (Math.PI * i) / 6;
@@ -97,7 +101,7 @@ function halo(x, y, rx, ry, tint, angle = 0) {
 // Static woven highlights for the watch plinth, in screen space behind the live asset.
 function satin() {
   const c = canvas(),
-    h = 360,
+    h = 360 * S,
     frame = c.createImageData(W, h);
   const square = (x) => x * x;
   for (let i = 0; i < W; i++) {
@@ -143,10 +147,20 @@ function stage(x, size, y, warm) {
   c.save();
   c.translate(0, H * 0.94);
   c.scale(1, -1);
-  c.filter = "blur(6px)";
+  c.filter = "blur(" + 6 * S + "px)";
   for (let i = -3; i <= 3; i++) {
     c.globalAlpha = 0.19;
-    c.drawImage(surface.canvas, 0, 0, W, H, 0, -0.36 * H + 14 * i, W, 0.85 * H);
+    c.drawImage(
+      surface.canvas,
+      0,
+      0,
+      W,
+      H,
+      0,
+      -0.36 * H + 14 * i * S,
+      W,
+      0.85 * H,
+    );
   }
   c.restore();
   c.save();
@@ -208,7 +222,7 @@ function stage(x, size, y, warm) {
 }
 // Light from the moving pin sweeps across the entrance pupil at the match.
 function flash(t) {
-  const power = Math.exp(-(((t - 8.5) / 0.087) ** 2));
+  const power = Math.exp(-(((t - 8.5) / 0.119) ** 2));
   if (power < 0.001) return;
   const a = sweep.value - twist(t);
   const x = 0.5 + 0.124 * Math.cos(a),
@@ -216,11 +230,15 @@ function flash(t) {
   out.save();
   out.globalCompositeOperation = "screen";
   out.globalAlpha = power;
-  halo(x, y, 0.28, 0.47, "#ff893a96");
+  halo(x, y, 0.62, 0.86, "#ff66234b");
+  halo(x, y, 0.28, 0.47, "#ff893ac9");
+  halo(x, y, 0.097, 0.18, "#ffde90a3");
+  halo(1 - x, 1 - y, 0.12, 0.214, "#ff854141");
+  halo(x, y, 0.54, 0.024, "#ffc39a77", -0.048);
   halo(x, y, 0.062, 0.11, "#ffedc2eb");
-  halo(x, y, 0.64, 0.012, "#ffd293b1", -0.048);
+  halo(x, y, 0.76, 0.008, "#ffd293de", -0.048);
   halo(x, y, 0.22, 0.0034, "#fff8d9fc", -0.048);
-  halo(x, y, 0.047, 0.004, "#fff7e2ca", 1.38);
+  halo(x, y, 0.087, 0.003, "#fff7e2ca", 1.38);
   halo(1 - x, 1 - y, 0.064, 0.116, "#ff75552a");
   out.restore();
 }
@@ -248,15 +266,15 @@ function plate(render, shot, x, y, size, ground, warm) {
           out.lineTo((x + p.x * size * 0.5) * W, (y - p.y * size * 0.5) * H);
         out.closePath();
         out.fillStyle = "#000103";
-        out.filter = "blur(18px)";
+        out.filter = "blur(" + 18 * S + "px)";
         out.fill();
-        out.filter = "blur(4px)";
+        out.filter = "blur(" + 4 * S + "px)";
         out.fill();
         out.restore();
       };
     }
     out.globalAlpha = 0.12 * ground;
-    out.filter = "blur(14px)";
+    out.filter = "blur(" + 14 * S + "px)";
     out.translate(0, 2 * H * y);
     out.scale(1, -1);
     out.drawImage(surface.canvas, left, top, W * size, H * size);
@@ -267,7 +285,7 @@ function plate(render, shot, x, y, size, ground, warm) {
 function engineShot(t, dual) {
   const reveal = ramp(t, 2, 3.72),
     push = ramp(t, 5.22, 6.65),
-    dive = ramp(t, 7.77, 8.5);
+    dive = ramp(t, 7.91, 8.5);
   const orbit = ramp(t, 2.8, 6.8),
     a = ramp(t, 6.12, 8.28);
   const target = v(-1.06 + 0.47 * t, 5.06, 1.32)
@@ -290,9 +308,22 @@ function engineShot(t, dual) {
     .forEach(
       (b, i) =>
         (b.material.emissiveIntensity =
-          4.6 * ramp(t, 6.23 + i * 0.108, 6.37 + i * 0.108)),
+          (4.6 +
+            26 * Math.exp(-(((t - 6.35 - 0.109 * i) / 0.079) ** 2)) +
+            12 * Math.exp(-(((t - 7.88) / 0.08) ** 2))) *
+          ramp(t, 6.23 + i * 0.108, 6.37 + i * 0.108)),
     );
-  move(150 * t, 0, 1);
+  // Sweep one light over the twelve machined index marks. Its orbit
+  // collapses onto the bearing as the camera accelerates towards it.
+  const angle = (Math.PI * 2 * (t - 6.34)) / 1.308;
+  const radius = 0.647 * (1 - ramp(t, 7.58, 8.18));
+  chase.position.set(
+    5.77,
+    3.39 + radius * Math.cos(angle),
+    1.96 - radius * Math.sin(angle),
+  );
+  chase.intensity = 0.94 * ramp(t, 6.2, 6.38) * (1 - ramp(t, 7.96, 8.27));
+  move(150 * t + 102 * ramp(t, 7.52, 8.48), 0, 1);
   const pan = 0.16 * t - 0.49 + 0.44 * push;
   const zoom = dual ? ramp(t, 13.16, 14.94) : 0;
   const shot = dual
@@ -309,11 +340,13 @@ function engineShot(t, dual) {
         d,
         roll: 0.064 * (1 - reveal) + 0.059 * push * (1 - a) + twist(t),
         pan,
-        aperture: mix(0.131, 0, reveal) + 0.085 * push * (1 - dive),
-        focus: d + 0.061 * push * (1 - dive),
+        aperture: mix(0.081, 0, reveal) + 0.085 * push * (1 - dive),
+        focus:
+          d + 0.061 * push * (1 - dive) - (0.125 + 0.096 * t) * (1 - reveal),
         exposure:
           mix(0.43 + 0.12 * ramp(t, 0, 2), 1.06, reveal) +
           0.15 * push -
+          0.53 * Math.exp(-(((t - 7.87) / 0.205) ** 2)) -
           0.05 * dive,
       };
   plate(
@@ -329,10 +362,10 @@ function engineShot(t, dual) {
 // One camera roll through both scales. At the cut both views centre on
 // the same ruby at 0.82 mm, with identical lens, sensor and magnification.
 function twist(t) {
-  return 0.93 * ramp(t, 7.86, 9.17) - 0.93 * ramp(t, 9.17, 11.94);
+  return 1.48 * ramp(t, 7.88, 9.07) - 1.48 * ramp(t, 9.07, 11.68);
 }
 function watchShot(t) {
-  const pull = ramp(t, 8.5, 9.56),
+  const pull = ramp(t, 8.5, 9.43),
     swing = ramp(t, 9.03, 10.5),
     wide = ramp(t, 10.85, 12.38);
   const drift = ramp(t, 11.42, 15.85),
@@ -392,6 +425,9 @@ function titles(t) {
   out.textAlign = "center";
   function title(str, size, y, delay, spacing) {
     out.globalAlpha = ramp(t, delay, delay + 0.72);
+    size *= S;
+    spacing *= S;
+    y *= S;
     out.font = "500 " + size + 'px "Segoe UI","Microsoft YaHei",sans-serif';
     out.letterSpacing = spacing + "px";
     out.fillText(str, W / 2 + spacing / 2, y);
@@ -402,7 +438,7 @@ function titles(t) {
   out.restore();
 }
 function draw(t) {
-  sweep.value = 0.51 + 0.28 * t + 1.91 * ramp(t, 7.72, 9.35);
+  sweep.value = 0.51 + 0.28 * t + 2.69 * ramp(t, 7.71, 9.22);
   out.fillStyle = "#040508";
   out.fillRect(0, 0, W, H);
   const dual = ramp(t, 13.16, 14.94),
@@ -426,7 +462,14 @@ function draw(t) {
   if (warm) watchShot(t);
   flash(t);
   if (dual) titles(t);
-  const shade = out.createRadialGradient(960, 540, 260, 960, 540, 1240);
+  const shade = out.createRadialGradient(
+    W / 2,
+    H / 2,
+    260 * S,
+    W / 2,
+    H / 2,
+    1240 * S,
+  );
   shade.addColorStop(0, "transparent");
   shade.addColorStop(1, "#000107b3");
   out.fillStyle = shade;
@@ -454,5 +497,5 @@ window.frame = (t) => {
     }
     out.drawImage(shutter.canvas, 0, 0);
   } else draw(t);
-  return out.canvas.toDataURL("image/jpeg", 0.968);
+  return out.canvas.toDataURL("image/jpeg", 0.985);
 };

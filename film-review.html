@@ -43,6 +43,7 @@
     main {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      align-items: end;
       gap: 12px;
       margin: 4vh 0;
     }
@@ -57,7 +58,48 @@
     figcaption {
       margin-bottom: 12px;
     }
-    img {
+    [hidden] {
+      display: none !important;
+    }
+    #right {
+      cursor: zoom-in;
+    }
+    body.inspect main {
+      display: block;
+    }
+    body.inspect main figure:first-child {
+      display: none;
+    }
+    body.inspect #right {
+      cursor: zoom-out;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      z-index: 2;
+      object-fit: contain;
+    }
+    body.inspect #zoom {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      z-index: 3;
+    }
+    body.inspect .controls {
+      position: fixed;
+      bottom: 3vh;
+      left: 4vw;
+      right: 4vw;
+      z-index: 3;
+      padding: 8px;
+      background: #0a0c10a6;
+    }
+    body.inspect {
+      overflow: hidden;
+      max-width: none;
+    }
+    img,
+    video {
       display: block;
       width: 100%;
       aspect-ratio: 16/9;
@@ -128,17 +170,33 @@
     }
   </style>
   <header>
-    <h1>ATOM <span>光影审片　/　R3</span></h1>
-    <button id="mode">对比 R2</button>
+    <h1>ATOM <span>光影审片　/　R4</span></h1>
+    <button id="mode">对比 R3</button>
   </header>
   <main>
     <figure>
       <figcaption><span id="label"></span><span id="shot"></span></figcaption>
+      <video
+        id="prior"
+        hidden
+        muted
+        playsinline
+        preload="metadata"
+        aria-label="R3 同帧"
+      ></video>
       <img id="left" alt="对应镜头参考" />
     </figure>
     <figure>
-      <figcaption>R3 精修版<time></time></figcaption>
-      <img id="right" alt="当前帧" />
+      <figcaption>
+        R4 · 1080p<button id="zoom">放大画面</button><time></time>
+      </figcaption>
+      <video
+        id="right"
+        muted
+        playsinline
+        preload="auto"
+        aria-label="R4 当前帧"
+      ></video>
     </figure>
   </main>
   <div class="controls">
@@ -162,17 +220,40 @@
       bar = el("input"),
       pad = (n) => String(n).padStart(3, "0");
     let compare = false;
+    const prior = el("#prior"),
+      current = el("#right");
+    // Use the original HD streams. Seek to mid-frame so timestamps that
+    // round down to the previous sample cannot show the wrong frame.
+    function cue(video, n) {
+      if (video.readyState >= 1) video.currentTime = (n + 0.5) / 30;
+    }
+    for (const [i, video] of [prior, current].entries()) {
+      video.onloadedmetadata = () => cue(video, +bar.value);
+      video.src = versions[i];
+    }
+    function expand(on) {
+      document.body.classList.toggle("inspect", on);
+      el("#zoom").textContent = on ? "双栏对比" : "放大画面";
+    }
+    current.onclick = el("#zoom").onclick = () =>
+      expand(!document.body.classList.contains("inspect"));
     function show(n) {
       n = Math.min(509, Math.max(n, 0));
       bar.value = n;
       const k = shots.findLastIndex(([a]) => n >= a);
-      el("#label").textContent = compare ? "R2 同帧" : "概念图 0" + (k + 1);
+      el("#label").textContent = compare ? "R3 同帧" : "概念图 0" + (k + 1);
       el("#shot").textContent = shots[k][2];
-      el("#left").src = compare ? versions[0][n] : refs[k];
-      el("#right").src = versions[1][n];
+      prior.hidden = !compare;
+      el("#left").hidden = compare;
+      if (compare) cue(prior, n);
+      else if (el("#left").dataset.shot !== String(k)) {
+        el("#left").src = refs[k];
+        el("#left").dataset.shot = k;
+      }
+      cue(current, n);
       el("time").textContent = (n / 30).toFixed(3) + " s";
       el("output").textContent = pad(n) + " / 509";
-      el("#mode").textContent = compare ? "对比概念图" : "对比 R2";
+      el("#mode").textContent = compare ? "对比概念图" : "对比 R3";
       document
         .querySelectorAll("nav button")
         .forEach((b, i) => b.setAttribute("aria-pressed", String(i === k)));
@@ -186,17 +267,19 @@
     el("#prev").onclick = () => show(+bar.value - 1);
     el("#next").onclick = () => show(+bar.value + 1);
     el("#mode").onclick = () => {
+      expand(false);
       compare = !compare;
       show(+bar.value);
     };
     el("#hub").onclick = () => show(255);
     bar.oninput = () => show(+bar.value);
     document.onkeydown = (e) => {
+      if (e.key === "Escape") expand(false);
       if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
         e.preventDefault();
         show(+bar.value + (e.key === "ArrowLeft" ? -1 : 1));
       }
     };
-    show(228);
+    show(45);
   </script>
 </html>

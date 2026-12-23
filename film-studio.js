@@ -115,10 +115,86 @@ function finishSurface(mat, warm) {
   };
 }
 
+// The bell is one turned mesh. Separate the inward-facing wall, the
+// rolled lip and the outside using the local radial normal before instancing.
+function turnedAlloy() {
+  const mat = new T.MeshStandardMaterial({
+    color: 0xb5aca3,
+    metalness: 0.97,
+    roughness: 0.32,
+  });
+  mat.onBeforeCompile = (s) => {
+    const vary = "varying vec3 bellPoint; varying float facingRadius;\n";
+    s.vertexShader =
+      vary +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+    #include <begin_vertex>
+    bellPoint=position;
+    facingRadius=dot(normal.xz,normalize(position.xz));
+  `,
+      );
+    s.fragmentShader =
+      vary +
+      s.fragmentShader
+        .replace(
+          "#include <roughnessmap_fragment>",
+          `
+    #include <roughnessmap_fragment>
+    float inside=1.-smoothstep(-.32,-.05,facingRadius);
+    float lip=smoothstep(5.249,5.265,bellPoint.y);
+    float feed=(bellPoint.y+.32*length(bellPoint.xz))*1150.;
+    float hair=(sin(feed)+.46*sin(1.83*feed))*(1.-smoothstep(.65,4.,fwidth(feed)));
+    roughnessFactor=mix(.285,.49,inside)-.168*lip+.026*hair;
+  `,
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+    float height=smoothstep(4.86,5.266,bellPoint.y);
+    float rim=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
+    vec3 ray=reflect(-normalize(vViewPosition),normal);
+    float panel=exp(-pow(abs(ray.x-.38*ray.y-.67)*3.9,2.));
+    float wide=smoothstep(5.,14.,length(vViewPosition));
+    float cavity=.018+(.2+.55*wide)*height*height*height;
+    float edge=exp(-pow(abs(bellPoint.y-5.265)*245.,2.));
+    vec2 radial=normalize(bellPoint.xz);
+    float pin=pow(max(dot(radial,normalize(vec2(-.45,-.89))),0.),23.);
+    float band=pow(abs(dot(radial,normalize(vec2(.93,.37)))),9.);
+    vec3 wall=(outgoingLight/(1.+outgoingLight*1.8)+vec3(.28,.3,.36)*(panel+.57*band))*cavity;
+    vec3 skin=outgoingLight*vec3(.53,.49,.46)+vec3(.13,.139,.16)*rim;
+    outgoingLight=mix(skin,wall,inside);
+    outgoingLight=mix(outgoingLight,vec3(.52,.52,.54)*(.12+1.65*rim+panel+.5*band),lip*.7);
+    outgoingLight+=edge*vec3(.93,.96,1.)*(.49+pin*5.6+band*1.12+wide*.62);
+    outgoingLight+=vec3(.55,.69,.91)*band*height*inside*(.17+.38*wide);
+    float specLine=exp(-pow(abs(ray.x-.24*ray.y+.31)*15.,2.));
+    outgoingLight+=vec3(.85,.8,.72)*specLine*(.093+.61*lip)*(1.-inside)*height;
+    outgoingLight*=1.+.19*hair;
+    float speckle=fract(sin(dot(floor(bellPoint*490.),vec3(8.23,36.61,13.5)))*2145.6)-.5;
+    outgoingLight*=1.+speckle*.16*(1.-wide);
+    #include <opaque_fragment>
+  `,
+        );
+  };
+  return mat;
+}
+export function finishBells(scene) {
+  const mesh = scene.children.find(
+    (o) =>
+      o.isInstancedMesh &&
+      o.userData.source?.[0]?.parent?.userData.part === "bell" &&
+      o.geometry.getAttribute("position").count > 5000,
+  );
+  if (!mesh || mesh.count !== 12) throw Error("Intake profile not found");
+  mesh.material = turnedAlloy();
+  mesh.material.userData.bell = true;
+}
+
 export function rig(setup, warm = false) {
   const scene = new T.Scene(),
     r = new T.WebGLRenderer({ alpha: true });
-  r.setSize(1920, 1080);
+  r.setSize(1920 * FILM_SCALE, 1080 * FILM_SCALE);
   r.setClearColor(0, 0);
   r.toneMapping = T.AgXToneMapping;
   r.shadowMap.enabled = true;
@@ -150,7 +226,8 @@ export function rig(setup, warm = false) {
   const finished = new Set();
   scene.traverse((o) => {
     const mat = o.material;
-    if (!mat?.isMeshStandardMaterial || finished.has(mat)) return;
+    if (mat?.userData.bell || !mat?.isMeshStandardMaterial || finished.has(mat))
+      return;
     finished.add(mat);
     if (!mat.transparent && !mat.userData.filmProp) finishSurface(mat, warm);
     encodeReflectance(mat);

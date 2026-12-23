@@ -1,11 +1,12 @@
 import { buildSync } from "esbuild";
 import { chromium } from "playwright-core";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const preview = process.argv.includes("--preview");
-const dir = preview ? "dist/proof" : "dist/frames-r3";
+const dir = preview ? "dist/proof" : "dist/frames-r4";
 mkdirSync(dir, { recursive: true });
 const code = buildSync({
+  define: { FILM_SCALE: preview ? "1" : "2" },
   entryPoints: ["film-scene.js"],
   loader: { ".hdr": "binary" },
   bundle: true,
@@ -21,7 +22,7 @@ try {
   await page.addScriptTag({ content: code });
   const times = preview
     ? [
-        0.7, 1.5, 2.5, 3.1, 4.6, 6.3, 7.14, 7.65, 8.15, 8.46, 8.52, 8.87, 9.78,
+        0.7, 1.5, 2.12, 2.7, 4.6, 6.3, 7.14, 7.65, 7.9, 8.25, 8.5, 8.88, 9.78,
         10.42, 11.6, 12.5, 13, 14.24, 15.6, 16.7,
       ]
     : Array.from({ length: 510 }, (_, i) => i / 30);
@@ -55,6 +56,14 @@ else {
   const encode = [
     "-c:v",
     "libx264",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
     "-pix_fmt",
     "yuv420p",
     "-movflags",
@@ -74,27 +83,29 @@ else {
     "-t",
     "17",
     "-crf",
-    "16",
+    "15",
+    "-preset",
+    "veryfast",
     "-vf",
     // Gradually lift studio midtones for the wide shots. Keep deep
     // blacks for the trumpet, jewel and hairspring macros.
-    "eq=contrast=1.12:brightness=.039:saturation=1.14:gamma='0.94+.217*clip((t-2.1)/1.42,0,1)-.22*clip((t-7.7)/.72,0,1)+.235*clip((t-10.85)/1.38,0,1)-.037*clip((t-13.4)/1.6,0,1)':eval=frame",
-    "dist/ATOM-Twelve.mp4",
+    "scale=in_range=full:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p,eq=contrast=1.12:brightness=.039:saturation=1.14:gamma='0.94+.217*clip((t-2.1)/1.42,0,1)-.22*clip((t-7.7)/.72,0,1)+.235*clip((t-10.85)/1.38,0,1)-.037*clip((t-13.4)/1.6,0,1)':eval=frame",
+    "dist/ATOM-Twelve-4K.mp4",
   );
   ff(
     "-i",
-    "dist/ATOM-Twelve.mp4",
+    "dist/ATOM-Twelve-4K.mp4",
     "-vf",
-    "scale=1280:720:flags=lanczos",
+    "scale=1920:1080:flags=lanczos",
     ...encode,
     "-crf",
-    "18",
+    "17",
     "-profile:v",
     "baseline",
     "-maxrate",
-    "4300k",
+    "11500k",
     "-bufsize",
-    "5600k",
+    "14800k",
     "-g",
     "30",
     "-refs",
@@ -105,6 +116,7 @@ else {
     "fastdecode",
     "-c:a",
     "copy",
-    "assets/twelve.mp4",
+    "dist/ATOM-Twelve.mp4",
   );
+  copyFileSync("dist/ATOM-Twelve.mp4", "assets/twelve.mp4");
 }

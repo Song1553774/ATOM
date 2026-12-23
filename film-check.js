@@ -61,6 +61,8 @@ try {
           q = v.getVideoPlaybackQuality();
         return {
           duration: v.duration,
+          width: v.videoWidth,
+          height: v.videoHeight,
           total: q.totalVideoFrames,
           dropped: q.droppedVideoFrames,
           events: window.drops,
@@ -69,6 +71,7 @@ try {
       console.log(target, JSON.stringify(stats));
       assert.ok(Math.abs(stats.duration - 17) < 0.05);
       assert.equal(stats.total, 510);
+      assert.deepEqual([stats.width, stats.height], [1920, 1080]);
       if (stats.dropped) process.exitCode = 1;
       await page.close();
     } finally {

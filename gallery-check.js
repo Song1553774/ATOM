@@ -38,7 +38,9 @@ try {
     { timeout: 12000 },
   );
   assert.equal(
-    await clip.evaluate((v) => v.muted && v.videoWidth === 1280),
+    await clip.evaluate(
+      (v) => v.muted && v.videoWidth === 1920 && v.videoHeight === 1080,
+    ),
     true,
   );
   await p.click("#sound");
