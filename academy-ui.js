@@ -408,7 +408,7 @@ export function mountAcademy(model, tools) {
       click(id, () => {
         stop();
         resetEvidence();
-        render(value ?? (Math.floor(t * 5 + 1e-8) + 1) / 5);
+        render(value ?? Math.round((t + 0.2) * 1e9) / 1e9);
       });
     click("acBalance", () => tools.view("balance"));
     click("acGear", () => tools.view("gear"));
@@ -442,6 +442,7 @@ export function mountAcademy(model, tools) {
     let reverse = false,
       mistakes = 0,
       done = false,
+      arrival = null,
       raf = 0;
     const move = tools.practice();
     dispose = () => {
@@ -450,6 +451,11 @@ export function mountAcademy(model, tools) {
     };
     function sync() {
       const { t, busy } = move.state();
+      if (!busy && arrival) {
+        const finish = arrival;
+        arrival = null;
+        finish(t);
+      }
       el("acProgress").textContent =
         (done ? "训练完成" : reverse ? "回装" : "拆解") +
         "　" +
@@ -483,19 +489,21 @@ export function mountAcademy(model, tools) {
               : "先旋出螺钉，夹板抬离后才能移开轮系。",
           );
         } else {
-          move.to(r.next);
-          done = reverse && r.next === 0.64;
-          if (r.next === 1) reverse = true;
-          result(
-            done
-              ? "六步完成。错序 " +
-                  mistakes +
-                  " 次。" +
+          result((reverse ? "正在装回" : "正在拆开") + name + "…");
+          arrival = (actual) => {
+            if (actual !== r.next) return result("操作中断，请按当前进度继续。");
+            done = reverse && actual === 0.64;
+            if (actual === 1) reverse = true;
+            result(
+              done
+                ? "六步完成。错序 " + mistakes + " 次。" +
                   (mistakes ? "请复习部件之间的固定关系。" : "已独立掌握顺序。")
-              : r.next === 1
-                ? "轮系分离后，按相反顺序装回。"
-                : "顺序正确 · " + name,
-          );
+                : actual === 1
+                  ? "轮系分离后，按相反顺序装回。"
+                  : "顺序正确 · " + name,
+            );
+          };
+          move.to(r.next);
         }
         sync();
       });
@@ -582,7 +590,7 @@ export function mountAcademy(model, tools) {
     "submit",
     (ev) => {
       const s = input.value.trim();
-      if (/不要|别|取消/.test(s)) return;
+      if (/不要|取消|(?<!区|分|特|识|差|类)别(?!的)/.test(s)) return;
       const k =
         /跨模型|发动机.{0,10}(机械表|腕表)|(机械表|腕表).{0,10}发动机|V12.{0,10}M01|M01.{0,10}V12/i.test(
           s,
