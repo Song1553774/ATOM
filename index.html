@@ -47,7 +47,7 @@
       </div>
       <div id="pulsePanel">
         <div class="labLine">
-          <span class="timingTitle">做功时序</span><button id="openPlot" aria-controls="chartsFold">运动曲线</button><button id="openReport" aria-controls="exportReport">导出报告</button><span class="pulseHint">点缸号切换</span
+          <span class="timingTitle">做功时序</span><button id="openPlot" aria-controls="chartsFold">运动曲线</button><button id="openReport" aria-haspopup="dialog">查看报告</button><span class="pulseHint">点缸号切换</span
           ><output id="eventNow" aria-live="off"></output>
         </div>
         <div id="comparisonDock"></div>
@@ -182,13 +182,14 @@
             ><button id="failed" data-action="misfire">模拟失火</button>
           </div>
           <div class="labLine labExport">
-            <span>留存成果</span
+            <span>实验成果</span
             ><button
               id="exportReport"
               type="button"
-              title="生成 A4 报告页，经系统打印选择「另存为 PDF」；导出不发网络请求"
+              aria-haspopup="dialog"
+              title="查看实验数据与导师解读，可另存为 PDF"
             >
-              导出报告（PDF）
+              查看报告
             </button
             ><button
               id="exportCsv"

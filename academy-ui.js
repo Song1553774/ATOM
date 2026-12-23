@@ -335,10 +335,10 @@ export function mountAcademy(model, tools) {
             });
         },
       );
-      el("acNext").innerHTML = btn("acPrint", "打印含答辩的报告", true);
+      el("acNext").innerHTML = btn("acPrint", "查看含答辩的报告", true);
       click("acPrint", () => {
         close();
-        tools.print();
+        tools.report();
       });
     });
   }

@@ -3,7 +3,8 @@
 // 导出 CSV / 报告 HTML / 文件名都从这份快照生成，保证三处读数一致。
 import { order } from "./engine.js";
 import { cycle } from "./telemetry.js";
-import { hypothesisLabel } from "./lesson-protocol.js";
+import { adjacentFrom, hypothesisLabel } from "./lesson-protocol.js";
+import { defense } from "./academy.js";
 
 export const CSV_HEADER = [
   "样本类型",
@@ -83,6 +84,7 @@ export function freezeSnapshot({ read, records, lesson = null }) {
     count: s.count,
     gap: s.gap,
     event: s.event,
+    events: s.events,
     currentMissing: s.events?.find?.((e) => e.n === s.target)?.missing ?? false,
     currentFrame: {
       angle: s.angle,
@@ -138,13 +140,13 @@ function cycleRows(snap, failed) {
   }
   return rows;
 }
-function sampleRows(snap) {
+function sampleRows(snap, withId = false) {
   const cur = snap.records.sessions?.find?.((x) => x.id === snap.records.current);
   const out = [];
   for (const rec of cur?.samples ?? []) {
     if (rec.status !== "kept") continue;
     out.push([
-      "实际采样",
+      withId ? rec.id : "实际采样",
       rec.exp,
       rec.n,
       rec.condition === "misfire" ? "失火" : "正常",
@@ -176,7 +178,7 @@ export function reportTitle(snap) {
 }
 
 // ——— 报告 HTML（A4 打印样式，供系统打印另存为 PDF）—————————
-const esc = (v) =>
+export const esc = (v) =>
   String(v ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -184,22 +186,52 @@ const esc = (v) =>
     .replace(/"/g, "&quot;");
 const or = (v, fallback) => (v === null || v === undefined || v === "" ? fallback : v);
 
-import { defense } from "./academy.js";
-export function buildReportHtml(snap, { frameImage = null } = {}) {
+export function reportData(snap) {
   const session = snap.records.sessions?.find(x => x.id === snap.records.current);
   const viva = session?.defense;
-  const includeViva = viva?.key && viva.key === defense(session,snap.target)?.key;
+  const pair = defense(session, snap.target);
   const l = snap.lesson;
   const goal = goalLabels[l?.goal] ?? "失火了，活塞为什么还在动？";
   const predict = or(l?.predictionOriginal || l?.prediction, "未作答");
   const hypothesis = hypothesisLabel(l?.hypothesis ?? "unknown");
-  const samples = sampleRows(snap);
-  const pairs = snap.records.sessions
-    ?.find?.((x) => x.id === snap.records.current)
-    ?.pairs ?? [];
-  const eventRows = order.map((n, i) => {
-    const a = i * 60;
-    const missing = snap.failed && n === snap.target;
+  const samples = sampleRows(snap, true);
+  const pairs = session?.pairs ?? [];
+  const conclusion = [...(l?.completed ?? []), ...(l?.attempts ?? []).map((x) => x.truth)]
+    .filter(Boolean).join("\n") || "未作答";
+  const feedback = l
+    ? (or(l.source, "离线引导")) + " · 提示 " + (l.hint ?? 0) + " 次"
+    : "未采集";
+  return {
+    goal, predict, hypothesis, samples, pairs, pair, conclusion, feedback,
+    viva: viva?.key && viva.key === pair?.key ? viva : null,
+    adjacent: adjacentFrom(snap),
+  };
+}
+
+// Only the selected readings and this report's recent questions go to the tutor.
+export function reportRequest(snap, data, question, history = []) {
+  const { target, start, phase, failed, stroke, count, gap, currentFrame: frame } = snap;
+  const { angle, pin } = frame;
+  const evidence = data.pair
+    ? `本缸最近同角对照在${data.pair.angle}°，两工况销高相同。`
+    : "本缸当前尚无同角对照。";
+  const { previous, previousStart, next, nextStart } = data.adjacent;
+  const neighbors = failed ? `缺口两侧为${previous}缸${previousStart}°、${next}缸${nextStart}°。` : "";
+  const text = `只解读V12报告，不操作。${neighbors}共采样${data.samples.length}条，${evidence}位移${pct(frame.displacement)}%，归一化速度${num(frame.velocity, 3)}。区分计算与采样，不推算功率。`;
+  return {
+    n: target,
+    text: text + question.slice(0, 200 - text.length),
+    ctx: {
+      n: target, angle, mode: "实验报告",
+      lab: { active: true, target, angle, phase, stroke, pin, failed, count, gap, start },
+      history: history.slice(-3).map(({ question, answer }) => ({ question, answer })),
+    },
+  };
+}
+
+export function buildReportHtml(snap, { frameImage = null, notes = [] } = {}) {
+  const { goal, predict, hypothesis, samples, pairs, conclusion, feedback, viva } = reportData(snap);
+  const eventRows = snap.events.map(({ n, angle: a, missing }) => {
     return (
       "<tr" + (missing ? ' class="missing"' : "") + "><td>" + esc(n) +
       " 缸</td><td>" + a + "°</td><td>" +
@@ -211,14 +243,6 @@ export function buildReportHtml(snap, { frameImage = null } = {}) {
     frameImage && frameImage.length > 100
       ? '<img alt="当前三维帧" src="' + frameImage + '" style="max-width:92mm;border:1px solid #888" />'
       : '<span class="missing-image">【缺图：未捕获当前帧】</span>';
-  const conclusion = l?.completed?.length || l?.attempts?.length
-    ? esc(
-        [...(l.completed ?? []), ...(l.attempts ?? []).map((x) => x.truth)].filter(Boolean).join("\n"),
-      ).replace(/\n/g, "<br>")
-    : "未作答";
-  const feedback = l
-    ? (or(l.source, "离线引导")) + " · 提示 " + (l.hint ?? 0) + " 次"
-    : "未采集";
   return (
     "<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\">" +
     "<title>" + esc(reportTitle(snap)) + "</title><style>" +
@@ -226,7 +250,7 @@ export function buildReportHtml(snap, { frameImage = null } = {}) {
     "body{font-family:'Microsoft YaHei','PingFang SC',sans-serif;color:#111;margin:0;background:#e8e8e8}" +
     ".sheet{width:210mm;min-height:297mm;margin:8mm auto;padding:12mm 14mm;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.25)}" +
     "h1{font-size:20pt;margin:0 0 2mm}h2{font-size:12pt;border-bottom:1px solid #333;padding-bottom:1mm;margin:6mm 0 3mm}" +
-    "p,td,th,li{font-size:10.5pt;line-height:1.5}.muted{color:#555;font-size:9.5pt}" +
+    "p,td,th,li{font-size:10.5pt;line-height:1.5;overflow-wrap:anywhere}.muted{color:#555;font-size:9.5pt}" +
     "table{border-collapse:collapse;width:100%;margin:2mm 0}th,td{border:1px solid #999;padding:1.6mm 2.4mm;text-align:left;vertical-align:top}" +
     "th{background:#f0f0f0}tr.missing td{outline:2px solid #000;background:#fff}" +
     ".note{background:#f7f7f7;border-left:3px solid #333;padding:2mm 3mm;margin:2mm 0}" +
@@ -245,7 +269,7 @@ export function buildReportHtml(snap, { frameImage = null } = {}) {
     "<h2>模型假设</h2><p>位移与速度由理想曲柄连杆模型按曲轴角计算；气门升程为理想配气并按理想峰值归一化。" +
     "失火只移除该缸一次做功事件，故障缸仍随曲轴往复运动。事件与间隔仅作教学示意。</p>" +
     "<h2>目标缸与工况</h2><div class=\"kv\"><div>做功次数<b>" + snap.count + "/12</b></div>" +
-    "<div>最大计划间隔<b>" + snap.gap + "°</b></div>" +
+    "<div>最大有效间隔<b>" + snap.gap + "°</b></div>" +
     "<div>当前相位<b>" + num(snap.phase, 0) + "° · " + esc(snap.stroke) + "</b></div></div>" +
     (snap.failed
       ? '<p class="note">' + esc(snap.target) + " 缸在 " + snap.start + "° 缺少一次做功，" +
@@ -258,7 +282,7 @@ export function buildReportHtml(snap, { frameImage = null } = {}) {
       ? "<table><tr><th>样本</th><th>缸号</th><th>工况</th><th>角度</th><th>冲程</th><th>位移%</th><th>归一化速度</th><th>双升程（排/进）</th><th>缺失</th></tr>" +
         samples.map((r) => {
           const [type, exp, n, cond, ap, st, disp, vel, lif, ev, mis] = r;
-          return "<tr><td>" + esc(type) + " " + esc(exp) + "</td><td>" + esc(n) + "</td><td>" + esc(cond) +
+          return "<tr><td>" + esc(type) + "</td><td>" + esc(n) + "</td><td>" + esc(cond) +
             "</td><td>" + esc(ap) + "</td><td>" + esc(st) + "</td><td>" + esc(disp) + "</td><td>" + esc(vel) +
             "</td><td>" + esc(lif) + "</td><td>" + (mis ? "×" : "") + "</td></tr>";
         }).join("") + "</table>"
@@ -271,10 +295,13 @@ export function buildReportHtml(snap, { frameImage = null } = {}) {
       : '<p class="note">尚未形成同缸同角对照对。</p>') +
     "<h2>曲线与时序</h2><p class=\"muted\">完整逐度数据（每工况 0°–719° 共 720 行）见同名 CSV。下表为 12 个计划做功位置。</p>" +
     "<table><tr><th>做功事件</th><th>曲轴角</th><th>状态</th></tr>" + eventRows + "</table>" +
-    "<h2>学生结论</h2><p>" + conclusion + "</p>" +
-    (includeViva ? "<h2>实验答辩</h2><p>" + esc(viva.key) + " · " + esc(viva.question || "") +
+    "<h2>学生结论</h2><p>" + esc(conclusion).replace(/\n/g, "<br>") + "</p>" +
+    (viva ? "<h2>实验答辩</h2><p>" + esc(viva.key) + " · " + esc(viva.question || "") +
       "</p><p>" + esc(viva.answer) + "</p><p>" + esc(viva.source) + " · " + esc(viva.feedback) + "</p>" : "") +
     "<h2>导师反馈来源</h2><p>" + esc(feedback) + "</p>" +
+    (notes.length ? "<h2>报告解读</h2>" + notes.map(({ source, question, answer }) =>
+      "<p><b>" + esc(question) + "</b><br>" + esc(source) + " · " + esc(answer) + "</p>"
+    ).join("") : "") +
     "<h2>当前帧</h2><div class=\"kv\"><div>角度<b>" + num(frame.angle, 0) + "°</b></div>" +
     "<div>位移<b>" + pct(frame.displacement) + "%</b></div>" +
     "<div>归一化速度<b>" + num(frame.velocity, 3) + "</b></div></div>" +

@@ -1079,7 +1079,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
             predict();
           },
         ],
-        ["导出报告（PDF）", () => exportApi.report?.()],
+        ["查看报告", () => exportApi.report?.()],
         ["导出 CSV", () => exportApi.csv?.()],
       ],
     );

@@ -9,6 +9,8 @@ import {
   freezeSnapshot,
   buildCsv,
   buildReportHtml,
+  reportData,
+  reportRequest,
   csvFileName,
   reportTitle,
   guardCell,
@@ -202,4 +204,36 @@ test("文件名与标题包含缸号与时间", () => {
   });
   assert.match(csvFileName(snap), /^ATOM-实验记录-LAB-01-7缸-\d{8}-\d{4}\.csv$/);
   assert.match(reportTitle(snap), /^ATOM-实验报告-7缸-\d{8}-\d{4}$/);
+});
+
+test("报告问答只取当前缸有效对照、当前读数和最近三轮，不发原文与截图", () => {
+  const records = makeRecords();
+  records.addSample(makeRead());
+  records.addSample(makeRead({ failed: true }));
+  const snap = freezeSnapshot({
+    read: () => makeRead({ failed: true, angle: 131 }),
+    records, lesson: lessonSnap({ predictionOriginal: "private" }),
+  });
+  const data = reportData(snap);
+  const notes = [0,1,2,3].map(i => ({ source:"本地讲解", question:"<b>问题</b>", answer:String(i) }));
+  const req = reportRequest(snap, data, "问".repeat(90), notes);
+  assert.ok(req.text.endsWith("问".repeat(90)) && req.text.length <= 200);
+  assert.match(req.text, /120°，两工况销高相同/);
+  assert.equal(req.ctx.lab.angle, 131);
+  assert.equal(req.ctx.lab.gap, 120);
+  assert.deepEqual(req.ctx.history.map(x => x.answer), ["1","2","3"]);
+  assert.doesNotMatch(JSON.stringify(req), /private|LAB-|image|source/);
+  assert.match(buildReportHtml(snap, {notes}), /&lt;b&gt;问题&lt;\/b&gt;/);
+  records.isolate(5);
+  records.isolate(7);
+  const again = freezeSnapshot({read: () => makeRead(), records});
+  assert.equal(reportData(again).pair, null);
+  assert.match(reportRequest(again,reportData(again),"建议").text, /尚无同角对照/);
+});
+
+test("报告缺口跨 720° 时按周期两端的事件取相邻缸", () => {
+  const snap = freezeSnapshot({read: () => makeRead({n:1,failed:true})});
+  const { adjacent } = reportData(snap);
+  assert.equal(adjacent.previousStart, 660);
+  assert.equal(adjacent.nextStart, 60);
 });

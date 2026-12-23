@@ -242,7 +242,7 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
   }
   let digitOneAt = -Infinity;
   document.addEventListener("keydown", (ev) => {
-    if (!lab.active || ev.target.closest?.("#academy")) return;
+    if (!lab.active || ev.target.closest?.("dialog")) return;
     const t = ev.target;
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     const k = ev.key;
@@ -502,7 +502,7 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
       }
       draw();
     },
-    print: () => exportApi.report(),
+    report: () => exportApi.report(),
   });
   window.ATOMLab = Object.freeze({ read, command, records });
   // The gallery creates a fresh, anonymous frame. Keep its samples out of the lesson.

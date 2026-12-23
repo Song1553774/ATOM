@@ -72,7 +72,10 @@ try {
     };
   });
   await click("acPrint");
+  assert.match(await el("labReport").innerText(), /由曲轴带动，缺一次做功。/);
+  await click("rPrint");
   await f.locator('body[data-defended="true"]').waitFor();
+  await click("rClose");
   await click("academyLab");
   await click("acCompare");
   await click("acSwitch");

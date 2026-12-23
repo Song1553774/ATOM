@@ -98,7 +98,7 @@ try {
     if (
       req.method() === "POST" &&
       /\/api\/(academy|plan|watch|lesson)$/.test(req.url()) &&
-      ++sent > (live ? 7 : 9)
+      ++sent > (live ? 7 : 10)
     )
       return r.abort();
     return r.continue();
@@ -206,11 +206,25 @@ try {
         (window.reportText = w.document.body.innerText);
     });
     await click("acPrint");
+    if (!live) {
+      const [request] = await Promise.all([
+        p.waitForRequest(base + "/api/plan"),
+        click("rExplain"),
+      ]);
+      const payload = request.postDataJSON();
+      assert.equal(payload.ctx.lab.target, +n);
+      assert.match(payload.text, /两工况销高相同/);
+      assert.doesNotMatch(payload.text, /我认为活塞/);
+      await p.locator(".rThread p").filter({ hasText: "在线 AI" }).waitFor();
+      console.log("报告解读通过本机服务和模拟上游验证");
+    }
+    await click("rPrint");
     await p.waitForFunction(
       (a) =>
         window.reportText?.includes(a) && window.reportText.includes("在线 AI"),
       feedback,
     );
+    await click("rClose");
     await click("academyLab");
   }
   await click("acCompare");

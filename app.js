@@ -3,6 +3,7 @@ import { finishBells, finishSurface } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
+import { showReport } from "./report-ui.js";
 import { assistant } from "./assistant.js";
 import { parts } from "./commands.js";
 import {
@@ -842,7 +843,7 @@ function labCamera(focus, instant = false) {
   );
 }
 
-const exportApi = { report: exportReport, csv: exportCsv };
+const exportApi = { report: openReport, csv: () => exportCsv(atomSnapshot()) };
 const lab = mountLab({
   export: exportApi,
   focus: labCamera,
@@ -874,8 +875,7 @@ function atomSnapshot() {
         : null,
   });
 }
-function exportCsv() {
-  const snap = atomSnapshot();
+function exportCsv(snap) {
   const blob = new Blob([buildCsv(snap)], {
     type: "text/csv;charset=utf-8",
   });
@@ -888,7 +888,7 @@ function exportCsv() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
-function exportReport() {
+function openReport() {
   const snap = atomSnapshot();
   let frameImage = null;
   try {
@@ -897,6 +897,12 @@ function exportReport() {
   } catch {
     frameImage = null;
   }
+  showReport(snap, frameImage, {
+    csv: () => exportCsv(snap),
+    print: (notes) => printReport(buildReportHtml(snap, { frameImage, notes })),
+  });
+}
+function printReport(html) {
   const iframe = document.createElement("iframe");
   iframe.setAttribute("data-atom-report", "1");
   iframe.style.cssText =
@@ -904,7 +910,7 @@ function exportReport() {
   document.body.append(iframe);
   const doc = iframe.contentDocument;
   doc.open();
-  doc.write(buildReportHtml(snap, { frameImage }));
+  doc.write(html);
   doc.close();
   const printWindow = (win) => {
     try {
@@ -917,11 +923,11 @@ function exportReport() {
   // 测试钩子：浏览器专项可在点击前替换 window.__atomReportPrint 拦截打印对话框。
   const print = window.__atomReportPrint || printWindow;
   if (doc.readyState === "complete") print(iframe.contentWindow);
-  else iframe.addEventListener("load", () => print(iframe.contentWindow));
+  else iframe.addEventListener("load", () => print(iframe.contentWindow), { once: true });
   setTimeout(() => iframe.remove(), 60000);
 }
-$("exportReport").onclick = exportReport;
-$("exportCsv").onclick = exportCsv;
+$("exportReport").onclick = openReport;
+$("exportCsv").onclick = exportApi.csv;
 const updateAssistant = assistant({
   teachLab: lab.teach,
   current: () => selected,

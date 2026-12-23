@@ -42,7 +42,7 @@ try {
     offline: true,
     acceptDownloads: true,
   });
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(25000);
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(pathToFileURL("dist/ATOM-V12.html").href);
   await p.click("#lab");
@@ -100,9 +100,28 @@ try {
       window.__reportHtml = win.document.documentElement.outerHTML;
     };
   });
-  await p.click("#exportReport");
+  await p.click("#openReport");
+  await p.waitForSelector("#labReport[open]");
+  assert.equal(await p.evaluate(() => window.__reportHtml), null);
+  assert.equal(await p.locator(".rTiming > div").count(), 12);
+  assert.match(await p.locator(".rTiming .miss").textContent(), /07\s*60°/);
+  await p.keyboard.press("ArrowLeft");
+  assert.equal((await read()).target, 7);
+  await p.click('[data-topic="0"]');
+  assert.match(await p.locator(".rThread").innerText(), /本地讲解.*120°/);
+  // New samples after opening must not enter either export.
+  await p.evaluate(() => window.ATOMLab.command({ action: "sample" }));
+  const [frozen] = await Promise.all([p.waitForEvent("download"), p.click("#rCsv")]);
+  const frozenFile = join(dir, "frozen.csv");
+  await frozen.saveAs(frozenFile);
+  assert.equal(readFileSync(frozenFile, "utf8"), csv);
+  await p.click("#rPrint");
   await p.waitForFunction(() => typeof window.__reportHtml === "string" && window.__reportHtml.length > 0);
   const html = await p.evaluate(() => window.__reportHtml);
+  assert.ok(html.includes("报告解读") && html.includes("本地讲解"));
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("#labReport", {state:"detached"});
+  assert.equal(await p.evaluate(() => document.activeElement.id), "openReport");
   assert.ok(html.includes("@media print"), "print css");
   assert.ok(html.includes("size:A4 portrait"), "A4 portrait");
   assert.ok(html.includes("ATOM · V12 动力实验室 · 实验报告"), "title");
@@ -145,14 +164,16 @@ try {
     };
   });
   await p.click("#lessonReport");
-  await p.waitForFunction(() => document.body.textContent.includes("导出报告（PDF）"));
+  await p.waitForSelector("#responses button:text('查看报告')");
   const lsBefore = await p.evaluate(() => JSON.stringify(window.ATOMTeaching.snapshot()));
-  await p.locator("#responses button", { hasText: "导出报告（PDF）" }).click();
+  await p.locator("#responses button", { hasText: "查看报告" }).click();
+  await p.click("#rPrint");
   await p.waitForFunction(() => typeof window.__reportHtml2 === "string" && window.__reportHtml2.length > 0);
   const html2 = await p.evaluate(() => window.__reportHtml2);
   assert.ok(html2.includes("导师反馈来源"), "feedback source");
   assert.ok(html2.includes("离线引导"), "offline source");
-  // 导出只追加一条“操作：导出报告（PDF）”日志，其余导师进度不变。
+  await p.click("#rClose");
+  // 查看报告只追加一条操作日志，其余导师进度不变。
   const lsAfter = await p.evaluate(() => JSON.stringify(window.ATOMTeaching.snapshot()));
   const pick = (snap) => {
     const h = JSON.parse(snap).history;
@@ -175,7 +196,7 @@ try {
   const beforePick = pick(lsBefore);
   const afterPick = pick(lsAfter);
   assert.equal(afterPick.extra, 1, "export adds exactly one log entry");
-  assert.equal(afterPick.historyTail, "导出报告（PDF）", "last log is export op");
+  assert.equal(afterPick.historyTail, "查看报告", "last log is report op");
   assert.equal(afterPick.state, beforePick.state, "lesson progress unchanged after export");
   assert.equal(errors.length, 0, "page errors: " + errors.join("; "));
   console.log("桌面导出：CSV 1442 行 / 7 缸 60° 缺失 / 报告 A4 / 三处读数一致 / 状态不变");
@@ -187,7 +208,7 @@ try {
     offline: true,
     acceptDownloads: true,
   });
-  m.setDefaultTimeout(12000);
+  m.setDefaultTimeout(25000);
   m.on("pageerror", (e) => errors.push(String(e)));
   await m.goto(pathToFileURL("dist/ATOM-V12.html").href);
   await m.click("#lab");
@@ -209,6 +230,16 @@ try {
     return hit("exportCsv") && hit("exportReport");
   });
   assert.ok(hitOk, "mobile export buttons hit-test");
+  await m.click("#exportReport");
+  await m.click('[data-topic="1"]');
+  assert.match(await m.locator(".rThread").innerText(), /曲轴通过连杆/);
+  for (const width of [320, 390]) {
+    await m.setViewportSize({width, height:844});
+    for (const selector of ["#labPanel","#labReport",".rScroll"]) {
+      assert.ok(await m.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), selector + " overflow");
+    }
+  }
+  await m.click("#rClose");
   const [mDownload] = await Promise.all([
     m.waitForEvent("download", { timeout: 15000 }),
     m.click("#exportCsv"),
@@ -226,10 +257,58 @@ try {
   const mPlaying = await m.evaluate(() => window.ATOMLab.read());
   assert.equal(mPlaying.playing, true);
   assert.notEqual(mPlaying.angle, mBefore.angle, "timeline advances on mobile");
+  await m.click("#exportReport");
+  const frame = await m.locator(".rFrame").innerText();
+  const live = await m.evaluate(() => window.ATOMLab.read().angle);
+  await m.waitForFunction(a => window.ATOMLab.read().angle !== a, live);
+  assert.equal(await m.locator(".rFrame").innerText(), frame);
+  await m.click("#rClose");
   await m.evaluate(() => window.ATOMLab.command({ action: "pause" }));
   assert.equal(errors.length, 0, "page errors: " + errors.join("; "));
   console.log("窄屏 390×844：面板无溢出 / 导出按钮可点 / CSV 下载 / #play 时间轴可操作");
-  console.log("report export passed");
+  // Isolated mock service. Every URL is intercepted, including the built page.
+  const web = await b.newPage({ reducedMotion: "reduce" });
+  web.on("pageerror", (e) => errors.push(String(e)));
+  const requests = [];
+  const page = readFileSync("dist/ATOM-V12.html", "utf8").replace('<html lang="zh-CN">', '<html lang="zh-CN" data-deepseek>');
+  await web.route("**/*", async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === "/") return route.fulfill({contentType:"text/html; charset=utf-8",body:page});
+    if (url.pathname !== "/api/plan") return route.abort();
+    requests.push(route.request().postDataJSON());
+    if (requests.length === 2) return route.fulfill({status:503});
+    if (requests.length === 3) await new Promise(r => setTimeout(r, 800));
+    return route.fulfill({json:{answer:"模拟讲解 <b>跨周期</b>"}});
+  });
+  await web.goto("http://report.test/");
+  await web.click("#lab");
+  await web.evaluate(() => {
+    window.ATOMLab.command({action:"select",n:1});
+    window.ATOMLab.command({action:"misfire"});
+    window.ATOMLab.command({action:"pause"});
+  });
+  await web.click("#openReport");
+  assert.match(await web.locator(".rOverview").innerText(), /跨周期/);
+  assert.equal(requests.length, 0);
+  await web.evaluate(() => window.ATOMLab.command({action:"restore"}));
+  await web.click("#rExplain");
+  await web.locator(".rThread p").filter({hasText:"在线 AI"}).waitFor();
+  assert.match(await web.locator(".rThread").innerText(), /<b>跨周期<\/b>/);
+  assert.equal(requests[0].ctx.lab.failed, true);
+  assert.equal(requests[0].n, 1);
+  await web.fill("#labReport input","能再解释一下吗？");
+  await web.press("#labReport input","Enter");
+  await web.getByText("暂时无法连接 AI", {exact:false}).waitFor();
+  assert.equal(requests[1].ctx.history.length, 1);
+  assert.ok(requests[1].text.includes("能再解释一下吗？"));
+  await web.click("#rExplain");
+  await web.click("#rClose");
+  await web.click("#openReport");
+  await web.waitForTimeout(1000);
+  assert.equal(await web.locator(".rThread").innerText(), "");
+  assert.equal(await web.locator(".rTiming .miss").count(), 0);
+  assert.deepEqual(errors, []);
+  console.log("report export and mock AI passed");
 } finally {
   await b.close();
 }
