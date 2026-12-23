@@ -9,13 +9,14 @@ export function obsidian(scene) {
       /vec4 base = texture2DProj[\s\S]*?gl_FragColor = .*?;/,
       `
  vec2 uv=vUv.xy/vUv.w;
+ float spread=.002+.006*smoothstep(.35,.95,abs(uv.y-.5)*2.);
  vec3 radiance=vec3(0.);
  for(int i=-4;i<=4;i++){
  float y=float(i);
- radiance+=texture2D(tDiffuse,uv+vec2(0.,y*.003)).rgb*(5.-abs(y))*.04;
+ radiance+=texture2D(tDiffuse,uv+vec2(0.,y*spread)).rgb*(5.-abs(y))*.04;
  }
  float pool=exp(-6.*dot(uv-.5,uv-.5));
- gl_FragColor=vec4(vec3(.003,.004,.005)+pool*vec3(.004,.006,.009)+radiance*.085,1.);
+ gl_FragColor=vec4(vec3(.006,.008,.011)+pool*vec3(.009,.014,.022)+radiance*mix(.065,.17,pool),1.);
  `,
     ),
   };
@@ -63,8 +64,8 @@ export function obsidian(scene) {
   const ctx = c.getContext("2d");
   ctx.scale(2, 1);
   const grad = ctx.createRadialGradient(256, 285, 0, 256, 285, 283);
-  grad.addColorStop(0, "#263441");
-  grad.addColorStop(0.63, "#10161f");
+  grad.addColorStop(0, "#324255");
+  grad.addColorStop(0.63, "#1a212c");
   grad.addColorStop(1, "#07090d");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);

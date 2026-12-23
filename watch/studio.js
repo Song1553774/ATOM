@@ -4,8 +4,16 @@ import hdr from "../assets/studio-small-03.hdr";
 
 // Reuse the V12 studio with narrow reflection panels and black flags for polished edges.
 export function studio(scene, r) {
-  r.toneMapping = T.AgXToneMapping;
-  r.toneMappingExposure = 1.04;
+  r.toneMapping = T.ACESFilmicToneMapping;
+  r.toneMappingExposure = 0.86;
+  // Keep the polished bevels distinct from the satin case and bracelet.
+  m.edge.roughness = 0.105;
+  m.body.roughness = 0.235;
+  m.smoke.color.setHex(0x909daa);
+  m.gilt.color.setHex(0xffb954);
+  m.giltHub.color.setHex(0xdf923e);
+  m.giltRim.color.setHex(0xffda8b);
+  m.gold.color.setHex(0xffc460);
   const {
     width: w,
     height: h,
@@ -19,20 +27,20 @@ export function studio(scene, r) {
       const panel = (a, b, c, d) =>
         Math.exp(-(((u - a) / c) ** 10 + ((v - b) / d) ** 8));
       const p =
-        panel(0.19, 0.44, 0.038, 0.29) * 2.75 +
-        panel(0.425, 0.31, 0.069, 0.12) * 1.8 +
-        panel(0.64, 0.36, 0.012, 0.3) * 3.4 +
-        panel(0.87, 0.68, 0.095, 0.024) * 3.3;
+        panel(0.19, 0.44, 0.026, 0.29) * 4.5 +
+        panel(0.425, 0.31, 0.045, 0.12) * 2.8 +
+        panel(0.64, 0.36, 0.012, 0.3) * 6.4 +
+        panel(0.87, 0.68, 0.095, 0.018) * 4.8;
       // Feathered flags next to softboxes give broad steel faces a dark return.
       const flag =
         panel(0.47, 0.46, 0.031, 0.22) + panel(0.74, 0.52, 0.04, 0.21);
       const strip =
-        panel(0.53, 0.47, 0.016, 0.23) * 1.45 +
-        panel(0.795, 0.53, 0.019, 0.26) * 1.12;
+        panel(0.53, 0.47, 0.011, 0.23) * 3.25 +
+        panel(0.795, 0.53, 0.012, 0.26) * 2.5;
       for (let k = 0; k < 3; k++)
         data[i + k] =
-          (Math.min(7, data[i + k] * 0.43) + p + 0.025) * (1 - 0.84 * flag) +
-          strip;
+          (Math.min(7, data[i + k] * 0.19) + p + 0.009) * (1 - 0.95 * flag) +
+          strip * (0.76 + 0.12 * k);
     }
   const map = new T.DataTexture(data, w, h, T.RGBAFormat, T.FloatType);
   map.mapping = T.EquirectangularReflectionMapping;
@@ -66,7 +74,7 @@ export function studio(scene, r) {
   // A gridded softbox above the lens lifts the front-facing gear planes.
   const fill = new T.DirectionalLight(0xfff5e5, 0.125);
   fill.position.set(-7, 11, 60);
-  scene.add(sun, rim, fill, new T.HemisphereLight(0xffffff, 0x9aadc8, 0.74));
+  scene.add(sun, rim, fill, new T.HemisphereLight(0xffffff, 0x9aadc8, 0.43));
 }
 // Grain follows object coordinates through the explosion. Derivative fade avoids aliasing.
 function finish(color, roughness, grain = "", metalness = 1) {
@@ -133,12 +141,14 @@ function finishPlate(color, roughTop, roughSide) {
  float bevel=smoothstep(.5,.76,nz)*(1.-smoothstep(.86,.97,nz));
  float uW=(.36*vStock.x+.93*vStock.y)*4.6;
  float wide=(sin(uW+.55*sin(uW*.5))*.5+sin(uW*1.29)*.28)*.55;
+ wide*=1.-smoothstep(.7,3.,fwidth(uW));
  float uS=(vStock.y+.34*vStock.z)*58.;
  float fine=(sin(uS+.6*sin(uS*.32))*.53+sin(uS*1.77)*.26)*.55;
- float r=clamp(mix(${roughSide},${roughTop},top)+wide*.026*top+fine*.02*(1.-top),.08,.6);
+ fine*=1.-smoothstep(.7,3.,fwidth(uS));
+ float r=clamp(mix(${roughSide},${roughTop},top)+wide*.098*top+fine*.02*(1.-top),.08,.6);
  r=mix(r,.13,.82*bevel);
  roughnessFactor=r;
- diffuseColor.rgb*=1.+wide*.016*top+fine*.012*(1.-top);
+ diffuseColor.rgb*=1.+wide*.12*top+fine*.012*(1.-top);
 `,
       );
   };

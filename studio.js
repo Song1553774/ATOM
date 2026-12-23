@@ -5,7 +5,6 @@ import * as T from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import environmentBytes from "./assets/studio-small-03.hdr";
 export function studio(scene, renderer) {
-  renderer.toneMapping = T.AgXToneMapping;
   renderer.toneMappingExposure = 1.0;
   const { data, width, height, type } = new HDRLoader().parse(
     environmentBytes.buffer,
@@ -99,8 +98,8 @@ export function studio(scene, renderer) {
 
   // Long studio cards yield connected specular bands on the castings.
   const room = new T.Scene();
-  room.background = new T.Color(0.035, 0.038, 0.044);
-  function card(x, y, z, w, h, tint, power) {
+  room.background = new T.Color(0.021, 0.026, 0.034);
+  function card(x, y, z, w, h, tint, power, roll = 0) {
     const o = new T.Mesh(
       new T.PlaneGeometry(w, h),
       new T.MeshBasicMaterial({
@@ -110,19 +109,23 @@ export function studio(scene, renderer) {
     );
     o.position.set(x, y, z);
     o.lookAt(0, 0, 0);
+    o.rotateZ(roll);
     room.add(o);
   }
-  card(1, 6, 2, 10, 1.6, 0xffebce, 5);
-  card(-1, 5, -4, 11, 1.05, 0xbee0ff, 11);
-  card(6, 2, 1, 2.2, 6, 0xf1f7ff, 4.8);
-  card(-6, 1, 4, 1.6, 4, 0xffddbb, 3.5);
-  card(0, 1, 7, 9, 0.42, 0xfff4e3, 3);
+  card(1, 6, 2, 10, 1.25, 0xfff4e5, 6.5, -0.16);
+  card(-1, 5, -4, 11, 0.85, 0xc6e2ff, 13);
+  card(6, 2, 1, 1.65, 7, 0xf1f7ff, 6, 0.18);
+  card(-6, 1, 4, 1.35, 6, 0xffdbac, 6, -0.12);
+  // Low returns keep the header bends legible below the cylinder banks.
+  card(0, 0.6, 7, 10, 0.52, 0xffdfb7, 6);
+  card(2, -2.8, -5, 9, 0.68, 0xc1dbff, 2.6);
+  card(-5, -1.8, -2, 0.68, 6, 0xffdfa9, 5);
   const original = scene.environment,
     generator = new T.PMREMGenerator(renderer);
   const softboxes = generator.fromScene(room, 0.016).texture;
   // Narrow neutral reflectors and low bounce recover the cylindrical silhouettes.
   card(-1, 0.4, -6, 9.6, 0.48, 0xe5efff, 4.4);
-  card(0, -4, 2, 9, 1.45, 0xf1ede8, 0.46);
+  card(0, -4, 2, 9, 1.45, 0xf1ede8, 0.82);
   card(4.3, 1.3, 4.6, 0.55, 5, 0xf8fbff, 3.7);
   card(-5.2, 1.7, -1.4, 1.15, 6, 0xe4eaff, 2.2);
   const sectionBoxes = generator.fromScene(room, 0.012).texture;
@@ -151,6 +154,7 @@ export function studio(scene, renderer) {
     activeTheme = value;
     setTheme(value);
     const black = value === "obsidian";
+    renderer.toneMapping = black ? T.ACESFilmicToneMapping : T.AgXToneMapping;
     scene.environment = black
       ? sectionMix >= 0.5
         ? sectionBoxes
@@ -166,7 +170,7 @@ export function studio(scene, renderer) {
       ? 1.04 + (0.87 - 1.04) * sectionMix
       : 0.64;
     if (black) {
-      renderer.toneMappingExposure = 0.93;
+      renderer.toneMappingExposure = 0.83;
       key.color.lerpColors(keyBase, keyCut, sectionMix);
       rim.color.lerpColors(rimBase, rimCut, sectionMix);
       scene.environmentRotation.y = 1.36 + (1.23 - 1.36) * sectionMix;

@@ -51,6 +51,14 @@ const steel = metal(0xbac1c6),
     roughness: 0.3,
     vertexColors: true,
   });
+// Apply after engine() installs its grain maps. Film and export use the base finish.
+export function interactiveFinish() {
+  bronze.color.setRGB(1.85, 1.42, 0.99);
+  bronze.roughness = 0.34;
+  alloy.roughness = 0.275;
+  steel.roughness = 0.34;
+  magnesium.roughness = 0.43;
+}
 const cache = new Map();
 function geo(key, create) {
   if (!cache.has(key)) cache.set(key, create());

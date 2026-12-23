@@ -16,7 +16,7 @@ import { lens } from "./lens.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio } from "./studio.js";
-import { engine } from "./model.js";
+import { engine, interactiveFinish } from "./model.js";
 import { state, colors, stages, order } from "./engine.js";
 import {
   freezeSnapshot,
@@ -35,6 +35,7 @@ host.append(renderer.domElement);
 const floor = studio(scene, renderer),
   move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
+interactiveFinish();
 const expose = lens(renderer, scene, camera);
 controls.enablePan = false;
 controls.maxPolarAngle = Math.PI * 0.492;

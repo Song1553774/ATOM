@@ -535,8 +535,8 @@ body {
 #view {
   background: radial-gradient(
     ellipse 62% 64% at 54% 44%,
-    #333a41,
-    #13181d 60%,
+    #222e3a,
+    #0d131b 60%,
     #07090c
   );
 }
