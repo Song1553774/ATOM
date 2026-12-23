@@ -4,6 +4,10 @@
 
 安装项目依赖后运行 `npm run build`，用 Edge 或 Chrome 打开 **dist/ATOM.html**。只需复制这一个文件即可断网使用两个模型。运行 `npm run assistant` 后，访问[在线模型库](http://127.0.0.1:4173/atom)。服务版沿用两个模型各自的 AI 配置。dist/ATOM-online.html 是服务内部页面，单独分发时请选择 ATOM.html。
 
+首页播放 17 秒短片《十二次点火，一圈刻度。》。自动播放默认静音，可开声、跳过或按 Esc。点击「重播片头」会带声音播放。开启系统减少动态效果或直接访问带 #home、#v12、#m01 的链接可跳过自动播放。
+
+常规构建使用 assets/twelve.mp4。更新影片需 Edge 和带 libx264 的 FFmpeg，可用 FFMPEG 环境变量指定程序路径。运行 npm run film:render -- --preview 查看 dist/proof.jpg。运行 npm run film:render 输出 dist/ATOM-Twelve.mp4 并替换网页素材，再运行 npm run build。默认复用网页音轨，可用 SCORE 指向 17 秒 WAV。镜头设计与验证见[TASK-028](docs/handoff/TASK-028.md)。
+
 首页可全屏。点击模型进入，左上角「模型库」返回首页，旁边的型号用于直接切换。切换或离开会卸载当前场景，未导出的实验记录、对话和拆装进度会重置。需要保留 V12 实验结果时，请先导出。可直接打开 [V12](http://127.0.0.1:4173/atom#v12) 或 [M01](http://127.0.0.1:4173/atom#m01)。
 
 `npm run gallery:check` 验证断网单文件。有本地服务时运行 `node gallery-check.js --server` 检查同源网页，两项均无需向模型服务发请求。若模型形态变化，运行 `npm run gallery:render` 重新生成两张 WebP 封面，再执行构建。以下独立展示入口仍可用。
