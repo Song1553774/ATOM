@@ -351,24 +351,27 @@ dialog::backdrop {
   section {
     display: contents;
   }
-  h1,
-  h2,
+  section > h1,
+  section > h2,
   section > p {
     position: absolute;
   }
-  h1 {
+  section > h1 {
     font-size: 50px;
     top: 3px;
   }
-  h2 {
+  section > h2 {
     font-size: 15px;
     top: 16px;
-    left: 115px;
+    left: 108px;
   }
   section > p {
     font-size: 11px;
-    left: 115px;
+    left: 108px;
     top: 31px;
+  }
+  dialog h2 {
+    font-size: 18px;
   }
   #stage {
     inset: 85px 0 150px;
@@ -612,6 +615,14 @@ dialog::backdrop {
 @media (max-width: 900px) {
   .director {
     width: max-content;
+    max-width: 100%;
+    gap: min(8px, 1vw);
+  }
+  .director label,
+  .director select {
+    min-width: 0;
+  }
+  .director select {
     max-width: 100%;
   }
 }
@@ -1071,7 +1082,7 @@ dialog::backdrop {
   background: linear-gradient(152deg, #192531, #10161e 72%);
   border-color: #ffffff29;
 }
-section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
+section:has(#assistant:not([hidden])) > #inspection {
   display: none;
 }
 #assistant .aiRow {
@@ -1357,6 +1368,10 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   border: 1px solid #2b3c4d;
   border-radius: 5px;
 }
+/* The twelve comparison cells must fit inside the narrower lab panel. */
+#labPanel .compareRow button {
+  padding-inline: 0;
+}
 .compareRow button i {
   height: 6px;
   width: 6px;
@@ -1453,19 +1468,15 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     gap: 5px;
     padding: 9px;
   }
-  #labPanel .labLine:first-child {
-    position: absolute;
-    right: 6px;
-    top: 9px;
+  #labPanel > .labLine:first-child {
+    justify-content: flex-end;
+    gap: 5px;
   }
   #labPanel small {
     display: none;
   }
   #labPanel strong {
     font-size: 16px;
-  }
-  #labPanel .labLine:nth-child(2) {
-    margin-right: 34px;
   }
   #conditions button {
     padding: 4px;
@@ -1532,7 +1543,7 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   pointer-events: none;
 }
 .comparing .director,
-.comparing #tools button:not(#ask, #lab),
+.comparing #tools,
 .comparing #marker,
 .comparing .heightLine,
 .comparing #seekStart,
@@ -1570,7 +1581,7 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     gap: 5px;
   }
   .comparing #labPanel {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .comparing #labPanel > * {
     grid-column: 1/-1;
@@ -1578,7 +1589,7 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   .comparing #labPanel #replayLab,
   .comparing #labPanel #switchLab {
     grid-column: auto;
-    grid-row: 2;
+    grid-row: 3;
     padding: 5px;
   }
   .inLab nav {
@@ -1590,10 +1601,16 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
     display: none;
   }
   .comparing #stage {
-    top: 61px;
+    top: 109px;
+    bottom: 290px;
+    overflow: visible;
   }
   .comparing #comparisonLabels {
+    top: -48px;
     font-size: 15px;
+  }
+  #comparisonLabels div {
+    padding-top: 2px;
   }
   #comparisonLabels span {
     font-size: 12px;
@@ -1626,7 +1643,7 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 @media (max-width: 900px) {
   .inLab:not(.comparing) #stage {
     top: 58px;
-    bottom: 359px;
+    bottom: calc(var(--lab-height) + 127px);
   }
 }
 
@@ -1823,18 +1840,31 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   outline-offset: -2px;
 }
 @media (max-width: 900px) {
+  .inLab:not(.comparing) {
+    --lab-height: 250px;
+  }
   .inLab:not(.comparing) #pulsePanel {
-    bottom: 278px;
+    bottom: calc(var(--lab-height) + 46px);
     left: 0;
     right: 0;
   }
   .inLab:not(.comparing) #tools {
-    bottom: 235px;
+    bottom: calc(var(--lab-height) + 3px);
   }
   .inLab:not(.comparing) #labPanel {
     gap: 2px;
-    max-height: 232px;
+    max-height: var(--lab-height);
     padding-block: 5px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .inLab:not(.comparing) #labPanel > * {
+    grid-column: 1 / -1;
+  }
+  .inLab:not(.comparing) #labPanel > .labLine:first-child {
+    grid-area: 1 / 2;
+  }
+  .inLab:not(.comparing) #labPanel > .labState {
+    grid-area: 1 / 1;
   }
   .inLab:not(.comparing) .labMetrics {
     padding-block: 2px;
@@ -2020,19 +2050,14 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
   margin-block: 10px;
 }
 @media (max-width: 900px) {
-  #labPanel #startLesson {
+  #labPanel #startLesson,
+  #labPanel #academyLab {
     padding: 3px 6px;
     font-size: 11px;
-    margin-top: -2px;
-  }
-  .inLab #labPanel .labLine:nth-child(2) {
-    margin-right: 115px;
+    margin: 0;
   }
   .teaching #labPanel #lesson {
     gap: 6px;
-  }
-  .teaching #labPanel #lesson .labLine {
-    position: static;
   }
   #lessonText {
     font-size: 13px;
@@ -2259,6 +2284,12 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 }
 /* 移动端：问题与主操作置顶优先，次要入口收起，依据独立滚动 */
 @media (max-width: 900px) {
+  body:not(.inLab) main:not(:has(#assistant:not([hidden]))) #stage {
+    top: 166px;
+  }
+  section:has(#assistant:not([hidden])) > .heroQuestion {
+    display: none;
+  }
   .heroQuestion {
     position: absolute;
     top: 106px;
@@ -2363,7 +2394,6 @@ section:has(#assistant:not([hidden])) > :is(h1, h2, small, #inspection) {
 }
 
 
-/* TASK-013 mobile: keep aligned compare compact so the 232px lab panel does not scroll */
 @media (max-width: 900px) {
   .inLab:not(.comparing) #labPanel .labLine:nth-child(2) {
     display: none;
@@ -2738,6 +2768,9 @@ nav #lab[aria-pressed="true"] {
   .inLab:not(.comparing) #stage {
     bottom: 139px;
   }
+  .inLab:not(.comparing) #tools {
+    top: calc(50% - 70px);
+  }
   #comparisonDock {
     padding: 6px 0;
   }
@@ -2883,5 +2916,34 @@ nav #lab[aria-pressed="true"] {
 @media (max-width: 1050px) {
   #pulsePanel #eventNow {
     font-size: 10px;
+  }
+}
+
+/* Leave both cylinder rows accessible above the playback controls. */
+@media (min-width: 901px) and (max-height: 740px) {
+  section > h1 {
+    font-size: 48px;
+    margin: 4px 0;
+  }
+  section > p,
+  #heroQuestion {
+    margin-top: 4px;
+  }
+  .heroQuestion small,
+  #heroActions,
+  aside {
+    margin-top: 8px;
+  }
+  aside {
+    padding-block: 7px;
+  }
+  #cylinders {
+    margin: 7px 0;
+  }
+  #cylinders button {
+    padding-block: 6px 10px;
+  }
+  article {
+    height: auto;
   }
 }
