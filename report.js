@@ -184,7 +184,11 @@ const esc = (v) =>
     .replace(/"/g, "&quot;");
 const or = (v, fallback) => (v === null || v === undefined || v === "" ? fallback : v);
 
+import { defense } from "./academy.js";
 export function buildReportHtml(snap, { frameImage = null } = {}) {
+  const session = snap.records.sessions?.find(x => x.id === snap.records.current);
+  const viva = session?.defense;
+  const includeViva = viva?.key && viva.key === defense(session,snap.target)?.key;
   const l = snap.lesson;
   const goal = goalLabels[l?.goal] ?? "失火了，活塞为什么还在动？";
   const predict = or(l?.predictionOriginal || l?.prediction, "未作答");
@@ -268,6 +272,8 @@ export function buildReportHtml(snap, { frameImage = null } = {}) {
     "<h2>曲线与时序</h2><p class=\"muted\">完整逐度数据（每工况 0°–719° 共 720 行）见同名 CSV。下表为 12 个计划做功位置。</p>" +
     "<table><tr><th>做功事件</th><th>曲轴角</th><th>状态</th></tr>" + eventRows + "</table>" +
     "<h2>学生结论</h2><p>" + conclusion + "</p>" +
+    (includeViva ? "<h2>实验答辩</h2><p>" + esc(viva.key) + " · " + esc(viva.question || "") +
+      "</p><p>" + esc(viva.answer) + "</p><p>" + esc(viva.source) + " · " + esc(viva.feedback) + "</p>" : "") +
     "<h2>导师反馈来源</h2><p>" + esc(feedback) + "</p>" +
     "<h2>当前帧</h2><div class=\"kv\"><div>角度<b>" + num(frame.angle, 0) + "°</b></div>" +
     "<div>位移<b>" + pct(frame.displacement) + "%</b></div>" +
