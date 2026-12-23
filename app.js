@@ -48,7 +48,7 @@ let a = 0,
   e = 0,
   view = "reset",
   goal = null;
-const inspect = inspector(scene);
+const inspect = inspector(scene, camera, host, () => (redraw = true));
 let destination = 0,
   guided = false,
   previousStage = -1;
@@ -512,7 +512,8 @@ function returnFromSolo() {
 }
 $("float").onclick = floatPart;
 window.addEventListener("keydown", (ev) => {
-  if (ev.key === "Escape" && inspect.solo) returnFromSolo();
+  if (ev.key === "Escape" && !$("inspection").hidden && $("assistant").hidden &&
+      !document.querySelector("dialog[open]")) dismissPart();
 });
 
 let pendingBolt = null;
@@ -562,6 +563,7 @@ $("back").onclick = () => travel(Math.ceil(e * lastStep - 0.0001) - 1);
 $("reverse").onclick = () => travel(0);
 $("timeline").oninput = () => {
   const wasSolo = inspect.solo;
+  pickedPoint = null;
   inspect.clear();
   goal = null;
   guided = false;
@@ -570,25 +572,28 @@ $("timeline").oninput = () => {
   if (wasSolo) guide(Math.ceil(destination));
   redraw = true;
 };
-$("dismiss").onclick = () => (inspect.solo ? returnFromSolo() : fit("reset"));
+function dismissPart() {
+  if (inspect.solo) return returnFromSolo();
+  inspect.clear();
+  pickedPoint = null;
+  redraw = true;
+}
+$("dismiss").onclick = dismissPart;
 
 modes.forEach((id) => ($(id).onclick = () => setMode(id, true)));
 $("play").onclick = () => {
-  if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
   if (mode === "expand") setMode("cut");
   playing = !playing;
 };
 $("step").onclick = () => {
   playing = false;
-  if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
   if (mode === "expand") setMode("cut");
   a = (Math.floor(a / 60) * 60 + 60) % 720;
 };
 $("angle").oninput = () => {
   playing = false;
-  if (mode === "expand" || $("assistant").hidden) inspect.clear();
   redraw = true;
   if (mode === "expand") setMode("cut");
   a = +$("angle").value;
@@ -614,12 +619,21 @@ const buttons = Array.from({ length: 12 }, (_, i) => {
 });
 const ray = new T.Raycaster();
 let start;
-host.onpointerdown = (ev) => (start = [ev.clientX, ev.clientY]);
+host.onpointerdown = (ev) => {
+  start = ev.isPrimary && ev.button === 0 ? [ev.clientX, ev.clientY, ev.pointerId] : null;
+};
+host.onpointermove = (ev) => {
+  if (start && Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4)
+    start = null;
+};
+host.onpointercancel = () => { start = null; };
 host.onpointerup = (ev) => {
   if (lab.comparing || ev.target.closest("#marker")) return;
   if (inspect.solo) return;
-  if (!start || Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) > 4)
-    return;
+  const down = start;
+  start = null;
+  if (!down || down[2] !== ev.pointerId ||
+      Math.hypot(ev.clientX - down[0], ev.clientY - down[1]) > 4) return;
   const r = host.getBoundingClientRect();
   if (lab.active) {
     anchor.getWorldPosition(loc).project(camera);
@@ -667,28 +681,29 @@ host.onpointerup = (ev) => {
   }
   tracking = null;
   const result = inspect.pick(hits[0]);
-  if (result && inspect.joint && mode === "expand") {
-    closeup(inspect.joint);
-    return;
-  }
   if (!result) return;
-  playing = false;
+  // Selection is independent of zoom, rotation and shaft playback.
+  goal = null;
+  pickedPoint = null;
+  slow = null;
   orbit(false);
   guided = false;
   destination = mode === "expand" ? e * lastStep : 0;
   selected = result.cylinder ?? selected;
-  const { target, radius } = result;
-  const direction = camera.position.clone().sub(target);
-  const distance = Math.max(
-    2.25,
-    Math.min(
-      direction.length() * 0.82,
-      Math.min(10, 4.5 * radius) / Math.min(camera.aspect, 1),
-    ),
-  );
+};
+$("partZoom").onclick = () => {
+  if (inspect.solo || $("inspection").hidden) return;
+  if (inspect.joint && mode === "expand") return closeup(inspect.joint);
+  playing = false;
+  orbit(false);
+  tracking = null;
+  const target = inspect.position().clone();
+  const offset = camera.position.clone().sub(controls.target);
+  const distance = Math.max(1.1, camera.position.distanceTo(target) * 0.48);
   controls.minDistance = 1.1;
-  pickedPoint = hits[0].point.clone();
-  glide(direction.setLength(distance).add(target), target, 1100);
+  pickedPoint = target;
+  glide(offset.setLength(distance).add(target), target, 540, reducedMotion.matches);
+  redraw = true;
 };
 let slow = null;
 function closeup(j) {
@@ -714,6 +729,7 @@ function closeup(j) {
     target.clone().add(offset.setLength(1.7 / Math.min(1, camera.aspect))),
     target,
     1300,
+    reducedMotion.matches,
   );
   redraw = true;
 }
@@ -1222,10 +1238,9 @@ function frame(t) {
   camera.updateMatrixWorld();
   if (!open || !guided) pendingBolt = null;
   if (pendingBolt && destination === e * lastStep) closeup(pendingBolt);
-  if (redraw && !open && !$("inspection").hidden) inspect.sync();
-  if (redraw && open && inspect.joint) {
+  if (redraw && !inspect.solo && !$("inspection").hidden) {
     inspect.sync();
-    showBolt(inspect.joint);
+    if (open && inspect.joint) showBolt(inspect.joint);
   }
   if (inspect.solo) {
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
@@ -1241,6 +1256,7 @@ function frame(t) {
       [mode, e, selected, inspect.solo, playing ? true : a].join(),
     );
     const range = camera.position.distanceTo(controls.target);
+    if (!$("inspection").hidden) inspect.layout(range < 12 || !!pickedPoint);
     const desired = tracking
       ? 0.016
       : inspect.solo
@@ -1253,8 +1269,8 @@ function frame(t) {
               ? 0.058
               : 0;
     iris += (desired - iris) * (1 - Math.exp(-dt * 6));
-    const selectedDepth = pickedPoint
-      ? -pickedPoint.clone().applyMatrix4(camera.matrixWorldInverse).z
+    const selectedDepth = pickedPoint && !$("inspection").hidden
+      ? -(inspect.joint ? pickedPoint : inspect.position()).clone().applyMatrix4(camera.matrixWorldInverse).z
       : range;
     const targetOffset = selectedDepth - range;
     if (!filmActive)

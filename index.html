@@ -67,29 +67,6 @@
           <button id="askHero" type="button">向导师提问</button>
         </div>
         <p class="heroHint">点选气缸切换观察对象，或直接旋转模型自由探索。</p>
-        <div id="inspection" hidden>
-          <button id="dismiss" aria-label="取消选中">×</button><b id="name"></b>
-          <p id="material"></p>
-          <p id="role"></p>
-          <button id="askPart" type="button">向 AI 提问 ›</button>
-          <div id="socket" hidden>
-            <div id="boltState"></div>
-            <meter id="load" aria-label="模拟相对扭矩" min="0" max="1"></meter>
-            <button id="seekBolt">前往旋出工序</button>
-            <div id="fine">
-              <button id="fasten">慢速回装</button>
-              <button id="extract">慢速旋出</button>
-              <input
-                id="turn"
-                aria-label="螺栓旋出行程"
-                type="range"
-                min="0"
-                max="1000"
-                step="1"
-              />
-            </div>
-          </div>
-        </div>
         <form id="assistant" hidden>
           <div class="aiRow">
             <b>实验导师</b><button type="button" id="fresh">新对话</button
@@ -339,6 +316,36 @@
           </select></label
         >
       </div>
+      <svg id="selectionLine" aria-hidden="true" hidden><path/><circle r="4"/></svg>
+      <div id="inspection" role="region" aria-label="选中零件" hidden>
+        <button id="dismiss" aria-label="取消选中">×</button>
+        <div class="partSummary" aria-live="polite" aria-atomic="true">
+          <b id="name"></b>
+          <span id="material"></span>
+          <p id="role"></p>
+        </div>
+        <div class="partActions">
+          <button id="partZoom" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></svg>观察特写</button>
+          <button id="askPart" type="button">询问 AI <span aria-hidden="true">↗</span></button>
+        </div>
+        <div id="socket" hidden>
+          <div id="boltState"></div>
+          <meter id="load" aria-label="模拟相对扭矩" min="0" max="1"></meter>
+          <button id="seekBolt">前往旋出工序</button>
+          <div id="fine">
+            <button id="fasten">慢速回装</button>
+            <button id="extract">慢速旋出</button>
+            <input
+              id="turn"
+              aria-label="螺栓旋出行程"
+              type="range"
+              min="0"
+              max="1000"
+              step="1"
+            />
+          </div>
+        </div>
+      </div>
     </main>
     <div id="procedure" hidden>
       <div class="sequence">
@@ -403,7 +410,7 @@
     <dialog>
       <h2>探索 V12</h2>
       <p>
-        拖动旋转，滚轮或双指缩放。右侧最下方的按钮开启环绕镜头。点击零件可暂停、聚焦并查看材质与作用，双击模型区域复位。
+        拖动旋转，滚轮或双指缩放。右侧最下方的按钮开启环绕镜头。点选零件查看材质与作用，整机和剖视保持原播放状态，拆解会暂停。点「观察特写」拉近镜头，点「询问 AI」打开导师。点空白处或按 Esc 取消选择，双击模型区域复位。
       </p>
       <p>
         切换剖视观察曲轴。镜头菜单中的「活塞与环槽」「凸轮工作面」「连杆与轴瓦」可跟随选中的气缸，拖动旋转，滚轮调节距离。选择气缸编号或点击进气口、活塞，细环标出所选气缸，剖视仅在该缸做功初期显示点火微光。上排

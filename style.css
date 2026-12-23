@@ -630,27 +630,6 @@ dialog::backdrop {
 [hidden] {
   display: none !important;
 }
-#inspection {
-  pointer-events: auto;
-  margin-top: 24px;
-  padding: 18px 12px;
-  border-left: 2px solid var(--fire);
-  background: #131c26ee;
-}
-#inspection:not([hidden]) ~ aside {
-  display: none;
-}
-#name {
-  font-size: 17px;
-}
-#dismiss {
-  float: right;
-  padding: 0 7px;
-  font-size: 20px;
-}
-#material {
-  color: #ff945c;
-}
 #procedure,
 .transport {
   display: flex;
@@ -690,11 +669,6 @@ dialog::backdrop {
 @media (max-width: 900px) {
   body:has(#procedure:not([hidden])) {
     grid-template-rows: 60px 1fr 132px;
-  }
-  #inspection {
-    grid-row: 3;
-    margin-top: 12px;
-    z-index: 2;
   }
   #procedure {
     display: block;
@@ -756,18 +730,6 @@ dialog::backdrop {
   margin: 12px 0 4px;
 }
 @media (max-width: 900px) {
-  #inspection:has(#socket:not([hidden])) {
-    padding: 6px 10px;
-    margin: 3px 0;
-  }
-  #inspection:has(#socket:not([hidden])) p {
-    display: inline;
-    font-size: 11px;
-    margin-left: 6px;
-  }
-  #inspection:has(#socket:not([hidden])) #name {
-    font-size: 13px;
-  }
   #macro {
     font-size: 11px;
     padding: 2px 5px;
@@ -1086,9 +1048,6 @@ dialog::backdrop {
   margin: 0;
   background: linear-gradient(152deg, #192531, #10161e 72%);
   border-color: #ffffff29;
-}
-section:has(#assistant:not([hidden])) > #inspection {
-  display: none;
 }
 #assistant .aiRow {
   margin: 0;
@@ -2099,13 +2058,6 @@ section:has(#assistant:not([hidden])) > #inspection {
   border-top: 1px solid var(--line);
 }
 
-#askPart {
-  padding: 5px 10px;
-  color: #abdfff;
-  border: 1px solid #406079;
-  font-size: 12px;
-  border-radius: 6px;
-}
 #assistant:has(#partQuestions:not([hidden])) .aiRow:nth-child(2),
 #choices:empty {
   display: none;
@@ -2141,28 +2093,12 @@ section:has(#assistant:not([hidden])) > #inspection {
   #partQuestions:not([hidden]) {
     gap: 3px;
   }
-  #inspection #askPart {
-    padding: 3px 7px;
-  }
   #assistant:has(#partQuestions:not([hidden])) #log {
     min-height: 40px;
   }
 }
 
 @media (max-width: 900px) {
-  #inspection {
-    position: relative;
-  }
-  #inspection #askPart {
-    position: absolute;
-    top: 3px;
-    right: 35px;
-  }
-  #inspection #name {
-    display: block;
-    max-width: 64%;
-    font-size: 14px;
-  }
   #assistant:has(#partQuestions:not([hidden])) #log {
     line-height: 1.45;
   }
@@ -2629,7 +2565,7 @@ nav #lab[aria-pressed="true"] {
   body:has(#procedure:not([hidden]))
     main:not(:has(#assistant:not([hidden])))
     section
-    > :not(#inspection) {
+    > * {
     display: none;
   }
   body:has(#procedure:not([hidden]))
@@ -2897,9 +2833,6 @@ nav #lab[aria-pressed="true"] {
   section > .heroHint {
     display: none;
   }
-  section:has(#inspection:not([hidden])) > :is(.heroQuestion, #heroActions) {
-    display: none;
-  }
   #heroQuestion {
     font-size: clamp(18px, 1.42vw, 25px);
   }
@@ -2952,3 +2885,134 @@ nav #lab[aria-pressed="true"] {
     height: auto;
   }
 }
+
+/* A pick uses the free margin or a compact strip. The stage remains interactive. */
+main:has(#assistant:not([hidden])) > :is(#inspection, #selectionLine),
+.inLab :is(#inspection, #selectionLine) { display: none }
+#selectionLine {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: none;
+  stroke: #72ebd4bc;
+  stroke-width: 1.25;
+  filter: drop-shadow(0 1px 3px #0009);
+}
+#selectionLine circle { fill: #102222; stroke: #72ebd4; stroke-width: 2 }
+#inspection {
+  position: absolute;
+  z-index: 4;
+  width: 252px;
+  padding: 16px 18px;
+  border: 1px solid #bedee132;
+  border-radius: 11px;
+  background: linear-gradient(125deg,#1c282eee,#10161bf5 72%);
+  box-shadow: 0 10px 38px #0004, inset 0 1px #ffffff09;
+  backdrop-filter: blur(15px);
+  animation: v12-inspect-in .22s ease-out;
+}
+#name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 600;
+  margin-right: 18px;
+  line-height: 1.5;
+}
+#name::before {
+  content: "";
+  flex: 0 0 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #72ebd4;
+  box-shadow: 0 0 10px #64ebd455;
+}
+#material { display: block; font-size: 12px; color: #9db6c6; margin-top: 4px }
+#role { margin: 9px 0 15px; color: #d1dce1; font-size: 13px; line-height: 1.55 }
+#dismiss {
+  position: absolute;
+  right: 7px;
+  top: 10px;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  color: #acbbc5;
+  font: 21px Arial;
+}
+.partActions { display: flex; gap: 10px }
+.partActions button {
+  flex: 1;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid #ffffff30;
+  font-size: 13px;
+  gap: 6px;
+  white-space: nowrap;
+}
+#partZoom svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round }
+#askPart { background: var(--fire); color: #16110d; font-weight: 600; border: none }
+#askPart:hover { background: #ffac79 }
+#askPart span { font-size: 16px }
+#inspection.docked {
+  display: flex;
+  align-items: center;
+  width: min(710px, 72%);
+  gap: 16px;
+  padding: 12px 46px 12px 18px;
+}
+.docked .partSummary { flex: 1 }
+.docked #name { display: inline-flex; font-size: 16px; margin-right: 10px }
+.docked #material { display: inline }
+.docked #role { margin: 3px 0 0 }
+.docked .partActions { flex: 0 0 auto }
+.docked .partActions button { padding-inline: 12px }
+.docked #dismiss { top: calc(50% - 17px) }
+#socket:not([hidden]) { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 9px }
+.docked #socket:not([hidden]) {
+  margin-top: 0;
+  border: none;
+  padding: 0;
+  width: 225px;
+}
+
+#fine button { padding: 4px 8px }
+@media(min-width:901px) {
+  main:has(#inspection:not([hidden])) section:not(:has(#assistant:not([hidden]))) {
+    top: auto;
+    bottom: 14px;
+    transform: none;
+  }
+  main:has(#inspection:not([hidden])) section > :not(aside, #assistant, #labPanel) { display: none }
+  main:has(#inspection:not([hidden])) aside { margin-top: 0 }
+  body:has(#procedure:not([hidden])) #inspection.docked { width: min(685px, 57vw) }
+  #inspection:has(#socket:not([hidden])) .partActions { flex-direction: column }
+}
+@media(max-width:900px) {
+  main:has(#inspection:not([hidden])) aside { display: none }
+  #inspection.docked { display: block; width: 100%; padding: 9px 14px 11px }
+  .docked #dismiss { top: 3px }
+  .docked #name { font-size: 15px }
+  .docked #material { font-size: 11px }
+  .docked #role { margin: 3px 0 8px; line-height: 1.4; font-size: 12px }
+  .docked #socket:not([hidden]) { width: auto; margin-top: 6px }
+  #inspection:has(#socket:not([hidden])) #role { display: none }
+  #inspection:has(#socket:not([hidden])) .partActions {
+    position: absolute;
+    right: 40px;
+    top: 4px;
+    gap: 4px;
+  }
+  #inspection:has(#socket:not([hidden])) .partActions button { font-size: 11px; min-height: 28px; padding: 3px 5px }
+  #inspection:has(#socket:not([hidden])) #material { display: block; margin: 1px 0 }
+  #inspection:has(#socket:not([hidden])) #name { font-size: 13px }
+  #inspection:has(#socket:not([hidden])) #partZoom svg { display: none }
+  #inspection #turn { margin: 6px 0 }
+}
+@keyframes v12-inspect-in {
+  from { opacity: 0; transform: translateY(7px) }
+}
+@media(prefers-reduced-motion:reduce) { #inspection { animation: none } }

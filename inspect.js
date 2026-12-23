@@ -1,17 +1,13 @@
 import * as T from "three";
 import { catalog } from "./catalog.js";
-const tint = new T.MeshBasicMaterial({
-  color: 0xff982d,
-  transparent: true,
-  opacity: 0.61,
-  depthWrite: false,
-  polygonOffset: true,
-  polygonOffsetFactor: -2,
-  polygonOffsetUnits: -2,
-});
-const accent = tint.clone();
-accent.opacity = 0.23;
-export function inspector(scene) {
+import { selectionFinish } from "./selection-finish.js";
+import { partCard } from "./part-card.js";
+
+export function inspector(scene, camera, host, redraw) {
+  const { tint, rim, resize, show } = selectionFinish(redraw);
+  const at = new T.Vector3(), local = new T.Vector3();
+  let anchor = null;
+
   const outline = new T.Group();
   scene.add(outline);
   const panel = document.getElementById("inspection");
@@ -21,6 +17,7 @@ export function inspector(scene) {
   const batches = scene.children.filter(
     (m) => m.isInstancedMesh && m.userData.source,
   );
+  const card = partCard(panel, host, camera, batches);
   let solo = false,
     canFloat = false;
   function clear() {
@@ -30,6 +27,9 @@ export function inspector(scene) {
       outline.position.set(0, 0, 0);
       solo = false;
     }
+    anchor = null;
+    show(false);
+    card.reset();
     canFloat = false;
     joint = null;
     document.getElementById("socket").hidden = true;
@@ -72,34 +72,55 @@ export function inspector(scene) {
     document.getElementById("role").textContent = role;
     panel.dataset.part = part.userData.part;
     panel.hidden = false;
+    show(true);
     const bounds = new T.Box3();
     function highlight(o) {
       if (!o.visible || (o !== part && o.userData.part)) return;
       if (o.isMesh) {
-        const overlay = new T.Mesh(o.geometry, tint);
-        overlay.matrixAutoUpdate = false;
-        overlay.source = o;
-        if (joint) overlay.material = accent;
-        overlay.matrix.copy(o.matrixWorld);
-        overlay.renderOrder = 3;
-        outline.add(overlay);
-        bounds.expandByObject(overlay);
+        for (const material of [rim, tint]) {
+          const overlay = new T.Mesh(o.geometry, material);
+          overlay.matrixAutoUpdate = false;
+          overlay.source = o;
+          overlay.matrix.copy(o.matrixWorld);
+          overlay.renderOrder = material === rim ? 11 : 12;
+          outline.add(overlay);
+          if (material === tint) bounds.expandByObject(overlay);
+        }
       }
       o.children.forEach(highlight);
     }
     highlight(part);
     const radius = bounds.getBoundingSphere(new T.Sphere()).radius;
-    const target =
-      radius < 2 ? bounds.getCenter(new T.Vector3()) : point.clone();
+    const target = radius < 2 || !point ? bounds.getCenter(new T.Vector3()) : point.clone();
+    anchor = node;
+    local.copy(node.isMesh && point ? point : target).applyMatrix4(
+      new T.Matrix4().copy(node.matrixWorld).invert(),
+    );
     return { target, cylinder, radius };
   }
   function sync() {
+    resize(host.clientWidth, host.clientHeight);
     for (const mesh of outline.children) {
+      mesh.visible = true;
+      for (let p = mesh.source; p; p = p.parent) {
+        if (!p.visible) {
+          mesh.visible = false;
+          break;
+        }
+      }
       mesh.matrix.copy(mesh.source.matrixWorld);
       mesh.matrixWorldNeedsUpdate = true;
     }
   }
+  function position() {
+    return anchor && at.copy(local).applyMatrix4(anchor.matrixWorld);
+  }
   return {
+    position,
+    layout(macro) {
+      if (!anchor) return;
+      card.place(position(), macro, solo);
+    },
     get solo() {
       return solo;
     },
@@ -108,7 +129,11 @@ export function inspector(scene) {
     },
     isolate() {
       for (const mesh of batches) mesh.layers.disable(0);
-      for (const mesh of outline.children) mesh.material = mesh.source.material;
+      show(false);
+      for (const mesh of [...outline.children]) {
+        if (mesh.material === rim) outline.remove(mesh);
+        else mesh.material = mesh.source.material;
+      }
       const bounds = new T.Box3().setFromObject(outline, true);
       outline.position.copy(bounds.getCenter(new T.Vector3())).negate();
       pivot.add(outline);
