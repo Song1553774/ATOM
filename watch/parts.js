@@ -122,6 +122,9 @@ export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dres
     pts = [];
   const pitch = (tau * r) / n,
     h = Math.min(0.17, pitch * 0.28);
+  // Reserve radial clearance for the two bevels on the mating train teeth.
+  const mating = !escape && (pinion || mat === m.gilt);
+  const tip = mating ? h - 0.05 : h;
   for (let i = 0; i < n; i++)
     for (const [f, dr] of escape
       ? [
@@ -133,8 +136,8 @@ export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dres
       : [
           [0, -h],
           [0.17, -h],
-          [0.34, h],
-          [0.63, h],
+          [0.34, tip],
+          [0.63, tip],
           [0.825, -h],
         ]) {
       const a = ((i + f - 0.485) * tau) / n;
@@ -158,7 +161,7 @@ export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dres
     }
     ring(p, rim || m.pale, outer + 0.12, outer + 0.035, z + 0.155, 0.026, 0.008);
   }
-  const faceMesh = plate(p, face, s, z, 0.31, 0.018);
+  const faceMesh = plate(p, face, s, z, 0.31, mating ? 0.006 : 0.018);
   if (dress) dress(p, { s, z, inner, outer, face });
   return faceMesh;
 }
