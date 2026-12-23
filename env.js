@@ -32,3 +32,6 @@ function load(file) {
 
 load(fileURLToPath(new URL("./.env", import.meta.url)));
 load(resolve(process.cwd(), ".env"));
+// Optional machine-local network settings. Process variables and .env take priority.
+load(fileURLToPath(new URL("./.env.transport", import.meta.url)));
+load(resolve(process.cwd(), ".env.transport"));

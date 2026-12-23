@@ -2,6 +2,7 @@ import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
 import { topics as watchTopics, validGuide } from "./watch/guide.js";
 import "./env.js";
+import { modelFetch as fetch } from "./model-transport.js";
 import { openAccounts, memoryRule } from "./account-server.js";
 import { watchReading, stages as trainingStages } from "./academy.js";
 const stagesWatch = trainingStages.map(([,name])=>name);

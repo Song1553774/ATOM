@@ -3,7 +3,7 @@
   "version": "0.14.0",
   "description": "",
   "scripts": {
-    "test": "node --test engine.test.js assembly.test.js commands.test.js lesson-protocol.test.js lesson-adapter.test.js language.test.js telemetry.test.js records.test.js report.test.js watch/motion.test.js academy.test.js academy-server.test.js account.test.js",
+    "test": "node --test engine.test.js assembly.test.js commands.test.js lesson-protocol.test.js lesson-adapter.test.js language.test.js telemetry.test.js records.test.js report.test.js watch/motion.test.js academy.test.js academy-server.test.js model-transport.test.js account.test.js",
     "build": "node build.js",
     "check": "node check.js",
     "account:check": "node --test account.check.js",
@@ -23,6 +23,7 @@
   "dependencies": {
     "better-auth": "1.7.31",
     "three": "0.180.0",
+    "undici": "7.30.2",
     "uplot": "^1.6.32"
   },
   "devDependencies": {
