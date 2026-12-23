@@ -1,6 +1,44 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { pose, chain, train, rate } from "./motion.js";
+import {
+  crownState,
+  rotate,
+  targetDelta,
+  displayTime,
+  crownCommand,
+  validCrown,
+} from "./crown.js";
+test("M01 clutch separates winding and signed setting, including noon", () => {
+  const c = crownState();
+  rotate(c, 1);
+  rotate(c, -0.5);
+  assert.equal(c.wound, 1);
+  assert.equal(c.minutes, 0);
+  c.setting = true;
+  rotate(c, 1);
+  rotate(c, -0.25);
+  assert.equal(c.minutes, 45);
+  assert.equal(c.wound, 1);
+  assert.equal(displayTime(-1), "11:59:59");
+  assert.equal(displayTime(43200), "12:00:00");
+  assert.equal(targetDelta(43199, 2), 3);
+  assert.equal(targetDelta(60, 719), -2);
+  assert.ok(!validCrown({ ...c, seconds: 0, xray: false, turns: "1" }));
+});
+test("M01 accepts explicit time commands and ignores hypotheticals", () => {
+  for (const t of ["帮我把时间调到下午三点半", "调到15:30", "调至三点三十分"])
+    assert.deepEqual(crownCommand(t), { op: "set", minutes: 210 });
+  for (const t of [
+    "不要调到15:30",
+    "调到15:30吗",
+    "调到25:00",
+    "调到12:60",
+    "如果拉出表冠",
+    "分针转一圈，时针转多少？",
+  ])
+    assert.equal(crownCommand(t), undefined);
+});
 const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, x + " != " + y);
 test("hinges stay joined at constant pitch; clasp meets on back", () => {
   for (let i = 0; i <= 100; i++) {
@@ -58,11 +96,17 @@ test("five half-tooth releases per second keep every mesh phased", () => {
       time = advanceTime(time, 1 / fps, true, 0);
       const t = releasedTime(time);
       for (let i = 1; i < train.length; i++) {
-        const a = train[i - 1], b = train[i];
+        const a = train[i - 1],
+          b = train[i];
         const axis = Math.atan2(b.y - a.y, b.x - a.x);
-        const angle = k => (train[k].phase || 0) + 2 * Math.PI * rate[k] * t;
-        near(Math.cos((axis - angle(i - 1)) * a.teeth +
-          (axis + Math.PI - angle(i)) * b.leaves), -1);
+        const angle = (k) => (train[k].phase || 0) + 2 * Math.PI * rate[k] * t;
+        near(
+          Math.cos(
+            (axis - angle(i - 1)) * a.teeth +
+              (axis + Math.PI - angle(i)) * b.leaves,
+          ),
+          -1,
+        );
       }
     }
     near(releasedTime(time), 6);
@@ -72,7 +116,8 @@ test("five half-tooth releases per second keep every mesh phased", () => {
 });
 test("sample all boundaries in both directions and check axial clearances", () => {
   for (let i = 1000; i >= 0; i--) {
-    const t = i / 1000, p = pose(t);
+    const t = i / 1000,
+      p = pose(t);
     assert.ok(88 * p.glass >= 65 * p.bezel);
     assert.ok(48 * p.hands >= 32 * p.dial);
     if (p.plates) assert.ok(32 * p.dial + 2 - (7.99 + 15 * p.plates) > 10);

@@ -16,7 +16,8 @@ import {
   ridgePrism,
   facet,
 } from "./parts.js";
-import { train, rate, releasedTime } from "./motion.js";
+import { train, rate } from "./motion.js";
+import { clockSeconds } from "./crown.js";
 import {
   slotScrew,
   jewelBearing,
@@ -81,6 +82,7 @@ export function calibre(root) {
   ring(base, m.gold, 16.04, 15.87, -1.44, 0.12);
   // Back side: coiled barrel, ratchet and winding train under a stepped bridge.
   const rear = group(base, 0, 0, -2.3);
+  const ratchets = [];
   rear.rotation.y = Math.PI;
   for (const [x, y, r, n] of [
     [4.6, 9.6, 6.32, 66],
@@ -88,6 +90,7 @@ export function calibre(root) {
     [-10, 4.1, 3.43, 37],
   ]) {
     const g = group(rear, x, y, 0.29);
+    ratchets.push(g);
     wheel(g, r, n, 0);
     ring(g, m.turn, r - 0.46, 0.68, 0.06, 0.26);
     for (let j = 0; j < 5; j++)
@@ -161,12 +164,14 @@ export function calibre(root) {
     screw(rear, x, y, 0.95, 0.68);
   radial(base, 8, 17.15, -0.69, (g, i) => screw(g, 0, 0, 0, 0.49), 0.22);
   // Dial-side winding and setting works. These stay with the pillar plate.
-  const winding = group(base, 9.58, 6.51, -0.42);
-  wheel(winding, 4.36, 48, 0);
+  // This 32-tooth wheel shares the rear 37-tooth wheel's arbor.
+  const winding = group(base, 10, 4.1, -0.42);
+  wheel(winding, 2.9, 32, 0);
+  ring(winding,m.turn,0.47,0,-1.1,2.2);
   ring(winding, m.turn, 2.1, 0.68, 0.32, 0.41);
   screw(winding, 0, 0, 0.59, 0.76);
-  const idler = group(base, 12.61, 1.35, -0.42);
-  wheel(idler, 1.63, 18, 0);
+  const idler = group(base, 14.3, 2.68, -0.42);
+  wheel(idler, 1.63, 18, 0, true);
   screw(idler, 0, 0, 0.24, 0.58);
   plate(
     base,
@@ -186,7 +191,29 @@ export function calibre(root) {
   const slider = group(base, 14.74, 0, 0);
   slider.rotation.y = Math.PI / 2;
   ring(slider, m.turn, 1.22, 0.56, 0, 1.64, 0.13);
-  radial(slider, 14, 1.21, 0, (g) => box(g, m.edge, 0, 0, 0, 0.22, 0.26, 1.27));
+  radial(slider, 12, 1.21, 0, (g) => box(g, m.edge, 0, 0, 0, 0.22, 0.26, 1.27));
+  // Dial-side teaching section. Two planes share a 4.8 mm centre distance:
+  // 12:36 and 10:40. The setting wheel is driven only while engaged.
+  const yoke = group(base, 14.02, -3.32, 1.35);
+  plate(yoke,m.turn,shape([[-0.44,-0.1],[0,-0.52],[0.44,-0.1],[0.32,2.6],
+    [0.72,3.56],[0.37,3.69],[-0.25,2.81]]),0,0.24,0.04);
+  screw(yoke,0,0,0.12,0.4);
+  // Lift the dial-side module before removing the bridges below it.
+  const motionWorks = group(dial);
+  const setting = group(motionWorks,10.4,0,2.45), compound = group(motionWorks,4.8,0,2.45),
+    cannon = group(motionWorks,0,0,2.45), hourWheel = group(motionWorks,0,0,2.91);
+  wheel(setting,2,20,0);
+  ring(setting,m.turn,0.45,0,-1.4,2.8);
+  wheel(setting,2,20,-2.85);
+  screw(setting,0,0,0.18,0.48);
+  wheel(compound,3.6,36,0);
+  wheel(compound,0.96,10,0.46,true);
+  screw(compound,0,0,0.62,0.38);
+  wheel(cannon,1.2,12,0,true);
+  wheel(hourWheel,3.84,40,0);
+  const works = {input:[slider,yoke], wind:[winding,idler,...ratchets],
+    set:[setting,compound,cannon,hourWheel]};
+  for (const g of Object.values(works).flat()) g.userData.moving = true;
   const alt = [-1.25, -0.78, -0.31, 0.16, 0.63];
   for (const [i, t] of train.entries()) {
     const g = group(root, t.x, t.y, alt[i]);
@@ -398,7 +425,7 @@ export function calibre(root) {
   ring(hands, m.gold, 0.73, 0, 4.58, 0.12);
   ring(hands, m.ink, 0.42, 0, 4.68, 0.12);
   return {
-    pickTargets: { hour, minute, small, sub, spring },
+    pickTargets: { hour, minute, small, sub, spring, motionWorks, clutch:slider, yoke },
     base,
     bridges,
     dial,
@@ -407,11 +434,27 @@ export function calibre(root) {
     bal,
     fork,
     screws,
-    tick(t) {
-      const time = releasedTime(t) + 36632,
+    works,
+    tick(t, state) {
+      const time = clockSeconds(t),
+        indicated = time + (state?.minutes ?? 0)*60,
         phase = t * Math.PI * 5;
-      hour.rotation.z = (-time * tau) / 43200;
-      minute.rotation.z = (-time * tau) / 3600;
+      hour.rotation.z = (-indicated * tau) / 43200;
+      minute.rotation.z = (-indicated * tau) / 3600;
+      cannon.rotation.z = minute.rotation.z;
+      compound.rotation.z = (Math.PI - 12*cannon.rotation.z)/36;
+      hourWheel.rotation.z = (Math.PI - 10*compound.rotation.z)/40;
+      setting.rotation.z = (Math.PI - 36*compound.rotation.z)/20;
+      const pull = state?.pull ?? 0, drive = (state?.wound ?? 0)*tau*12;
+      slider.position.x = 14.74-1.47*pull;
+      slider.rotation.z = -(state?.turns ?? 0)*tau;
+      yoke.rotation.z = -0.11+pull*0.43;
+      idler.rotation.z = drive/18;
+      winding.rotation.z = -drive/32;
+      // Rear assembly is mirrored about Y.
+      ratchets[2].rotation.z = -winding.rotation.z;
+      ratchets[1].rotation.z = -ratchets[2].rotation.z*37/36;
+      ratchets[0].rotation.z = -ratchets[1].rotation.z*36/66;
       small.rotation.z = (-time * tau) / 60;
       rim.rotation.z = 3.5 * Math.sin(phase);
       wind(rim.rotation.z);

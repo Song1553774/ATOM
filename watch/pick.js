@@ -97,5 +97,5 @@ export function installPicking(canvas, camera, world, body, cal, open) {
       return;
     open(hit(e.clientX, e.clientY));
   });
-  return { sources, owners, band, bandMeshes };
+  return { sources, owners, band, bandMeshes, hit };
 }

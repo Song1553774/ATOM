@@ -14,11 +14,42 @@
 <div id="partsKey" hidden><span>表镜</span><span>中壳</span><span>机芯</span></div>
 <footer>
 <div class="row"><button id="run" title="暂停或继续走时"><b id="beat"></b><span>暂停走时</span></button>
+<button id="enterCrown">表冠调时 ↗</button>
 <div class="choices"><label for="camera">镜头</label><select id="camera">
 <option value="auto">自动运镜</option><option value="front">正面读时</option><option value="side">表冠与壳肩</option><option value="link">链节微距</option><option value="clasp">背面表扣</option><option value="balance">摆轮游丝</option><option value="gear">轮系微距</option><option value="power">动力路径</option><option value="back">机芯背面</option><option value="free" hidden>自由观察</option>
 </select></div><span class="hint">点选零件查看　·　拖动旋转</span></div>
 <div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><output>0%</output><button id="restore">重新装配</button></div>
 </footer><div id="loading">A T O M　 /　准备机芯</div>
+<div id="crownLab" hidden>
+  <div id="lessonBox">
+    <div class="labRow"><strong>表冠实验</strong><button id="exitCrown">退出 ×</button></div>
+    <div id="labClock"></div>
+    <div id="labRoute"></div>
+    <div id="labStats"></div>
+    <div id="labTip" role="status"></div>
+    <div class="labRow" id="labActions">
+      <button id="labQuiz">一圈挑战</button>
+      <button id="labAsk">问 AI 导师 ↗</button>
+    </div>
+    <div id="predictions" hidden>
+      <button>15°</button><button>30°</button><button>60°</button>
+    </div>
+  </div>
+  <div id="labDock">
+    <div class="labRow">
+      <button id="windMode">按入 · 上链</button>
+      <button id="setMode">拉出 · 调时</button>
+      <button id="xray">透视传动</button>
+      <button id="macro">微距</button>
+    </div>
+    <div class="labRow" id="labTurn">
+      <button id="minus" aria-label="反向微调">−</button>
+      <button id="knurl" aria-label="旋转表冠，左右拖动或使用方向键"><span>左右拖动表冠</span></button>
+      <button id="plus" aria-label="正向微调">+</button>
+      <button id="wholeTurn">转一圈</button>
+    </div>
+  </div>
+</div>
 <div id="director" hidden>
   <div class="row"><small id="directSource"></small><button id="stopGuide" aria-label="结束讲解并清除高亮">结束 ×</button></div>
   <strong id="directTitle"></strong><div id="caption"></div>

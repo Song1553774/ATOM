@@ -1,4 +1,5 @@
 import { pose } from "./motion.js";
+import { describeCrown, validCrown, displayTime } from "./crown.js";
 export const stages = [
   [0, "整表", "表冠位于三点，六点为小秒盘"],
   [0.001, "表带舒展", "折叠扣打开，链节沿销轴依次伸展"],
@@ -16,12 +17,15 @@ export const stages = [
 
 // Label, viewing command, assembly variable and a fact shared by both guides.
 export const parts = {
+  motionWorks: ["拨针轮系", "front", "dial", "跨轮把分针的转动按 12∶1 传给时针。教学拆装时拨针轮系随表盘移开。"],
+  clutch: ["离合轮", "side", "train", "离合轮沿柄轴滑动，按入时接通上链传动，拉出时接通拨针轮系。"],
+  yoke: ["拨叉", "front", "train", "拉出或按回表冠时，拨叉绕支点摆动，推动离合轮切换档位。"],
   body: ["中壳", "side", null, "中壳支承表耳和机芯，拆装时作为定位基准。"],
   crown: [
     "表冠与柄轴",
     "side",
     "crown",
-    "柄轴连接表冠和机芯，拆解时从三点方向退出。",
+    "按入表冠可上链，拉出一档可调时。拆解时柄轴从三点方向完全退出。",
   ],
   bezel: ["表圈", "explode", "bezel", "表圈环绕前镜，沿表壳轴线分离。"],
   glass: [
@@ -185,6 +189,7 @@ export function describe(ctx) {
     Math.round(t * 100) + "%",
     t > 0 ? "拆装停表" : running ? "走时中" : "已暂停",
     reverse ? "回装方向" : "",
+    ctx.crown ? (ctx.crown.setting?"调时档 ":"上链档 ")+displayTime(ctx.crown.seconds) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -197,6 +202,7 @@ export function describe(ctx) {
       : "下一阶段为" + stages[!band && i < 4 ? 4 : i + 1][1] + "。";
   return {
     summary,
+    ...(ctx.crown ? {crown:describeCrown(ctx.crown)} : {}),
     selectedState: status[selected?.[2]],
     selected: selected?.[0] || "未点选",
     fact: selected?.[3],
@@ -213,6 +219,7 @@ export function validScene(ctx) {
     ctx.t <= 1 &&
     (ctx.part === null ||
       (typeof ctx.part === "string" && Object.hasOwn(parts, ctx.part))) &&
+    (ctx.crown===undefined || (ctx.t===0 && validCrown(ctx.crown))) &&
     ["running", "band", "reverse"].every((k) => typeof ctx[k] === "boolean")
   );
 }

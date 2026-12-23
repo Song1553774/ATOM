@@ -227,7 +227,7 @@ export function batch(root) {
   const lists = new Map();
   root.traverse((o) => {
     if (!o.isMesh || o.material.transparent) return;
-    const key = o.geometry.id + ":" + o.material.id;
+    const key = o.geometry.id + ":" + o.material.id + ":" + (o.crownLayer ?? "");
     if (!lists.has(key)) lists.set(key, []);
     lists.get(key).push(o);
   });
@@ -240,6 +240,7 @@ export function batch(root) {
       items.length,
     );
     o.castShadow = o.receiveShadow = true;
+    o.crownLayer = items[0].crownLayer;
     o.frustumCulled = false;
     root.add(o);
     for (const i of items) i.visible = false;

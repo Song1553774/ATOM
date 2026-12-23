@@ -4,6 +4,9 @@ import { stages, returning } from "./context.js";
 import { inspection } from "./inspection.js";
 import { installPicking } from "./pick.js";
 import { installGuide } from "./guide-ui.js";
+import { installCrown } from "./crown-ui.js";
+import { markLayers, crownView } from "./crown-view.js";
+import { clockSeconds } from "./crown.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio, m, useCrystalReflection } from "./studio.js";
@@ -33,6 +36,7 @@ const world = group(scene),
   cal = calibre(head),
   band = bracelet(world);
 m.mark.emissive.setHex(0x494337);
+markLayers(body,cal);
 const sync = batch(head),
   reduce = matchMedia("(prefers-reduced-motion:reduce)");
 const slider = $("#progress"),
@@ -77,7 +81,8 @@ const closeups = {
 function layout() {
   const p = pose(progress);
   band(p, hasBand && progress < 0.29);
-  body.crown.position.x = 16 * p.crown;
+  body.crown.position.x = 16 * p.crown + 1.55 * lab.state.pull;
+  body.crown.rotation.x = -2 * Math.PI * lab.state.turns;
   body.crown.position.y = -24 * p.plates;
   body.bezel.position.z = 65 * p.bezel;
   body.glass.position.z = 88 * p.glass;
@@ -167,7 +172,7 @@ function ui() {
   for (const id of ["home", "cut", "explode"])
     $("#" + id).classList.toggle(
       "active",
-      mode !== "power" && id === (progress === 0 ? "home" : progress < 0.8 ? "cut" : "explode"),
+      !lab.active && mode !== "power" && id === (progress === 0 ? "home" : progress < 0.8 ? "cut" : "explode"),
     );
   select.value = mode;
 }
@@ -191,6 +196,12 @@ function framing() {
     gear: [[0.08, 0.35, 1], [-2, 5, 0], 28],
     back: [[-0.1, 0.07, -1], [0, 0, -1], 53],
   };
+  if(lab.active){
+    const compact=innerHeight<=600&&cam.aspect>=1.2;
+    const narrow=phone&&!compact;
+    const size=lab.macro?Math.max(28,(narrow?34:47)/cam.aspect):Math.max(69,(narrow?54:72)/cam.aspect);
+    return view([0.21,-0.13,1],lab.macro?[11,1.5,1]:[2,0,0],size,narrow?0:compact?0.17:0.12);
+  }
   if (mode === "power" && reduce.matches)
     return view([0, 0, 1], [-2, 0, 0], 43 * Math.max(1, 1.1 / cam.aspect));
   if (mode === "power") {
@@ -285,13 +296,14 @@ function setCamera() {
     innerWidth,
     innerHeight,
     -innerWidth * viewX,
-    mobile() ? -innerHeight * 0.035 : 0,
+    lab.active ? (mobile()&&cam.aspect<1.2?-0.07:0.035)*innerHeight : mobile() ? -innerHeight * 0.035 : 0,
     innerWidth,
     innerHeight,
   );
   controls.update();
 }
 function focus(key, smooth = true) {
+  if(key!=="crown")lab.leave();
   detailMove = null;
   inspector.clear();
   outro = tour = 0;
@@ -304,14 +316,14 @@ function focus(key, smooth = true) {
   };
   tween = smooth && !reduce.matches ? 0 : 1;
   manual = false;
-  mode = key;
+  mode = key==="crown"?"front":key;
   dirty = true;
 }
 let goal = 1,
   hold = 0,
   previousBand = true;
 function restoreBand() {
-  if (["front", "back", "clasp", "link"].includes(mode)) hasBand = previousBand;
+  if (lab.active || ["front", "back", "clasp", "link"].includes(mode)) hasBand = previousBand;
 }
 function go(end, cinema = false) {
   restoreBand();
@@ -507,6 +519,7 @@ function frame(now) {
   }
   const live = running && progress === 0 && !demo.paused;
   time = advanceTime(time, elapsed, live, progress);
+  lab.advance(dt);
   if (!dirty && !live && !repaint) return;
   repaint = false;
   if (dirty) {
@@ -524,8 +537,8 @@ function frame(now) {
       });
     }
   }
-  if (time !== lastTick) {
-    cal.tick(time);
+  if (time !== lastTick || dirty) {
+    cal.tick(time, lab.state);
     lastTick = time;
   }
   sync(dirty);
@@ -560,6 +573,7 @@ const openGuide = installGuide(
       band: hasBand,
       running,
       reverse: progress > 0 && reverse,
+      ...(lab.active ? {crown:lab.snapshot()} : {}),
     };
   },
   (action) => {
@@ -571,9 +585,17 @@ const openGuide = installGuide(
       select.dispatchEvent(new Event("change"));
     }
   },
-  (...args) => demo.start(...args),
+  (...args) => {
+    if(lab.active)go(0);
+    demo.start(...args);
+  },
+  (command)=>lab.command(command),
 );
 const picking = installPicking(canvas, cam, world, body, cal, (hit) => {
+  if(lab.active){
+    if(!hit)go(0);
+    return;
+  }
   if (hit) {
     if (demo.active) demo.pause();
     if (direction || outro) pause();
@@ -605,6 +627,38 @@ const demo = director(scene, picking, {
   },
 });
 const inspector = inspection(cam, picking, demo, openGuide, zoomPart);
+const crownPoint = V();
+const lab = installCrown({
+  canvas,
+  ready:()=>progress===0&&!direction&&!film&&!demo.active,
+  highlight:on=>{
+    if(!inspector.active&&!demo.active)demo.preview(on?"crown":null,body.crown);
+  },
+  hit(x,y,hover){
+    crownPoint.set(23.4,0,0).applyMatrix4(body.crown.matrixWorld).project(cam);
+    const d=Math.hypot(x-innerWidth*(1+crownPoint.x)/2,y-innerHeight*(1-crownPoint.y)/2);
+    const radius=innerHeight*7/cam.position.distanceTo(controls.target);
+    if(d>radius*1.5+8)return false;
+    if(hover)return d<radius;
+    return picking.hit(x,y)?.id==="crown";
+  },
+  focus(){
+    demo.stop();
+    restoreBand();
+    previousBand=hasBand;
+    pause();
+    film=paused=false;
+    progress=0;
+    hasBand=false;
+    focus("crown");
+  },
+  home:()=>go(0),
+  redraw:()=>{dirty=true},
+  seconds:()=>clockSeconds(time),
+  reduced:()=>reduce.matches,
+  ask:()=>openGuide("crown"),
+  tint:crownView(head),
+});
 const guideView = new T.PerspectiveCamera();
 const guidePanel = $("#guidePanel");
 new MutationObserver(() => { dirty = true; }).observe(guidePanel, {
@@ -650,6 +704,7 @@ function studyView(key) {
 }
 mountAcademy("m01", {
   prepare() {
+    if(lab.active)go(0);
     inspector.clear();
     if ($("#guidePanel").open) $("#guidePanel").close();
     demo.stop();

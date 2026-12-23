@@ -896,3 +896,50 @@ body.directing #partsKey {
 }
 #guidePanel #examples button[data-demo]:after{content:"▶ 演示";font-size:11px;flex:none;color:#ffb985;margin-left:8px}
 #guidePanel #examples button[data-demo]:hover{border-color:#ffb985}
+
+/* Keep the normal transport available until the crown takes control. */
+#enterCrown {color:var(--warm);margin-right:auto;padding:3px 10px;border:1px solid #e6ad6e66;border-radius:5px}
+body.crowning :is(aside,footer,#status), body:has(#guidePanel[open]) #crownLab {display:none}
+#crownLab {font-size:14px;--mint:#75e6ce}
+#labDock,#lessonBox {position:fixed;z-index:2;background:#0c121aef;border:1px solid #bdd4ea35;border-radius:14px;box-shadow:0 12px 40px #0004}
+#labDock {bottom:3%;left:50%;transform:translateX(-50%);width:min(460px,95vw);padding:12px}
+#lessonBox {left:3.5%;top:42%;transform:translateY(-50%);width:clamp(245px,22vw,306px);padding:20px}
+.labRow,#predictions:not([hidden]) {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#labActions[hidden] {display:none}
+#lessonBox strong {letter-spacing:2px;color:var(--warm)}
+#exitCrown {color:#bdc5ce;font-size:13px}
+#labClock {font:500 36px/1.5 Consolas,monospace;letter-spacing:1px}
+#labRoute {color:var(--mint);line-height:1.7}
+#labStats {font-variant-numeric:tabular-nums;border-top:1px solid var(--line);margin:12px 0 6px;padding-top:10px}
+#labTip {color:#bfccd8;min-height:3.2em}
+#labActions,#labTurn,#predictions {margin-top:12px}
+#labActions button,#labDock button,#predictions button {flex:1;min-height:36px;border:1px solid var(--line);background:#ffffff08;border-radius:6px;white-space:nowrap}
+#crownLab button:is(:hover,:focus-visible) {border-color:var(--warm)}
+#labDock button[aria-pressed=true],#labActions #labQuiz {color:#141719;background:var(--warm);border-color:transparent}
+#labDock #xray[aria-pressed=true] {background:var(--mint)}
+#labDock :is(#minus,#plus) {font-size:21px;flex:0 0 38px}
+#labDock #knurl {touch-action:none;cursor:ew-resize;flex:3;background:repeating-linear-gradient(90deg,#9cacb552 0 2px,#151d27 2px 5px,#60718277 5px 6px,#080e14 6px 9px);user-select:none}
+#knurl span {background:#080e14d9;padding:5px 10px;font-size:13px}
+#wholeTurn {min-width:53px}
+#view[data-hover=crown] {cursor:ns-resize}
+#view[data-hover=crown] ~ footer #enterCrown {background:#183831;border-color:#75e6ce;color:#75e6ce}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+  #lessonBox {left:3%;top:104px;transform:none;width:94%;padding:10px 14px}
+  #crownLab {font-size:12px}
+  #labClock {position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:18px}
+  #labStats,#labRoute {display:inline-block;margin:5px 8px 0 0;border:0;padding:0}
+  #labTip {min-height:0}
+  #labActions,#predictions {margin-top:6px}
+  #labDock {bottom:max(10px,env(safe-area-inset-bottom));padding:8px}
+  #labTurn {margin-top:7px}
+}
+@media(max-height:600px) and (min-aspect-ratio:6/5) {
+  #lessonBox {top:24%;left:2%;transform:none;width:32%;padding:9px;font-size:11px;max-height:72%;overflow:auto}
+  #labClock {position:static;transform:none;font-size:17px}
+  #labDock {left:67%;width:63%;font-size:12px;bottom:6px;padding:6px}
+  #labTurn {margin-top:5px}
+}
+@media(max-width:370px){
+  #enterCrown {padding-inline:4px}
+  #labDock button {font-size:11px}
+}

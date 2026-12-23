@@ -40,6 +40,9 @@ export const commandsPrompt = [
 ].join("\n");
 
 const names = {
+  motionWorks: "拨针轮系|跨轮|时轮",
+  clutch: "离合轮",
+  yoke: "拨叉",
   body: "表壳|中壳",
   crown: "表冠|柄轴",
   bezel: "表圈",

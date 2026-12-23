@@ -5,10 +5,11 @@ import {
   memoryReply,
 } from "../memory-client.js";
 import { isCommand, localSteps } from "./directives.js";
+import { crownCommand } from "./crown.js";
 import { describe, parts } from "./context.js";
 import { topics, validGuide, localAnswer, suggestions } from "./guide.js";
 
-export function installGuide(snapshot, onObserve, execute) {
+export function installGuide(snapshot, onObserve, execute, operate) {
   const el = (id) => document.getElementById(id);
   const online = document.documentElement.hasAttribute("data-watch-online");
   const panel = el("guidePanel"),
@@ -55,13 +56,13 @@ export function installGuide(snapshot, onObserve, execute) {
   function open(part = null) {
     scene = snapshot(part);
     const ctx = describe(scene);
-    el("guideTitle").textContent = part ? parts[part][0] : "腕表问答";
+    el("guideTitle").textContent = scene.crown ? "表冠实验" : part ? parts[part][0] : "腕表问答";
     el("sceneNote").textContent = ctx.summary;
     el("examples").replaceChildren();
-    el("commandHint").textContent = part
+    el("commandHint").textContent = scene.crown ? "可输入「调到下午三点半」「向前调15分钟」或询问当前传动原理。" : part
       ? "选择带演示的问题，导师会切换镜头并高亮相关零件。"
       : "直接输入操作指令会执行演示，提问只讲解。";
-    for (const item of suggestions(part)) {
+    for (const item of scene.crown ? [] : suggestions(part)) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.demo = part;
@@ -78,7 +79,7 @@ export function installGuide(snapshot, onObserve, execute) {
       };
       el("examples").append(button);
     }
-    for (const q of part
+    for (const q of scene.crown ? ["现在调了多少分钟？","为什么调时不停秒？","展示离合轮","调到下午三点半","开始表冠实验"] : part
       ? ["现在是哪一步？", "高亮它并讲解"]
       : [
           "动力从哪里来？",
@@ -86,6 +87,7 @@ export function installGuide(snapshot, onObserve, execute) {
           part ? "高亮它并讲解" : "拆到70%并高亮夹板",
           "切到摆轮微距并高亮摆轮",
           "播放完整拆装演示",
+          "开始表冠实验",
         ]) {
       const button = document.createElement("button");
       button.textContent = q;
@@ -115,6 +117,15 @@ export function installGuide(snapshot, onObserve, execute) {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || request) return;
+    if(scene.crown)scene=snapshot(scene.part);
+    const command=crownCommand(text);
+    if(command){
+      history.push({text,answer:"已收到表冠操作指令，结果以模型为准。",scene,action:"none"});
+      if(history.length>4)history.shift();
+      panel.close();
+      operate(command);
+      return;
+    }
     const demo = selectedDemo;
     const current = (request = new AbortController());
     basis.textContent = "";

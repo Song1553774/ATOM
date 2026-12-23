@@ -34,7 +34,7 @@ export const topics = {
   ],
   side: [
     "表冠与壳肩",
-    "三点位置的表冠与柄轴相连。拆解时柄轴沿侧向退出。上链过程仅作结构示意。",
+    "三点位置的表冠与柄轴相连。按入上链，拉出一档调时。表冠转一圈对应调时一小时，分针转360°，时针转30°。本教学机芯不设停秒，未模拟储能。",
     /表冠|柄轴|上链/,
   ],
   cut: [
@@ -55,6 +55,15 @@ export const topics = {
 };
 export function localAnswer(text, scene, history = []) {
   const context = scene && describe(scene);
+  if(context?.crown && /现在|刚才|多少|当前|调时|调表|拨针|表冠|上链|离合|换档|时针|分针|小秒|不停秒|传动|为什么|怎么操作/.test(text)){
+    const c=context.crown;
+    let detail=c.原理;
+    if(/秒针|停秒|摆轮/.test(text))detail="本机芯没有停秒杆。拨针只改变时分针的位置，小秒针仍由四轮带动，走时暂停时它也暂停。";
+    else if(/上链.*(圈|多少)/.test(text))detail="正向上链共 "+c.正向上链圈数+" 圈。反向为空转，本实验不计算储能。";
+    else if(/多少|几分|几度|刚才|转角|比值|一圈/.test(text))detail="本轮手调 "+c.手动调整分钟+" 分钟，分针 "+c.分针手动角度+"°，时针 "+c.时针手动角度+"°。分针转一圈，时针转 30°，转角比是 12∶1。";
+    else if(/离合|换档|传动|上链/.test(text))detail=c.传动路径+"。拉出表冠，拨叉推动离合轮切换到拨针轮；按回则接入上链轮系。这里只演示传动，不计算储能。";
+    return {answer:context.summary+"。"+detail,action:"none"};
+  }
   const selected = parts[scene?.part];
   if (context && /现在|下一步|当前|这一步|接下来|为什么停/.test(text)) {
     const state = context.state.filter((item) => item.includes("进度"));
@@ -147,6 +156,9 @@ export function validGuide(value) {
 // Each pair names a visible mechanical relationship. Scripts stay local even
 // when the explanation is supplied by the online tutor.
 const related = {
+  motionWorks: ["hour","时针和分针的转角有什么关系？"],
+  clutch: ["yoke","哪个零件推动离合轮换档？"],
+  yoke: ["clutch","拨叉摆动会带动什么？"],
   body: ["crown", "表冠从哪一侧穿过中壳？"],
   crown: ["body", "退出柄轴时，哪个部件保持定位？"],
   bezel: ["glass", "表圈和表镜怎样分离？"],
