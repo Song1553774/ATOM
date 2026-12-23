@@ -68,7 +68,9 @@ const video = intro.querySelector("video");
 const sound = document.getElementById("sound");
 const replay = document.getElementById("replay");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let playRequest = 0;
 function finish() {
+  playRequest++;
   video.pause();
   intro.close();
 }
@@ -77,13 +79,23 @@ function audioMode(muted) {
   sound.textContent = muted ? "开启声音" : "静音";
 }
 async function showIntro(manual) {
+  const request = ++playRequest;
   intro.showModal();
   audioMode(!manual);
   video.currentTime = 0;
   try {
+    // Allow layout and the first paint to settle before starting the media
+    // clock. Keep manual replay inside the user gesture for audible playback.
+    if (!manual) {
+      video.preload = "auto";
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      if (request !== playRequest) return;
+    }
     await video.play();
-  } catch (error) {
-    if (error.name !== "AbortError") finish();
+  } catch {
+    if (request === playRequest) finish();
   }
 }
 sound.onclick = () => audioMode(!video.muted);

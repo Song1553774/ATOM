@@ -4,12 +4,14 @@ import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 // Use the original surface depth, before display conversion. All scene units
 // and focus distances use camera space, including at non-default zoom.
-export function lens(renderer, scene, camera) {
+export function lens(renderer, scene, camera, film = false) {
   const size = new T.Vector2();
   const depth = new T.DepthTexture(1, 1);
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
   const target = new T.WebGLRenderTarget(1, 1, {
     depthTexture: depth,
+    generateMipmaps: film,
+    minFilter: film ? T.LinearMipmapLinearFilter : T.LinearFilter,
     type: hdr ? T.HalfFloatType : T.UnsignedByteType,
     samples: Math.min(4, renderer.capabilities.maxSamples),
   });
@@ -82,6 +84,8 @@ ${transport}
       vertexShader,
       depthTest: false,
       depthWrite: false,
+      premultipliedAlpha: film,
+      defines: film ? { FILM: 1 } : {},
       fragmentShader:
         shared +
         `
@@ -93,17 +97,31 @@ ${transport}
  vec2 pixel=1./resolution;
  vec4 surface=texture2D(image,coord);
  vec3 color=surface.rgb;
+ #ifdef FILM
+ // The beauty alpha carries roughness, so use depth to matte the studio.
+ float coverage=step(z,clip.y*.995);
+ #endif
  float weight=1.;
  vec2 dir=vec2(1.,0.);
- for(int i=0;i<20;i++){
+ #ifdef FILM
+ const int taps=48;
+ #else
+ const int taps=20;
+ #endif
+ for(int i=0;i<taps;i++){
  dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
- float r=sqrt((float(i)+.5)/20.);
+ float r=sqrt((float(i)+.5)/float(taps));
 
  if(blur*resolution.y>.42){
  vec2 sampleUV=coord+dir*r*blur*resolution.y*pixel;
  float sampleDepth=distanceAt(sampleUV);
  float w=smoothstep(-.28,.0,sampleDepth-z);
+ #ifdef FILM
+ coverage+=step(sampleDepth,clip.y*.995)*w;
+ color+=textureLod(image,sampleUV,clamp(log2(blur*resolution.y*.24),0.,1.7)).rgb*w;
+ #else
  color+=texture2D(image,sampleUV).rgb*w;
+ #endif
  weight+=w;
  }
  }
@@ -129,9 +147,22 @@ ${transport}
    color=color*lighting.a+lighting.rgb;
  }
  color*=1.-.38*dot(coord-.5,coord-.5);
+ #ifdef FILM
+ // Narrow optical diffusion, taken from linear highlights before the display curve.
+ vec3 glow=vec3(0.);
+ for(int j=3;j<=6;j++){
+   glow+=max(textureLod(image,coord,float(j)).rgb-.28,0.)*.042;
+ }
+ coverage=clamp(coverage/weight+dot(glow,vec3(.32)),0.,1.);
+ gl_FragColor=vec4(color+glow,coverage);
+ #else
  gl_FragColor=vec4(color,1.);
+ #endif
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ #ifdef FILM
+ #include <premultiplied_alpha_fragment>
+ #endif
 
    }`,
     }),

@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const preview = process.argv.includes("--preview");
-const dir = preview ? "dist/proof" : "dist/frames";
+const dir = preview ? "dist/proof" : "dist/frames-r2";
 mkdirSync(dir, { recursive: true });
 const code = buildSync({
   entryPoints: ["film-scene.js"],
@@ -14,18 +14,20 @@ const code = buildSync({
 const browser = await chromium.launch({ channel: "msedge" });
 try {
   const page = await browser.newPage({ offline: true });
+  const errors = [];
   page.on("console", (msg) => {
-    if (msg.type() === "error") console.error(msg.text());
+    if (msg.type() === "error") errors.push(msg.text());
   });
   await page.addScriptTag({ content: code });
   const times = preview
     ? [
-        1, 2.7, 3.2, 5.7, 6.3, 7.85, 8.4, 8.65, 10, 11.4, 12, 13.9, 14.4, 15.5,
-        16.8,
+        0.75, 1.68, 2.85, 3.65, 5.2, 5.99, 6.62, 7.8, 8.3, 8.46, 8.54, 8.81,
+        9.85, 10.85, 11.5, 12.5, 13.25, 14.1, 15, 16.8,
       ]
-    : Array.from({ length: 408 }, (_, i) => i / 24);
+    : Array.from({ length: 510 }, (_, i) => i / 30);
   for (const [i, t] of times.entries()) {
     const url = await page.evaluate((t) => window.frame(t), t);
+    if (errors.length) throw new Error(errors.join("\n"));
     writeFileSync(
       dir + "/" + String(i).padStart(3, "0") + ".jpg",
       Buffer.from(url.split(",")[1], "base64"),
@@ -39,12 +41,12 @@ const ff = (...args) =>
   execFileSync(process.env.FFMPEG || "ffmpeg", ["-v", "error", "-y", ...args], {
     stdio: "inherit",
   });
-const input = ["-framerate", "24", "-i", dir + "/%03d.jpg"];
+const input = ["-framerate", "30", "-i", dir + "/%03d.jpg"];
 if (preview)
   ff(
     ...input,
     "-vf",
-    "scale=400:226,tile=3x5",
+    "scale=360:202,tile=4x5",
     "-frames:v",
     "1",
     "dist/proof.jpg",
@@ -74,17 +76,29 @@ else {
     "-crf",
     "16",
     "-vf",
-    "eq=contrast=1.095:brightness=0.012:saturation=1.18",
+    "eq=contrast=1.13:brightness=0.038:saturation=1.17",
     "dist/ATOM-Twelve.mp4",
   );
   ff(
     "-i",
     "dist/ATOM-Twelve.mp4",
     "-vf",
-    "scale=1280:720",
+    "scale=1280:720:flags=lanczos",
     ...encode,
     "-crf",
-    "20",
+    "19",
+    "-maxrate",
+    "3900k",
+    "-bufsize",
+    "5200k",
+    "-g",
+    "30",
+    "-refs",
+    "2",
+    "-bf",
+    "2",
+    "-tune",
+    "fastdecode",
     "-c:a",
     "copy",
     "assets/twelve.mp4",
