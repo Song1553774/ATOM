@@ -162,3 +162,31 @@ test("watch action reports actual model and token counts to the evaluator", asyn
   assert.ok(answer);
   assert.equal(meta.totalTokens, 77);
 });
+test("assembly feedback follows the six actual steps and cannot reverse the direction", async () => {
+  for (const reverse of [false, true]) {
+    for (const step of ["固定螺钉", "夹板", "轮系"]) {
+      const task = { kind: "train", step, reverse, mistakes: 1 };
+      const reply = await api.academyPlan(
+        task,
+        upstreamReply({ focus: "dependency" }),
+      );
+      assert.equal(reply?.basis, "model");
+      assert.ok(
+        reply.answer.startsWith(
+          (reverse ? "回装" : "拆解") +
+            "阶段，当前应" +
+            (reverse ? "装回" : "拆下") +
+            step,
+        ),
+      );
+      assert.doesNotMatch(reply.answer, reverse ? /拆下|拆解/ : /回装|装回/);
+      assert.equal(
+        await api.academyPlan(
+          task,
+          upstreamReply({ answer: "先回装固定螺钉" }),
+        ),
+        null,
+      );
+    }
+  }
+});

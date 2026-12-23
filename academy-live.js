@@ -39,7 +39,13 @@ try {
       if (mode === "timeout") return;
       if (mode === "delay") await new Promise((r) => setTimeout(r, 1200));
       const reply = system.includes('"focus"')
-        ? { focus: system.includes('"beat"') ? "beat" : "transfer" }
+        ? {
+            focus: system.includes('"beat"')
+              ? "beat"
+              : system.includes('"dependency"')
+                ? "dependency"
+                : "transfer",
+          }
         : mode === "command"
           ? {
               answer: "拆开并高亮夹板",
@@ -230,7 +236,13 @@ try {
   assert.ok((await p.innerText("#acExtra")).includes("理论计算"));
   await click("acTrain");
   await click("ac-plates");
-  await coach("拆装纠错", "先移除固定螺钉", /螺钉|螺丝/);
+  await coach(
+    "拆装纠错",
+    "拆解时先移除固定螺钉，不能先抬夹板",
+    /^拆解阶段，当前应拆下固定螺钉。螺钉仍固定着夹板/,
+  );
+  assert.equal(rows.at(-1).source, "在线 AI 选题");
+  assert.equal(rows.at(-1).basis, "model");
   await click("acClose");
   mode = "command";
   await click("guide");

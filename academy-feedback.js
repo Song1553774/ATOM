@@ -1,6 +1,6 @@
 // Keep mechanical facts under the same local rules as grading. The tutor
 // chooses the follow-up; it cannot replace a measurement or change the score.
-import { diagnosis, watchReading } from "./academy.js";
+import { diagnosis, stages, watchReading } from "./academy.js";
 export function evidenceGuide(data) {
   if (data.kind === "diagnosis") {
     const { n, score } = data;
@@ -55,6 +55,44 @@ export function evidenceGuide(data) {
         beat: "连续单步两次，摆轮和小秒针各有什么变化？",
         ratio: "四轮转一圈时，二轮转过多少度？",
         release: "小秒针一圈要经过多少次释放？每次前进多少度？",
+      },
+    };
+  }
+  if (data.kind === "train") {
+    const { step, reverse, mistakes } = data;
+    const stage = stages.find(([, name]) => step === name);
+    if (!stage) return null;
+    const [id] = stage;
+    const reasons = reverse
+      ? {
+          train: "轮系的轴端需要先对位，夹板才能落座。",
+          plates: "夹板要先支承轮轴，螺钉才能将它固定。",
+          screws: "夹板已就位，拧紧螺钉才能固定夹板。",
+        }
+      : {
+          screws: "螺钉仍固定着夹板，不能直接抬起夹板。",
+          plates: "夹板仍在支承轮轴，抬离它后才能取出轮系。",
+          train: "夹板已移开，轮轴不再受夹板约束。",
+        };
+    const summary =
+      (reverse ? "回装阶段，当前应装回" : "拆解阶段，当前应拆下") +
+      step +
+      "。" +
+      reasons[id];
+    return {
+      summary,
+      basis: "model",
+      context:
+        summary +
+        " 已错序 " +
+        mistakes +
+        " 次。首次可观察零件关系，多次错序可回顾操作顺序。",
+      questions: {
+        dependency: "夹板和螺钉分别负责支承和固定什么？",
+        order: reverse
+          ? "从轮系开始，这三个部件应按什么顺序归位？"
+          : "从固定螺钉开始，这三个部件应按什么顺序移开？",
+        observe: "观察当前画面，轮轴的上端是否还在夹板内？",
       },
     };
   }

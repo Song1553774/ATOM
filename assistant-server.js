@@ -72,14 +72,7 @@ export async function academyPlan(body, send = fetch, onMeta = () => {}) {
     Number.isInteger(mistakes) &&
     bounded(mistakes, 999)
   )
-    facts =
-      "教学模型按螺钉、夹板、轮系拆开，回装顺序相反。当前" +
-      (reverse ? "回装" : "拆解") +
-      "应操作" +
-      step +
-      "，错序 " +
-      mistakes +
-      " 次。解释先后依赖。";
+    guided = evidenceGuide(body);
   if (
     kind === "defense" &&
     exact("kind n angle gap score reason") &&
