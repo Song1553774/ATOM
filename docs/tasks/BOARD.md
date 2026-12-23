@@ -32,7 +32,7 @@
 | TASK-025 | M01 点选、状态讲解与追问 | P0 | Codex | REVIEW | `cd46a36` | watch/、assistant-server.js | [任务书](review/TASK-025.md) · [交接](../handoff/TASK-025.md) |
 | TASK-026 | M01 自然语言演示与同步讲解 | P0 | Codex | REVIEW | `2ac5fcd` | watch/、assistant-server.js | [任务书](review/TASK-026.md) · [交接](../handoff/TASK-026.md) |
 | TASK-027 | V12 与 M01 统一模型库 | P0 | Codex | REVIEW | `84cf5c5` | gallery、构建、本地服务、封面 | [任务书](review/TASK-027.md) · [交接](../handoff/TASK-027.md) |
-| TASK-028 | 双模型开场影片与 R3 精修 | P0 | Codex | REVIEW | 105ee03 | film、gallery、构建与入口 | [任务书](review/TASK-028.md) · [交接](../handoff/TASK-028.md) |
+| TASK-028 | 双模型开场影片与 R4 精修 | P0 | Codex | REVIEW | 105ee03 | film、gallery、构建与入口 | [任务书](review/TASK-028.md) · [交接](../handoff/TASK-028.md) |
 | TASK-029 | 双模型 AI 实验与评测 | P0/P1 | Codex | ACTIVE | 8384c15 | academy、导师、腕表与实验 | [任务书](active/TASK-029.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。

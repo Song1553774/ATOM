@@ -8,7 +8,7 @@
 
 **M01 复验**　[017–019 复验与修复](docs/handoff/M01-017-019-recheck.md) 由 Codex 完成。四个轴位、针盘间隙、表冠字标与钢带已复查。三个专项、GLB 传动回读、150 项单测、构建、腕表离线、模型库切换与 V12 离线回归通过。未调用真实 API。
 
-**最新交付**　[TASK-028 R3](docs/handoff/TASK-028.md) 实现 132f179。片头在 8.5 秒通过共用轴承特写从 V12 过渡到 M01。访问 http://127.0.0.1:4173/atom 或 dist/ATOM-Twelve-R3.html。成片 dist/ATOM-Twelve.mp4，逐帧审片 dist/ATOM-Review.html。待用户审查。
+**最新交付**　[TASK-028 R4](docs/handoff/TASK-028.md) 实现 06d1b84。进气口内壁反光已收敛，十二刻度追光向轴心聚拢。网页和审片升至 1080p，本机 Edge 四种工况各 510 帧，均零掉帧。入口 http://127.0.0.1:4173/atom 或 dist/ATOM-Twelve-R4.html，母版 dist/ATOM-Twelve-4K.mp4，逐帧对比 dist/ATOM-Review.html。待用户审查和展机复测。
 
 **上一交付**　[TASK-026](docs/handoff/TASK-026.md) 实现 9651345。三条组合指令已通过真实 API 和浏览器复测，转 REVIEW。在线 http://127.0.0.1:4173/watch ，离线包 dist/ATOM-M01-Director.zip。
 
