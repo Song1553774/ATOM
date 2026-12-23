@@ -2,7 +2,9 @@
 
 ## 下一位接手者先看这里
 
-**最新交付**　[TASK-025](docs/handoff/TASK-025.md) 实现 8270259，已完成真实 API 四轮复测，等待用户审查。在线入口 http://127.0.0.1:4173/watch ，最新离线包 dist/ATOM-M01-Interactive.zip。之前的 Showcase 包保留为 023–024 快照。
+**最新交付**　[TASK-026](docs/handoff/TASK-026.md) 实现 9651345。三条组合指令已通过真实 API 和浏览器复测，转 REVIEW。在线 http://127.0.0.1:4173/watch ，离线包 dist/ATOM-M01-Director.zip。
+
+**上一交付**　[TASK-025](docs/handoff/TASK-025.md) 实现 8270259，已完成真实 API 四轮复测，等待用户审查。在线入口 http://127.0.0.1:4173/watch ，当时的离线包 dist/ATOM-M01-Interactive.zip。之前的 Showcase 包保留为 023–024 快照。
 
 **当前任务 · M01**　017–019 已复核通过。[020 机械](docs/handoff/TASK-020.md)、[021 运镜](docs/handoff/TASK-021.md)、[022 灯光](docs/handoff/TASK-022.md) 已本地实施自测，待用户审查。150 项单测、构建、离线腕表、V12、GLB 导出和专项检查通过。未验证现场投影、性能和连续碰撞。[023 国赛展示](docs/handoff/TASK-023.md) 和 [024 腕表问答](docs/handoff/TASK-024.md) 已交付 REVIEW。本机断网三轮及真实 API 联调通过。离线包位于 dist/ATOM-M01-Showcase.zip，在线入口为 http://127.0.0.1:4173/watch 。现场设备尚未测试。
 
