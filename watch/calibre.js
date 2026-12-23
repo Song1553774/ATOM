@@ -16,7 +16,7 @@ import {
   ridgePrism,
   facet,
 } from "./parts.js";
-import { train, rate } from "./motion.js";
+import { train, rate, releasedTime } from "./motion.js";
 import {
   slotScrew,
   jewelBearing,
@@ -206,6 +206,8 @@ export function calibre(root) {
       ring(g, m.turn, 1.31, 0, 0.1, 0.43);
     }
     ring(g, m.turn, 0.38, 0, -alt[i], 2.63, 0.045);
+    // Shoulder between the arbor end (1.315) and the sample tip (2.15).
+    if (i === 4) ring(g, m.turn, 0.14, 0, 1.71 - alt[i], 0.87, 0.006);
     ring(g, m.pale, 0.79, 0.36, 0.24, 0.23);
   }
   const bal = group(root, -10.44, -1.37, 0.55),
@@ -217,6 +219,18 @@ export function calibre(root) {
   radial(rim, 12, 4.59, 0.62, (n) => ring(n, m.smoke, 0.135, 0, 0, 0.12));
   const spring = spiral(bal, 3.63, 11, -0.25, 0.063, m.blue);
   spring.userData.moving = true;
+  // Twist the tube about its arbor. TubeGeometry UV.x measures arc length.
+  const { position, normal, uv } = spring.geometry.attributes;
+  const rest = position.array.slice(), normals = normal.array.slice();
+  function wind(angle) {
+    for (let i = 0; i < position.count; i++) {
+      const a = angle * (1 - uv.getX(i)), c = Math.cos(a), s = Math.sin(a);
+      const j = 3 * i;
+      position.setXY(i, c * rest[j] - s * rest[j + 1], s * rest[j] + c * rest[j + 1]);
+      normal.setXY(i, c * normals[j] - s * normals[j + 1], s * normals[j] + c * normals[j + 1]);
+    }
+    position.needsUpdate = normal.needsUpdate = true;
+  }
   bearing(bal, 0, 0, 0.71, 0.78);
   const fork = group(root, -8.59, -7.41, 0.64);
   fork.userData.moving = true;
@@ -393,13 +407,13 @@ export function calibre(root) {
     fork,
     screws,
     tick(t) {
-      const time = t + 36632,
+      const time = releasedTime(t) + 36632,
         phase = t * Math.PI * 5;
       hour.rotation.z = (-time * tau) / 43200;
       minute.rotation.z = (-time * tau) / 3600;
       small.rotation.z = (-time * tau) / 60;
       rim.rotation.z = 3.5 * Math.sin(phase);
-      spring.scale.setScalar(1 + 0.059 * Math.sin(phase));
+      wind(rim.rotation.z);
       fork.rotation.z = 0.14 * Math.tanh(7 * Math.cos(phase));
       rotors.forEach(
         (g, i) => (g.rotation.z = (train[i].phase || 0) + time * tau * rate[i]),

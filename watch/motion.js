@@ -9,7 +9,7 @@ export const pose = (t) => ({
   detach: ease(t, 0.205, 0.29),
   crown: ease(t, 0.29, 0.38),
   bezel: ease(t, 0.32, 0.54),
-  glass: ease(t, 0.37, 0.61),
+  glass: ease(t, 0.32, 0.54),
   back: ease(t, 0.36, 0.59),
   hands: ease(t, 0.46, 0.65),
   dial: ease(t, 0.54, 0.71),
@@ -51,5 +51,25 @@ for (let k = 1; k < train.length; k++) {
   // At zero, a tooth centre meets a space on the next pinion.
   const alpha = Math.atan2(b.y - a.y, b.x - a.x);
   b.phase =
-    alpha + Math.PI + (Math.PI - a.teeth * (alpha - (a.phase || 0))) / b.leaves;
+    alpha + Math.PI + (Math.PI + a.teeth * (alpha - (a.phase || 0))) / b.leaves;
+}
+
+// The fork switches near the middle of each beat. Hold the train between impulses.
+export function releasedTime(seconds) {
+  const beats = seconds * 5;
+  const whole = Math.floor(beats);
+  return (whole + ease(beats - whole, 0.37, 0.63)) / 5;
+}
+export const advanceTime = (time, dt, running, progress) =>
+  running && progress === 0 ? time + dt : time;
+
+const layers = [
+  [15, -52], [1, -45], [-10, -51], [-20, -43], [-11, -37],
+];
+export function spread(i, u) {
+  const [y, z] = layers[i], start = -1.25 + 0.47 * i;
+  return {
+    y: train[i].y + (y - train[i].y) * ease(u, 0.48, 1),
+    z: start - 45 * u + (z - start + 45) * ease(u, 0.6, 1),
+  };
 }

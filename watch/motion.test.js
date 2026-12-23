@@ -44,3 +44,42 @@ test("wheel pitch, alternating direction and rates from common shaft clock", () 
   near(rate[3], -1 / 60);
   near(rate[4], 1 / 6);
 });
+
+import { releasedTime, advanceTime, spread } from "./motion.js";
+test("five half-tooth releases per second keep every mesh phased", () => {
+  for (let i = 0; i <= 30; i++) {
+    const t = releasedTime(i / 5);
+    near(t * rate[4] * 360, i * 12);
+    near(releasedTime(i / 5 + 0.04), t);
+  }
+  for (const fps of [24, 60, 144]) {
+    let time = 0;
+    for (let j = 0; j < 6 * fps; j++) {
+      time = advanceTime(time, 1 / fps, true, 0);
+      const t = releasedTime(time);
+      for (let i = 1; i < train.length; i++) {
+        const a = train[i - 1], b = train[i];
+        const axis = Math.atan2(b.y - a.y, b.x - a.x);
+        const angle = k => (train[k].phase || 0) + 2 * Math.PI * rate[k] * t;
+        near(Math.cos((axis - angle(i - 1)) * a.teeth +
+          (axis + Math.PI - angle(i)) * b.leaves), -1);
+      }
+    }
+    near(releasedTime(time), 6);
+    near(advanceTime(time, 1, false, 0), time);
+    near(advanceTime(time, 1, true, 0.001), time);
+  }
+});
+test("sample all boundaries in both directions and check axial clearances", () => {
+  for (let i = 1000; i >= 0; i--) {
+    const t = i / 1000, p = pose(t);
+    assert.ok(88 * p.glass >= 65 * p.bezel);
+    assert.ok(48 * p.hands >= 32 * p.dial);
+    if (p.plates) assert.ok(32 * p.dial + 2 - (7.99 + 15 * p.plates) > 10);
+    for (const [k, g] of train.entries()) {
+      const v = spread(k, p.train);
+      if (p.train <= 0.48) near(v.y, g.y);
+      if (!p.train) near(v.z, -1.25 + 0.47 * k);
+    }
+  }
+});

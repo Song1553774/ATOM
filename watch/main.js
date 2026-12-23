@@ -4,7 +4,7 @@ import { studio, m, useCrystalReflection } from "./studio.js";
 import { calibre } from "./calibre.js";
 import { makeCase, bracelet } from "./case.js";
 import { group, batch } from "./parts.js";
-import { pose, ease, train } from "./motion.js";
+import { pose, ease, spread, advanceTime } from "./motion.js";
 const $ = (q) => document.querySelector(q);
 const canvas = $("#view"),
   scene = new T.Scene(),
@@ -76,6 +76,9 @@ function layout() {
   body.crown.position.y = -24 * p.plates;
   body.bezel.position.z = 65 * p.bezel;
   body.glass.position.z = 88 * p.glass;
+  // Move the crystal out of the optical axis only after clearing the bezel.
+  body.glass.position.x = -42 * ease(progress, 0.48, 0.55) *
+    (1 - ease(progress, 0.80, 0.89));
   body.back.position.z = -91 * p.back;
   cal.hands.position.z = 48 * p.hands;
   cal.dial.position.z = 32 * p.dial;
@@ -92,10 +95,8 @@ function layout() {
   }
   cal.base.position.z = -64 * p.train;
   cal.rotors.forEach((g, i) => {
-    const a = i * 2.15;
-    g.position.z = -1.25 + i * 0.47 - (46 + 3 * Math.cos(a)) * p.train;
-    g.position.y =
-      train[i].y + Math.sin(a + 1.5) * 4.1 * ease(p.train, 0.48, 1);
+    const { y, z } = spread(i, p.train);
+    g.position.set(g.position.x, y, z);
   });
   cal.bal.position.z = 0.55 - 33 * p.train;
   cal.fork.position.z = 0.64 - 38 * p.train;
@@ -384,7 +385,7 @@ function frame(now) {
     dirty = true;
   }
   const live = running && progress === 0;
-  if (live) time += elapsed;
+  time = advanceTime(time, elapsed, running, progress);
   if (!dirty && !live) return;
   if (dirty) {
     layout();
