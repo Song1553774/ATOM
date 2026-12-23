@@ -42,3 +42,28 @@ writeFileSync(
         "\n*/\n",
     ),
 );
+
+// The online gallery uses existing same-origin routes. The portable version
+// embeds both documents, but mounts only the selected one.
+const plate = (key) =>
+  "data:image/webp;base64," +
+  readFileSync("assets/" + key + ".webp").toString("base64");
+const gallery = read("gallery.html")
+  .replace("/*GALLERY_STYLE*/", () => read("gallery.css"))
+  .replace("/*GALLERY_SCRIPT*/", () => read("gallery.js"))
+  .replace("V12_PLATE", () => plate("v12"))
+  .replace("M01_PLATE", () => plate("m01"));
+writeFileSync(
+  "dist/ATOM-online.html",
+  gallery.replace("GALLERY_PAGES", "null"),
+);
+const pages = {
+  v12: read("dist/ATOM-V12.html"),
+  m01: read("dist/ATOM-M01.html"),
+};
+writeFileSync(
+  "dist/ATOM.html",
+  gallery.replace("GALLERY_PAGES", () =>
+    JSON.stringify(pages).replace(/</g, "\\u003c"),
+  ),
+);

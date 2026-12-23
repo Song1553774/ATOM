@@ -6,6 +6,8 @@
     "test": "node --test engine.test.js assembly.test.js commands.test.js lesson-protocol.test.js lesson-adapter.test.js language.test.js telemetry.test.js records.test.js report.test.js watch/motion.test.js",
     "build": "node build.js",
     "check": "node check.js",
+    "gallery:check": "node gallery-check.js",
+    "gallery:render": "node gallery-render.js",
     "watch:check": "node watch/check.js",
     "watch:export": "node watch/export.js",
     "bench": "node benchmark.js",

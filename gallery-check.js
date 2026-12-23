@@ -1,0 +1,111 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+const online = process.argv.includes("--server");
+const base = online
+  ? "http://127.0.0.1:4173/atom"
+  : pathToFileURL("dist/ATOM.html").href;
+const browser = await chromium.launch({ channel: "msedge" });
+try {
+  const p = await browser.newPage({
+    offline: !online,
+    viewport: { width: 1366, height: 768 },
+    reducedMotion: "reduce",
+  });
+  p.setDefaultTimeout(60000);
+  const errors = [];
+  p.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
+  p.on("request", (r) => {
+    if (
+      /^https?:/.test(r.url()) &&
+      (!online ||
+        !r.url().startsWith("http://127.0.0.1:4173/") ||
+        r.method() !== "GET")
+    )
+      errors.push(r.url());
+  });
+  await p.goto(base);
+  const shot = async (name) => {
+    if (!online) await p.screenshot({ path: "dist/gallery-" + name + ".png" });
+  };
+  const f = p.frameLocator("#viewer iframe");
+  async function ready(key) {
+    await p.waitForURL(base + "#" + key);
+    await f.locator("#modelNav").waitFor();
+    await p.locator("#loading").waitFor({ state: "hidden" });
+    assert.equal(await p.locator("#viewer iframe").count(), 1);
+    if (!online)
+      assert.equal(
+        await f
+          .locator("html")
+          .evaluate(
+            (e) =>
+              e.hasAttribute("data-deepseek") ||
+              e.hasAttribute("data-watch-online"),
+          ),
+        false,
+      );
+    console.log(
+      key,
+      await f
+        .locator("html")
+        .evaluate((e) => [
+          e.hasAttribute("data-deepseek"),
+          e.hasAttribute("data-watch-online"),
+        ]),
+    );
+  }
+  await p.waitForFunction(() =>
+    Array.from(document.images).every((i) => i.naturalWidth),
+  );
+  await shot("home");
+  if (await p.locator("#full").isVisible()) {
+    await p.click("#full");
+    await p.waitForFunction(() => !!document.fullscreenElement);
+    await p.click("#full");
+    await p.waitForFunction(() => !document.fullscreenElement);
+  }
+  await p.click("#v12Link");
+  await ready("v12");
+  await f.locator("#cut").click();
+  await f.locator("body.sectioned").waitFor();
+  await shot("v12");
+  await f.locator("#modelNav button").last().click();
+  await ready("m01");
+  await f.locator("#explode").click();
+  await f.locator('#view[data-t="1"]').waitFor();
+  await shot("m01");
+  await f.locator("#modelNav button").first().click();
+  await p.waitForURL(base + "#home");
+  await p.locator("#gallery").waitFor();
+  assert.equal(await p.locator("iframe").count(), 0);
+  await p.goBack();
+  await ready("m01");
+  await p.goForward();
+  await p.locator("#gallery").waitFor();
+  await p.setViewportSize({ width: 390, height: 844 });
+  await shot("mobile");
+  await p.click("#m01Link");
+  await ready("m01");
+  await shot("mobile-watch");
+  await f.locator("#guide").click();
+  await f.locator("#guidePanel").waitFor();
+  if (!online) {
+    await f.locator("#query").fill("拆到70%并高亮夹板");
+    await f.locator("#send").click();
+    await f.locator('#view[data-highlight="bridges"][data-t="0.7"]').waitFor();
+    await f.locator("#stopGuide").click();
+  } else await f.locator("#dismiss").click();
+  await f.locator("#modelNav button").last().click();
+  await ready("v12");
+  await shot("mobile-engine");
+  await f.locator("#modelNav button").first().click();
+  await p.locator("#gallery").waitFor();
+  assert.deepEqual(errors, []);
+  console.log(online ? "server" : "offline", "gallery passed");
+} finally {
+  await browser.close();
+}

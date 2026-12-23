@@ -331,6 +331,14 @@ if (
     };
     try {
       if (req.headers.host !== host) return fail(403);
+      if (req.method === "GET" && req.url === "/atom") {
+        const gallery = await readFile(
+          new URL("./dist/ATOM-online.html", import.meta.url),
+        );
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        return res.end(gallery);
+      }
       if (req.method === "GET" && req.url === "/watch") {
         const html = await readFile(
           new URL("./dist/ATOM-M01.html", import.meta.url),
@@ -459,7 +467,7 @@ if (
     }
   }).listen(4173, "127.0.0.1", () =>
     console.log(
-      "http://" + host,
+      "http://" + host + "/atom",
       key ? "DeepSeek" : "本地模式",
       key && lessonOnline() ? "· 导师在线已启用" : "· 导师离线",
     ),
