@@ -2,6 +2,7 @@ import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
 import { topics as watchTopics, validGuide, suggestions } from "./watch/guide.js";
 import "./env.js";
+import { challengeGuide } from "./challenge/coach.js";
 import { modelFetch as fetch } from "./model-transport.js";
 import { planPractice } from "./mastery.js";
 import { openAccounts, memoryRule } from "./account-server.js";
@@ -45,6 +46,9 @@ export async function academyPlan(body, send = fetch, onMeta = () => {}) {
     Object.keys(body).sort().join() === keys.split(" ").sort().join();
   const bounded = (x, max) => Number.isFinite(x) && x >= 0 && x <= max;
   let facts, guided;
+  if (kind === "challenge" && exact("kind model mistake") &&
+      typeof body.model === "string" && typeof body.mistake === "string")
+    guided = challengeGuide(body.model, body.mistake);
   if (
     kind === "compare" &&
     exact("kind topic") &&
@@ -94,7 +98,7 @@ export async function academyPlan(body, send = fetch, onMeta = () => {}) {
     res = await send(upstream(), {
       method: "POST",
       redirect: "error",
-      signal: AbortSignal.timeout(16000),
+      signal: AbortSignal.timeout(kind === "challenge" ? 3900 : 16000),
       headers: {
         Authorization: "Bearer " + key,
         "Content-Type": "application/json",
