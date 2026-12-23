@@ -1,6 +1,6 @@
 # TASK-017 · M01 机芯工艺推广
 
-[任务书](../tasks/review/TASK-017.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [共用规范](../superpowers/plans/2026-12-23-m01-modeling.md) · [TASK-016 交接](TASK-016.md)
+[任务书](../tasks/completed/TASK-017.md) · [看板](../tasks/BOARD.md) · [总体计划](../superpowers/plans/2026-12-22-m01-master.md) · [共用规范](../superpowers/plans/2026-12-23-m01-modeling.md) · [TASK-016 交接](TASK-016.md)
 
 **状态 REVIEW，待 Codex 独立验收。** 规划基线 `11502aa`，实际起点 HEAD `1428d7e`（已登记看板）。实现提交 `e24be1f`，本文档随 docs 提交。本轮未调用教学 API、未推送、未提交 dist。执行者不自验收、不开始 TASK-018。
 

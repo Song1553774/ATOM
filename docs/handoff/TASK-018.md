@@ -1,6 +1,6 @@
 # TASK-018 · M01 表盘、指针与时标精修
 
-[任务书](../tasks/review/TASK-018.md) · [看板](../tasks/BOARD.md) · [共用规范](../superpowers/plans/2026-12-23-m01-modeling.md) · [TASK-017 交接](TASK-017.md)
+[任务书](../tasks/completed/TASK-018.md) · [看板](../tasks/BOARD.md) · [共用规范](../superpowers/plans/2026-12-23-m01-modeling.md) · [TASK-017 交接](TASK-017.md)
 
 **状态 REVIEW，待 Codex 独立验收。** 用户指令在 017 待审期间直接启动 018、019，本项以含 017 改动的工作区为起点。实际基线 `b3678a1`（已登记看板），实现提交 `7ce92c2`，本文档随 docs 提交。未调用教学 API、未推送、未提交 dist。
 

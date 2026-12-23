@@ -21,13 +21,13 @@
 | TASK-014 | 离线实验报告与数据导出 | P1 | Codex 执行智能体 | REVIEW | `b49c1ad` | 报告快照、PDF 与 CSV | 见[任务书](review/TASK-014.md)、[交接](../handoff/TASK-014.md) |
 | TASK-015 | M01 机械腕表与三排钢带 | P0 | Codex | REVIEW | `1b3b15e` | watch/、构建、测试 | [任务书](review/TASK-015.md) |
 | TASK-016 | M01 机芯局部高精度样板 | P0 | DeepSeek 初版与 R1，Codex 修复 R2 | COMPLETED | `9d5c3a0` | watch/ 局部几何、材质与检查 | 用户确认通过，[任务书](completed/TASK-016.md) · [交接](../handoff/TASK-016.md) |
-| TASK-017 | M01 机芯工艺推广 | P0 | DeepSeek 执行，Codex 验收 | REVIEW | `1428d7e` | calibre、sample、parts、studio、机芯检查 | R1 已交付待审，见 [review/TASK-017.md](review/TASK-017.md)、[交接](../handoff/TASK-017.md) |
-| TASK-018 | M01 表盘、指针与时标精修 | P0 | DeepSeek 执行，Codex 验收 | REVIEW | `b3678a1` | calibre 读时件、parts、studio、扫针检查 | R1 已交付待审，见 [review/TASK-018.md](review/TASK-018.md)、[交接](../handoff/TASK-018.md) |
-| TASK-019 | M01 表壳、表镜与三排钢带精修 | P0 | DeepSeek 执行，Codex 验收 | REVIEW | `d17bcf7` | case、parts、studio、外观检查 | R1 已交付待审（全部沿用），见 [review/TASK-019.md](review/TASK-019.md)、[交接](../handoff/TASK-019.md) |
+| TASK-017 | M01 机芯工艺推广 | P0 | DeepSeek 执行，Codex 验收 | COMPLETED | `1428d7e` | calibre、sample、parts、studio、机芯检查 | Codex 复核通过，见 [completed/TASK-017.md](completed/TASK-017.md)、[交接](../handoff/TASK-017.md) |
+| TASK-018 | M01 表盘、指针与时标精修 | P0 | DeepSeek 执行，Codex 验收 | COMPLETED | `b3678a1` | calibre 读时件、parts、studio、扫针检查 | Codex 复核通过，见 [completed/TASK-018.md](completed/TASK-018.md)、[交接](../handoff/TASK-018.md) |
+| TASK-019 | M01 表壳、表镜与三排钢带精修 | P0 | DeepSeek 执行，Codex 验收 | COMPLETED | `d17bcf7` | case、parts、studio、外观检查 | Codex 复核通过（全部沿用），见 [completed/TASK-019.md](completed/TASK-019.md)、[交接](../handoff/TASK-019.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**当前指针**　用户已验收 TASK-016 R2，并指令在 017 待审期间连续启动 018、019。TASK-017（基线 `1428d7e`）、TASK-018（基线 `b3678a1`）、TASK-019（基线 `d17bcf7`）均已实施自测转 REVIEW，见[017 交接](../handoff/TASK-017.md)、[018 交接](../handoff/TASK-018.md)、[019 交接](../handoff/TASK-019.md)。三项一并等待 Codex 独立验收，通过前不启动 TASK-020。
+**当前指针**　用户已验收 TASK-016 R2，并指令在 017 待审期间连续启动 018、019。TASK-017（基线 `1428d7e`）、TASK-018（基线 `b3678a1`）、TASK-019（基线 `d17bcf7`）均已实施自测转 REVIEW，见[017 交接](../handoff/TASK-017.md)、[018 交接](../handoff/TASK-018.md)、[019 交接](../handoff/TASK-019.md)。三项已复核通过，进入 020–022。
 
 **R1 返工（2026-12-23）**　TASK-016 轴尖改挂 train[4]、轮辐无齿 spokeShape、鱼鳞纹六角交叠、sample-check 锁定 a228055 + 活动帧基准，已转 REVIEW，见[交接](../handoff/TASK-016.md)。
 **历史交付**　TASK-016 五项机芯局部样板已实施完成转 REVIEW（规划基线 `9d5c3a0`，模型基线 `7ca5c90`，起点 `a228055`，实现提交 d596d00、25c320a，见[交接](../handoff/TASK-016.md)）。TASK-015 M01 腕表 R1 材质返工转 REVIEW，见[交接](../handoff/TASK-015.md)。TASK-014 离线实验报告与数据导出已实施完成转 REVIEW（开发基线 `b49c1ad`，规划基线 `10a8897`，提交 2b34345、e818dd1 及本次文档同步，见[交接](../handoff/TASK-014.md)）。TASK-013 失火定量对照与导师读图已实施完成转 REVIEW（基线 `3c6b3e7`，提交 d46a34b、c95a6ea、b49c1ad，见[交接](../handoff/TASK-013.md)）。TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。

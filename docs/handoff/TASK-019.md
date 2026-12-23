@@ -1,6 +1,6 @@
 # TASK-019 · M01 表壳、表镜与三排钢带精修
 
-[任务书](../tasks/review/TASK-019.md) · [看板](../tasks/BOARD.md) · [共用规范](../superpowers/plans/2026-12-23-m01-modeling.md) · [TASK-018 交接](TASK-018.md)
+[任务书](../tasks/completed/TASK-019.md) · [看板](../tasks/BOARD.md) · [共用规范](../superpowers/plans/2026-12-23-m01-modeling.md) · [TASK-018 交接](TASK-018.md)
 
 **状态 REVIEW，待 Codex 独立验收。** 用户指令在 017、018 待审期间直接启动本项，实际基线 `d17bcf7`（已登记看板）。按任务书先列检查表逐处复核 R1 外观，**未发现实测缺陷，全部沿用**；按要求只提交检查脚本与交接，不提交产品改动。实现提交见看板，本文档随 docs 提交。未调用教学 API、未推送、未提交 dist。
 
