@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　用户已验收 [TASK-016 R2](docs/tasks/completed/TASK-016.md)。DeepSeek 从 [TASK-017 机芯工艺推广](docs/tasks/active/TASK-017.md) 开始，按[共用规范](docs/superpowers/plans/2026-12-23-m01-modeling.md)执行、自测、转 REVIEW 后停止。Codex 通过后依次激活 [018 表盘指针](docs/tasks/pending/TASK-018.md)、[019 外壳钢带](docs/tasks/pending/TASK-019.md)。TASK-015 仍为 REVIEW。以[看板](docs/tasks/BOARD.md)为准。
+**当前任务 · M01**　[TASK-017 机芯工艺推广](docs/tasks/review/TASK-017.md) 已实施并自测完成转 REVIEW（实际基线 `1428d7e`，实现 `e24be1f`），等待 Codex 独立验收，见[交接](docs/handoff/TASK-017.md)。Codex 通过后依次激活 [018 表盘指针](docs/tasks/pending/TASK-018.md)、[019 外壳钢带](docs/tasks/pending/TASK-019.md)。TASK-015 仍为 REVIEW。以[看板](docs/tasks/BOARD.md)为准。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 
@@ -11,6 +11,8 @@
 **后续排期（2026-12-22）**　TASK-011 后按 012 → 013 → 014 推进实验数据分析与报告系统。见[任务书入口及状态](docs/tasks/BOARD.md)。本轮仅登记计划，已核对文档链接和 Git 差异，未进行功能验收。
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
+
+- **最新交付（2026-12-23）**　[TASK-017](docs/handoff/TASK-017.md) 机芯工艺推广已转 REVIEW：`e24be1f` 五颗桥板螺钉全部一字槽头、train 0/1/2/4 宝石镶座与按轴端定长的轴尖（中心轮复用指针轴管）、三块桥板 plateW 宽纹亮边（保留双层轮廓不悬空）、train 0–3 黄铜轮面缎面轮缘与实体区轮毂、finishPerlage 修正六角相邻行并避让摆轮开孔；新增 watch/movement-check.js（前后锁定 1428d7e、旋出时间线 12 态相对变换、轮辐开口交替探测、GLB 回读逐轮覆盖一致）。148/148 单测与 build、watch:check、check、watch:export 全过；016 检查脚本重定向副本通过；三角面 +1.26%、绘制调用 270→274、帧 P95 10.1 ms 不变。对照图 dist/task-017/{before,after}/（Git 忽略）。待 Codex 独立验收。
 
 - **最新交付（2026-12-22）**　[TASK-014](docs/handoff/TASK-014.md) 离线实验报告与数据导出已转 REVIEW：`2b34345` report.js 离线报告与 CSV（UTF-8 BOM、11 列表头、每工况 720 行周期 + 实际采样、事件单次计数、公式注入防护），`e818dd1` 实验/复盘面板接线导出（修复教学导出拿到空 exportApi）。145/145 单测全通过，lab/lesson/charts/language/online/mode/questions/server.guard/report 专项全绿（离线打开 dist，CSV 1442 行解析、打印钩子 A4、三处读数一致、取消导出状态不变、390×844 无溢出）。待独立审查。
 - **最新交付（2026-12-22）**　[TASK-016](docs/handoff/TASK-016.md) 机芯五项局部样板已转 REVIEW：`d596d00` 接入 slotScrew 几何凹槽、jewelBearing 金座圈/红宝/钢轴尖、linedBridge 宽纹亮边、giltEscapeWheel 轮辐缎面、finishPerlage 局部鱼鳞纹；`25c320a` 可复现 before/after 整表+检查视图与性能脚本（before 用 git HEAD 源码重建真实整表页）。148/148 单测、build、watch:check、check、GLB 导出与 Blender 回读全过；整表 HTML +0.14%、帧 P95 10.1ms 前后不变。对照图 dist/task-016/{before,after}/（Git 忽略）。待独立审查。
