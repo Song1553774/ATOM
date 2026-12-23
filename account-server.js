@@ -1,3 +1,4 @@
+import { masteryStore, candidates } from "./mastery.js";
 import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
@@ -22,7 +23,7 @@ const topics = {
   V12: "做功间隔 点火顺序 四冲程 失火 活塞 连杆 曲轴 飞轮 气缸 气门 进气 排气 压缩 做功 点火 火花塞 凸轮轴 燃烧".split(
     " ",
   ),
-  M01: "摆轮 游丝 擒纵 轮系 齿轮 表冠 发条 机芯 表盘 指针 夹板 宝石 上链 动力 传动 表带 秒针 分针 时针".split(
+  M01: "摆轮 游丝 擒纵 轮系 齿轮 表冠 发条 机芯 表盘 指针 夹板 宝石 上链 动力 传动 表带 小秒针 秒针 分针 时针 四轮 三轮 二轮 生耳 表扣 表镜 链节 表圈 中壳 底盖 螺钉".split(
     " ",
   ),
 };
@@ -38,7 +39,7 @@ function secret(dir) {
   }
   return readFileSync(file, "utf8");
 }
-export async function openAccounts(origin) {
+export async function openAccounts(origin, suggest) {
   const dir =
     process.env.ATOM_DATA_DIR ||
     fileURLToPath(new URL("./.atom-data/", import.meta.url));
@@ -75,7 +76,36 @@ export async function openAccounts(origin) {
  kind TEXT NOT NULL, model TEXT NOT NULL, topic TEXT NOT NULL, text TEXT NOT NULL,
  updated INTEGER NOT NULL, UNIQUE(owner, kind, model, topic));
  CREATE INDEX IF NOT EXISTS memory_recent ON memory(owner, updated DESC);`);
+  const mastery = masteryStore(db);
   const handle = toNodeHandler(auth);
+  function skillsFor(id) {
+    const results = mastery.read(id);
+    // Earlier builds kept just the latest review, with no count of attempts.
+    for (const row of db
+      .prepare(
+        "SELECT id,topic,text,updated FROM memory WHERE owner=? AND kind='review'",
+      )
+      .all(id)) {
+      if (!goals.has(row.topic) || results.some((x) => x.id === row.id))
+        continue;
+      const outcome = [...outcomes].find(([, s]) => row.text.endsWith(s))?.[0];
+      if (!outcome || outcome === "pending") continue;
+      results.push({
+        id: row.id,
+        skill: row.topic,
+        label: goals.get(row.topic),
+        total: 1,
+        errors: Number(outcome === "retry"),
+        independent: Number(outcome === "solo"),
+        streak: Number(outcome === "solo"),
+        outcome,
+        level: outcomes.get(outcome),
+        updated: row.updated,
+        cylinder: Number(row.text.match(/(\d+) 缸/)?.[1]),
+      });
+    }
+    return results;
+  }
   async function identity(req) {
     if (!req.headers.cookie) return null;
     const result = await auth.api.getSession({
@@ -117,6 +147,7 @@ export async function openAccounts(origin) {
       return 200;
     }
     if (!enabled(id)) return 204;
+    if (b.op === "grade") return mastery.grade(id, b.attempts);
     const now = Date.now();
     let model = "通用",
       kind = b.op,
@@ -169,6 +200,7 @@ export async function openAccounts(origin) {
     ) {
       model = "V12";
       topic = b.goal;
+      if (mastery.read(id).some((x) => x.skill === topic)) return 204;
       text =
         goals.get(topic) + " · " + b.n + " 缸 · " + outcomes.get(b.outcome);
     } else return 400;
@@ -229,10 +261,38 @@ export async function openAccounts(origin) {
       } catch {
         return end(400);
       }
+      if (body?.op === "plan") {
+        if (!suggest || !enabled(id)) return end(204);
+        const choices = candidates(skillsFor(id));
+        if (!choices.length) return end(204);
+        try {
+          const next = await suggest(choices);
+          if (
+            !next ||
+            !enabled(id) ||
+            JSON.stringify(choices) !==
+              JSON.stringify(candidates(skillsFor(id)))
+          )
+            return end(204);
+          return end(200, { next });
+        } catch {
+          return end(204);
+        }
+      }
       const status = update(id, body);
       if (status !== 200) return end(status);
     } else if (req.method !== "GET") return end(405);
-    return end(200, { user, session, enabled: enabled(id), items: list(id) });
+    const skills = skillsFor(id);
+    const next = enabled(id) ? (candidates(skills)[0] ?? null) : null;
+    return end(200, {
+      user,
+      session,
+      enabled: enabled(id),
+      items: list(id),
+      skills,
+      next,
+      canPlan: !!suggest,
+    });
   }
   function recall(owner, model, question) {
     if (!owner || !enabled(owner.id)) return [];

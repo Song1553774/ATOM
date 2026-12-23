@@ -91,7 +91,7 @@ function highlighter(scene, { sources, owners, band, bandMeshes }) {
 export function director(scene, picking, api) {
   const glow = highlighter(scene, picking),
     panel = $("director");
-  let captionAt = 0;
+  let captionAt = 0, explanation = "";
   let queue = [],
     active = false,
     paused = false,
@@ -178,7 +178,7 @@ export function director(scene, picking, api) {
     last = "";
     api.redraw();
   }
-  function start(steps, source) {
+  function start(steps, source, answer = "") {
     if (!validSteps(steps) || !steps.length) return;
     if (steps[0] === "pause") {
       if (active) pause();
@@ -195,6 +195,7 @@ export function director(scene, picking, api) {
       return;
     }
     api.pause();
+    explanation = answer;
     queue = [...steps];
     active = true;
     paused = false;
@@ -254,7 +255,7 @@ export function director(scene, picking, api) {
           ? reverseNotes[i]
           : forwardNotes[i];
     if (!band && i > 0 && i <= 3) line = "表带已隐藏，接下来观察表头。";
-    if (still && part) line = parts[part][3];
+    if (part && step.startsWith("mark:")) line = still && explanation ? explanation : parts[part][3];
     if (still && mode === "auto" && t > 0 && t < 1) {
       const state = describe({ part, t, band, reverse, running: false });
       const moving = state.state.filter((x) => x.includes("进度"));

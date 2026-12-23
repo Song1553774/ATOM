@@ -29,7 +29,88 @@
       : "注册新账号";
     message.textContent = "";
   }
+  const card = byId("practiceCard");
+  document.querySelector(".copy").append(card);
+  let plannedFor = "",
+    cachedPlan = null;
+  function showPractice(next) {
+    card.hidden = !next;
+    if (!next) return;
+    byId("practiceReason").textContent =
+      (next.online ? "AI 推荐" : "建议练习") + "　/　" + next.reason;
+    byId("practiceTitle").textContent = next.model + "　" + next.title;
+    byId("practiceHint").textContent = next.hint;
+    byId("startPractice").onclick = () => startPractice(next);
+  }
+  function showSkills(data) {
+    const list = byId("skillList"),
+      skills = data.skills || [];
+    list.replaceChildren();
+    byId("mastery").hidden = !skills.length;
+    byId("skillCount").textContent =
+      skills.filter((x) => x.level === "已掌握").length +
+      " / " +
+      skills.length +
+      " 项已掌握";
+    for (const x of skills) {
+      const row = document.createElement("div");
+      const label = document.createElement("strong"),
+        level = document.createElement("span"),
+        stats = document.createElement("small");
+      label.textContent = x.label;
+      level.textContent = x.level;
+      level.dataset.state = x.outcome;
+      stats.textContent =
+        "共 " +
+        x.total +
+        " 次　独立答对 " +
+        x.independent +
+        " 次　答错 " +
+        x.errors +
+        " 次";
+      row.append(label, level, stats);
+      list.append(row);
+    }
+    if (!data.next) {
+      plannedFor = "";
+      cachedPlan = null;
+      return showPractice(null);
+    }
+    const key = JSON.stringify([data.session, skills]);
+    if (key === plannedFor) return showPractice(cachedPlan || data.next);
+    showPractice(data.next);
+    if (
+      !data.canPlan ||
+      (location.hash && location.hash !== "#home") ||
+      !skills.some((x) => x.outcome !== "solo")
+    )
+      return;
+    plannedFor = key;
+    cachedPlan = null;
+    fetch("/api/memory", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Atom-Session": data.session,
+      },
+      body: JSON.stringify({ op: "plan" }),
+      signal: AbortSignal.timeout(15000),
+    })
+      .then((r) => (r.status === 200 ? r.json() : null))
+      .then((result) => {
+        if (result?.next && key === plannedFor) {
+          cachedPlan = result.next;
+          showPractice(cachedPlan);
+        }
+      })
+      .catch(() => {}); // The evidence-based local plan stays usable.
+  }
+  window.addEventListener("hashchange", () => {
+    if ((!location.hash || location.hash === "#home") && current?.user)
+      run(async () => render(await request("memory")));
+  });
   function render(data) {
+    showSkills(data);
     current = data;
     const user = data.user;
     form.hidden = !!user;

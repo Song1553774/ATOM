@@ -143,3 +143,58 @@ export function validGuide(value) {
     return null;
   return { answer: answer.trim(), action, steps };
 }
+
+// Each pair names a visible mechanical relationship. Scripts stay local even
+// when the explanation is supplied by the online tutor.
+const related = {
+  body: ["crown", "表冠从哪一侧穿过中壳？"],
+  crown: ["body", "退出柄轴时，哪个部件保持定位？"],
+  bezel: ["glass", "表圈和表镜怎样分离？"],
+  glass: ["hands", "移开表镜后为什么还要拔出指针？"],
+  back: ["base", "透过底盖能看到什么支承结构？"],
+  link: ["pin", "钢带和表耳是怎样连接的？"],
+  pin: ["link", "生耳为什么要先于表带回缩？"],
+  clasp: ["link", "打开表扣后，链节怎样舒展？"],
+  base: ["bridges", "主夹板和上方夹板怎样支承轮轴？"],
+  bridges: ["screw", "为什么不能先移开夹板？"],
+  screw: ["bridges", "松开固定件后能移开什么？"],
+  jewel: ["bridges", "移开夹板时宝石座跟谁走？"],
+  barrel: ["centre", "发条盒先带动哪一级齿轮？"],
+  centre: ["minute", "哪根指针和二轮同步？"],
+  third: ["fourth", "三轮把动力传给谁？"],
+  fourth: ["small", "四轮和小秒针为什么同步？"],
+  escape: ["fork", "谁控制擒纵轮的释放时机？"],
+  fork: ["bal", "擒纵叉跟随谁的节奏？"],
+  bal: ["spring", "摆轮靠什么回到平衡位置？"],
+  spring: ["bal", "游丝如何调节摆轮的往返？"],
+  hands: ["hour", "中央两根针为何走得不一样快？"],
+  hour: ["minute", "时针和分针各多久转一圈？"],
+  minute: ["centre", "分针与哪一级轮同步？"],
+  small: ["fourth", "小秒针为什么在六点位置？"],
+  sub: ["small", "怎样用小秒盘读秒？"],
+  dial: ["hands", "为什么拆刻度环之前要先拔针？"],
+};
+function focusPart(id) {
+  const mode = parts[id][1];
+  if (mode === "cut") return "seek:64";
+  if (mode === "explode") return "seek:52";
+  if (id === "pin") return "seek:16";
+  return "view:" + mode;
+}
+export function suggestions(id) {
+  if (!Object.hasOwn(related, id)) return [];
+  const [name, , , fact] = parts[id];
+  const [peer, question] = related[id];
+  const here = [focusPart(id), "mark:" + id];
+  const there = [focusPart(peer), "mark:" + peer];
+  return [
+    { question: name + "有什么作用？", answer: fact, steps: here },
+    {
+      question,
+      answer: ["fourth", "small"].includes(id)
+        ? "四轮的轴位于六点位置，小秒针装在这根轴上。四轮转一圈需要一分钟，小秒针也随它转一圈。"
+        : fact + parts[peer][3],
+      steps: id === "bridges" ? [...there, ...here] : [...here, ...there],
+    },
+  ];
+}

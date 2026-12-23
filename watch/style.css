@@ -756,3 +756,10 @@ body.directing #partsKey {
     display: none;
   }
 }
+#guidePanel #examples button[data-demo]{
+ border:1px solid #e4ac7944;background:#e69d5610;color:#f9d1ad;
+ display:flex;align-items:center;justify-content:space-between;text-align:left;
+ border-radius:6px;width:100%;font-size:13px;padding:10px 12px;line-height:1.45
+}
+#guidePanel #examples button[data-demo]:after{content:"▶ 演示";font-size:11px;flex:none;color:#ffb985;margin-left:8px}
+#guidePanel #examples button[data-demo]:hover{border-color:#ffb985}

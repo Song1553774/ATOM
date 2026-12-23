@@ -1,7 +1,12 @@
-import { remember, tutorHeaders, memoryIntent, memoryReply } from "../memory-client.js";
+import {
+  remember,
+  tutorHeaders,
+  memoryIntent,
+  memoryReply,
+} from "../memory-client.js";
 import { isCommand, localSteps } from "./directives.js";
 import { describe, parts } from "./context.js";
-import { topics, validGuide, localAnswer } from "./guide.js";
+import { topics, validGuide, localAnswer, suggestions } from "./guide.js";
 
 export function installGuide(snapshot, onObserve, execute) {
   const el = (id) => document.getElementById(id);
@@ -15,7 +20,7 @@ export function installGuide(snapshot, onObserve, execute) {
   const basis = document.createElement("small");
   basis.id = "acEvidence";
   el("answer").before(basis);
-  let request, scene;
+  let request, scene, selectedDemo;
   const history = [];
   const thread = el("thread");
   const mark = el("pickedMark");
@@ -60,13 +65,35 @@ export function installGuide(snapshot, onObserve, execute) {
     el("guideTitle").textContent = part ? parts[part][0] : "腕表问答";
     el("sceneNote").textContent = ctx.summary;
     el("examples").replaceChildren();
-    for (const q of [
-      part ? "它有什么用？" : "动力从哪里来？",
-      "现在是哪一步？",
-      part ? "高亮它并讲解" : "拆到70%并高亮夹板",
-      "切到摆轮微距并高亮摆轮",
-      "播放完整拆装演示",
-    ]) {
+    el("commandHint").textContent = part
+      ? "选择带演示的问题，导师会切换镜头并高亮相关零件。"
+      : "直接输入操作指令会执行演示，提问只讲解。";
+    for (const item of suggestions(part)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.demo = part;
+      button.textContent = item.question;
+      button.setAttribute("aria-label", item.question + " 播放模型演示");
+      button.onclick = () => {
+        if (request) return;
+        const draft = input.value;
+        selectedDemo = item;
+        input.value = item.question;
+        form.requestSubmit();
+        selectedDemo = null;
+        input.value = draft;
+      };
+      el("examples").append(button);
+    }
+    for (const q of part
+      ? ["现在是哪一步？", "高亮它并讲解"]
+      : [
+          "动力从哪里来？",
+          "现在是哪一步？",
+          part ? "高亮它并讲解" : "拆到70%并高亮夹板",
+          "切到摆轮微距并高亮摆轮",
+          "播放完整拆装演示",
+        ]) {
       const button = document.createElement("button");
       button.textContent = q;
       button.onclick = () => {
@@ -99,6 +126,7 @@ export function installGuide(snapshot, onObserve, execute) {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || request) return;
+    const demo = selectedDemo;
     const current = (request = new AbortController());
     basis.textContent = "";
     el("send").disabled = true;
@@ -152,7 +180,11 @@ export function installGuide(snapshot, onObserve, execute) {
       : online
         ? "在线服务不可用 · 已切换到离线讲解"
         : notice;
-    const { answer, action } = reply || localAnswer(text, scene, history);
+    const { answer, action } =
+      reply ||
+      (demo
+        ? { answer: demo.answer, action: "none" }
+        : localAnswer(text, scene, history));
     const steps =
       isCommand(text) && reply?.steps?.length
         ? reply.steps
@@ -163,6 +195,16 @@ export function installGuide(snapshot, onObserve, execute) {
         : answer;
     history.push({ text, answer: record, action, scene });
     if (history.length > 4) history.shift();
+    if (demo) {
+      remember({ op: "question", model: "M01", text });
+      panel.close();
+      execute(
+        demo.steps,
+        reply ? "在线 AI" : online ? "本地回退" : "本地讲解",
+        answer,
+      );
+      return;
+    }
     input.value = "";
     input.placeholder = "继续追问…";
     if (steps.length) {
@@ -171,7 +213,7 @@ export function installGuide(snapshot, onObserve, execute) {
       return;
     }
     basis.textContent = "原理推演 · 讲解供参考";
-    remember({op:"question",model:"M01",text});
+    remember({ op: "question", model: "M01", text });
     el("asked").textContent = text;
     el("answer").textContent = answer;
     requestAnimationFrame(() => {

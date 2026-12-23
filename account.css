@@ -214,3 +214,96 @@
     width: 16px;
   }
 }
+#practiceCard {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  justify-content: space-between;
+  margin-top: clamp(14px, 3vh, 32px);
+  width: min(40vw, 530px);
+  padding: 14px 16px;
+  border-left: 2px solid #ff985e;
+  background: linear-gradient(95deg, #212832f5, #121820ca);
+  border-radius: 0 8px 8px 0;
+}
+#practiceCard small,
+#practiceCard strong,
+#practiceHint {
+  display: block;
+}
+#practiceReason {
+  font-size: 12px;
+  color: #ffbc8b;
+  line-height: 1.55;
+}
+#practiceTitle {
+  font-size: clamp(15px, 1.2vw, 19px);
+  margin: 5px 0;
+}
+#practiceHint {
+  font-size: 13px;
+  line-height: 1.6;
+  color: #c0ccd5;
+}
+#startPractice {
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: #ffbc8b;
+  padding: 10px 0;
+}
+#startPractice:hover {
+  color: #fff;
+}
+#mastery {
+  margin: 15px 0;
+  border-block: 1px solid #fff2;
+  padding: 12px 0;
+}
+#mastery summary {
+  cursor: pointer;
+  color: #ffbc8b;
+}
+#mastery p {
+  margin: 10px 0;
+}
+#skillList {
+  max-height: 30vh;
+  overflow: auto;
+}
+#skillList > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 10px 4px 10px 0;
+  gap: 6px;
+  border-top: 1px solid #fff2;
+}
+#skillList small {
+  grid-column: 1/-1;
+  color: #b1becc;
+}
+#skillList span {
+  color: #ffc59a;
+}
+#skillList [data-state="solo"] {
+  color: #86dfd2;
+}
+@media (max-width: 760px), (max-aspect-ratio: 9/10) {
+  #practiceCard {
+    width: 100%;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 10px 12px;
+  }
+  #practiceHint {
+    font-size: 12px;
+  }
+}
+@media (min-width: 761px) and (max-height: 760px) {
+  .copy:has(#practiceCard:not([hidden])) h2 {
+    font-size: min(5vw, 8vh);
+  }
+  .copy:has(#practiceCard:not([hidden])) p {
+    margin: 10px 0 18px;
+  }
+}

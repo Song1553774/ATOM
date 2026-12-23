@@ -1,3 +1,10 @@
+<section id="practiceCard" hidden aria-label="下一次实验">
+  <div>
+    <small id="practiceReason"></small><strong id="practiceTitle"></strong
+    ><span id="practiceHint"></span>
+  </div>
+  <button type="button" id="startPractice">去练习 →</button>
+</section>
 <dialog id="accountDialog" aria-labelledby="accountTitle">
   <button id="accountClose" type="button" aria-label="关闭">×</button>
   <div class="accountBrand">
@@ -38,7 +45,7 @@
         placeholder="至少 8 位"
     /></label>
     <p>
-      账号和档案保存在本机。登录后默认记录提问主题与实验复盘，在线导师会使用相关记忆。可随时关闭或删除。
+      账号保存在本机。登录后默认记录提问主题、作答和复盘。在线导师会使用相关记忆，并在返回首页时根据错题安排练习。可随时关闭或删除。
     </p>
     <button class="primary" id="accountSubmit">登录</button>
     <div class="accountRow">
@@ -60,6 +67,11 @@
       ></button>
     </div>
     <p id="memoryHint"></p>
+    <details id="mastery" hidden>
+      <summary>知识掌握度　<span id="skillCount"></span></summary>
+      <p>连续两次独立答对标记为已掌握。答错或使用提示后重新验证。</p>
+      <div id="skillList"></div>
+    </details>
     <form id="preferenceForm">
       <label for="preference">教学偏好</label>
       <div class="accountRow">

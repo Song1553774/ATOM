@@ -10,6 +10,11 @@ const models = {
 let current = null;
 let experimentRequested = false;
 let transfer = null;
+let practice = null;
+function startPractice({route,model,cylinder}){
+  practice={route,cylinder};
+  location.hash=model.toLowerCase();
+}
 document.getElementById("begin").onclick = () => {
   experimentRequested = true;
   location.hash = "v12";
@@ -140,6 +145,8 @@ function route() {
     return;
   }
   current = key;
+  const exercise = practice;
+  practice=null;
   const topic = transfer?.to === key ? transfer.topic : null;
   transfer = null;
   const enterLab = experimentRequested && key === "v12";
@@ -176,6 +183,15 @@ function route() {
         };
         if (topic) frame.contentWindow.atomStudy(topic);
         if (enterLab) doc.getElementById("lab").click();
+        if(exercise){
+          const {route,cylinder}=exercise;
+          if(["motion","rhythm","repeat"].includes(route)){
+            doc.getElementById("lab").click();
+            if (cylinder) frame.contentWindow.ATOMLab.command({action:"select",n:cylinder%12+1});
+            doc.getElementById("startLesson").click();
+            doc.querySelector('#topics [data-goal="'+route+'"]').click();
+          }else frame.contentWindow.atomPractice(route,cylinder);
+        }
       } else if (performance.now() - start > 30000) fail();
       else requestAnimationFrame(ready);
     }

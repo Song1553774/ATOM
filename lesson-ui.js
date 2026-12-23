@@ -981,6 +981,8 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
       session.rows.push(evidence(after));
     }
     session.attempts.push({ n: s.target, id, label, ok, before, extra, truth, assisted: session.assisted, hints: session.hint });
+    remember({op:"grade", attempts:[{skill:session.goal,choice:id,n:s.target,
+      outcome:!ok?"retry":session.assisted||session.hint?"help":"solo"}]});
     if (!ok) {
       session.hint++;
       return show(
@@ -1011,11 +1013,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
     clearPlan();
     const a = session.attempts;
     const last = a.at(-1);
-    remember({
-      op: "review", goal: session.goal, n: last?.n ?? read().target,
-      outcome: !last ? "pending" : !last.ok ? "retry" :
-        last.assisted || last.hints ? "help" : "solo",
-    });
+    if(!last)remember({op:"review",goal:session.goal,n:read().target,outcome:"pending"});
     session.reason = "记录本次实际采样和换缸作答。提示次数不代表掌握程度。";
     const runs = [...session.completed, ...a.map(x => x.truth)].filter(Boolean).join("\n") || "还没有完成观察";
     const first = session.predictionOriginal || session.prediction || "未记录";

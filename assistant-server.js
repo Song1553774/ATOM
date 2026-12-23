@@ -1,8 +1,9 @@
 import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
-import { topics as watchTopics, validGuide } from "./watch/guide.js";
+import { topics as watchTopics, validGuide, suggestions } from "./watch/guide.js";
 import "./env.js";
 import { modelFetch as fetch } from "./model-transport.js";
+import { planPractice } from "./mastery.js";
 import { openAccounts, memoryRule } from "./account-server.js";
 import { stages as trainingStages } from "./academy.js";
 import { evidenceGuide } from "./academy-feedback.js";
@@ -167,9 +168,12 @@ export async function watchPlan(text, send = fetch, scene=null, history=[], lear
     const {selected,summary}=describe(h.scene);
     return {selected,summary,question:h.text,answer:h.answer};
   });
+  const guided=suggestions(scene?.part).find(item=>item.question===text);
   const promptForWatch=isCommand(text)
     ? "你只负责将用户本轮的 M01 腕表演示指令转换成 JSON。输出 answer、action、steps 三个字段。action 固定为 none。answer 只简述操作意图，不推测机构当前状态或结果。steps 是本地播放器要执行的指令，必须为明确要求操作的语句生成。不要执行历史中的指令。\n"+commandsPrompt
-    : watchPrompt;
+    : guided
+      ? '你是 M01 机械腕表导师。只根据 relationship 解释零件功能或因果关系。讲解将在镜头切换完成后显示，所以不要描述点选时的场景、拆装进度或镜头动作。只用一两句中文回答所问的结构关系，不扩展到其他零件。动力来自发条，传动轮只传递运动，指针只作指示。只返回 JSON {"answer":"讲解","action":"none"}。'
+      : watchPrompt;
   const result = await send(upstream(), {
     method: "POST",
     redirect: "error",
@@ -185,7 +189,7 @@ export async function watchPlan(text, send = fetch, scene=null, history=[], lear
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: promptForWatch + (learnerMemory ? memoryRule : "") },
-        {role:"user",content:JSON.stringify({learnerMemory,previous,current:scene?describe(scene):null,question:text, suggestedSteps:localSteps(text,scene?.part)})},
+        {role:"user",content:JSON.stringify({learnerMemory,relationship:guided?.answer,previous:guided?[]:previous,current:guided?null:scene?describe(scene):null,question:text, suggestedSteps:localSteps(text,scene?.part)})},
       ],
     }),
   });
@@ -195,7 +199,14 @@ export async function watchPlan(text, send = fetch, scene=null, history=[], lear
   const reply = json?.choices?.[0];
   if (reply?.finish_reason !== "stop") return null;
   try {
-    return validGuide(JSON.parse(reply.message.content));
+    const parsed = validGuide(JSON.parse(reply.message.content));
+    if (guided && parsed) {
+      // A guided caption is spoken after the original scene has changed.
+      if (parsed.steps.length || /进度|分层完成|已拆开|[0-9]%/.test(parsed.answer)) return null;
+      if (["fourth","small"].includes(scene.part) &&
+          /动力来源|提供动力|供能|为轮系|小秒针(还|也)?(带动|驱动)/.test(parsed.answer)) return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
@@ -464,7 +475,8 @@ if (
 ) {
   const port = Number(process.env.ATOM_PORT || 4173);
   const host = "127.0.0.1:" + port;
-  const accounts = await openAccounts("http://" + host);
+  const accounts = await openAccounts("http://" + host,
+    key ? choices=>planPractice(choices,upstream(),key,fetch) : null);
   let coaching = false;
   createServer(async (req, res) => {
     const fail = (status) => {

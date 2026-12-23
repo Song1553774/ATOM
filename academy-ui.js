@@ -5,6 +5,7 @@ import {
   training,
   stages,
 } from "./academy.js";
+import { remember, memoryIntent } from "./memory-client.js";
 import { style } from "./academy-style.js";
 
 const el = (id) => document.getElementById(id);
@@ -145,8 +146,12 @@ export function mountAcademy(model, tools) {
       content;
     box.scrollTop = 0;
   }
+  let previousCylinder;
   function fault() {
-    const task = diagnosis();
+    // For targeted practice use a different cylinder without exposing its identity.
+    const draw=1+Math.floor(Math.random()*11);
+    const task = diagnosis(previousCylinder ? draw+Number(draw>=previousCylinder) : undefined);
+    previousCylinder=undefined;
     let hints = 0;
     page(
       "fault",
@@ -200,6 +205,11 @@ export function mountAcademy(model, tools) {
         gap = +el("acGap").value;
       if (!n || !gap) return result("请先选出缸号和间隔。");
       const g = task.grade(n, gap);
+      const outcome=ok=>!ok?"retry":hints?"help":"solo";
+      remember({op:"grade",attempts:[
+        {skill:"location",n:g.n,choice:String(n),outcome:outcome(n===g.n)},
+        {skill:"rhythm",n:g.n,choice:String(gap),outcome:outcome(gap===g.gap)}
+      ]});
       el("acAnswers").hidden = true;
       result(
         "答对 " +
@@ -288,6 +298,10 @@ export function mountAcademy(model, tools) {
       if (defense(tools.records.current(), tools.read().target)?.key !== d.key)
         return viva();
       const score = Number(pin.value === "same") + Number(gap === d.gap);
+      remember({op:"grade",attempts:[
+        {skill:"height",n:d.n,choice:pin.value,outcome:pin.value==="same"?"solo":"retry"},
+        {skill:"rhythm",n:d.n,choice:String(gap),outcome:gap===d.gap?"solo":"retry"}
+      ]});
       const answer =
         pin.selectedOptions[0].text +
         " / " +
@@ -412,13 +426,18 @@ export function mountAcademy(model, tools) {
       });
     click("acBalance", () => tools.view("balance"));
     click("acGear", () => tools.view("gear"));
+    let answered=false;
     for (const id of ["acOne", "acTwo", "acFive"])
-      click(id, () =>
+      click(id, () => {
+        if (!answered) {
+          answered=true;
+          remember({op:"grade",attempts:[{skill:"beat",choice:({acOne:"1",acTwo:"2",acFive:"5"})[id],outcome:id!=="acTwo"?"retry":t>0?"help":"solo"}]});
+        }
         result(
           (id === "acTwo" ? "正确。" : "再看一次。") +
             "一次往返包含两个半振，每个半振释放一次。",
-        ),
-      );
+        );
+      });
     click("acExplain", () => {
       stop();
       coach(
@@ -476,6 +495,7 @@ export function mountAcademy(model, tools) {
         el("acExtra").replaceChildren();
         if (!r.ok) {
           mistakes++;
+          if(mistakes===1)remember({op:"grade",attempts:[{skill:"sequence",choice:id,outcome:"retry"}]});
           result("先操作" + r.name + "。已保留当前状态。");
           coach(
             {
@@ -493,6 +513,7 @@ export function mountAcademy(model, tools) {
           arrival = (actual) => {
             if (actual !== r.next) return result("操作中断，请按当前进度继续。");
             done = reverse && actual === 0.64;
+            if(done && !mistakes)remember({op:"grade",attempts:[{skill:"sequence",outcome:"solo"}]});
             if (actual === 1) reverse = true;
             result(
               done
@@ -578,6 +599,11 @@ export function mountAcademy(model, tools) {
     el("startLesson").insertAdjacentHTML("afterend", btn("academyLab", "答辩"));
     click("academyLab", () => open("defense"));
   }
+  window.atomPractice = (route,n) => {
+    if(!tabs.includes(route)||route==="compare")return;
+    if(route==="fault")previousCylinder=n;
+    open(route);
+  };
   window.atomStudy = (value) => {
     if (!["power", "rhythm"].includes(value)) return;
     topic = value;
@@ -590,7 +616,7 @@ export function mountAcademy(model, tools) {
     "submit",
     (ev) => {
       const s = input.value.trim();
-      if (/不要|取消|(?<!区|分|特|识|差|类)别(?!的)/.test(s)) return;
+      if (memoryIntent(s) || /不要|取消|(?<!区|分|特|识|差|类)别(?!的)/.test(s)) return;
       const k =
         /跨模型|发动机.{0,10}(机械表|腕表)|(机械表|腕表).{0,10}发动机|V12.{0,10}M01|M01.{0,10}V12/i.test(
           s,
