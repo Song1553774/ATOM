@@ -19,7 +19,7 @@ export const style = `
 #academy .acFlex>*{flex:1;white-space:nowrap}
 #academy select{display:block;width:100%;margin-top:4px}
 #academy textarea{display:block;width:100%;resize:vertical;margin:8px 0;cursor:text}
-#academy h2{font-size:21px;line-height:1.4;margin:6px 0 10px;color:#fff;letter-spacing:0}
+#academy h2{position:static;font-size:21px;line-height:1.4;margin:6px 0 10px;color:#fff;letter-spacing:0}
 #academy h3{font-size:15px;margin:15px 0 3px;color:#f7be96}
 #academy small,#academy label{color:#9daec0;font-size:12px}
 #academy p,#academy #acExtra{color:#c6d2df;font-size:14px;white-space:pre-line;overflow-wrap:anywhere;margin:8px 0 14px}

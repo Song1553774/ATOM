@@ -25,6 +25,18 @@ try {
   assert.equal(await el("academyOpen").count(), 1, "V12 导师缺少学习入口");
   await click("academyOpen");
   await click("acScan");
+  for (const width of [390, 900, 1366]) {
+    await p.setViewportSize({ width, height: width === 390 ? 844 : 768 });
+    assert.ok(
+      await el("acTitle").evaluate((title) => {
+        const heading = title.getBoundingClientRect();
+        const basis = title.previousElementSibling.getBoundingClientRect();
+        const prompt = title.nextElementSibling.getBoundingClientRect();
+        return heading.top >= basis.bottom && heading.bottom <= prompt.top;
+      }),
+      `V12 诊断题目应位于采集状态与说明之间（${width}px）`,
+    );
+  }
   const slot = f.locator("#acPulse [data-missing]");
   const n = await slot.getAttribute("data-missing");
   await el("acN").selectOption(n);
