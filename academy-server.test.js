@@ -190,3 +190,65 @@ test("assembly feedback follows the six actual steps and cannot reverse the dire
     }
   }
 });
+test("viva rejects claims about two cylinders and comparison rejects reversed transmission", async () => {
+  const viva = {
+    kind: "defense",
+    n: 3,
+    angle: 288,
+    gap: 120,
+    score: 2,
+    reason: "活塞还动，所以不会失火。",
+  };
+  const compare = { kind: "compare", topic: "power" };
+  const reply = await api.academyPlan(viva, upstreamReply({ focus: "motion" }));
+  assert.match(reply?.answer ?? "", /3 缸.*288°.*整机.*120°.*曲轴/);
+  assert.equal(reply?.basis, "model");
+  for (const [request, answer] of [
+    [viva, "曲轴 288° 两缸活塞销等高时，失火缸的计划做功角落在哪一段？"],
+    [viva, "第 3 缸和第 4 缸的高度相同。"],
+    [viva, "同一缸最大间隔120°与正常间隔相比说明什么？"],
+    [compare, "V12 靠燃烧，M01 来自发条储能，摆轮振荡经四轮传递。"],
+    [compare, "摆轮驱动轮系，再带动小秒针。"],
+  ])
+    assert.equal(
+      await api.academyPlan(request, upstreamReply({ answer })),
+      null,
+    );
+  for (const [request, answer] of [
+    [compare, "发条释放能量，轮系传递动力，摆轮和擒纵机构控制节奏。"],
+  ])
+    assert.deepEqual(
+      await api.academyPlan(request, upstreamReply({ answer })),
+      { answer },
+    );
+});
+test("rhythm compares timing units without inverting the modeled crank drive", async () => {
+  const task = { kind: "compare", topic: "rhythm" };
+  assert.equal(
+    await api.academyPlan(
+      task,
+      upstreamReply({ answer: "曲轴受活塞强制带动" }),
+    ),
+    null,
+  );
+  const result = await api.academyPlan(task, upstreamReply({ focus: "units" }));
+  assert.equal(result.basis, "calculation");
+  assert.match(result.answer, /60°.*每秒释放 5 次.*转速/);
+});
+test("explicit gap questions stay on engine spacing even when the reason mentions motion", async () => {
+  const data = {
+    kind: "defense",
+    n: 8,
+    angle: 588,
+    gap: 120,
+    score: 1,
+    reason: "曲轴带动活塞，整机失火后为什么间隔变长？",
+  };
+  const result = await api.academyPlan(
+    data,
+    upstreamReply({ focus: "motion" }),
+  );
+  assert.equal(result, null);
+  const next = await api.academyPlan(data, upstreamReply({ focus: "spacing" }));
+  assert.match(next.answer, /60°.*间隔加倍/);
+});

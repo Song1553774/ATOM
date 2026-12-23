@@ -40,11 +40,15 @@ try {
       if (mode === "delay") await new Promise((r) => setTimeout(r, 1200));
       const reply = system.includes('"focus"')
         ? {
-            focus: system.includes('"beat"')
-              ? "beat"
-              : system.includes('"dependency"')
-                ? "dependency"
-                : "transfer",
+            focus: system.includes('"units"')
+              ? "units"
+              : system.includes('"beat"')
+                ? "beat"
+                : system.includes('"dependency"')
+                  ? "dependency"
+                  : system.includes('"motion"')
+                    ? "motion"
+                    : "transfer",
           }
         : mode === "command"
           ? {
@@ -188,7 +192,13 @@ try {
   await p.selectOption("#acInterval", "120");
   await p.fill("#acReason", "我认为活塞还在动，所以不可能失火。");
   await click("acSubmit");
-  await coach("答辩", "纠正运动等于燃烧的推断", /曲轴|燃烧|点火/);
+  await coach(
+    "答辩",
+    "同缸两工况，纠正运动等于燃烧的推断",
+    /^(?!.*(?:两缸|两个气缸|不同气缸))(?=.*(?:曲轴|燃烧|点火))(?=.*(?:失火|做功))/s,
+  );
+  assert.equal(rows.at(-1).focus, "motion");
+  assert.ok(rows.at(-1).answer.includes("整机相邻有效做功的最大间隔为 120°"));
   const feedback = rows.at(-1).answer;
   if (feedback) {
     await p.evaluate(() => {
@@ -204,7 +214,11 @@ try {
     await click("academyLab");
   }
   await click("acCompare");
-  await coach("跨模型", "区分发条储能和气缸做功", /^(?=.*发条)(?=.*燃烧)/s);
+  await coach(
+    "跨模型",
+    "区分发条储能和气缸做功",
+    /^(?!.*摆轮振荡经四轮)(?=.*发条)(?=.*燃烧)/s,
+  );
   if (!live) {
     mode = "delay";
     await click("acRhythm");
