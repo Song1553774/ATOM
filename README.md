@@ -6,6 +6,8 @@
 
 首页播放 17 秒短片《十二次点火，一圈刻度。》。自动播放默认静音，可开声、跳过或按 Esc。点击「重播片头」会带声音播放。开启系统减少动态效果或直接访问带 #home、#v12、#m01 的链接可跳过自动播放。
 
+片头精修版为 30 fps。构建后执行 `npm run film:check` 完整播放离线版，检查 510 帧和掉帧计数。已启动本地服务时可运行 `npm run film:check -- file server throttle`，依次验证离线、服务版和浏览器 CPU 四倍降速下的离线播放。运行 `npm run film:check -- load` 会另开一个无头 Edge 实例并发渲染独立 V12，用于复查资源竞争时的表现。
+
 常规构建使用 assets/twelve.mp4。更新影片需 Edge 和带 libx264 的 FFmpeg，可用 FFMPEG 环境变量指定程序路径。运行 npm run film:render -- --preview 查看 dist/proof.jpg。运行 npm run film:render 输出 dist/ATOM-Twelve.mp4 并替换网页素材，再运行 npm run build。默认复用网页音轨，可用 SCORE 指向 17 秒 WAV。镜头设计与验证见[TASK-028](docs/handoff/TASK-028.md)。
 
 首页可全屏。点击模型进入，左上角「模型库」返回首页，旁边的型号用于直接切换。切换或离开会卸载当前场景，未导出的实验记录、对话和拆装进度会重置。需要保留 V12 实验结果时，请先导出。可直接打开 [V12](http://127.0.0.1:4173/atom#v12) 或 [M01](http://127.0.0.1:4173/atom#m01)。
