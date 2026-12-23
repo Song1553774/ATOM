@@ -2,7 +2,7 @@
 
 ## 下一位接手者先看这里
 
-**当前任务 · M01**　[TASK-017 机芯工艺推广](docs/tasks/review/TASK-017.md) 已实施并自测完成转 REVIEW（实际基线 `1428d7e`，实现 `e24be1f`），等待 Codex 独立验收，见[交接](docs/handoff/TASK-017.md)。Codex 通过后依次激活 [018 表盘指针](docs/tasks/pending/TASK-018.md)、[019 外壳钢带](docs/tasks/pending/TASK-019.md)。TASK-015 仍为 REVIEW。以[看板](docs/tasks/BOARD.md)为准。
+**当前任务 · M01**　用户指令连续启动 018、019。[TASK-017](docs/tasks/review/TASK-017.md)（基线 `1428d7e`，实现 `e24be1f`）与 [TASK-018](docs/tasks/review/TASK-018.md)（基线 `b3678a1`，实现 `7ce92c2`）已转 REVIEW，见[017 交接](docs/handoff/TASK-017.md)、[018 交接](docs/handoff/TASK-018.md)。当前执行 [TASK-019 外壳钢带](docs/tasks/pending/TASK-019.md)。TASK-015 仍为 REVIEW。以[看板](docs/tasks/BOARD.md)为准。
 
 **机械表 R1 · REVIEW**　`7ca5c90` 调整壳侧、表扣和表镜。打开 dist/compare-r1.html 看五组对照。单测 148 项、腕表和 V12 离线检查、GLB 导出及 Blender 回读通过。见[下一阶段计划书](docs/superpowers/plans/2026-12-22-m01-demo.md)，方案待确认，现场投影未实测。
 
@@ -11,6 +11,8 @@
 **后续排期（2026-12-22）**　TASK-011 后按 012 → 013 → 014 推进实验数据分析与报告系统。见[任务书入口及状态](docs/tasks/BOARD.md)。本轮仅登记计划，已核对文档链接和 Git 差异，未进行功能验收。
 
 同一 Codex 工作区切换模型后，按 [AGENTS.md](AGENTS.md) 从[看板](docs/tasks/BOARD.md)接续任务。无需转贴长提示词。
+
+- **最新交付（2026-12-23）**　[TASK-018](docs/handoff/TASK-018.md) 表盘指针与时标精修转 REVIEW：`7ce92c2` 剑形针（暗边 + 中脊琢面 + 浅色中线，针顶 0.27→0.20 mm）、时标刻面侧壁（基底占位不变）、小秒盘下沉 0.15 mm 并提亮外缘、字标沿用印字（浮雕试验件仅存在于检查场景）。新增 watch/dial-check.js：镜底 4.95/帽顶 4.74/余量 0.21 mm 实测，12 小时扫针 + 六点加密窗口 + 小秒整圈，分层姿态逐值核对，GLB 中脊与时标回读。148/148 单测与全部离线检查通过；绘制调用 274→286、P95 5.1 ms 不变、HTML +0.35%。对照图 dist/task-018/{before,after}/（Git 忽略）。待 Codex 独立验收。
 
 - **最新交付（2026-12-23）**　[TASK-017](docs/handoff/TASK-017.md) 机芯工艺推广已转 REVIEW：`e24be1f` 五颗桥板螺钉全部一字槽头、train 0/1/2/4 宝石镶座与按轴端定长的轴尖（中心轮复用指针轴管）、三块桥板 plateW 宽纹亮边（保留双层轮廓不悬空）、train 0–3 黄铜轮面缎面轮缘与实体区轮毂、finishPerlage 修正六角相邻行并避让摆轮开孔；新增 watch/movement-check.js（前后锁定 1428d7e、旋出时间线 12 态相对变换、轮辐开口交替探测、GLB 回读逐轮覆盖一致）。148/148 单测与 build、watch:check、check、watch:export 全过；016 检查脚本重定向副本通过；三角面 +1.26%、绘制调用 270→274、帧 P95 10.1 ms 不变。对照图 dist/task-017/{before,after}/（Git 忽略）。待 Codex 独立验收。
 
