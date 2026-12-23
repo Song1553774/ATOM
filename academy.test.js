@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { createRecords } from "./records.js";
 import { createExperiment } from "./experiment.js";
 import { buildReportHtml, freezeSnapshot } from "./report.js";
-const api = await import("./academy.js").catch((e) => {
-  if (e.code !== "ERR_MODULE_NOT_FOUND") throw e;
-  return {};
-});
+import * as api from "./academy.js";
 test("diagnosis masks the cylinder until grading, including wrap at zero", () => {
   for (let n = 1; n <= 12; n++) {
     const task = api.diagnosis(n);

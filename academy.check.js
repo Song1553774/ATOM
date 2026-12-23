@@ -18,7 +18,7 @@ try {
   });
   p.setDefaultTimeout(18000);
   await p.goto(pathToFileURL("dist/ATOM.html").href + "#v12");
-  const f = p.frameLocator("iframe"),
+  const f = p.frameLocator("#viewer > iframe"),
     el = (id) => f.locator("#" + id),
     click = (id) => el(id).click();
   await click("ask");
@@ -47,6 +47,17 @@ try {
     ),
     true,
   );
+  await el("labPanel").evaluate(() => {
+    window.__atomReportPrint = (w) => {
+      document.body.dataset.defended = String(
+        w.document.body.innerText.includes("由曲轴带动，缺一次做功。") &&
+          w.document.body.innerText.includes("答对 2 / 2"),
+      );
+    };
+  });
+  await click("acPrint");
+  await f.locator('body[data-defended="true"]').waitFor();
+  await click("academyLab");
   await click("acCompare");
   await click("acSwitch");
   await el("guide").waitFor();
@@ -66,6 +77,7 @@ try {
   assert.ok(+time > 0 && +time < 1);
   await p.waitForTimeout(150);
   assert.equal(await el("view").getAttribute("data-time"), time);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
   await click("acTrain");
   await click("ac-plates");
   assert.match(await el("acResult").innerText(), /螺钉/);
@@ -73,6 +85,7 @@ try {
     await click("ac-" + step);
   await f.locator('#view[data-t="0.64"]').waitFor();
   assert.match(await el("acResult").innerText(), /完成/);
+  await p.emulateMedia({ reducedMotion: "reduce" });
   await p.setViewportSize({ width: 390, height: 844 });
   await click("acWatch");
   assert.ok(

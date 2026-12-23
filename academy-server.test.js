@@ -10,6 +10,7 @@ test("coach discards unexpected fields, refuses answer leakage, restricts replie
     return Response.json({
       choices: [
         {
+          finish_reason: "stop",
           message: {
             content: JSON.stringify({
               answer: "先看发条盒，再找控制节奏的零件。",
@@ -37,4 +38,31 @@ test("coach discards unexpected fields, refuses answer leakage, restricts replie
     ),
     null,
   );
+});
+test("interrupted response never presented as a completed explanation", async () => {
+  const bad = async () =>
+    Response.json({
+      choices: [
+        {
+          finish_reason: "length",
+          message: { content: JSON.stringify({ answer: "不完整" }) },
+        },
+      ],
+    });
+  assert.equal(await api.academyPlan({ kind: "watch", seconds: 2 }, bad), null);
+});
+test("transport failures are classified without recording secrets", async () => {
+  const seen = [];
+  const bad = async () => {
+    throw Object.assign(Error("private"), { cause: { code: "ECONNRESET" } });
+  };
+  assert.equal(
+    await api.academyPlan({ kind: "watch", seconds: 2 }, bad, (m) =>
+      seen.push(m),
+    ),
+    null,
+  );
+  assert.equal(seen[0].status, 0);
+  assert.equal(seen[0].failure, "connection");
+  assert.doesNotMatch(JSON.stringify(seen), /private/);
 });

@@ -199,12 +199,11 @@ try {
   );
   await p.waitForTimeout(900);
   let picked = false;
-  for (const [x, y] of [
-    [670, 400],
-    [630, 400],
-    [670, 460],
-  ]) {
-    await p.mouse.click(x, y);
+  // The tutor sidebar narrows the cutaway. Target the visible left-hand
+  // flywheel rim relative to the stage rather than the old page coordinates.
+  const stage = await p.locator("#stage").boundingBox();
+  for (const [x, y] of [[0.267, 0.535], [0.254, 0.52], [0.28, 0.58]]) {
+    await p.mouse.click(stage.x + stage.width*x, stage.y + stage.height*y);
     await p.waitForTimeout(350);
     if (
       await p.evaluate(

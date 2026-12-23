@@ -109,6 +109,16 @@ export function mountAcademy(model, tools) {
           body: JSON.stringify(data),
           signal: AbortSignal.any([job.signal, AbortSignal.timeout(20000)]),
         });
+        const failure = res.headers.get("X-ATOM-Failure");
+        if (job === request && failure) {
+          show(
+            failure === "timeout"
+              ? "本地回退 · 在线超时"
+              : "本地回退 · 无法连接导师服务",
+            local,
+          );
+          return;
+        }
         const reply = res.ok ? await res.json() : null;
         if (!reply?.answer || typeof reply.answer !== "string") throw Error();
         if (job === request) show("在线 AI · 原理推演", reply.answer);
@@ -136,7 +146,7 @@ export function mountAcademy(model, tools) {
     page(
       "fault",
       "哪一缸没有做功？",
-      "模型验证　/　随机单缸失火",
+      "待采集　/　随机单缸失火",
       "<p>检查一个 720° 周期。按计划每 60° 有一次做功，末端与起点相连。找出缺失事件和最大间隔。</p>" +
         btn("acScan", "采集做功脉冲", true) +
         '<div id="acPulse"></div><div id="acAnswers" hidden><div class="acFlex">' +
@@ -154,6 +164,7 @@ export function mountAcademy(model, tools) {
         '<div class="acFlex" id="acNext"></div>',
     );
     click("acScan", () => {
+      body.querySelector("small").textContent = "模型验证　/　随机单缸失火";
       el("acScan").hidden = true;
       el("acAnswers").hidden = false;
       el("acPulse").innerHTML = task.view.order
