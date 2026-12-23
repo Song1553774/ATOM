@@ -37,6 +37,7 @@
 | TASK-030 | 登录与导师长期记忆 | P0 | Codex | REVIEW | fd9768e | 账号、SQLite 与问答 | [任务书](review/TASK-030.md) · [交接](../handoff/TASK-030.md) |
 | TASK-031 | 错题推荐与 M01 联动问答 | P0 | Codex | REVIEW | 8f02cd7 | 账号、课堂与腕表 | [任务书](review/TASK-031.md) · [交接](../handoff/TASK-031.md) |
 | TASK-032 | M01 表冠调时、透视传动与导师实验 | P1 | Codex | REVIEW | 3578f73 | watch/ | [交接与复验](../handoff/TASK-032.md) |
+| TASK-033 | M01 发条储能、停表重启及导师联动 | P1 | Codex | REVIEW | 54aebc2 | watch/ | [交接与复验](../handoff/TASK-033.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
