@@ -55,16 +55,7 @@ const motor = rig((scene) => {
   jewel.scale.setScalar(0.2);
 });
 const watch = rig((scene) => {
-  useCrystalReflection(m.glass);
-  m.glass.specularIntensity = 0.035;
-  const coat = m.glass.onBeforeCompile;
-  m.glass.onBeforeCompile = (s) => {
-    coat(s);
-    s.fragmentShader = s.fragmentShader.replace(
-      "totalSpecular += vec3",
-      "totalSpecular *= .009; totalSpecular += .16*vec3",
-    );
-  };
+  useCrystalReflection(m.glass, 0.78);
   m.mark.emissive.setHex(0x5e503a);
   m.gold.color.setHex(0xf8b758);
   m.blue.color.setHex(0x5176ae);

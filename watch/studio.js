@@ -13,7 +13,6 @@ export function studio(scene, r) {
   m.gold.color.setHex(0xffc460);
   m.ruby.color.setHex(0x840422);
   m.blue.color.setHex(0x5176ae);
-  m.glass.specularIntensity = 0.06;
   for (const mat of Object.values(m)) {
     if (mat.metalness > 0.8)
       mat.roughness = Math.max(0.105, mat.roughness * 0.86);
@@ -189,28 +188,66 @@ function finishPerlage(color, roughness, metalness, cx, cy, radius, cell) {
 // WebGL screen-space transmission skips transparent dial markings and blurs
 // the fine gearing. Composite only the surface reflection over the live dial.
 // GLB keeps the physical transmission and thickness defined below.
-export function useCrystalReflection(crystal) {
+export function useCrystalReflection(crystal, gain = 1) {
   crystal.transmission = 0;
+  crystal.specularIntensity = 0.1;
   crystal.transparent = true;
   crystal.depthWrite = false;
   crystal.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `
-      float facing = clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+    s.uniforms.crystalGain = { value: gain };
+    const coord = "varying vec2 crystalPoint; varying vec3 crystalRadial;\n";
+    s.vertexShader =
+      coord +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+       crystalPoint = position.xy;
+       crystalRadial = mat3(modelMatrix)*vec3(position.xy,0.);`,
+      );
+    s.fragmentShader =
+      coord +
+      "uniform float crystalGain;\n" +
+      s.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        `
+      vec3 eye = normalize(vViewPosition);
+      float facing = saturate(dot(normal,eye));
       float grazing = pow(1.-facing, 4.);
-      // Reflection is already weighted by the physical material's Fresnel term.
-      // A long, narrow softbox resolved in world space beyond HDR resolution.
-      vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-      float offset = dot(ray.xy,vec2(.54,.842))-.137;
-      float panel = exp(-pow(abs(offset)/.032,2.)) * smoothstep(.28,.75,ray.z);
-      totalSpecular *= .11; totalSpecular += vec3(.015,.017,.021)*panel;
-      float intensity = dot(totalSpecular,vec3(.2126,.7152,.0722));
-      diffuseColor.a = clamp(.026 + .66*grazing + .67*sqrt(intensity),.03,.84);
-      outgoingLight = totalSpecular / max(diffuseColor.a,.08);
+      vec3 ray = inverseTransformDirection(reflect(-eye,normal),viewMatrix);
+      #ifdef USE_ENVMAP
+        ray = normalize(mix(ray,envMapRotation*ray,.12));
+      #endif
+      // Resolve the lip of the studio diffuser beyond the PMREM resolution.
+      // The softer, displaced return comes from the inner polished surface.
+      float u = dot(ray.xy,vec2(.48,.877));
+      float v = dot(ray.xy,vec2(-.877,.48));
+      float radius = length(crystalPoint);
+      float d = u-.176+.096*v*v;
+      float feather = .0025+fwidth(d);
+      float key = smoothstep(-feather,feather,d)*exp2(-max(d,0.)*44.);
+      float echo = exp2(-pow(abs(d+.011)/(.002+feather),2.));
+      float panel = (key+.13*echo)*smoothstep(.16,.75,ray.z)*(1.-smoothstep(.39,.93,abs(v)));
+      float fill = exp2(-pow(abs(u+.225)/.073,2.))*smoothstep(.16,.64,ray.z);
+      float strip = dot(ray.xy,vec2(-.87,.493))-.805;
+      float side = exp2(-pow(abs(strip)/(.037+fwidth(strip)),2.))*smoothstep(-.05,.34,ray.z);
+      // Cool coating at the shoulder, neutral transmission over the dial.
+      float rim = smoothstep(17.36,18.46,radius);
+      float glint = exp2(-pow(abs(radius-18.08)/(.055+fwidth(radius)),2.));
+      vec3 radial = crystalRadial / max(length(crystalRadial),.001);
+      float edge = pow(abs(dot(radial,normalize(vec3(.51,.86,.2)))),6.);
+      float energy = dot(totalSpecular,vec3(.2126,.7152,.0722));
+      vec3 light = totalSpecular*(.27/(1.+energy*2.));
+      light += (vec3(.208,.19,.161)*panel+vec3(.082,.092,.11)*side)
+        *(.12+.88*smoothstep(7.,18.2,radius));
+      light += vec3(.006,.011,.025)*fill+vec3(.023,.048,.086)*(rim*.35+grazing);
+      light += vec3(.23,.29,.38)*glint*(.08+.92*edge);
+      light *= crystalGain*(1.+1.65*grazing);
+      float brightness = dot(light,vec3(.2126,.7152,.0722));
+      diffuseColor.a = clamp(.018+.65*grazing+.14*rim+.70*sqrt(brightness),.025,.92);
+      outgoingLight = light / diffuseColor.a;
       #include <opaque_fragment>
     `,
-    );
+      );
   };
 }
 

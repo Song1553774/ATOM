@@ -80,9 +80,13 @@ export function makeCase(root) {
   ]);
   ring(bezel, m.edge, 19.93, 18.71, 5.06, 0.23, 0.087);
   ring(bezel, m.ink, 18.72, 18.51, 4.43, 1.43, 0.08);
-  // Slight convex outer face, flat underside and two polished edge facets.
-  const dome = Array.from({ length: 25 }, (_, i) => {
-    const t = 1 - i / 24;
+  // Roll the shoulder into the dome without widening the gasket seat.
+  const shoulder = Array.from({ length: 9 }, (_, i) => {
+    const a = (i * Math.PI) / 18;
+    return [18.22 + 0.26 * Math.cos(a), 0.14 + 0.26 * Math.sin(a)];
+  });
+  const dome = Array.from({ length: 41 }, (_, i) => {
+    const t = 1 - i / 40;
     return [18.22 * t, 0.4 + 0.36 * (1 - t * t)];
   });
   lathe(
@@ -92,12 +96,11 @@ export function makeCase(root) {
       [0, -0.4],
       [18.32, -0.4],
       [18.48, -0.24],
-      [18.48, 0.14],
-      [18.39, 0.29],
+      ...shoulder,
       ...dome,
     ],
     5.35,
-    192,
+    256,
   );
   ring(glass, m.smoke, 18.51, 18.4, 5.26, 0.69, 0.047);
   ring(back, m.ink, 20.22, 17.65, -3.01, 0.36, 0.05);

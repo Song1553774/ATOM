@@ -189,6 +189,10 @@ ${transport}
      }
    }
    gl_FragColor=vec4(floorLight*.27,.45*(1.-smoothstep(.0,.135,abs(y)))*step(.002,y)*step(.001,reflection));
+ }else if(z>=clip.y*.995){
+   // A lifted crystal writes light and coverage but no depth. Undo the
+   // linear blend before tone mapping and premultiply again for the canvas.
+   gl_FragColor=vec4(color/surface.a,surface.a);
  }
  #endif
  #endif
