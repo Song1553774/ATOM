@@ -33,12 +33,14 @@ try {
   };
   if (!live) {
     fake = createServer(async (req, res) => {
-      for await (const _ of req) {
-      }
+      let body = "";
+      for await (const part of req) body += part;
+      const system = JSON.parse(body).messages[0].content;
       if (mode === "timeout") return;
       if (mode === "delay") await new Promise((r) => setTimeout(r, 1200));
-      const reply =
-        mode === "command"
+      const reply = system.includes('"focus"')
+        ? { focus: system.includes('"beat"') ? "beat" : "transfer" }
+        : mode === "command"
           ? {
               answer: "拆开并高亮夹板",
               action: "none",
@@ -46,7 +48,7 @@ try {
             }
           : {
               answer:
-                "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+                "连杆传递运动。燃烧做功，失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
             };
       res.end(
         JSON.stringify({
@@ -107,6 +109,9 @@ try {
       failure: res.headers()["x-atom-failure"] ?? null,
       ms: Date.now() - start,
       tokens: Number(res.headers()["x-atom-tokens"]) || null,
+      model: res.headers()["x-atom-model"] ?? null,
+      basis: response?.basis,
+      focus: response?.focus,
       answer: response?.answer,
       steps: response?.steps,
       pass: false,
@@ -140,8 +145,15 @@ try {
   );
   await click("ask");
   await p.fill("#question", "活塞下方斜着摆动的那根杆子叫什么？");
-  await probe("V12 问答", "plan", "sendAI", "辨认连杆", async (r) =>
-    /连杆/.test(r.answer),
+  await probe(
+    "V12 问答",
+    "plan",
+    "sendAI",
+    "辨认连杆",
+    async (r) =>
+      /连杆/.test(r.answer) &&
+      (await p.innerText("#source")).includes("DeepSeek") &&
+      (await p.innerText("#acEvidence")).includes("原理推演"),
   );
   await p.fill("#question", "开始诊断挑战");
   await click("sendAI");
@@ -151,8 +163,19 @@ try {
   await p.selectOption("#acGap", "120");
   await click("acGrade");
   assert.equal(sent, 1, "no requests before submission");
-  await coach("诊断复盘", "解释缺口或间隔", /缺|间隔|120|失火/);
+  const gapAngle = [1, 7, 5, 11, 3, 9, 6, 12, 2, 8, 4, 10].indexOf(+n) * 60;
+  await coach(
+    "诊断复盘",
+    "定位计划槽与缺失的实际事件",
+    new RegExp(
+      n + " 缸在 " + gapAngle + "° 有计划做功，但本周期失火.*间隔 120°",
+    ),
+  );
+  assert.equal(rows.at(-1).basis, "model");
+  assert.ok((await p.innerText("#acExtra")).includes("模型验证"));
   await click("acVerify");
+  assert.equal(await p.evaluate(() => window.ATOMLab.read().target), +n);
+  assert.equal(await p.evaluate(() => window.ATOMLab.read().failed), true);
   await click("academyLab");
   await click("acSample");
   await p.selectOption("#acPin", "same");
@@ -160,8 +183,22 @@ try {
   await p.fill("#acReason", "我认为活塞还在动，所以不可能失火。");
   await click("acSubmit");
   await coach("答辩", "纠正运动等于燃烧的推断", /曲轴|燃烧|点火/);
+  const feedback = rows.at(-1).answer;
+  if (feedback) {
+    await p.evaluate(() => {
+      window.__atomReportPrint = (w) =>
+        (window.reportText = w.document.body.innerText);
+    });
+    await click("acPrint");
+    await p.waitForFunction(
+      (a) =>
+        window.reportText?.includes(a) && window.reportText.includes("在线 AI"),
+      feedback,
+    );
+    await click("academyLab");
+  }
   await click("acCompare");
-  await coach("跨模型", "区分发条储能和气缸做功", /发条/);
+  await coach("跨模型", "区分发条储能和气缸做功", /^(?=.*发条)(?=.*燃烧)/s);
   if (!live) {
     mode = "delay";
     await click("acRhythm");
@@ -184,7 +221,13 @@ try {
   await click("academyOpen");
   await click("acMinute");
   await click("acExplain");
-  await coach("擒纵实验", "结合释放或步进解释小秒针", /释放|擒纵|300|小秒针/);
+  await coach(
+    "擒纵实验",
+    "一次完整振荡对应两次释放，一分钟小秒针一圈",
+    /完整振荡释放两次.*已释放 300 次.*累计 360°/,
+  );
+  assert.equal(rows.at(-1).basis, "calculation");
+  assert.ok((await p.innerText("#acExtra")).includes("理论计算"));
   await click("acTrain");
   await click("ac-plates");
   await coach("拆装纠错", "先移除固定螺钉", /螺钉|螺丝/);
@@ -206,7 +249,13 @@ try {
   );
   assert.deepEqual(errors, []);
   assert.equal(rows.length, 7);
-  assert.ok(rows.every((r) => r.pass));
+  assert.ok(
+    rows.every(
+      (r) =>
+        r.pass &&
+        (!live || (r.model && r.upstreamStatus === "200" && r.tokens > 0)),
+    ),
+  );
 } finally {
   await browser?.close();
   if (child && child.exitCode === null) {

@@ -66,3 +66,99 @@ test("transport failures are classified without recording secrets", async () => 
   assert.equal(seen[0].failure, "connection");
   assert.doesNotMatch(JSON.stringify(seen), /private/);
 });
+
+function upstreamReply(payload) {
+  return async () =>
+    Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: JSON.stringify(payload) },
+        },
+      ],
+    });
+}
+test("a missing combustion never deletes a planned slot, including across 720 degrees", async () => {
+  for (const [n, angle, prev, next] of [
+    [8, 540, 480, 600],
+    [1, 0, 660, 60],
+    [10, 660, 600, 0],
+  ]) {
+    const data = { kind: "diagnosis", n, gap: 120, score: 2 };
+    const answer = await api.academyPlan(
+      data,
+      upstreamReply({ focus: "transfer" }),
+    );
+    assert.equal(answer.basis, "model");
+    assert.ok(answer.answer.includes(n + " 缸在 " + angle + "° 有计划做功"));
+    assert.ok(answer.answer.includes(prev + "° 到 " + next + "°"));
+    assert.ok(answer.answer.includes("120°"));
+    assert.equal(
+      await api.academyPlan(
+        data,
+        upstreamReply({ answer: angle + "°处无计划做功" }),
+      ),
+      null,
+    );
+  }
+});
+test("watch feedback distinguishes full oscillation from half-beat without inventing readings", async () => {
+  for (const [seconds, count, angle] of [
+    [0, 0, 0],
+    [0.2, 1, 1.2],
+    [2, 10, 12],
+    [60, 300, 360],
+  ]) {
+    const data = { kind: "watch", seconds };
+    const result = await api.academyPlan(
+      data,
+      upstreamReply({ focus: "beat" }),
+    );
+    assert.equal(result.basis, "calculation");
+    assert.ok(result.answer.includes("完整振荡释放两次"));
+    assert.ok(result.answer.includes("已释放 " + count + " 次"));
+    assert.ok(result.answer.includes("累计 " + angle + "°"));
+    assert.equal(
+      await api.academyPlan(
+        data,
+        upstreamReply({ answer: "每次完整振荡释放一次" }),
+      ),
+      null,
+    );
+    assert.equal(
+      await api.academyPlan(data, upstreamReply({ focus: "constructor" })),
+      null,
+    );
+  }
+});
+test("watch action reports actual model and token counts to the evaluator", async () => {
+  let meta;
+  const answer = await api.watchPlan(
+    "拆到70%并高亮夹板",
+    async () =>
+      Response.json({
+        model: "test",
+        usage: { total_tokens: 77 },
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                answer: "拆解",
+                steps: ["seek:70", "mark:bridges"],
+                action: "none",
+              }),
+            },
+          },
+        ],
+      }),
+    null,
+    [],
+    undefined,
+    (m) => {
+      meta = m;
+    },
+  );
+  assert.ok(answer);
+  assert.equal(meta.totalTokens, 77);
+});

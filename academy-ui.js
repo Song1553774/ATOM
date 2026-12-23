@@ -121,7 +121,12 @@ export function mountAcademy(model, tools) {
         }
         const reply = res.ok ? await res.json() : null;
         if (!reply?.answer || typeof reply.answer !== "string") throw Error();
-        if (job === request) show("在线 AI · 原理推演", reply.answer);
+        if (job === request) {
+          const source = reply.basis === "model" ? "在线 AI 选题 · 模型验证"
+            : reply.basis === "calculation" ? "在线 AI 选题 · 理论计算"
+            : "在线 AI · 原理推演";
+          show(source, reply.answer);
+        }
       } catch {
         if (job === request) show("本地回退", local);
       }
