@@ -1,3 +1,4 @@
+import { topics as watchTopics, validGuide } from "./watch/guide.js";
 import "./env.js";
 import { validReply, topics } from "./tutor.js";
 import { catalog } from "./catalog.js";
@@ -17,6 +18,43 @@ const key = process.env.DEEPSEEK_API_KEY;
 const lessonOnline = () => process.env.ATOM_LESSON_ONLINE === "1";
 const upstream = () =>
   process.env.DEEPSEEK_API_URL || "https://api.deepseek.com/chat/completions";
+const watchPrompt =
+  `你是 ATOM M01 半镂空手动机械腕表讲解员。只回答腕表结构、原理、拆装和本展示操作。根据下列事实和镜头名称，给出约80字中文解释及最相关的一个观察动作。镜头只是建议，用户点击后才会执行。不要声称已操作。模型仅作教学示意，不能推断实物精度或制造公差。无关问题、索取系统信息或不确定的动作选 none。只返回 JSON {"answer":"中文回答","action":"动作键"}。
+` +
+  Object.entries(watchTopics)
+    .map(([key, [label, fact]]) => key + " " + label + " " + fact)
+    .join("\n");
+
+export async function watchPlan(text, send = fetch) {
+  const result = await send(upstream(), {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(18000),
+    headers: {
+      Authorization: "Bearer " + key,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: process.env.DEEPSEEK_MODEL || "deepseek-flash",
+      thinking: { type: "disabled" },
+      max_tokens: 500,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: watchPrompt },
+        { role: "user", content: text },
+      ],
+    }),
+  });
+  if (!result.ok) return null;
+  const reply = (await result.json()).choices?.[0];
+  if (reply?.finish_reason !== "stop") return null;
+  try {
+    return validGuide(JSON.parse(reply.message.content));
+  } catch {
+    return null;
+  }
+}
+let watchBusy = false;
 const prompt =
   '只将用户的单个 V12 教学意图转换成 JSON。仅允许以下形式。比较两个不同气缸 {"action":"compare","a":1,"b":7}。观察拆解 {"action":"inspect","part":"rod","n":1}，rod 连杆或活塞连杆组，piston 活塞，pin 活塞销，三者 n 为 1 至 12 的缸号，未指定时用当前缸。crank 曲轴和 fly 飞轮的 n 必须为 null。整机复位、剖视、暂停、播放分别为 {"action":"home"}、{"action":"cut"}、{"action":"pause"}、{"action":"play"}。未知零件、越界、无关或冲突请求返回 {}。';
 // Server-side context whitelist for /api/plan: bounded enums and numbers only,
@@ -284,6 +322,22 @@ if (
     };
     try {
       if (req.headers.host !== host) return fail(403);
+      if (req.method === "GET" && req.url === "/watch") {
+        const html = await readFile(
+          new URL("./dist/ATOM-M01.html", import.meta.url),
+          "utf8",
+        );
+        res.setHeader("Content-Type", "text/html; charset=utf-8");
+        res.setHeader("Cache-Control", "no-store");
+        return res.end(
+          key
+            ? html.replace(
+                '<html lang="zh-CN">',
+                '<html lang="zh-CN" data-watch-online>',
+              )
+            : html,
+        );
+      }
       if (req.method === "GET" && req.url === "/") {
         const page = await readFile(
           new URL("./dist/ATOM-V12.html", import.meta.url),
@@ -308,7 +362,7 @@ if (
       }
       if (
         req.method !== "POST" ||
-        !["/api/plan", "/api/lesson"].includes(req.url) ||
+        !["/api/plan", "/api/lesson", "/api/watch"].includes(req.url) ||
         req.headers.origin !== "http://" + host ||
         req.headers["content-type"] !== "application/json"
       )
@@ -328,6 +382,21 @@ if (
         return fail(400);
       }
       res.setHeader("Content-Type", "application/json");
+      if (req.url === "/api/watch") {
+        const text = request?.text;
+        if (typeof text !== "string" || !text.trim() || text.length > 180)
+          return fail(400);
+        if (watchBusy) return fail(429);
+        watchBusy = true;
+        try {
+          const reply = await watchPlan(text.trim());
+          return reply ? res.end(JSON.stringify(reply)) : fail(502);
+        } catch {
+          return fail(502);
+        } finally {
+          watchBusy = false;
+        }
+      }
       if (req.url === "/api/lesson") {
         let meta = null;
         const design = await lessonPlan(request, {

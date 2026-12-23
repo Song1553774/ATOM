@@ -449,3 +449,25 @@ output {
     padding-top: 5px;
   }
 }
+
+#guide {color:var(--warm);pointer-events:auto}
+#guidePanel {
+  width:min(390px,92vw);max-height:85dvh;box-sizing:border-box;margin:auto 4% auto auto;
+  background:#141a22f7;color:#edf0f1;border:1px solid var(--line);border-radius:16px;
+  padding:22px;box-shadow:0 20px 60px #0006;overflow:auto;
+}
+#guidePanel::backdrop {background:#03060845}
+#guidePanel small,#observe {color:var(--warm)}
+#guidePanel h2 {font-size:21px;margin:12px 0}
+#dismiss {font-size:24px;width:32px}
+#examples,#question {display:flex;gap:7px}
+#examples {flex-wrap:wrap;margin-bottom:18px}
+#examples button {border:1px solid var(--line);border-radius:18px;font-size:12px;padding:6px 10px}
+#question {padding:6px;border-radius:9px;background:#080d14;border:1px solid var(--line)}
+#query {cursor:text;min-width:0;flex:1;background:none;color:inherit;font:inherit;padding:6px;border:none}
+#send {background:var(--warm);color:#141a22;border-radius:6px;padding:6px 12px}
+#send:hover {color:#000;background:#ffe0ae}
+#source {margin-top:14px;font-size:12px;color:#afb9c6}
+#answer {line-height:1.8;margin-top:6px;overflow-wrap:anywhere}
+#observe {margin-top:16px;font-weight:600}
+@media(max-width:850px){#guidePanel{margin:auto auto 4%}#guide{font-size:12px}}

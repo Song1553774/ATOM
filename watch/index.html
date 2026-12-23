@@ -5,7 +5,7 @@
 <canvas id="view" aria-label="机械腕表，可拖动旋转，滚轮缩放"></canvas>
 <header><div class="brand">AT<span>O</span>M<i></i><small>万物解构</small></div>
 <nav aria-label="展示方式"><button id="home">整表</button><button id="cut">剖视</button><button id="explode">分层拆解</button></nav>
-<div class="tools"><button id="strap" aria-pressed="true">显示表带</button><button id="reset" aria-label="复位镜头" title="复位镜头"><svg viewBox="0 0 24 24"><path d="M3 4v6h6 M3.6 10A8.6 8.6 0 1 1 5 18"/></svg></button></div></header>
+<div class="tools"><button id="guide" aria-haspopup="dialog">腕表问答</button><button id="strap" aria-pressed="true">显示表带</button><button id="reset" aria-label="复位镜头" title="复位镜头"><svg viewBox="0 0 24 24"><path d="M3 4v6h6 M3.6 10A8.6 8.6 0 1 1 5 18"/></svg></button></div></header>
 <aside><small>CALIBRE &nbsp; / &nbsp; 01</small><h1>M01</h1><h2>手动机械腕表</h2>
 <div class="spec">Ø 42 mm <i></i> 2.5 Hz</div>
 <button id="film"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" d="M10 8l6 4-6 4z"/></svg>播放拆装演示</button>
@@ -18,4 +18,12 @@
 </select></div><span class="hint">拖动旋转　·　滚轮缩放</span></div>
 <div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><output>0%</output><button id="restore">重新装配</button></div>
 </footer><div id="loading">A T O M　 /　准备机芯</div>
+<dialog id="guidePanel" aria-labelledby="guideTitle">
+  <div class="row"><small>M01　/　机芯讲解</small><button id="dismiss" aria-label="关闭问答">×</button></div>
+  <h2 id="guideTitle">想了解哪一部分？</h2>
+  <div id="examples"><button>动力从哪里来？</button><button>摆轮有什么用？</button><button>为什么先拆表带？</button></div>
+  <form id="question"><input id="query" aria-label="腕表问题" autocomplete="off" placeholder="输入腕表问题" maxlength="180" required><button id="send">提问</button></form>
+  <div aria-live="polite"><div id="source"></div><div id="answer"></div></div>
+  <button id="observe" hidden></button>
+</dialog>
 <script>JS_HERE</script></body></html>

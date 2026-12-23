@@ -1,3 +1,4 @@
+import { installGuide } from "./guide-ui.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio, m, useCrystalReflection } from "./studio.js";
@@ -462,3 +463,12 @@ function frame(now) {
   canvas.dataset.t = String(progress);
 }
 requestAnimationFrame(frame);
+
+installGuide(action => {
+  if (["home", "cut", "explode"].includes(action)) {
+    $("#" + action).click();
+  } else {
+    select.value = action;
+    select.dispatchEvent(new Event("change"));
+  }
+});
