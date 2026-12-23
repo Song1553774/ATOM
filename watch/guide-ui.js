@@ -1,3 +1,4 @@
+import { remember, tutorHeaders, memoryIntent, memoryReply } from "../memory-client.js";
 import { isCommand, localSteps } from "./directives.js";
 import { describe, parts } from "./context.js";
 import { topics, validGuide, localAnswer } from "./guide.js";
@@ -107,12 +108,25 @@ export function installGuide(snapshot, onObserve, execute) {
     el("answer").textContent = "";
     el("observe").hidden = true;
     el("source").textContent = "正在查阅机芯资料…";
+    const intent = memoryIntent(text);
+    if (intent) {
+      const reply = await memoryReply(intent);
+      if (current !== request) return;
+      request = null;
+      el("send").disabled = false;
+      input.readOnly = false;
+      input.value = "";
+      el("source").textContent = "本机档案";
+      el("asked").textContent = text;
+      el("answer").textContent = reply;
+      return;
+    }
     let reply;
     if (online) {
       try {
         const response = await fetch("/api/watch", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: tutorHeaders(),
           body: JSON.stringify({
             text,
             scene,
@@ -157,6 +171,7 @@ export function installGuide(snapshot, onObserve, execute) {
       return;
     }
     basis.textContent = "原理推演 · 讲解供参考";
+    remember({op:"question",model:"M01",text});
     el("asked").textContent = text;
     el("answer").textContent = answer;
     requestAnimationFrame(() => {

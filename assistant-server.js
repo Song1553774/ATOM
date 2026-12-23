@@ -2,6 +2,7 @@ import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
 import { topics as watchTopics, validGuide } from "./watch/guide.js";
 import "./env.js";
+import { openAccounts, memoryRule } from "./account-server.js";
 import { watchReading, stages as trainingStages } from "./academy.js";
 const stagesWatch = trainingStages.map(([,name])=>name);
 import { validReply, topics } from "./tutor.js";
@@ -64,7 +65,7 @@ const watchPrompt =
     .map(([key, [label, fact]]) => key + " " + label + " " + fact)
     .join("\n");
 
-export async function watchPlan(text, send = fetch, scene=null, history=[]) {
+export async function watchPlan(text, send = fetch, scene=null, history=[], learnerMemory) {
   const previous = history.map(h=>{
     const {selected,summary}=describe(h.scene);
     return {selected,summary,question:h.text,answer:h.answer};
@@ -86,8 +87,8 @@ export async function watchPlan(text, send = fetch, scene=null, history=[]) {
       max_tokens: 500,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: promptForWatch },
-        {role:"user",content:JSON.stringify({previous,current:scene?describe(scene):null,question:text, suggestedSteps:localSteps(text,scene?.part)})},
+        { role: "system", content: promptForWatch + (learnerMemory ? memoryRule : "") },
+        {role:"user",content:JSON.stringify({learnerMemory,previous,current:scene?describe(scene):null,question:text, suggestedSteps:localSteps(text,scene?.part)})},
       ],
     }),
   });
@@ -146,7 +147,7 @@ function planCtx(ctx) {
     lab: safeLab,
   };
 }
-export async function plan(text, n, send = fetch, ctx = null, onMeta = null) {
+export async function plan(text, n, send = fetch, ctx = null, onMeta = null, learnerMemory) {
   const startedAt = Date.now();
   const r = await send(upstream(), {
     method: "POST",
@@ -161,8 +162,8 @@ export async function plan(text, n, send = fetch, ctx = null, onMeta = null) {
       max_tokens: 1000,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: ctx ? teaching : prompt },
-        { role: "user", content: JSON.stringify({ text, n, ctx }) },
+        { role: "system", content: ctx ? teaching + (learnerMemory ? memoryRule : "") : prompt },
+        { role: "user", content: JSON.stringify({ text, n, ctx, learnerMemory }) },
       ],
     }),
   });
@@ -282,6 +283,7 @@ export async function lessonPlan(
     apiKey = process.env.DEEPSEEK_API_KEY,
     endpoint = upstream(),
     model = process.env.DEEPSEEK_MODEL || "deepseek-flash",
+    learnerMemory,
     timeout = 15000,
     onMeta = null,
   } = {},
@@ -306,10 +308,11 @@ export async function lessonPlan(
       max_tokens: 400,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: lessonPrompt },
+        { role: "system", content: lessonPrompt + (learnerMemory ? memoryRule : "") },
         {
           role: "user",
           content: JSON.stringify({
+            learnerMemory,
             text: body.text,
             stage: body.stage,
             goal: body.goal,
@@ -362,6 +365,7 @@ if (
 ) {
   const port = Number(process.env.ATOM_PORT || 4173);
   const host = "127.0.0.1:" + port;
+  const accounts = await openAccounts("http://" + host);
   let coaching = false;
   createServer(async (req, res) => {
     const fail = (status) => {
@@ -370,6 +374,12 @@ if (
     };
     try {
       if (req.headers.host !== host) return fail(403);
+      if (req.url === "/api/memory" || req.url.startsWith("/api/auth/"))
+        return await accounts.route(req, res);
+      const bindSession = async html => {
+        const owner = await accounts.identity(req);
+        return owner ? html.replace('<html lang="zh-CN"', '<html lang="zh-CN" data-atom-session="' + owner.session + '"') : html;
+      };
       if (req.method === "GET" && req.url === "/atom") {
         const gallery = await readFile(
           new URL("./dist/ATOM-online.html", import.meta.url),
@@ -385,14 +395,14 @@ if (
         );
         res.setHeader("Content-Type", "text/html; charset=utf-8");
         res.setHeader("Cache-Control", "no-store");
-        return res.end(
+        return res.end(await bindSession(
           key
             ? html.replace(
                 '<html lang="zh-CN">',
                 '<html lang="zh-CN" data-watch-online>',
               )
             : html,
-        );
+        ));
       }
       if (req.method === "GET" && req.url === "/") {
         const page = await readFile(
@@ -407,14 +417,14 @@ if (
         ]
           .filter(Boolean)
           .join(" ");
-        return res.end(
+        return res.end(await bindSession(
           flags
             ? html.replace(
                 '<html lang="zh-CN">',
                 '<html lang="zh-CN" ' + flags + ">",
               )
             : html,
-        );
+        ));
       }
       if (
         req.method !== "POST" ||
@@ -438,6 +448,12 @@ if (
         return fail(400);
       }
       res.setHeader("Content-Type", "application/json");
+      const owner = req.url === "/api/academy" ? null : await accounts.identity(req);
+      if (req.headers["x-atom-session"] !== owner?.session) return fail(409);
+      const memory = (model) => {
+        const items = accounts.recall(owner, model, request?.text);
+        return items.length ? items : undefined;
+      };
       if (req.url === "/api/academy") {
         if (coaching) return fail(429);
         coaching = true;
@@ -459,7 +475,7 @@ if (
         if (watchBusy) return fail(429);
         watchBusy = true;
         try {
-          const reply = await watchPlan(text.trim(),fetch,scene,history);
+          const reply = await watchPlan(text.trim(),fetch,scene,history,isCommand(text) ? undefined : memory("M01"));
           return reply ? res.end(JSON.stringify(reply)) : fail(502);
         } catch {
           return fail(502);
@@ -470,6 +486,7 @@ if (
       if (req.url === "/api/lesson") {
         let meta = null;
         const design = await lessonPlan(request, {
+          learnerMemory: memory("V12"),
           onMeta: (m) => {
             meta = m;
           },
@@ -510,6 +527,7 @@ if (
         (m) => {
           meta = m;
         },
+        memory("V12"),
       );
       if (request.needMeta && meta) headerSet(res, meta);
       res.end(JSON.stringify(result));

@@ -1,3 +1,4 @@
+import { remember, tutorHeaders, memoryIntent, memoryReply } from "./memory-client.js";
 import { prompts } from "./part-questions.js";
 import { experimentQuery } from "./lesson.js";
 import { cylinderQuery, describeCylinder } from "./cylinders.js";
@@ -183,7 +184,8 @@ export function assistant({
     ev.preventDefault();
     const text = input.value.trim();
     if (!text) return;
-    if (experimentQuery.test(text)) {
+    const intent = memoryIntent(text);
+    if (!intent && experimentQuery.test(text)) {
       cancel();
       clearPair();
       input.value = "";
@@ -240,6 +242,17 @@ export function assistant({
     waiting = true;
     answer.textContent = "正在结合当前模型分析…";
     bottom();
+    if (intent) {
+      lastQuestion = "";
+      const reply = await memoryReply(intent);
+      if (id !== ticket) return;
+      waiting = false;
+      $("source").textContent = "本机档案";
+      $("sourceMeta").textContent = "";
+      answer.textContent = reply;
+      bottom();
+      return;
+    }
     const recommendation = suggested;
     // A phase question is a calculation, not a command to move the camera.
     const phaseQuery = !recommendation && !invalidCylinder(text) && cylinderQuery(text);
@@ -248,7 +261,7 @@ export function assistant({
       try {
         const res = await fetch("/api/plan", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: tutorHeaders(),
           body: JSON.stringify({ text, n, ctx, needMeta: true }),
           signal: AbortSignal.timeout(20000),
         });
@@ -286,6 +299,7 @@ export function assistant({
     }
     basis.textContent = phaseQuery ? "理论计算 · 本地冲程相位" : "原理推演 · 讲解供参考";
     r ??= coach(text, ctx);
+    if (r.answer && !r.tool) remember({op:"question",model:"V12",text});
     answer.textContent = r.answer;
     if (r.tool) {
       if (wasGuiding && r.tool.action === "pause")

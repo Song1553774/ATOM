@@ -62,7 +62,10 @@ const gallery = read("gallery.html")
   .replace("M01_PLATE", () => plate("m01"));
 writeFileSync(
   "dist/ATOM-online.html",
-  gallery.replace("GALLERY_PAGES", "null"),
+  gallery.replace("GALLERY_PAGES", "null")
+    .replace("</style>", () => read("account.css") + "</style>")
+    .replace("<!--ACCOUNT_BUTTON-->", '<button id="accountButton" type="button" aria-haspopup="dialog"><span>登录</span></button>')
+    .replace("</body>", () => read("account.html") + "<script>" + read("account.js") + "</script></body>"),
 );
 const pages = {
   v12: read("dist/ATOM-V12.html"),

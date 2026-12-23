@@ -1,0 +1,85 @@
+<dialog id="accountDialog" aria-labelledby="accountTitle">
+  <button id="accountClose" type="button" aria-label="关闭">×</button>
+  <div class="accountBrand">
+    <svg
+      viewBox="0 0 24 24"
+      width="17"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.6"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" /></svg
+    >ATOM　/　学习档案
+  </div>
+  <h2 id="accountTitle">登录</h2>
+  <p id="accountMessage" role="status"></p>
+  <form id="accountForm">
+    <label id="nameField" hidden
+      >昵称<input id="displayName" autocomplete="nickname" maxlength="20"
+    /></label>
+    <label
+      >邮箱<input
+        id="accountEmail"
+        type="email"
+        autocomplete="username"
+        maxlength="254"
+        placeholder="name@example.com"
+        required
+    /></label>
+    <label
+      >密码<input
+        id="accountPassword"
+        type="password"
+        autocomplete="current-password"
+        minlength="8"
+        maxlength="128"
+        required
+        placeholder="至少 8 位"
+    /></label>
+    <p>
+      账号和档案保存在本机。登录后默认记录提问主题与实验复盘，在线导师会使用相关记忆。可随时关闭或删除。
+    </p>
+    <button class="primary" id="accountSubmit">登录</button>
+    <div class="accountRow">
+      <button id="modeSwitch" type="button">注册新账号</button
+      ><button id="guestMode" type="button">游客体验 →</button>
+    </div>
+  </form>
+  <section id="memoryPanel" hidden>
+    <div class="accountRow">
+      <span id="userEmail"></span><button id="signOut">退出登录</button>
+    </div>
+    <div class="accountRow switchRow">
+      <strong>AI 长期记忆</strong
+      ><button
+        role="switch"
+        aria-label="AI 长期记忆"
+        id="memoryToggle"
+        aria-checked="true"
+      ></button>
+    </div>
+    <p id="memoryHint"></p>
+    <form id="preferenceForm">
+      <label for="preference">教学偏好</label>
+      <div class="accountRow">
+        <input
+          id="preference"
+          maxlength="120"
+          placeholder="例如，先演示再讲解"
+          required
+        /><button id="savePreference" class="primary">保存</button>
+      </div>
+    </form>
+    <div class="accountRow">
+      <strong id="memoryCount"></strong
+      ><button id="clearMemory">清空记忆</button>
+    </div>
+    <div id="clearPrompt" class="accountRow" hidden>
+      <span>删除后无法恢复</span><button id="cancelClear">取消</button
+      ><button id="confirmClear">确认清空</button>
+    </div>
+    <ul id="memoryList"></ul>
+    <p id="emptyMemory">还没有记忆。试着向导师提问，或写下你的学习偏好。</p>
+  </section>
+</dialog>

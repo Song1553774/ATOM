@@ -1,3 +1,4 @@
+import { remember, tutorHeaders } from "./memory-client.js";
 import { goals, evidence, checkPair, decideDesign, localPlan } from "./lesson.js";
 import {
   adjacentFrom,
@@ -376,7 +377,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
   async function requestDesign(request, signal) {
     const res = await fetch("/api/lesson", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: tutorHeaders(),
       body: JSON.stringify({ text: request.text, ctx: request, needMeta: true }),
       signal,
     });
@@ -1009,6 +1010,12 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
   function report() {
     clearPlan();
     const a = session.attempts;
+    const last = a.at(-1);
+    remember({
+      op: "review", goal: session.goal, n: last?.n ?? read().target,
+      outcome: !last ? "pending" : !last.ok ? "retry" :
+        last.assisted || last.hints ? "help" : "solo",
+    });
     session.reason = "记录本次实际采样和换缸作答。提示次数不代表掌握程度。";
     const runs = [...session.completed, ...a.map(x => x.truth)].filter(Boolean).join("\n") || "还没有完成观察";
     const first = session.predictionOriginal || session.prediction || "未记录";
