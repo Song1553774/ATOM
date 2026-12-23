@@ -1,0 +1,70 @@
+[
+  {
+    "request": {
+      "kind": "challenge",
+      "model": "v12",
+      "mistake": "pin"
+    },
+    "status": 200,
+    "upstream": "200",
+    "model": "deepseek-v4.1-flash-1214",
+    "tokens": 123,
+    "ms": 821,
+    "data": {
+      "basis": "model",
+      "focus": "mark",
+      "answer": " 同一角度，两边的销高相同。燃烧标记也相同吗？"
+    }
+  },
+  {
+    "request": {
+      "kind": "challenge",
+      "model": "v12",
+      "mistake": "pulse"
+    },
+    "status": 200,
+    "upstream": "200",
+    "model": "deepseek-v4.1-flash-1214",
+    "tokens": 128,
+    "ms": 821,
+    "data": {
+      "basis": "model",
+      "focus": "slot",
+      "answer": " 沿时序找出空槽。那个角度原本对应哪个气缸？"
+    }
+  },
+  {
+    "request": {
+      "kind": "challenge",
+      "model": "m01",
+      "mistake": "hands"
+    },
+    "status": 200,
+    "upstream": "200",
+    "model": "deepseek-v4.1-flash-1214",
+    "tokens": 122,
+    "ms": 574,
+    "data": {
+      "basis": "model",
+      "focus": "offset",
+      "answer": " 调时后只改变了指针位置。动力储备发生变化了吗？"
+    }
+  },
+  {
+    "request": {
+      "kind": "challenge",
+      "model": "m01",
+      "mistake": "reserve"
+    },
+    "status": 200,
+    "upstream": "200",
+    "model": "deepseek-v4.1-flash-1214",
+    "tokens": 125,
+    "ms": 497,
+    "data": {
+      "basis": "model",
+      "focus": "train",
+      "answer": " 除了发条，还能从表盘上哪根指针看到轮系持续运动？"
+    }
+  }
+]

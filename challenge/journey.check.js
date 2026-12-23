@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { challengeGuide } from "./coach.js";
 const live = process.argv.includes("--live"),
   mobile = process.argv.includes("--mobile"),
   correct = process.argv.includes("--correct");
@@ -69,6 +70,9 @@ async function hint() {
   };
   log.push(row);
   console.log(row);
+  const guide = challengeGuide(row.request.model, row.request.mistake);
+  assert.ok(guide && Object.hasOwn(guide.questions, data?.focus));
+  assert.equal(data.answer.trim(), guide.questions[data.focus]);
   await p.waitForFunction(() =>
     document.getElementById("prTip")?.textContent.startsWith("在线 AI 选题"),
   );
@@ -78,23 +82,26 @@ async function hint() {
 }
 try {
   if (live) {
-    dir = await mkdtemp(join(tmpdir(), "atom-p2-"));
-    const srv = createServer().listen(0, "127.0.0.1");
-    await once(srv, "listening");
-    const port = srv.address().port;
-    await new Promise((r) => srv.close(r));
-    base = "http://127.0.0.1:" + port;
-    child = spawn(process.execPath, ["assistant-server.js"], {
-      windowsHide: true,
-      env: { ...process.env, ATOM_PORT: String(port), ATOM_DATA_DIR: dir },
-      stdio: ["ignore", "pipe", "inherit"],
-    });
-    await Promise.race([
-      once(child.stdout, "data"),
-      once(child, "exit").then(() => {
-        throw Error("server failed");
-      }),
-    ]);
+    if (process.argv.includes("--served")) base = "http://127.0.0.1:4189";
+    else {
+      dir = await mkdtemp(join(tmpdir(), "atom-p2-"));
+      const srv = createServer().listen(0, "127.0.0.1");
+      await once(srv, "listening");
+      const port = srv.address().port;
+      await new Promise((r) => srv.close(r));
+      base = "http://127.0.0.1:" + port;
+      child = spawn(process.execPath, ["assistant-server.js"], {
+        windowsHide: true,
+        env: { ...process.env, ATOM_PORT: String(port), ATOM_DATA_DIR: dir },
+        stdio: ["ignore", "pipe", "inherit"],
+      });
+      await Promise.race([
+        once(child.stdout, "data"),
+        once(child, "exit").then(() => {
+          throw Error("server failed");
+        }),
+      ]);
+    }
     await p.route("**/*", (r) => {
       const req = r.request();
       if (!req.url().startsWith(base + "/")) return r.abort();
@@ -227,6 +234,7 @@ try {
   await p.click("#challengeStart");
   await p.goBack();
   await p.waitForSelector("#probeRoom", { state: "hidden" });
+  assert.equal(requests, live && !correct ? 4 : 0);
   assert.deepEqual(errors, []);
   console.log("PASS", variant, requests);
 } catch (e) {
