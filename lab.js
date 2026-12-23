@@ -505,6 +505,22 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     print: () => exportApi.report(),
   });
   window.ATOMLab = Object.freeze({ read, command, records });
+  // The gallery creates a fresh, anonymous frame. Keep its samples out of the lesson.
+  if (window.frameElement?.hasAttribute("data-challenge")) {
+    window.atomProbe = {
+      read,
+      pose(n, offset, failed, pair) {
+        if (![1, 7].includes(n) || ![30, 90].includes(offset)) return;
+        if (!lab.active) execute({ action: "open" });
+        if (read().target !== n) execute({ action: "select", n });
+        execute({ action: failed ? "misfire" : "restore" });
+        setCompare(pair);
+        update(n, (read().start + offset) % 720, false);
+        if (!pair) focus(failed, true);
+        draw();
+      },
+    };
+  }
   return {
     teach: lesson.start,
     settings,

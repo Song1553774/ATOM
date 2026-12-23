@@ -60,6 +60,7 @@ export function validateV12(frames) {
       angles: [a.angle, c.angle],
       normal: [a.pin, c.pin],
       failed: [b.pin, d.pin],
+      normalCount: a.count,
       count: b.count,
       gap: b.gap,
     },

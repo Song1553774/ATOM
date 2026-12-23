@@ -494,6 +494,7 @@ export function installCrown({
   });
   return {
     state,
+    get busy() { return !!auto || !!drag || state.pull !== Number(state.setting); },
     energy,
     elapse,
     get barrel() {

@@ -221,6 +221,8 @@ function framing() {
     back: [[-0.1, 0.07, -1], [0, 0, -1], 53],
   };
   if(lab.active){
+    if (window.frameElement?.hasAttribute("data-challenge"))
+      return view([0.08,-0.12,1],[1,0,0],Math.max(56,58/cam.aspect));
     const compact=innerHeight<=600&&cam.aspect>=1.2;
     const narrow=phone&&!compact;
     const available=narrow ? Math.max(0.33,(innerHeight-470)/innerHeight) : 1;
@@ -742,6 +744,17 @@ const lab = installCrown({
   ask:()=>openGuide("crown"),
   tint:crownView(head),
 });
+if (window.frameElement?.hasAttribute("data-challenge")) {
+  window.atomProbe = {
+    read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
+    pause() { running=false; dirty=true; },
+    turn(op, minutes) {
+      if (["drain","pull","push","wind"].includes(op)) lab.command({op});
+      if (op === "turn" && Number.isFinite(minutes) && Math.abs(minutes)<=15)
+        lab.command({op, minutes});
+    },
+  };
+}
 const guideView = new T.PerspectiveCamera();
 const guidePanel = $("#guidePanel");
 new MutationObserver(() => { dirty = true; }).observe(guidePanel, {

@@ -1,0 +1,252 @@
+import { chromium } from "playwright-core";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+const live = process.argv.includes("--live"),
+  mobile = process.argv.includes("--mobile"),
+  correct = process.argv.includes("--correct");
+const variant = live
+  ? "live"
+  : mobile
+    ? "phone"
+    : correct
+      ? "independent"
+      : "offline";
+const browser = await chromium.launch({ channel: "msedge" });
+const p = await browser.newPage({
+  offline: !live,
+  viewport: mobile
+    ? { width: 390, height: 844 }
+    : process.argv.includes("--hd")
+      ? { width: 1920, height: 1080 }
+      : { width: 1366, height: 768 },
+  reducedMotion: correct ? "no-preference" : "reduce",
+});
+p.setDefaultTimeout(45000);
+let child,
+  dir,
+  base,
+  requests = 0;
+const errors = [],
+  log = [];
+p.on("pageerror", (e) => {
+  errors.push(e.message);
+  console.log("pageerror", e.message);
+});
+p.on("request", (r) => {
+  if (!live && r.url().startsWith("http")) errors.push(r.url());
+});
+const shot = (name) =>
+  p.screenshot({
+    path: "dist/p2-" + variant + "-" + name + ".jpg",
+    quality: 83,
+    timeout: 30000,
+  });
+const click = (id) => p.locator("#pr-" + id).click();
+const wait = (id) => p.waitForSelector("#pr-" + id + ":enabled");
+const state = () =>
+  p.locator("#prHost iframe").evaluate((f) => f.contentWindow.atomProbe.read());
+async function hint() {
+  if (!live) return;
+  const [res] = await Promise.all([
+    p.waitForResponse((r) => r.url() === base + "/api/academy"),
+    click("coach"),
+  ]);
+  const data = await res.json().catch(() => null);
+  const row = {
+    request: res.request().postDataJSON(),
+    status: res.status(),
+    upstream: res.headers()["x-atom-status"],
+    model: res.headers()["x-atom-model"],
+    tokens: Number(res.headers()["x-atom-tokens"]),
+    ms: Number(res.headers()["x-atom-ms"]),
+    data,
+  };
+  log.push(row);
+  console.log(row);
+  await p.waitForFunction(() =>
+    document.getElementById("prTip")?.textContent.startsWith("在线 AI 选题"),
+  );
+  assert.ok(
+    row.status === 200 && row.upstream === "200" && row.tokens > 0 && row.model,
+  );
+}
+try {
+  if (live) {
+    dir = await mkdtemp(join(tmpdir(), "atom-p2-"));
+    const srv = createServer().listen(0, "127.0.0.1");
+    await once(srv, "listening");
+    const port = srv.address().port;
+    await new Promise((r) => srv.close(r));
+    base = "http://127.0.0.1:" + port;
+    child = spawn(process.execPath, ["assistant-server.js"], {
+      windowsHide: true,
+      env: { ...process.env, ATOM_PORT: String(port), ATOM_DATA_DIR: dir },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    await Promise.race([
+      once(child.stdout, "data"),
+      once(child, "exit").then(() => {
+        throw Error("server failed");
+      }),
+    ]);
+    await p.route("**/*", (r) => {
+      const req = r.request();
+      if (!req.url().startsWith(base + "/")) return r.abort();
+      if (
+        req.method() === "POST" &&
+        (req.url() !== base + "/api/academy" || ++requests > 4)
+      ) {
+        errors.push("unexpected POST");
+        return r.abort();
+      }
+      return r.continue();
+    });
+  }
+  await p.goto(
+    (live ? base + "/atom" : pathToFileURL("dist/ATOM.html").href) + "#home",
+    { timeout: 60000 },
+  );
+  await shot("home");
+  await p.click("#challengeStart");
+  await wait("no");
+  assert.equal(await p.locator("iframe").count(), 1);
+  await click(correct ? "no" : "yes");
+  for (let i = 0; i < 4; i++) {
+    await click("sample");
+    await wait(i === 3 ? "burn" : "sample");
+    const s = await state();
+    console.log("cylinder", s.target, s.angle, s.failed, s.pin);
+    assert.equal(s.angle, i < 2 ? 90 : 150);
+    assert.equal(s.failed, Boolean(i % 2));
+  }
+  assert.ok(
+    await p.locator("#prHost iframe").evaluate((f) => {
+      const rect = f.contentDocument
+        .querySelector("#stage canvas")
+        .getBoundingClientRect();
+      return (
+        rect.top >= -1 &&
+        rect.bottom <= f.clientHeight + 1 &&
+        rect.height >= f.clientHeight * 0.8
+      );
+    }),
+    "canvas is clipped",
+  );
+  await shot("v12");
+  if (!correct) {
+    await click("pin");
+    await hint();
+    await click("pulse");
+    await hint();
+  }
+  await click("overview");
+  await wait("pair");
+  assert.equal((await state()).comparing, false);
+  await click("burn");
+  await click("next");
+  await wait("yes");
+  assert.equal(await p.locator("iframe").count(), 1);
+  await click(correct ? "no" : "unsure");
+  await click("empty");
+  await wait("adjust");
+  const a = await state();
+  console.log("empty", a);
+  assert.equal(a.reserve, 0);
+  if (!correct) {
+    await p.locator("#prDial").fill("8");
+    await click("manual");
+    await wait("adjust");
+    assert.ok(Math.abs((await state()).minutes - 8) < 0.001);
+  }
+  await click("adjust");
+  await wait("wind");
+  const b = await state();
+  assert.equal(b.time, a.time);
+  assert.ok(Math.abs(b.minutes - 15) < 0.001);
+  await shot("watch");
+  await click("wind");
+  await wait("seconds");
+  const c = await state();
+  console.log("restored", c);
+  assert.ok(c.time > b.time && c.reserve > 0 && c.reserve <= 60);
+  if (!correct) {
+    await click("hands");
+    await hint();
+    await click("reserve");
+    await hint();
+  }
+  await click("seconds");
+  if (!live) {
+    await click("pauseTest");
+    await p.waitForSelector("#prExtra");
+    assert.equal((await state()).running, false);
+  }
+  await click("next");
+  await wait("again");
+  const text = await p.innerText("#prResults");
+  assert.equal(
+    (text.match(correct ? /独立完成/g : /复核后改正/g) || []).length,
+    2,
+  );
+  assert.equal(await p.locator("iframe").count(), 0);
+  assert.ok(
+    await p
+      .locator("#prPanel")
+      .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+  );
+  await shot("summary");
+  await click("position");
+  assert.match(await p.innerText("#prReflection"), /拨针/);
+  await click("reflect");
+  assert.match(await p.innerText("#prReflection"), /动力来源/);
+  await click("v12");
+  await click("v12");
+  await wait("yes");
+  await click("no");
+  await click("sample");
+  await wait("sample");
+  assert.equal((await state()).target, 1);
+  if (correct) {
+    for (let j = 0; j < 3; j++) await click("sample");
+    await wait("burn");
+    assert.match(await p.innerText("#prPanel"), /空槽在 0°/);
+    await click("burn");
+    await click("next");
+    await wait("again");
+    assert.match(await p.innerText("#prResults"), /跨零/);
+  }
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("#probeRoom", { state: "hidden" });
+  assert.equal(await p.locator("iframe").count(), 0);
+  await p.click("#challengeStart");
+  await p.goBack();
+  await p.waitForSelector("#probeRoom", { state: "hidden" });
+  assert.deepEqual(errors, []);
+  console.log("PASS", variant, requests);
+} catch (e) {
+  console.log(
+    await p
+      .locator("body")
+      .innerText()
+      .then((s) => s.slice(-700))
+      .catch(() => ""),
+  );
+  await shot("failure").catch(() => {});
+  throw e;
+} finally {
+  await browser.close();
+  if (child && child.exitCode === null) {
+    const end = once(child, "exit");
+    child.kill();
+    await end;
+  }
+  if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+  if (live)
+    await writeFile("dist/p2-live.json", JSON.stringify(log, null, 2) + "\n");
+}

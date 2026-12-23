@@ -50,9 +50,12 @@ const clip = (key) =>
 const plate = (key) =>
   "data:image/webp;base64," +
   readFileSync("assets/" + key + ".webp").toString("base64");
+const challenge = await build({
+  entryPoints: ["challenge/view.js"], bundle: true, minify: true, write: false,
+});
 const gallery = read("gallery.html")
-  .replace("/*GALLERY_STYLE*/", () => read("gallery.css"))
-  .replace("/*GALLERY_SCRIPT*/", () => read("gallery.js"))
+  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css"))
+  .replace("/*GALLERY_SCRIPT*/", () => read("gallery.js") + "\n;" + challenge.outputFiles[0].text.replace(/<\/script/gi, "<\\/script"))
   .replace("FILM_HERE", () => clip("twelve"))
   .replace("TO_M01", () => clip("to-m01"))
   .replace("TO_V12", () => clip("to-v12"))
