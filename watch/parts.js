@@ -1,5 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import { m } from "./studio.js";
 export const tau = 2 * Math.PI;
 const cache = new Map();
@@ -160,6 +161,40 @@ export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dres
   const faceMesh = plate(p, face, s, z, 0.31, 0.018);
   if (dress) dress(p, { s, z, inner, outer, face });
   return faceMesh;
+}
+// Dauphine-style faceted prism (TASK-018): convex hull of a flat outline plus
+// a raised centre-ridge line given as [y, height] stations. Flat facets, light
+// slopes sharing one ridge, closed root and tip. Geometry is intentionally
+// uncached so batch() never merges it with other parts.
+export function ridgePrism(p, mat, outline, z, ridge) {
+  const pts = outline.map(([x, y]) => new T.Vector3(x, y, 0));
+  for (const [y, h] of ridge) pts.push(new T.Vector3(0, y, h));
+  return mesh(p, new ConvexGeometry(pts), mat, 0, 0, z);
+}
+// Crisp single-facet chamfered block (TASK-018 hour markers): the bevelled
+// sidewalls catch a narrow highlight while the top stays flat.
+export function facet(p, mat, x, y, z, w, l, h, chamfer) {
+  const s = shape([
+    [-w / 2, -l / 2],
+    [w / 2, -l / 2],
+    [w / 2, l / 2],
+    [-w / 2, l / 2],
+  ]);
+  return mesh(
+    p,
+    new T.ExtrudeGeometry(s, {
+      depth: h - 2 * chamfer,
+      curveSegments: 4,
+      bevelEnabled: true,
+      bevelSegments: 1,
+      bevelSize: chamfer,
+      bevelThickness: chamfer,
+    }).translate(0, 0, chamfer - h / 2),
+    mat,
+    x,
+    y,
+    z,
+  );
 }
 export function text(p, txt, x, y, z, w, h, color = "#f0eee3") {
   const c = document.createElement("canvas");

@@ -13,6 +13,8 @@ import {
   bearing,
   tau,
   radial,
+  ridgePrism,
+  facet,
 } from "./parts.js";
 import { train, rate } from "./motion.js";
 import {
@@ -24,30 +26,32 @@ import {
   giltWheel,
 } from "./sample.js";
 
+// Sword hands: a flat dark border under a faceted dauphine body whose two
+// slopes share a centre ridge, plus a light centre strip tapering along the
+// face. Same pivot, root, tip direction and a lower top than the old stack
+// (0.20 vs 0.27 mm), so crystal clearance only improves.
 function hand(p, length, width, z) {
   const g = group(p, 0, 0, z);
-  for (const [i, k, mat] of [
-    [0, 1, m.ink],
-    [1, 0.88, m.edge],
-    [2, 0.47, m.mark],
-  ]) {
-    const w = width * k,
-      L = length - i * 0.3;
-    plate(
-      g,
-      mat,
-      shape([
-        [-w * 0.45, i === 2 ? 2 : -1.69],
-        [w * 0.45, i === 2 ? 2 : -1.69],
-        [w * 0.54, L * 0.71],
-        [0, L],
-        [-w * 0.54, L * 0.71],
-      ]),
-      i * 0.105,
-      0.119,
-      0.022,
-    );
-  }
+  const outline = (w, L, root) => [
+    [-w * 0.45, root],
+    [w * 0.45, root],
+    [w * 0.54, L * 0.71],
+    [0, L],
+    [-w * 0.54, L * 0.71],
+  ];
+  plate(g, m.ink, shape(outline(width, length, -1.69)), 0, 0.05, 0.012);
+  ridgePrism(g, m.edge, outline(width * 0.88, length - 0.3, -1.69), 0.035, [
+    [-1.69, 0.075],
+    [0, 0.135],
+    [(length - 0.3) * 0.71, 0.135],
+    [length - 0.3, 0.018],
+  ]);
+  ridgePrism(g, m.mark, outline(width * 0.38, length - 0.6, 2), 0.145, [
+    [2, 0.02],
+    [0, 0.05],
+    [(length - 0.6) * 0.71, 0.05],
+    [length - 0.6, 0.008],
+  ]);
   return g;
 }
 function spiral(p, R, turns, z, r, mat) {
@@ -330,7 +334,7 @@ export function calibre(root) {
   );
   radial(dial, 12, 16.37, 3.22, (g, i) => {
     for (const x of i === 0 ? [-0.54, 0.54] : [0]) {
-      box(g, m.edge, x, 0, 0, 0.81, 2.31, 0.34, 0.094);
+      facet(g, m.edge, x, 0, 0, 0.66, 2.16, 0.34, 0.075);
       box(g, m.mark, x, 0, 0.175, 0.43, 1.89, 0.07, 0.019);
     }
   });
@@ -349,9 +353,9 @@ export function calibre(root) {
   );
   text(dial, "A T O M", 0, 12.98, 2.87, 9.26, 1.87);
   text(dial, "M E C H A N I C A L", 0, 11.61, 2.87, 6.52, 0.69, "#d9bf89");
-  const sub = group(dial, 0, -10, 2.45);
+  const sub = group(dial, 0, -10, 2.3);
   ring(sub, m.dark, 5.35, 3.93, 0, 0.58, 0.051);
-  ring(sub, m.pale, 5.37, 5.25, 0.32, 0.12);
+  ring(sub, m.edge, 5.37, 5.25, 0.32, 0.12);
   ring(sub, m.edge, 3.98, 3.89, 0.31, 0.1);
   radial(sub, 60, 4.85, 0.35, (g, i) =>
     box(
