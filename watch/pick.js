@@ -23,6 +23,19 @@ export function installPicking(canvas, camera, world, body, cal, open) {
   band.traverse((obj) => {
     if (obj.isMesh) bandMeshes.add(obj);
   });
+  function identify(object) {
+    for (let node = object; node; node = node.parent) {
+      const id = ids.get(node) || node.watchPart;
+      if (id) return id;
+    }
+  }
+  const sources = new Map();
+  world.traverse((obj) => {
+    if (!obj.isMesh || obj.isInstancedMesh) return;
+    const key = identify(obj);
+    if (!sources.has(key)) sources.set(key, []);
+    sources.get(key).push(obj);
+  });
   const ray = new Raycaster();
   function hit(x, y) {
     const rect = canvas.getBoundingClientRect();
@@ -42,9 +55,7 @@ export function installPicking(canvas, camera, world, body, cal, open) {
     });
     let windowPart = null;
     for (const { object } of ray.intersectObjects(meshes, false)) {
-      let part;
-      for (let node = object; node && !part; node = node.parent)
-        part = ids.get(node) || node.watchPart;
+      const part = identify(object);
       if (!part) continue;
       if (
         (part === "glass" || part === "back") &&
@@ -83,4 +94,5 @@ export function installPicking(canvas, camera, world, body, cal, open) {
     const part = hit(e.clientX, e.clientY);
     if (part) open(part, e.clientX, e.clientY);
   });
+  return { sources, band, bandMeshes };
 }

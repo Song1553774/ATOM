@@ -486,3 +486,26 @@ output {
 #guidePanel #query{width:100%}
 
 #asked:not(:empty){margin-top:10px;color:var(--warm);overflow-wrap:anywhere}
+
+#commandHint{font-size:12px;color:#b9c7d2;margin-top:7px}
+body.directing aside,body.directing #status{display:none}
+#director{
+ position:absolute;z-index:2;left:4%;top:16%;width:min(330px,32vw);
+ color:#edf6f9;background:linear-gradient(110deg,#111b24f7,#101720df);
+ border:1px solid #ffffff24;border-left:2px solid #69e5d2;
+ padding:16px 18px;border-radius:4px 12px 12px 4px;
+ box-shadow:0 12px 35px #0003;backdrop-filter:blur(14px);
+}
+#director small{color:#84e7d7;font:12px/1.6 Arial,sans-serif;letter-spacing:1px}
+#director strong{display:block;font-size:19px;margin:8px 0 5px}
+#director button{font-size:12px;line-height:2;color:#edd2a6}
+#director #stopGuide{color:#bbc4cc}
+#caption{font-size:14px;line-height:1.65;max-height:22vh;overflow:auto;overflow-wrap:anywhere;color:#d7e0ea}
+#director .row:last-child{margin-top:8px;gap:12px;justify-content:flex-start}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+ #director{top:102px;width:92%;padding:8px 13px}
+ #director strong{font-size:15px;margin:1px 0}
+ #caption{font-size:12px;max-height:10vh}
+ #director .row:last-child{margin-top:3px}
+}
+@media(max-height:560px){#director{top:20%;width:40%;max-height:48vh;overflow:auto}}

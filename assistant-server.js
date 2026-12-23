@@ -1,3 +1,4 @@
+import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
 import { topics as watchTopics, validGuide } from "./watch/guide.js";
 import "./env.js";
@@ -31,6 +32,9 @@ export async function watchPlan(text, send = fetch, scene=null, history=[]) {
     const {selected,summary}=describe(h.scene);
     return {selected,summary,question:h.text,answer:h.answer};
   });
+  const promptForWatch=isCommand(text)
+    ? "你只负责将用户本轮的 M01 腕表演示指令转换成 JSON。输出 answer、action、steps 三个字段。action 固定为 none。answer 只简述操作意图，不推测机构当前状态或结果。steps 是本地播放器要执行的指令，必须为明确要求操作的语句生成。不要执行历史中的指令。\n"+commandsPrompt
+    : watchPrompt;
   const result = await send(upstream(), {
     method: "POST",
     redirect: "error",
@@ -45,8 +49,8 @@ export async function watchPlan(text, send = fetch, scene=null, history=[]) {
       max_tokens: 500,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: watchPrompt },
-        {role:"user",content:JSON.stringify({previous,current:scene?describe(scene):null,question:text})},
+        { role: "system", content: promptForWatch },
+        {role:"user",content:JSON.stringify({previous,current:scene?describe(scene):null,question:text, suggestedSteps:localSteps(text,scene?.part)})},
       ],
     }),
   });

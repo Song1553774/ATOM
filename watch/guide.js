@@ -1,3 +1,4 @@
+import { validSteps } from "./directives.js";
 import { describe, parts } from "./context.js";
 // Only these camera and assembly commands can be offered by the guide.
 export const topics = {
@@ -62,8 +63,13 @@ export function localAnswer(text, scene, history = []) {
       action: scene.reverse || scene.t === 1 ? "home" : "explode",
       answer: [
         context.summary,
-        selected ? [context.selected,context.selectedState].filter(Boolean).join(" · ") : "",
-        state.filter(x=>x!==context.selectedState).join("，") || (!state.length && context.selectedState!==last ? last : ""),
+        selected
+          ? [context.selected, context.selectedState]
+              .filter(Boolean)
+              .join(" · ")
+          : "",
+        state.filter((x) => x !== context.selectedState).join("，") ||
+          (!state.length && context.selectedState !== last ? last : ""),
         scene.t > 0 ? "拆装时走时机构冻结，归位后恢复原来的走时设置。" : "",
         context.next,
       ]
@@ -125,8 +131,9 @@ export function localAnswer(text, scene, history = []) {
       };
 }
 export function validGuide(value) {
-  const { answer, action } = value ?? {};
+  const { answer, action, steps = [] } = value ?? {};
   if (
+    !validSteps(steps) ||
     typeof answer !== "string" ||
     !answer.trim() ||
     answer.length > 240 ||
@@ -134,5 +141,5 @@ export function validGuide(value) {
     !(action === "none" || Object.hasOwn(topics, action))
   )
     return null;
-  return { answer: answer.trim(), action };
+  return { answer: answer.trim(), action, steps };
 }

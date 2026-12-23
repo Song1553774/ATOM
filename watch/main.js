@@ -1,3 +1,4 @@
+import { director } from "./director.js";
 import { stages, returning } from "./context.js";
 import { installPicking } from "./pick.js";
 import { installGuide } from "./guide-ui.js";
@@ -34,7 +35,8 @@ const sync = batch(head),
   reduce = matchMedia("(prefers-reduced-motion:reduce)");
 const slider = $("#progress"),
   select = $("#camera");
-let reverse = false, progress = 0,
+let reverse = false,
+  progress = 0,
   direction = 0,
   film = false,
   time = 0,
@@ -49,7 +51,8 @@ let mode = "auto",
   viewX = 0,
   last = performance.now();
 const V = (...a) => new T.Vector3(...a);
-let outro = 0, tour = 0;
+let outro = 0,
+  tour = 0;
 const path = [
   ["发条盒", "发条释放能量，带动二轮"],
   ["二轮", "每小时一圈 · 分针同步，拨针分支为示意"],
@@ -77,8 +80,8 @@ function layout() {
   body.bezel.position.z = 65 * p.bezel;
   body.glass.position.z = 88 * p.glass;
   // Move the crystal out of the optical axis only after clearing the bezel.
-  body.glass.position.x = -42 * ease(progress, 0.48, 0.55) *
-    (1 - ease(progress, 0.80, 0.89));
+  body.glass.position.x =
+    -42 * ease(progress, 0.48, 0.55) * (1 - ease(progress, 0.8, 0.89));
   body.back.position.z = -91 * p.back;
   cal.hands.position.z = 48 * p.hands;
   cal.dial.position.z = 32 * p.dial;
@@ -114,7 +117,8 @@ function layout() {
   r.shadowMap.needsUpdate = true;
   // Narrow moving reflection on the crystal, held steady during the screw close-up.
   const sweep = ease(progress, 0.32, 0.49) * (1 - ease(progress, 0.49, 0.61));
-  scene.environmentRotation.y = 1.29 + 0.88 * p.detach + 0.35 * p.plates + 0.24 * sweep;
+  scene.environmentRotation.y =
+    1.29 + 0.88 * p.detach + 0.35 * p.plates + 0.24 * sweep;
   scene.environmentIntensity = 1.1 + 0.22 * ease(progress, 0.53, 0.64);
 }
 function ui() {
@@ -125,11 +129,16 @@ function ui() {
   const entry = stages.findLast((s) => progress >= s[0]),
     num = stages.indexOf(entry);
   const [title, note] =
-    (outro ? ["恢复走时", "摆轮起振 · 每秒五次半振"] :
-      mode === "power" ? path[Math.round(tour)] : closeups[mode]) ??
+    (outro
+      ? ["恢复走时", "摆轮起振 · 每秒五次半振"]
+      : mode === "power"
+        ? path[Math.round(tour)]
+        : closeups[mode]) ??
     (mode === "free"
       ? ["自由观察", "拖动旋转 · 缩放查看局部"]
-      : reverse && progress>0 && num>0 ? [returning[num], "逆序回装 · 拆解进度逐步归零"] : entry.slice(1));
+      : reverse && progress > 0 && num > 0
+        ? [returning[num], "逆序回装 · 拆解进度逐步归零"]
+        : entry.slice(1));
   $("#index").textContent =
     mode === "auto"
       ? "M01   /   " + String(num).padStart(2, "0")
@@ -182,13 +191,20 @@ function framing() {
   if (mode === "power" && reduce.matches)
     return view([0, 0, 1], [-2, 0, 0], 43 * Math.max(1, 1.1 / cam.aspect));
   if (mode === "power") {
-    const i = Math.floor(tour), j = Math.min(i + 1, anchors.length - 1);
+    const i = Math.floor(tour),
+      j = Math.min(i + 1, anchors.length - 1);
     const blend = ease(tour - i, 0.27, 0.73);
-    const center = anchors[i].getWorldPosition(V()).lerp(anchors[j].getWorldPosition(V()), blend);
+    const center = anchors[i]
+      .getWorldPosition(V())
+      .lerp(anchors[j].getWorldPosition(V()), blend);
     const sizes = [25, 20, 18, 17, 13, 13, 16];
-    return view([0.05, -0.08, 1], center.toArray(),
-      T.MathUtils.lerp(sizes[i], sizes[j], blend) * Math.max(1.25, 1.3 / cam.aspect),
-      phone ? 0 : 0.1);
+    return view(
+      [0.05, -0.08, 1],
+      center.toArray(),
+      T.MathUtils.lerp(sizes[i], sizes[j], blend) *
+        Math.max(1.25, 1.3 / cam.aspect),
+      phone ? 0 : 0.1,
+    );
   }
   if (details[mode]) {
     const [v, c, k] = details[mode];
@@ -297,7 +313,7 @@ function go(end, cinema = false) {
   focus("auto");
   goal = end;
   direction = Math.sign(end - progress);
-  reverse=direction<0;
+  reverse = direction < 0;
   film = cinema;
   hold = 0;
   paused = false;
@@ -359,15 +375,20 @@ slider.oninput = () => {
   film = false;
   paused = false;
   focus("auto", false);
-  reverse=+slider.value / 1000<progress;
+  reverse = +slider.value / 1000 < progress;
   progress = +slider.value / 1000;
   dirty = true;
 };
-let interacting=false;
-controls.addEventListener("start", () => {interacting=true;});
-controls.addEventListener("end", () => {interacting=false;});
+let interacting = false;
+controls.addEventListener("start", () => {
+  interacting = true;
+});
+controls.addEventListener("end", () => {
+  interacting = false;
+});
 controls.addEventListener("change", () => {
-  if(!interacting)return;
+  if (!interacting) return;
+  demo.stop();
   pause();
   film = false;
   manual = true;
@@ -397,43 +418,50 @@ function frame(now) {
     dt = Math.min(0.2, elapsed);
   last = now;
   requestAnimationFrame(frame);
-  if (outro) {
-    outro += dt;
-    if (outro >= 2.1 || !running || reduce.matches) outro = 0;
-    dirty = true;
-  }
-  if (mode === "power" && !$("#guidePanel").open && tour < path.length - 1) {
-    tour = Math.min(path.length - 1, tour + dt / 2.15);
-    dirty = true;
-  }
-  if (direction) {
-    if (hold > 0) {
-      hold -= dt;
-      return;
+  demo.advance(dt);
+  if (!demo.paused) {
+    if (outro) {
+      outro += dt;
+      if (outro >= 2.1 || !running || reduce.matches) outro = 0;
+      dirty = true;
     }
-    const next = progress + (direction * dt) / (film ? 12 : 7);
-    progress = direction > 0 ? Math.min(goal, next) : Math.max(goal, next);
-    if (progress === goal) {
-      if (film && goal === 1) {
-        hold = 1.35;
-        goal = 0;
-        direction = -1;
-        reverse=true;
-      } else {
-        if (film && running && !reduce.matches) outro = 0.001;
-        direction = 0;
-        film = false;
-        paused = false;
+    if (mode === "power" && !$("#guidePanel").open && tour < path.length - 1) {
+      tour = Math.min(path.length - 1, tour + dt / 2.15);
+      dirty = true;
+    }
+    if (direction) {
+      if (hold > 0) {
+        hold -= dt;
+        return;
       }
+      const next = progress + (direction * dt) / (film ? 12 : 7);
+      const target =
+        direction > 0 ? Math.min(goal, next) : Math.max(goal, next);
+      const advanced = demo.advanceProgress(progress, target, goal);
+      if (advanced === progress && target !== progress && !dirty) return;
+      progress = advanced;
+      if (progress === goal) {
+        if (film && goal === 1) {
+          hold = 1.35;
+          goal = 0;
+          direction = -1;
+          reverse = true;
+        } else {
+          if (film && running && !reduce.matches) outro = 0.001;
+          direction = 0;
+          film = false;
+          paused = false;
+        }
+      }
+      dirty = true;
     }
-    dirty = true;
+    if (tween < 1 && !$("#guidePanel").open) {
+      tween = Math.min(1, tween + dt * 1.5);
+      dirty = true;
+    }
   }
-  if (tween < 1 && !$("#guidePanel").open) {
-    tween = Math.min(1, tween + dt * 1.5);
-    dirty = true;
-  }
-  const live = running && progress === 0;
-  time = advanceTime(time, elapsed, running, progress);
+  const live = running && progress === 0 && !demo.paused;
+  time = advanceTime(time, elapsed, live, progress);
   if (!dirty && !live) return;
   if (dirty) {
     layout();
@@ -445,31 +473,80 @@ function frame(now) {
     lastTick = time;
   }
   sync(dirty);
+  demo.update(progress, reverse, mode, hasBand);
   r.render(scene, cam);
   dirty = false;
   $("#loading").hidden = true;
-  canvas.dataset.state = direction
-    ? direction > 0
-      ? "opening"
-      : "closing"
-    : "still";
+  canvas.dataset.state =
+    direction && !demo.paused
+      ? direction > 0
+        ? "opening"
+        : "closing"
+      : "still";
   canvas.dataset.links = String(hasBand);
   canvas.dataset.time = String(time);
   canvas.dataset.t = String(progress);
 }
 requestAnimationFrame(frame);
 
-
-const openGuide=installGuide(part=>{
-  if(direction) reverse=direction<0;
-  if(direction||outro)pause();
-  return {part,t:progress,band:hasBand,running,reverse: progress>0 && reverse};
-},action => {
-  if (["home", "cut", "explode"].includes(action)) {
-    $("#" + action).click();
-  } else {
-    select.value = action;
-    select.dispatchEvent(new Event("change"));
-  }
+const openGuide = installGuide(
+  (part) => {
+    if (direction) reverse = direction < 0;
+    if (demo.active) demo.pause();
+    else if (direction || outro) pause();
+    part ??= demo.part;
+    return {
+      part,
+      t: progress,
+      band: hasBand,
+      running,
+      reverse: progress > 0 && reverse,
+    };
+  },
+  (action) => {
+    demo.stop();
+    if (["home", "cut", "explode"].includes(action)) {
+      $("#" + action).click();
+    } else {
+      select.value = action;
+      select.dispatchEvent(new Event("change"));
+    }
+  },
+  (...args) => demo.start(...args),
+);
+const picking = installPicking(canvas, cam, world, body, cal, openGuide);
+const demo = director(scene, picking, {
+  go,
+  pause,
+  view(key) {
+    select.value = key;
+    select.onchange();
+  },
+  progress: () => progress,
+  busy: () => !!(direction || outro || tween < 1),
+  resume() {
+    if (paused) go(goal, film);
+    else {
+      running = true;
+      dirty = true;
+    }
+  },
+  redraw() {
+    dirty = true;
+  },
 });
-installPicking(canvas,cam,world,body,cal,openGuide);
+for (const id of [
+  "home",
+  "cut",
+  "explode",
+  "restore",
+  "film",
+  "reset",
+  "strap",
+  "run",
+  "action",
+]) {
+  $("#" + id).addEventListener("click", () => demo.stop(false), true);
+}
+slider.addEventListener("input", () => demo.stop(false), true);
+select.addEventListener("change", () => demo.stop(false), true);

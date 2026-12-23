@@ -1,7 +1,8 @@
+import { isCommand, localSteps } from "./directives.js";
 import { describe, parts } from "./context.js";
 import { topics, validGuide, localAnswer } from "./guide.js";
 
-export function installGuide(snapshot, onObserve) {
+export function installGuide(snapshot, onObserve, execute) {
   const el = (id) => document.getElementById(id);
   const online = document.documentElement.hasAttribute("data-watch-online");
   const panel = el("guidePanel"),
@@ -27,7 +28,7 @@ export function installGuide(snapshot, onObserve) {
       thread.append(entry);
     }
     thread.scrollTop = thread.scrollHeight;
-    input.placeholder = history.length ? "继续追问…" : "输入腕表问题";
+    input.placeholder = history.length ? "继续追问…" : "输入问题或演示指令";
   }
   function resetResult() {
     el("asked").textContent = "";
@@ -57,7 +58,9 @@ export function installGuide(snapshot, onObserve) {
     for (const q of [
       part ? "它有什么用？" : "动力从哪里来？",
       "现在是哪一步？",
-      "下一步怎么做？",
+      part ? "高亮它并讲解" : "拆到70%并高亮夹板",
+      "切到摆轮微距并高亮摆轮",
+      "播放完整拆装演示",
     ]) {
       const button = document.createElement("button");
       button.textContent = q;
@@ -131,10 +134,23 @@ export function installGuide(snapshot, onObserve) {
         ? "在线服务不可用 · 已切换到离线讲解"
         : notice;
     const { answer, action } = reply || localAnswer(text, scene, history);
-    history.push({ text, answer, action, scene });
+    const steps =
+      isCommand(text) && reply?.steps?.length
+        ? reply.steps
+        : localSteps(text, scene.part);
+    const record =
+      steps.length && !reply?.steps?.length
+        ? "已收到本地演示指令，实际进度以当前场景为准。"
+        : answer;
+    history.push({ text, answer: record, action, scene });
     if (history.length > 4) history.shift();
     input.value = "";
     input.placeholder = "继续追问…";
+    if (steps.length) {
+      panel.close();
+      execute(steps, reply?.steps?.length ? "在线 AI" : "本地指令");
+      return;
+    }
     el("asked").textContent = text;
     el("answer").textContent = answer;
     requestAnimationFrame(() => {

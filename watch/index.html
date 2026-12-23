@@ -18,14 +18,20 @@
 </select></div><span class="hint">点选零件提问　·　拖动旋转</span></div>
 <div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><output>0%</output><button id="restore">重新装配</button></div>
 </footer><div id="loading">A T O M　 /　准备机芯</div>
+<div id="director" hidden>
+  <div class="row"><small id="directSource"></small><button id="stopGuide" aria-label="结束讲解并清除高亮">结束 ×</button></div>
+  <strong id="directTitle"></strong><div id="caption"></div>
+  <div class="row"><button id="nextAction">暂停演示</button><button id="voice" hidden>开启朗读</button><button id="unmark" hidden>取消高亮</button></div>
+</div>
 <dialog id="guidePanel" aria-labelledby="guideTitle">
   <div class="row"><small>M01　/　机芯讲解</small><button id="dismiss" aria-label="关闭问答">×</button></div>
   <span id="pickedMark" hidden></span>
   <h2 id="guideTitle">想了解哪一部分？</h2>
   <div class="row"><span id="sceneNote"></span><button id="clearChat">新对话</button></div>
+  <div id="commandHint">直接输入操作指令会执行演示，提问只讲解。</div>
   <div id="thread" aria-label="最近的问答"></div>
   <div id="examples"><button>动力从哪里来？</button><button>摆轮有什么用？</button><button>为什么先拆表带？</button></div>
-  <form id="question"><input id="query" aria-label="腕表问题" autocomplete="off" placeholder="输入腕表问题" maxlength="180" required><button id="send">提问</button></form>
+  <form id="question"><input id="query" aria-label="腕表问题" autocomplete="off" placeholder="输入问题或演示指令" maxlength="180" required><button id="send">发送</button></form>
   <div aria-live="polite"><div id="source"></div><div id="asked"></div><div id="answer"></div></div>
   <button id="observe" hidden></button>
 </dialog>
