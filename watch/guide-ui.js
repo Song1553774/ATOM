@@ -11,6 +11,9 @@ export function installGuide(snapshot, onObserve, execute) {
   const notice = online
     ? "在线 AI · 发送问题、场景和最近四轮问答，请勿填写个人信息"
     : "离线讲解 · 根据本机腕表资料回答";
+  const basis = document.createElement("small");
+  basis.id = "acEvidence";
+  el("answer").before(basis);
   let request, scene;
   const history = [];
   const thread = el("thread");
@@ -31,6 +34,7 @@ export function installGuide(snapshot, onObserve, execute) {
     input.placeholder = history.length ? "继续追问…" : "输入问题或演示指令";
   }
   function resetResult() {
+    basis.textContent = "";
     el("asked").textContent = "";
     el("answer").textContent = "";
     el("source").textContent = notice;
@@ -95,6 +99,7 @@ export function installGuide(snapshot, onObserve, execute) {
     const text = input.value.trim();
     if (!text || request) return;
     const current = (request = new AbortController());
+    basis.textContent = "";
     el("send").disabled = true;
     input.readOnly = true;
     renderHistory();
@@ -151,6 +156,7 @@ export function installGuide(snapshot, onObserve, execute) {
       execute(steps, reply?.steps?.length ? "在线 AI" : "本地指令");
       return;
     }
+    basis.textContent = "原理推演 · 讲解供参考";
     el("asked").textContent = text;
     el("answer").textContent = answer;
     requestAnimationFrame(() => {

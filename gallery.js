@@ -9,6 +9,7 @@ const models = {
 };
 let current = null;
 let experimentRequested = false;
+let transfer = null;
 document.getElementById("begin").onclick = () => {
   experimentRequested = true;
   location.hash = "v12";
@@ -139,6 +140,8 @@ function route() {
     return;
   }
   current = key;
+  const topic = transfer?.to === key ? transfer.topic : null;
+  transfer = null;
   const enterLab = experimentRequested && key === "v12";
   experimentRequested = false;
   const model = models[key];
@@ -166,6 +169,12 @@ function route() {
         viewer.inert = false;
         loading.hidden = true;
         frame.focus();
+        frame.contentWindow.atomTransfer = (topic) => {
+          if (!frame.isConnected || !["power", "rhythm"].includes(topic)) return;
+          transfer = {topic, to: key === "m01" ? "v12" : "m01"};
+          location.hash = transfer.to;
+        };
+        if (topic) frame.contentWindow.atomStudy(topic);
         if (enterLab) doc.getElementById("lab").click();
       } else if (performance.now() - start > 30000) fail();
       else requestAnimationFrame(ready);

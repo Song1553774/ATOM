@@ -1,3 +1,4 @@
+import { mountAcademy } from "./academy-ui.js";
 import { mountLesson } from "./lesson-ui.js";
 import { createExperiment } from "./experiment.js";
 import { order, L, R } from "./engine.js";
@@ -74,9 +75,9 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     const { active, target, start } = s;
     // TASK-013 结构化记录：开缸建档、切缸隔离历史块、失火/恢复与采样留痕。
     records.addOp(cmd.action, s);
-    if (cmd.action === "open" && !was) {
+    if (active && !was) {
       records.begin({ target });
-    } else if (cmd.action === "select" && target !== cmd.n) {
+    } else if (cmd.action === "select") {
       records.isolate(target);
     } else if (cmd.action === "exit") {
       records.end();
@@ -241,7 +242,7 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
   }
   let digitOneAt = -Infinity;
   document.addEventListener("keydown", (ev) => {
-    if (!lab.active) return;
+    if (!lab.active || ev.target.closest?.("#academy")) return;
     const t = ev.target;
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
     const k = ev.key;
@@ -472,6 +473,37 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
       (s.failed && s.phase < 180 ? "失火" : s.stroke);
     charts.sync(angle);
   }
+  mountAcademy("v12", {
+    read, records,
+    prepare() {
+      if (!$("assistant").hidden) $("hideAI").click();
+      if (lab.active) command({action:"pause"});
+    },
+    verify(n) {
+      if (!lab.active) command({action:"open"});
+      command({action:"select",n});
+      command({action:"misfire"});
+      command({action:"observe"});
+    },
+    observe(topic) {
+      if (!lab.active) command({action:"open"});
+      settings.flow = $("flow").checked = true;
+      command({action:topic === "power" ? "overview" : "observe"});
+    },
+    collect() {
+      if (!lab.active) command({action:"open"});
+      command({action:"pause"});
+      const s = read();
+      update(s.target, (s.start + 48) % 720, false);
+      records.isolate(s.target);
+      for (const action of ["restore", "misfire"]) {
+        command({action});
+        records.addSample(read(), "manual");
+      }
+      draw();
+    },
+    print: () => exportApi.report(),
+  });
   window.ATOMLab = Object.freeze({ read, command, records });
   return {
     teach: lesson.start,

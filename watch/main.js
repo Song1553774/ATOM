@@ -1,3 +1,4 @@
+import { mountAcademy } from "../academy-ui.js";
 import { director } from "./director.js";
 import { stages, returning } from "./context.js";
 import { installPicking } from "./pick.js";
@@ -569,3 +570,44 @@ for (const id of [
 }
 slider.addEventListener("input", () => demo.stop(false), true);
 select.addEventListener("change", () => demo.stop(false), true);
+
+function studyView(key) {
+  select.value = key;
+  select.onchange();
+}
+mountAcademy("m01", {
+  prepare() {
+    if ($("#guidePanel").open) $("#guidePanel").close();
+    demo.stop();
+    pause();
+  },
+  observe(topic) {
+    studyView(topic === "power" ? "power" : "balance");
+  },
+  view: studyView,
+  clock() {
+    const saved = {running, time};
+    running = false;
+    studyView("balance");
+    return {
+      set(t) { time = t; dirty = true; },
+      end() {
+        running = saved.running;
+        time = saved.time;
+        dirty = true;
+      },
+    };
+  },
+  practice() {
+    function jump(t) {
+      slider.value = String(t * 1000);
+      slider.oninput();
+    }
+    jump(.64);
+    return {
+      state: () => ({t: progress, busy: !!direction}),
+      to: t => go(t),
+      end() { pause(); },
+    };
+  },
+});

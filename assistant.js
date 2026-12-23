@@ -29,6 +29,9 @@ export function assistant({
     document.documentElement.hasAttribute("data-deepseek");
   // Connection condition only: a request still has to succeed and pass validation.
   $("source").textContent = connected ? "在线就绪" : "离线";
+  const basis = document.createElement("small");
+  basis.id = "acEvidence";
+  $("context").after(basis);
   let ticket = 0,
     job,
     pair,
@@ -165,6 +168,7 @@ export function assistant({
   $("fresh").onclick = () => {
     cancel();
     clearPair();
+    basis.textContent = "";
     lastQuestion = "";
     topic = null;
     history.length = 0;
@@ -232,6 +236,7 @@ export function assistant({
     entry("question", text);
     input.value = "";
     choices.replaceChildren();
+    basis.textContent = "";
     waiting = true;
     answer.textContent = "正在结合当前模型分析…";
     bottom();
@@ -279,6 +284,7 @@ export function assistant({
       r = { answer, lesson: demo?.list };
       $("source").textContent = "本地课程";
     }
+    basis.textContent = phaseQuery ? "理论计算 · 本地冲程相位" : "原理推演 · 讲解供参考";
     r ??= coach(text, ctx);
     answer.textContent = r.answer;
     if (r.tool) {
