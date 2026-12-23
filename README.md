@@ -2,6 +2,18 @@
 
 ## 统一入口
 
+### 三分钟双模型探究挑战
+
+打开 `dist/ATOM.html`，在展厅下方选「双模型探究挑战」，或在启动服务后进入[本机挑战](http://127.0.0.1:4173/atom#challenge)。这是独立的匿名体验，无需登录。直接打开 V12 或 M01 单机页仍可使用原有课堂。
+
+1. 先判断活塞运动能否证明燃烧。依次比较 7 缸正常和失火在 90°、150° 的位置，选择能定位失火缸的证据。加试可改为 1 缸，观察跨零间隔。
+2. 进入 M01，耗尽动力后把分针拨快 15 分钟。可拖动滑块再点「应用手动调时」，或直接拨到目标值。推回表冠上链一圈，观察松手后的走时。暂停加试验证有储备时也可能停表。每圈 60 秒为教学模拟值。
+3. 复盘中可查看两题首次判断、读数、提示和重试次数，选择下一步验证方法，复制记录或重做。退出和刷新后本轮记录清空，需留存请先复制。
+
+离线原理提示与判定不联网。服务版在证据选错后可主动点「在线 AI · 换个角度提示」，只发送任务类型、模型编号和错误类别。由模型从允许的提示中选题。服务不可用或 4 秒超时保留本地提示。挑战不写个人学习档案。
+
+本地回归用 `npm run challenge:check`、`node challenge/journey.check.js --mobile`、`node challenge/journey.check.js --correct`、`node challenge/home.check.js` 与 `node challenge/fallback.check.js`。有当次授权时用 `node challenge/journey.check.js --live` 启动隔离服务并检查四种误区，最多四次模型请求。详见[实测](docs/handoff/TASK-034.md)与[彩排清单](docs/competition/P2_REHEARSAL.md)。
+
 ### M01 表冠实验
 
 打开 `dist/ATOM.html` 进入 M01，或双击 `dist/ATOM-M01.html`。点三点位表冠或底部「表冠调时」。从拆装状态使用底部入口会先回到整表。

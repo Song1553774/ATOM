@@ -38,6 +38,7 @@
 | TASK-031 | 错题推荐与 M01 联动问答 | P0 | Codex | REVIEW | 8f02cd7 | 账号、课堂与腕表 | [任务书](review/TASK-031.md) · [交接](../handoff/TASK-031.md) |
 | TASK-032 | M01 表冠调时、透视传动与导师实验 | P1 | Codex | REVIEW | 3578f73 | watch/ | [交接与复验](../handoff/TASK-032.md) |
 | TASK-033 | M01 发条储能、停表重启及导师联动 | P1 | Codex | REVIEW | 54aebc2 | watch/ | [交接与复验](../handoff/TASK-033.md) |
+| TASK-034 | 双模型探究挑战与赛前验证 | P2 | Codex | REVIEW | 59f9be1 | challenge、展厅、实验与导师服务 | [任务书](review/TASK-034.md) · [验收](../handoff/TASK-034.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
