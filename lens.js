@@ -204,7 +204,7 @@ ${transport}
    }`,
     }),
   );
-  return (
+  const expose = (
     focus,
     aperture,
     closeInspection = false,
@@ -236,4 +236,41 @@ ${transport}
     renderer.setRenderTarget(null);
     quad.render(renderer);
   };
+  // Compile in the same linear HDR target as the beauty pass, so Three can
+  // reuse the programs at draw time. Keep the real scene hierarchy intact.
+  expose.prepare = async () => {
+    const variants = new T.Group();
+    const seen = new Set();
+    const collect = (mesh) => {
+      if (!mesh.isMesh || (!watch && !mesh.isInstancedMesh)) return;
+      const key = [
+        mesh.material.id,
+        !!mesh.isInstancedMesh,
+        !!mesh.instanceColor,
+      ].join("/");
+      if (seen.has(key)) return;
+      seen.add(key);
+      variants.children.push(mesh);
+    };
+    if (watch) scene.traverseVisible(collect);
+    else scene.children.forEach(collect);
+    const previous = renderer.getRenderTarget();
+    // The two full-screen passes have different output color spaces. Queue
+    // both before waiting so a driver can compile them with the metal shaders.
+    const post = new T.Scene();
+    const pass = new T.Mesh(new T.BufferGeometry(), gather.material);
+    try {
+      renderer.setRenderTarget(target);
+      const materials = renderer.compileAsync(variants, camera, scene);
+      const lighting = renderer.compileAsync(pass, camera, post);
+      renderer.setRenderTarget(null);
+      pass.material = quad.material;
+      const finish = renderer.compileAsync(pass, camera, post);
+      return Promise.all([materials, lighting, finish]);
+    } finally {
+      renderer.setRenderTarget(previous);
+      pass.geometry.dispose();
+    }
+  };
+  return expose;
 }

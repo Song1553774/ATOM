@@ -7,6 +7,7 @@
     "build": "node build.js",
     "check": "node check.js",
     "account:check": "node --test account.check.js",
+    "startup:check": "node startup.check.js",
     "journey:check": "node journey.check.js",
     "gallery:check": "node gallery-check.js",
     "film:check": "node film-check.js",

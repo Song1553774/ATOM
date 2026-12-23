@@ -5,6 +5,7 @@ import { order, state } from "./engine.js";
 // Local coordinates use the actual bank transform, including the rod offset.
 export function firingDisplay(scene, details, flywheel) {
   const root = new T.Group();
+  root.visible = false;
   scene.add(root);
   const transfer = transferTrace(root);
   const volume = new T.CylinderGeometry(0.59, 0.59, 1, 48);
@@ -12,7 +13,8 @@ export function firingDisplay(scene, details, flywheel) {
   const slash = new T.BoxGeometry(0.078, 0.62, 0.078);
   const lights = [0, 1].map(() => {
     const light = new T.PointLight(0xff772a, 0, 2.25);
-    root.add(light);
+    // Keep the same light count for exterior and cutaway shaders.
+    scene.add(light);
     return light;
   });
   const haloMap = new T.CanvasTexture(
@@ -88,9 +90,9 @@ export function firingDisplay(scene, details, flywheel) {
   });
   return (angle, fault, settings, camera) => {
     root.visible = !!settings;
+    for (const light of lights) light.intensity = 0;
     if (!settings) return;
     transfer(null);
-    for (const light of lights) light.intensity = 0;
     for (const { n, frame, gas, band, cross, halo } of chambers) {
       const q = state(angle, n),
         miss = n === fault,

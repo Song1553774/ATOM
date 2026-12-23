@@ -7,20 +7,23 @@ import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import environmentBytes from "./assets/studio-small-03.hdr";
 export function studio(scene, renderer) {
   renderer.toneMappingExposure = 1.0;
-  const { data, width, height, type } = new HDRLoader().parse(
-    environmentBytes.buffer,
-  );
-  const source = new T.DataTexture(data, width, height, T.RGBAFormat, type);
-  source.colorSpace = T.LinearSRGBColorSpace;
-  source.mapping = T.EquirectangularReflectionMapping;
-  source.flipY = true;
-  source.needsUpdate = true;
-  const pmrem = new T.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromEquirectangular(source).texture;
-  scene.environmentRotation.y = 0.8;
-  scene.environmentIntensity = 0.64;
-  source.dispose();
-  pmrem.dispose();
+  // Other themes use the photographic HDR. Decode it on first selection.
+  let original;
+  function loadHDR() {
+    const { data, width, height, type } = new HDRLoader().parse(
+      environmentBytes.buffer,
+    );
+    const source = new T.DataTexture(data, width, height, T.RGBAFormat, type);
+    source.colorSpace = T.LinearSRGBColorSpace;
+    source.mapping = T.EquirectangularReflectionMapping;
+    source.flipY = true;
+    source.needsUpdate = true;
+    const pmrem = new T.PMREMGenerator(renderer);
+    const environment = pmrem.fromEquirectangular(source).texture;
+    source.dispose();
+    pmrem.dispose();
+    return environment;
+  }
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.autoUpdate = false;
   let shadowAngle = -Infinity,
@@ -97,7 +100,6 @@ export function studio(scene, renderer) {
   strokes(marks, 0xa1bcd7, 0.24);
   strokes(accent, 0xff6225, 0.9);
 
-  const original = scene.environment;
   const softboxes = reflections(renderer, false);
   // Fill the open cylinder banks without bleaching the outer casings.
   const room = new T.Scene();
@@ -156,7 +158,7 @@ export function studio(scene, renderer) {
       ? sectionMix >= 0.5
         ? sectionBoxes
         : softboxes
-      : original;
+      : (original ??= loadHDR());
     dark.floor.visible = dark.sweep.visible = black;
     floor.visible = !black;
     orange.visible = !black;

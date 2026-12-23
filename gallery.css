@@ -1039,3 +1039,9 @@ iframe {
     animation: none;
   }
 }
+
+/* Give the compositor a chance to paint the live layers under the still. */
+#viewer.preroll {
+  opacity: 0.005;
+  will-change: opacity;
+}

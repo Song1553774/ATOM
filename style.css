@@ -3077,10 +3077,11 @@ body[data-travel] {
 }
 body[data-travel] :is(header, footer, main > :not(#stage), #marker) {
   pointer-events: none;
-  opacity: var(--controls, 0);
+  will-change: opacity;
+  opacity: max(0.005, var(--controls, 0));
 }
 body[data-travel] :is(main > section, footer, #pulsePanel) {
-  opacity: var(--panels, 0);
+  opacity: max(0.005, var(--panels, 0));
 }
 #stage canvas {
   mask-image:
@@ -3092,6 +3093,7 @@ body[data-travel] #stage canvas {
   mask-image: none;
 }
 body[data-travel] #stage {
+  will-change: transform;
   mask-image: radial-gradient(
     ellipse 69% 70% at 50% 50%,
     #000 60%,

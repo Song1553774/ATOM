@@ -632,7 +632,12 @@ function frame(now) {
   canvas.dataset.time = String(time);
   canvas.dataset.t = String(progress);
 }
-requestAnimationFrame(frame);
+expose.prepare().then(() => {
+  requestAnimationFrame((t) => {
+    last = t;
+    frame(t);
+  });
+});
 
 const openGuide = installGuide(
   (part) => {

@@ -85,6 +85,27 @@ function displayScene(key, delay = 0) {
     });
   }
 }
+// Keep the offline master and both matches out of the HTML media loader.
+// Only decode the chosen clip. Replays reuse its document-scoped blob URL.
+const parsed =
+  document.readyState === "loading"
+    ? new Promise((resolve) =>
+        document.addEventListener("DOMContentLoaded", resolve, { once: true }),
+      )
+    : Promise.resolve();
+function attachClip(clip) {
+  if (clip.hasAttribute("src")) return;
+  const source = byId("film-" + clip.dataset.film);
+  let bytes;
+  if (Uint8Array.fromBase64) bytes = Uint8Array.fromBase64(source.textContent);
+  else {
+    const binary = atob(source.textContent);
+    bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  }
+  clip.src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+  source.remove();
+}
 let stopMatch;
 const seenMatch = new Set();
 // Decode the two directions normally. Hand the stage back only once the
@@ -160,9 +181,17 @@ function playMatch(to, commit, done) {
   clip.onerror = () => stop();
   timeout = setTimeout(() => stop(), 5200);
   clip.onloadeddata = clip.onseeked = cue;
-  clip.preload = "auto";
-  clip.currentTime = 0;
-  cue();
+  parsed
+    .then(() => {
+      if (stopMatch !== stop) return;
+      clip.preload = "auto";
+      attachClip(clip);
+      clip.currentTime = 0;
+      cue();
+    })
+    .catch(() => {
+      if (stopMatch === stop) stop();
+    });
 }
 reduced.addEventListener("change", () => {
   if (reduced.matches) stopMatch?.();
@@ -290,8 +319,11 @@ async function showIntro(manual) {
   intro.showModal();
   if (!reduced.matches) gallery.classList.add("opening");
   audioMode(!manual);
-  video.currentTime = 0;
   try {
+    await parsed;
+    if (request !== playRequest) return;
+    attachClip(video);
+    video.currentTime = 0;
     // Allow layout and the first paint to settle before starting the media
     // clock. Keep manual replay inside the user gesture for audible playback.
     if (!manual) {
@@ -353,7 +385,7 @@ function prime(key) {
     viewer.inert = true;
     viewer.hidden = false;
     viewer.append(frame);
-  }, 2100);
+  }, 850);
 }
 function plateBounds(key) {
   return gallery
@@ -438,7 +470,7 @@ function mount(key) {
   viewer.inert = true;
   const cached = prepared?.key === key ? prepared.frame : null;
   prepared = null;
-  viewer.classList.remove("crossing");
+  viewer.classList.remove("crossing", "preroll");
   if (!cached) viewer.replaceChildren();
   if (!Object.hasOwn(models, key)) {
     viewer.hidden = loading.hidden = true;
@@ -502,6 +534,7 @@ function mount(key) {
           location.hash = transfer.to;
         };
         if (transition && frame.contentWindow.atomTravel) {
+          viewer.classList.add("preroll");
           frame.contentWindow.atomTravel(
             plateBounds(key),
             false,
@@ -510,7 +543,7 @@ function mount(key) {
               if (!frame.isConnected) return;
               if (state === "ready") {
                 loading.hidden = true;
-                viewer.classList.add("crossing");
+                viewer.classList.replace("preroll", "crossing");
                 frame.animate([{ opacity: 0 }, { opacity: 1 }], {
                   duration: 295,
                   easing: "ease-in-out",

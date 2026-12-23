@@ -40,19 +40,22 @@
   </div>
 </main>
 <dialog id="intro" aria-label="ATOM 开场短片">
-  <video muted playsinline preload="none" aria-label="十二次点火，一圈刻度。V12 皮带轮切换至 M01 摆轮。" src="FILM_HERE"></video>
+  <video muted playsinline preload="none" aria-label="十二次点火，一圈刻度。V12 皮带轮切换至 M01 摆轮。" data-film="intro"></video>
   <div class="actions">
     <button type="button" id="sound">开启声音</button>
     <button type="button" id="skip">跳过片头 →</button>
   </div>
 </dialog>
 <dialog id="match" aria-label="模型切换">
-  <video id="to-m01" muted playsinline preload="none" src="TO_M01"></video>
-  <video id="to-v12" muted playsinline preload="none" src="TO_V12"></video>
+  <video id="to-m01" muted playsinline preload="none" data-film="m01"></video>
+  <video id="to-v12" muted playsinline preload="none" data-film="v12"></video>
   <button id="skipSwitch" type="button">跳过转场 →</button>
 </dialog>
 <div id="viewer" hidden></div>
 <div id="loading" hidden><strong id="status" role="status"></strong><a href="#home">返回模型库</a></div>
 <script>const pages=GALLERY_PAGES;</script>
 <script>/*GALLERY_SCRIPT*/</script>
+<script type="application/octet-stream" id="film-intro">FILM_HERE</script>
+<script type="application/octet-stream" id="film-m01">TO_M01</script>
+<script type="application/octet-stream" id="film-v12">TO_V12</script>
 </body></html>

@@ -57,7 +57,9 @@ for (const mesh of scene.children) {
 }
 const budget = renderBudget(renderer),
   journey = liveStage(camera, host);
+const showFiring = firingDisplay(scene, move.details, move.flywheel);
 const expose = lens(renderer, scene, camera);
+const prepared = expose.prepare();
 controls.enablePan = false;
 controls.maxPolarAngle = Math.PI * 0.492;
 controls.enableDamping = true;
@@ -819,7 +821,7 @@ let last = performance.now(),
   status = "",
   lastGeometry = "";
 
-let compareScene, showFiring;
+let compareScene;
 function labCamera(focus, instant = false) {
   orbit(false);
   tracking = null;
@@ -1309,15 +1311,13 @@ function frame(t) {
         targetOffset,
         1 - Math.exp(-dt * 6),
       );
-    if (overview)
-      showFiring ??= firingDisplay(scene, move.details, move.flywheel);
     // Keep both chamber lights in the shader from the first covered frame.
     // Adding them mid-flight recompiles every lit material.
     const signals =
       journey.lab && !journey.priming && journey.progress < 0.72
         ? { flow: false, burn: false }
         : lab.settings;
-    showFiring?.(a, lab.fault, overview ? signals : null, camera);
+    showFiring(a, lab.fault, overview ? signals : null, camera);
     if (lab.comparing && !journey.active) {
       compareScene ??= createComparison(renderer, scene, move.details);
       compareScene(
@@ -1381,9 +1381,14 @@ function frame(t) {
   )
     requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
-if (window === window.top && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-  requestAnimationFrame(playFilm);
+prepared.then(() => {
+  requestAnimationFrame((t) => {
+    last = t;
+    frame(t);
+  });
+  if (window === window.top && !reducedMotion.matches)
+    requestAnimationFrame(playFilm);
+});
 
 // TASK-009 · 沉浸式入口代理到导航既有按钮，避免重复挂载实验/导师逻辑。
 // 实验态下 hero 已被 .inLab section > :not(#labPanel) 隐藏，不参与点击。

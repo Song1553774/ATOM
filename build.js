@@ -46,7 +46,6 @@ writeFileSync(
 // The online gallery uses existing same-origin routes. The portable version
 // embeds both documents, but mounts only the selected one.
 const clip = (key) =>
-  "data:video/mp4;base64," +
   readFileSync("assets/" + key + ".mp4").toString("base64");
 const plate = (key) =>
   "data:image/webp;base64," +

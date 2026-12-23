@@ -46,6 +46,22 @@ function fixture(t) {
   return element;
 }
 
+test("initial quality follows the laid-out viewport, not the temporary iframe width", (t) => {
+  const el = fixture(t);
+  let narrow = true;
+  globalThis.matchMedia = () => ({ matches: narrow });
+  const budget = renderBudget({
+    domElement: el,
+    setPixelRatio() {},
+    setSize() {},
+  });
+  budget.resize(300, 150);
+  assert.equal(el.dataset.quality, "balanced");
+  narrow = false;
+  budget.resize(1040, 600);
+  assert.equal(el.dataset.quality, "fine");
+});
+
 test("pixel budget ignores a covered camera and only raises quality after sustained recovery", (t) => {
   const el = fixture(t);
   const renderer = {
@@ -104,6 +120,8 @@ test("cold compilation cannot consume the camera move, and picking keeps its pro
   assert.ok(!journey.priming);
   assert.deepEqual(events, []);
   draw(5200);
+  draw(5250);
+  draw(5350);
   assert.deepEqual(events, ["ready"]);
   draw(8200);
   assert.ok(journey.progress > 0 && journey.progress < 0.05);

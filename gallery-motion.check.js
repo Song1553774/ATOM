@@ -52,13 +52,16 @@ try {
     await at(to);
   };
   await at("home");
+  assert.equal(await page.locator("video[src]").count(), 0);
   await shot("home");
   await page.hover("#v12Link");
   await page.waitForTimeout(450);
   await shot("hover");
   await select("v12");
   await swap("m01");
+  assert.equal(await page.locator("video[src]").count(), 1);
   await swap("v12");
+  assert.equal(await page.locator("video[src]").count(), 2);
   await page.click("#return");
   await at("home");
   await select("m01");

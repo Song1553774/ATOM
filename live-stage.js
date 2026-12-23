@@ -3,7 +3,7 @@ const { lerp, smootherstep } = T.MathUtils;
 
 // Judge sustained drawing cost, not page load, a paused model or a tab switch.
 export function renderBudget(renderer) {
-  let level = matchMedia("(max-width:700px)").matches ? 1 : 2;
+  let level = 2;
   let w = 0,
     h = 0,
     previous = 0,
@@ -14,6 +14,9 @@ export function renderBudget(renderer) {
     w = width;
     h = height;
     if (!w || !h) return;
+    // A newly attached srcdoc can initially report the default iframe size.
+    // Read the responsive breakpoint at layout, before adaptive sampling.
+    if (!previous) level = matchMedia("(max-width:700px)").matches ? 1 : 2;
     const ratio = Math.min(
       [1, 1.3, 1.75][level],
       Math.max(1.15, devicePixelRatio),
@@ -88,6 +91,7 @@ export function liveStage(camera, element, watch = false) {
       previous: null,
       elapsed: 0,
       frames: 0,
+      coverFrames: lab && !reverse && !watch ? 4 : 2,
     };
     progress = reverse ? 1 : 0;
     document.body.dataset.travel = reverse ? "out" : "in";
@@ -103,7 +107,7 @@ export function liveStage(camera, element, watch = false) {
     if (trip.visible && reduce.matches) trip.elapsed = duration;
     if (!trip.rect) trip.rect = element.getBoundingClientRect();
     // A cold material can stall the GPU for longer than the entire move.
-    // Keep two registered frames under the cover, then advance on drawn frames.
+    // Render under the cover until both the canvas and UI layers have painted.
     if (trip.visible)
       trip.elapsed += T.MathUtils.clamp(t - trip.previous, 0, 68);
     trip.previous = t;
@@ -167,7 +171,7 @@ export function liveStage(camera, element, watch = false) {
     if (!trip) return;
     camera.copy(normal);
     const { notify, reverse, complete } = trip;
-    if (!trip.visible && ++trip.frames >= 2) {
+    if (!trip.visible && ++trip.frames >= trip.coverFrames) {
       trip.visible = true;
       notify("ready");
     }
