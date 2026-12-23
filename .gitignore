@@ -5,3 +5,4 @@ dist/
 *.png
 *.zip
 docs/media/
+.atom-data/
