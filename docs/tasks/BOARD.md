@@ -18,7 +18,7 @@
 | TASK-011 | AI 自然语言理解与机械交互能力强化 | P0 | Codex 执行智能体 | REVIEW | `79bfe0d` | 导师、助手、语言回归 | 见[交接](../handoff/TASK-011.md)、[任务书](review/TASK-011.md) |
 | TASK-012 | 三维联动与运动曲线 | P0 | Codex 执行智能体 | REVIEW | `1022dbc` | 运动学采样、曲线与时间轴 | 见[交接](../handoff/TASK-012.md)、[任务书](review/TASK-012.md) |
 | TASK-013 | 失火定量对照与导师读图 | P0 | Codex 执行智能体 | REVIEW | `3c6b3e7` | 同角对照、实验记录与导师 | 见[任务书](review/TASK-013.md)、[交接](../handoff/TASK-013.md) |
-| TASK-014 | 实验报告与数据导出 | P1 | Codex 执行智能体 | REVIEW | `b49c1ad` | 网页报告、AI 解读、PDF 与 CSV | 见[首版任务书](review/TASK-014.md)、[首版交接](../handoff/TASK-014.md)、[网页报告增量](../../PROGRESS.md) |
+| TASK-014 | 实验报告与数据导出 | P1 | Codex 执行智能体 | REVIEW | `b49c1ad` | V12 与 M01 网页报告、AI 解读、PDF 与 CSV | 见[首版任务书](review/TASK-014.md)、[首版交接](../handoff/TASK-014.md)、[网页报告增量](../../PROGRESS.md) |
 | TASK-015 | M01 机械腕表与三排钢带 | P0 | Codex | REVIEW | `1b3b15e` | watch/、构建、测试 | [任务书](review/TASK-015.md) |
 | TASK-016 | M01 机芯局部高精度样板 | P0 | DeepSeek 初版与 R1，Codex 修复 R2 | COMPLETED | `9d5c3a0` | watch/ 局部几何、材质与检查 | 用户确认通过，[任务书](completed/TASK-016.md) · [交接](../handoff/TASK-016.md) |
 | TASK-017 | M01 机芯工艺推广 | P0 | DeepSeek 初版，Codex 复验与修复 | COMPLETED | `1428d7e` | calibre、sample、parts、studio、机芯检查 | Codex 复核通过，见 [completed/TASK-017.md](completed/TASK-017.md)、[交接](../handoff/TASK-017.md)、[整合复验](../handoff/M01-017-019-recheck.md) |

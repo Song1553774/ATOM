@@ -362,7 +362,8 @@ export function mountAcademy(model, tools) {
         btn("acGear", "轮系微距") +
         btn("acMinute", "观察 60 秒") +
         "</div><p>转速比取绝对值。二轮到三轮为 72 ÷ 12，三轮到四轮为 80 ÷ 8，合计 60 倍。半齿步进为教学示意。</p>" +
-        btn("acExplain", "解释当前读数"),
+        '<div class="acFlex">' + btn("acExplain", "解释当前读数") +
+        btn("acWatchReport", "实验报告", true) + "</div>",
     );
     const clock = tools.clock();
     let t = 0,
@@ -426,11 +427,12 @@ export function mountAcademy(model, tools) {
       });
     click("acBalance", () => tools.view("balance"));
     click("acGear", () => tools.view("gear"));
-    let answered=false;
+    let answered=false, prediction;
     for (const id of ["acOne", "acTwo", "acFive"])
       click(id, () => {
         if (!answered) {
           answered=true;
+          prediction = {acOne:1, acTwo:2, acFive:5}[id];
           remember({op:"grade",attempts:[{skill:"beat",choice:({acOne:"1",acTwo:"2",acFive:"5"})[id],outcome:id!=="acTwo"?"retry":t>0?"help":"solo"}]});
         }
         result(
@@ -444,6 +446,10 @@ export function mountAcademy(model, tools) {
         { kind: "watch", seconds: t },
         "每秒五次释放，每次推进小秒针 1.2°。一分钟累计 300 次，恰好一圈。",
       );
+    });
+    click("acWatchReport", () => {
+      stop();
+      tools.report(t, prediction);
     });
     render(0);
   }

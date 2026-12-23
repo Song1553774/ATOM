@@ -41,6 +41,8 @@ export function installCrown({
     drag,
     auto,
     quiz,
+    experimentStart,
+    result,
     origin = 0;
   state.pull = 0;
   el("reserveMeter").max = capacity;
@@ -182,6 +184,13 @@ export function installCrown({
     panel.hidden = false;
     document.body.classList.add("crowning");
     origin = state.minutes;
+    experimentStart = {
+      seconds: shown(),
+      minutes: state.minutes,
+      wound: state.wound,
+      reserve: state.reserve,
+    };
+    result = null;
     focus();
     hint();
     update();
@@ -222,6 +231,7 @@ export function installCrown({
     if (quiz) {
       const d = state.minutes - origin;
       if (Math.abs(d - 60) < 0.001) {
+        result = { choice: quiz.choice, verified: true };
         tip(
           (quiz.choice === 30
             ? "预测正确！"
@@ -343,6 +353,7 @@ export function installCrown({
     if (op === "quiz") {
       origin = state.minutes;
       quiz = {};
+      result = null;
       stats();
       el("predictions").hidden = false;
       el("labActions").hidden = true;
@@ -494,6 +505,20 @@ export function installCrown({
   });
   return {
     state,
+    report() {
+      // The challenge has its own zero point. Keep the entire experiment's
+      // change independent from the turn currently being predicted.
+      return {
+        start: experimentStart,
+        energy: energy(),
+        crown: {
+          ...snapshot(),
+          minutes: round(state.minutes - experimentStart.minutes),
+        },
+        wound: state.wound - experimentStart.wound,
+        challenge: quiz ? { choice: quiz.choice, verified: false } : result,
+      };
+    },
     get busy() { return !!auto || !!drag || state.pull !== Number(state.setting); },
     energy,
     elapse,

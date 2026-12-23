@@ -5,6 +5,8 @@ import { createExperiment } from "./experiment.js";
 import { sample } from "./telemetry.js";
 import { createRecords } from "./records.js";
 import { order } from "./engine.js";
+import { crownReport, trainReport, watchReportRequest, watchCsv, watchPrint } from "./watch/report.js";
+import { validThread } from "./watch/context.js";
 import {
   freezeSnapshot,
   buildCsv,
@@ -17,6 +19,38 @@ import {
   csvCell,
   CSV_HEADER,
 } from "./report.js";
+
+test("M01 uses this experiment's winding and signed setting, including a partial turn at full power", () => {
+  const data = crownReport({
+    start: { seconds: 600, reserve: 570 },
+    energy: { reserve: 600, accelerating: false, paused: true, barrel: false },
+    crown: { setting: true, xray: false, seconds: 42900, minutes: -15, total: 45, turns: 2, wound: 2.5 },
+    wound: 0.5,
+    challenge: { choice: 30, verified: false },
+  });
+  assert.match(data.summary, /补充 30 秒，走时消耗 0 秒/);
+  assert.match(data.frame, /手动暂停/);
+  assert.match(data.details[0][1], /尚未完成/);
+  assert.match(watchCsv(data), /分针手动转角,-90°/);
+  assert.match(watchCsv(data), /时针手动转角,-7.5°/);
+  const req = watchReportRequest(data, "本次上链多少圈？");
+  assert.equal(req.scene.crown.wound, 0.5);
+  assert.ok(validThread(req.scene, req.history));
+});
+
+test("M01 transmission records completed releases, limits chat history and escapes printed notes", () => {
+  const data = trainReport(0.4, 1, false);
+  assert.match(watchCsv(data), /擒纵释放,2,次\r\n小秒针,2.4,°/);
+  assert.match(data.details[0][1], /首次选择 1 次，实际为 2 次/);
+  const note = { question: "<img>", answer: "<script>test</script>", source: "模拟" };
+  const req = watchReportRequest(data, "问".repeat(180), Array(5).fill(note));
+  assert.equal(req.history.length, 3);
+  assert.ok(validThread(req.scene, req.history));
+  assert.equal(req.text.length, 180);
+  const html = watchPrint(data, null, [note]);
+  assert.match(html, /&lt;img&gt;/);
+  assert.doesNotMatch(html, /<script>/);
+});
 
 function makeRead({ n = 7, angle = 120, failed = false } = {}) {
   const lab = createExperiment();

@@ -5,6 +5,8 @@ import { order } from "./engine.js";
 import { cycle } from "./telemetry.js";
 import { adjacentFrom, hypothesisLabel } from "./lesson-protocol.js";
 import { defense } from "./academy.js";
+import { csvCell, fmtTime, fileStamp, esc } from "./report-format.js";
+export { guardCell, csvCell, fmtTime, esc } from "./report-format.js";
 
 export const CSV_HEADER = [
   "样本类型",
@@ -27,38 +29,9 @@ const goalLabels = {
 };
 
 // ——— 通用格式化 ———————————————————————————————————————————
-export function guardCell(v) {
-  if (v === null || v === undefined) return "";
-  const s = String(v);
-  // 防公式注入：= + @ 或制表/回车/空白开头，或减号后非数字（负数数值保留）加撇号。
-  return /^[=+@\t\r]|^-(?!\d)|^\s/.test(s) ? "'" + s : s;
-}
-export function csvCell(v) {
-  const s = guardCell(v);
-  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
-}
 const num = (v, d) => (v === null || v === undefined || !isFinite(v) ? "" : v.toFixed(d));
 const pct = (v) => (v === null || v === undefined || !isFinite(v) ? "" : (v * 100).toFixed(1));
 
-export function fmtTime(ts) {
-  const d = new Date(ts);
-  const p = (x) => String(x).padStart(2, "0");
-  return (
-    d.getFullYear() +
-    "-" + p(d.getMonth() + 1) +
-    "-" + p(d.getDate()) +
-    " " + p(d.getHours()) +
-    ":" + p(d.getMinutes())
-  );
-}
-function fileStamp(ts) {
-  const d = new Date(ts);
-  const p = (x) => String(x).padStart(2, "0");
-  return (
-    "" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
-    "-" + p(d.getHours()) + p(d.getMinutes())
-  );
-}
 const anglePhase = (angle, phase) =>
   num(angle, 0) + "°,相" + num(phase, 1) + "°";
 const lifts = (ex, iy) =>
@@ -178,12 +151,6 @@ export function reportTitle(snap) {
 }
 
 // ——— 报告 HTML（A4 打印样式，供系统打印另存为 PDF）—————————
-export const esc = (v) =>
-  String(v ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
 const or = (v, fallback) => (v === null || v === undefined || v === "" ? fallback : v);
 
 export function reportData(snap) {

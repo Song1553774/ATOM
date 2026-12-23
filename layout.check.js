@@ -55,9 +55,19 @@ try {
     568,
     [
       ["section > h2", "#startHero"],
-      [".heroQuestion", "#stage"],
+      ["#startHero", "#stage"],
     ],
     [".director"],
+  );
+  assert.equal(
+    await model.locator(".heroQuestion").isVisible(),
+    false,
+    "自由探索隐藏实验问题",
+  );
+  assert.equal(
+    await model.locator("#openReport").isVisible(),
+    false,
+    "自由探索隐藏实验报告",
   );
   await click("help");
   await check(320, 568, [["dialog[open] h2", "dialog[open] p"]]);
@@ -86,6 +96,8 @@ try {
         ["#academyLab", "#failed"],
         ["#startLesson", "#labState"],
         ["#tools", "#labPanel"],
+        ["#modelNav", "#openReport"],
+        ["#openReport", "#ask"],
       ],
       ["#labPanel"],
     );
@@ -122,6 +134,19 @@ try {
         ["nav", ".tools"],
         ["#modelNav", "aside"],
         ["nav", "aside"],
+      ],
+      ["header"],
+    );
+  }
+  await click("enterCrown");
+  for (const width of [320, 390, 810, 901, 1151, 1366]) {
+    await check(
+      width,
+      768,
+      [
+        ["#modelNav", "#openReport"],
+        ["nav", "#openReport"],
+        ["#openReport", "#guide"],
       ],
       ["header"],
     );

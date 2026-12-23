@@ -60,10 +60,12 @@ try {
   assert.equal(before.playing, false);
 
   // 2. 下载 CSV：文件名含缸号；BOM；表头 11 列；1,440 周期行；实际采样 ≥1。
+  await p.click("#openReport");
   const [download] = await Promise.all([
     p.waitForEvent("download", { timeout: 15000 }),
-    p.click("#exportCsv"),
+    p.click("#rCsv"),
   ]);
+  await p.click("#rClose");
   assert.ok(download.suggestedFilename().includes("7缸"), download.suggestedFilename());
   const csvFile = join(dir, "lab01-7.csv");
   await download.saveAs(csvFile);
@@ -220,17 +222,8 @@ try {
     return el.scrollHeight - el.clientHeight;
   });
   assert.ok(panelOverflow <= 1, "mobile panel overflow " + panelOverflow);
-  const hitOk = await m.evaluate(() => {
-    const hit = (id) => {
-      const el = document.getElementById(id);
-      const r = el.getBoundingClientRect();
-      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return at === el || at?.id === id;
-    };
-    return hit("exportCsv") && hit("exportReport");
-  });
-  assert.ok(hitOk, "mobile export buttons hit-test");
-  await m.click("#exportReport");
+  assert.ok(await m.locator("header #openReport").evaluate(el => el.offsetHeight >= 44));
+  await m.click("#openReport");
   await m.click('[data-topic="1"]');
   assert.match(await m.locator(".rThread").innerText(), /曲轴通过连杆/);
   for (const width of [320, 390]) {
@@ -239,11 +232,11 @@ try {
       assert.ok(await m.locator(selector).evaluate(el => el.scrollWidth <= el.clientWidth + 1), selector + " overflow");
     }
   }
-  await m.click("#rClose");
   const [mDownload] = await Promise.all([
     m.waitForEvent("download", { timeout: 15000 }),
-    m.click("#exportCsv"),
+    m.click("#rCsv"),
   ]);
+  await m.click("#rClose");
   const mFile = join(dir, "mobile-7.csv");
   await mDownload.saveAs(mFile);
   const mRows = parseCsv(readFileSync(mFile, "utf8"));
@@ -257,7 +250,7 @@ try {
   const mPlaying = await m.evaluate(() => window.ATOMLab.read());
   assert.equal(mPlaying.playing, true);
   assert.notEqual(mPlaying.angle, mBefore.angle, "timeline advances on mobile");
-  await m.click("#exportReport");
+  await m.click("#openReport");
   const frame = await m.locator(".rFrame").innerText();
   const live = await m.evaluate(() => window.ATOMLab.read().angle);
   await m.waitForFunction(a => window.ATOMLab.read().angle !== a, live);

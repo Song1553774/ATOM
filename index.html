@@ -47,7 +47,7 @@
       </div>
       <div id="pulsePanel">
         <div class="labLine">
-          <span class="timingTitle">做功时序</span><button id="openPlot" aria-controls="chartsFold">运动曲线</button><button id="openReport" aria-haspopup="dialog">查看报告</button><span class="pulseHint">点缸号切换</span
+          <span class="timingTitle">做功时序</span><button id="openPlot" aria-controls="chartsFold">运动曲线</button><span class="pulseHint">点缸号切换</span
           ><output id="eventNow" aria-live="off"></output>
         </div>
         <div id="comparisonDock"></div>
@@ -180,24 +180,6 @@
           <div id="conditions">
             <button id="normal" data-action="restore">恢复正常</button
             ><button id="failed" data-action="misfire">模拟失火</button>
-          </div>
-          <div class="labLine labExport">
-            <span>实验成果</span
-            ><button
-              id="exportReport"
-              type="button"
-              aria-haspopup="dialog"
-              title="查看实验数据与导师解读，可另存为 PDF"
-            >
-              查看报告
-            </button
-            ><button
-              id="exportCsv"
-              type="button"
-              title="导出 UTF-8 CSV，含整周期计算与本次实际采样"
-            >
-              导出 CSV
-            </button>
           </div>
           <div class="labLine labCaption">选缸 · 按做功顺序排列</div>
           <div class="labChart">

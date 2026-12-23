@@ -8,6 +8,9 @@ import { inspection } from "./inspection.js";
 import { installPicking } from "./pick.js";
 import { installGuide } from "./guide-ui.js";
 import { installCrown } from "./crown-ui.js";
+import { installReportButton } from "../report-dialog.js";
+import { showWatchReport } from "./report-ui.js";
+import { crownReport, trainReport } from "./report.js";
 import { markLayers, crownView } from "./crown-view.js";
 import { clockSeconds } from "./crown.js";
 import * as T from "three";
@@ -744,6 +747,17 @@ const lab = installCrown({
   ask:()=>openGuide("crown"),
   tint:crownView(head),
 });
+function openWatchReport(report) {
+  let image = null;
+  try {
+    r.render(scene, cam);
+    image = canvas.toDataURL("image/png");
+  } catch {
+    // Numeric results remain available if WebGL readback is unavailable.
+  }
+  showWatchReport(report, image);
+}
+installReportButton($("#guide"), () => openWatchReport(crownReport(lab.report())));
 if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
@@ -799,6 +813,9 @@ function studyView(key) {
   select.onchange();
 }
 mountAcademy("m01", {
+  report(seconds, prediction) {
+    openWatchReport(trainReport(seconds, prediction, hasBand));
+  },
   prepare() {
     if(lab.active)go(0);
     inspector.clear();

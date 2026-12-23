@@ -3,6 +3,7 @@ import { finishBells, finishSurface } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
+import { installReportButton, downloadCsv, printReport } from "./report-dialog.js";
 import { showReport } from "./report-ui.js";
 import { assistant } from "./assistant.js";
 import { parts } from "./commands.js";
@@ -876,17 +877,7 @@ function atomSnapshot() {
   });
 }
 function exportCsv(snap) {
-  const blob = new Blob([buildCsv(snap)], {
-    type: "text/csv;charset=utf-8",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = csvFileName(snap);
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  downloadCsv(buildCsv(snap), csvFileName(snap));
 }
 function openReport() {
   const snap = atomSnapshot();
@@ -902,32 +893,7 @@ function openReport() {
     print: (notes) => printReport(buildReportHtml(snap, { frameImage, notes })),
   });
 }
-function printReport(html) {
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("data-atom-report", "1");
-  iframe.style.cssText =
-    "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  document.body.append(iframe);
-  const doc = iframe.contentDocument;
-  doc.open();
-  doc.write(html);
-  doc.close();
-  const printWindow = (win) => {
-    try {
-      win.focus();
-      win.print();
-    } catch {
-      /* 打印被拦截时保留现场，不改变实验状态 */
-    }
-  };
-  // 测试钩子：浏览器专项可在点击前替换 window.__atomReportPrint 拦截打印对话框。
-  const print = window.__atomReportPrint || printWindow;
-  if (doc.readyState === "complete") print(iframe.contentWindow);
-  else iframe.addEventListener("load", () => print(iframe.contentWindow), { once: true });
-  setTimeout(() => iframe.remove(), 60000);
-}
-$("exportReport").onclick = openReport;
-$("exportCsv").onclick = exportApi.csv;
+installReportButton($("ask"), openReport);
 const updateAssistant = assistant({
   teachLab: lab.teach,
   current: () => selected,

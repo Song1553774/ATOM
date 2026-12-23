@@ -55,7 +55,6 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     $("chartsSummary").focus();
     $("chartsFold").scrollIntoView({ block: "nearest" });
   };
-  $("openReport").onclick = () => $("exportReport").click();
   function command(cmd) {
     const ok = execute(cmd);
     if (ok) lesson.change(cmd.action);

@@ -10,6 +10,7 @@ export const style = `
 #academy button:hover,.acEntry #academyOpen:hover{border-color:#ffb580;color:#ffbf90}
 #academy button:disabled{opacity:.52;cursor:default}
 #academy button.acPrimary{background:#f4a36c;color:#14181e;font-weight:650}
+#academy #acWatchReport{min-height:44px;font-size:15px}
 #academy .acTop,#academy .acFlex,#academy .acTabs{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 #academy .acTop{justify-content:space-between;letter-spacing:.14em;font-size:12px}
 #academy .acTabs{border-bottom:1px solid #ffffff23;margin:10px 0 16px;gap:14px}
