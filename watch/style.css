@@ -40,8 +40,8 @@ body {
   touch-action: none;
   background: radial-gradient(
     ellipse 63% 76% at 59% 42%,
-    #414852 0,
-    #22262d 51%,
+    #39434f 0,
+    #1b212a 51%,
     #0b0e12 100%
   );
 }

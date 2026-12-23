@@ -123,7 +123,10 @@ function layout() {
         : roll;
   }
   r.shadowMap.needsUpdate = true;
-  scene.environmentRotation.y = 1.29 + 0.88 * p.detach + 0.35 * p.plates;
+  // Narrow moving reflection on the crystal, held steady during the screw close-up.
+  const sweep = ease(progress, 0.32, 0.49) * (1 - ease(progress, 0.49, 0.61));
+  scene.environmentRotation.y = 1.29 + 0.88 * p.detach + 0.35 * p.plates + 0.24 * sweep;
+  scene.environmentIntensity = 1.1 + 0.22 * ease(progress, 0.53, 0.64);
 }
 function ui() {
   const detail = progress > 0 || mode !== "auto" || film || outro > 0;

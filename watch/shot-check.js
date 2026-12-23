@@ -80,7 +80,7 @@ try {
       for (const k of [0,0.485,0.55,0.6,0.64,0.7,0.75,0.845,1,"front","clasp","side","end"]) {
         await page.evaluate(k => capture(typeof k==="number"?k:0,
           typeof k==="string" && k!=="end" ? k : "auto",k==="end"?1:0,true),k);
-        await page.screenshot({path:dir+"/"+k+".jpg",quality:92});
+        await page.screenshot({path:dir+"/"+k+".jpg",quality:92,animations:"disabled"});
       }
     }
     assert.ok(result.margin>0 && result.clearance>16 && result.min.every(d=>d>0));
