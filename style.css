@@ -1030,11 +1030,17 @@ dialog::backdrop {
   }
 }
 @media (max-width: 900px) {
+  main:has(#assistant:not([hidden])) {
+    --assistant-height: 248px;
+  }
+  main:has(#pair:not([hidden]), #partQuestions:not([hidden])) {
+    --assistant-height: 310px;
+  }
   main:has(#assistant:not([hidden])) #tools {
-    bottom: 256px;
+    bottom: calc(var(--assistant-height) + 8px);
   }
   main:has(#assistant:not([hidden])) #stage {
-    bottom: 286px;
+    bottom: calc(var(--assistant-height) + 46px);
   }
   main:has(#assistant:not([hidden])) :is(.director, #inspection) {
     display: none;
@@ -1043,7 +1049,6 @@ dialog::backdrop {
     position: absolute;
     bottom: 4px;
     width: 100%;
-    max-height: 248px;
     overflow: auto;
     padding: 10px;
     z-index: 3;
@@ -1159,7 +1164,7 @@ section:has(#assistant:not([hidden])) > #inspection {
 }
 @media (max-width: 900px) {
   #assistant {
-    max-height: 248px;
+    max-height: var(--assistant-height);
     gap: 4px;
   }
   #assistant .aiRow:nth-child(2),

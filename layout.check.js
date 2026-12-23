@@ -62,6 +62,20 @@ try {
   await click("help");
   await check(320, 568, [["dialog[open] h2", "dialog[open] p"]]);
   await click("close");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click("ask");
+  await model.locator("#question").fill("比较1和7缸");
+  await model.locator("#question").press("Enter");
+  await model.locator("#pair b").first().waitFor();
+  await check(390, 844, [["#tools", "#assistant"]], ["#assistant"]);
+  if (
+    await model
+      .locator("#assistant")
+      .evaluate((panel) => panel.scrollHeight > panel.clientHeight + 1)
+  )
+    problems.push("双缸对比时导师面板不能完整显示输入栏");
+  await click("hideAI");
+  await page.setViewportSize({ width: 320, height: 568 });
   await click("lab");
   await click("failed");
   for (const width of [320, 390, 768]) {
