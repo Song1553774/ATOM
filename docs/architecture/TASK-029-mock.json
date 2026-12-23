@@ -1,0 +1,93 @@
+{
+  "live": false,
+  "sent": 9,
+  "errors": [],
+  "rows": [
+    {
+      "label": "V12 问答",
+      "expected": "辨认连杆",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 202,
+      "tokens": null,
+      "answer": "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+      "pass": true
+    },
+    {
+      "label": "诊断复盘",
+      "expected": "解释缺口或间隔",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 85,
+      "tokens": null,
+      "answer": "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+      "pass": true,
+      "source": "在线 AI"
+    },
+    {
+      "label": "答辩",
+      "expected": "纠正运动等于燃烧的推断",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 84,
+      "tokens": null,
+      "answer": "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+      "pass": true,
+      "source": "在线 AI"
+    },
+    {
+      "label": "跨模型",
+      "expected": "区分发条储能和气缸做功",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 42,
+      "tokens": null,
+      "answer": "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+      "pass": true,
+      "source": "在线 AI"
+    },
+    {
+      "label": "擒纵实验",
+      "expected": "结合释放或步进解释小秒针",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 40,
+      "tokens": null,
+      "answer": "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+      "pass": true,
+      "source": "在线 AI"
+    },
+    {
+      "label": "拆装纠错",
+      "expected": "先移除固定螺钉",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 37,
+      "tokens": null,
+      "answer": "连杆传递运动。失火后曲轴带动活塞，间隔 120°。发条储能，摆轮控制节奏，每秒五次释放。先松螺钉。",
+      "pass": true,
+      "source": "在线 AI"
+    },
+    {
+      "label": "腕表动作",
+      "expected": "实际到达 70% 并高亮夹板",
+      "status": 200,
+      "upstreamStatus": null,
+      "failure": null,
+      "ms": 52,
+      "tokens": null,
+      "answer": "拆开并高亮夹板",
+      "steps": [
+        "seek:70",
+        "mark:bridges"
+      ],
+      "pass": true
+    }
+  ]
+}

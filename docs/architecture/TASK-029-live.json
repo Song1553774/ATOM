@@ -1,0 +1,63 @@
+{
+  "live": true,
+  "sent": 7,
+  "errors": [],
+  "rows": [
+    {
+      "label": "V12 问答",
+      "expected": "辨认连杆",
+      "status": 502,
+      "ms": 6399,
+      "tokens": null,
+      "pass": false
+    },
+    {
+      "label": "诊断复盘",
+      "expected": "解释缺口或间隔",
+      "status": 502,
+      "ms": 6122,
+      "tokens": null,
+      "pass": false
+    },
+    {
+      "label": "答辩",
+      "expected": "纠正运动等于燃烧的推断",
+      "status": 502,
+      "ms": 6091,
+      "tokens": null,
+      "pass": false
+    },
+    {
+      "label": "跨模型",
+      "expected": "区分发条储能和气缸做功",
+      "status": 502,
+      "ms": 5923,
+      "tokens": null,
+      "pass": false
+    },
+    {
+      "label": "擒纵实验",
+      "expected": "结合释放或步进解释小秒针",
+      "status": 502,
+      "ms": 6218,
+      "tokens": null,
+      "pass": false
+    },
+    {
+      "label": "拆装纠错",
+      "expected": "先移除固定螺钉",
+      "status": 502,
+      "ms": 6747,
+      "tokens": null,
+      "pass": false
+    },
+    {
+      "label": "腕表动作",
+      "expected": "实际到达 70% 并高亮夹板",
+      "status": 502,
+      "ms": 7149,
+      "tokens": null,
+      "pass": false
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "kind": "compare",
+  "topic": "power",
+  "status": 502,
+  "ms": 6992,
+  "upstreamStatus": "0",
+  "failure": "connection",
+  "tokens": null
+}
