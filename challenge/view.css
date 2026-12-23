@@ -378,3 +378,69 @@
     gap: 8px;
   }
 }
+/* Reserve a distinct hit area for the challenge, including when a practice card is present. */
+#gallery .copy:not(:has(#practiceCard:not([hidden]))) {
+  bottom: 3.5%;
+}
+#gallery .stage .collection {
+  bottom: max(12%, calc(3.5% + 52px));
+}
+#gallery .copy:has(#practiceCard:not([hidden])) {
+  flex-wrap: nowrap;
+}
+#gallery .copy #practiceCard {
+  width: min(610px, 60%);
+  min-width: 0;
+}
+#gallery .stage:has(#practiceCard:not([hidden])) .collection {
+  bottom: max(18%, calc(1.5% + 108px));
+}
+@media (max-height: 680px), (max-width: 1100px) {
+  #gallery #challengeStart {
+    padding: 6px 12px;
+    font-size: 13px;
+    gap: 8px;
+  }
+  #gallery .copy #practiceHint {
+    display: none;
+  }
+  #gallery .stage:has(#practiceCard:not([hidden])) .collection {
+    bottom: max(18%, calc(1.5% + 74px));
+  }
+}
+@media (max-height: 530px) and (min-aspect-ratio: 1/1) {
+  #gallery .stage .collection {
+    bottom: calc(3.5% + 42px);
+  }
+  #gallery .copy #practiceReason,
+  #gallery #challengeStart small {
+    display: none;
+  }
+  #gallery .copy #practiceCard {
+    padding: 3px 10px;
+    font-size: 12px;
+  }
+  #gallery .stage:has(#practiceCard:not([hidden])) .collection {
+    bottom: calc(1.5% + 50px);
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 620px) and (min-height: 490px) {
+  #gallery .stage .collection {
+    bottom: max(9%, calc(3.5% + 42px));
+  }
+  #gallery .copy:has(#practiceCard:not([hidden])) {
+    flex-direction: column;
+    gap: 6px;
+  }
+  #gallery .copy #practiceCard {
+    width: 90%;
+    padding: 3px 12px;
+  }
+  #gallery .stage:has(#practiceCard:not([hidden])) .collection {
+    bottom: max(16%, calc(1.5% + 94px));
+  }
+  #gallery #challengeStart {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+}
