@@ -18,6 +18,7 @@ import {
 } from "./parts.js";
 import { train, rate } from "./motion.js";
 import { clockSeconds } from "./crown.js";
+import { mainspring } from "./mainspring.js";
 import {
   slotScrew,
   jewelBearing,
@@ -214,6 +215,7 @@ export function calibre(root) {
   const works = {input:[slider,yoke], wind:[winding,idler,...ratchets],
     set:[setting,compound,cannon,hourWheel]};
   for (const g of Object.values(works).flat()) g.userData.moving = true;
+  let powerSpring;
   const alt = [-1.25, -0.78, -0.31, 0.16, 0.63];
   for (const [i, t] of train.entries()) {
     const g = group(root, t.x, t.y, alt[i]);
@@ -227,10 +229,10 @@ export function calibre(root) {
     }
     if (i) wheel(g, t.pin, t.leaves, -0.47, true);
     if (i === 0) {
-      ring(g, m.gold, t.r - 0.39, t.r - 0.92, -0.12, 0.57, 0.07);
-      ring(g, m.bridge, t.r - 0.86, 0, -0.47, 0.14);
-      spiral(g, t.r - 1.69, 14, -0.262, 0.097, m.turn);
-      ring(g, m.turn, 1.31, 0, 0.1, 0.43);
+      ring(g, m.gold, t.r - 0.39, t.r - 0.92, -0.12, 0.57, 0.07).crownLayer="drum";
+      ring(g, m.bridge, t.r - 0.86, 0, -0.47, 0.14).crownLayer="springBed";
+      powerSpring=mainspring(g,t.r-0.98);
+      ring(g, m.turn, 1.31, 0, 0.1, 0.43).crownLayer="drum";
     }
     ring(g, m.turn, 0.38, 0, -alt[i], 2.63, 0.045);
     // Shoulder between the arbor end (1.315) and the sample tip (2.15).
@@ -435,7 +437,9 @@ export function calibre(root) {
     fork,
     screws,
     works,
+    mainspring:powerSpring.strip,
     tick(t, state) {
+      powerSpring.update(state?.reserve);
       const time = clockSeconds(t),
         indicated = time + (state?.minutes ?? 0)*60,
         phase = t * Math.PI * 5;

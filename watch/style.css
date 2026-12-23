@@ -912,6 +912,44 @@ body.crowning :is(aside,footer,#status), body:has(#guidePanel[open]) #crownLab {
 #labRoute {color:var(--mint);line-height:1.7}
 #labStats {font-variant-numeric:tabular-nums;border-top:1px solid var(--line);margin:12px 0 6px;padding-top:10px}
 #labTip {color:#bfccd8;min-height:3.2em}
+#energyBox {margin:6px 0 12px;padding:10px 0;border-block:1px solid var(--line);font-size:13px;color:#c5ced7;font-variant-numeric:tabular-nums}
+#energyBox strong {font-weight:500;letter-spacing:0;color:var(--mint)}
+#energyBox b {color:white}
+#energyBox #reservePercent {font-size:16px}
+#reserveMeter {display:block;appearance:none;width:100%;height:6px;border-radius:4px;background:#29353f;border:none;margin:6px 0 8px;overflow:hidden}
+#reserveMeter::-webkit-meter-bar {background:#29353f;border:none;height:6px}
+#reserveMeter::-webkit-meter-optimum-value {background:var(--mint)}
+#reserveMeter::-moz-meter-bar {background:var(--mint)}
+#energyBox[data-level=low] {--mint:#ffc674}
+#energyBox[data-level=empty] {--mint:#ff906f}
+#energyActions {margin-top:9px}
+#energyActions button {flex:auto;min-height:32px;border:1px solid var(--line);border-radius:5px}
+#energyActions button[aria-pressed=true] {color:var(--mint);background:#76dfc914;border-color:currentColor}
+#energyActions #drain {color:var(--warm)}
+#reserveBadge {font-variant-numeric:tabular-nums}
+body.crowning #strap {visibility:hidden}
+@media(min-width:851px) and (min-height:601px){
+  #lessonBox {top:49%;max-height:calc(100dvh - 165px);overflow:auto}
+}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+  #energyBox {margin:5px 0 0;padding:4px 0;font-size:11px}
+  #energyBox #reservePercent {font-size:13px}
+  #reserveMeter {margin:3px 0;height:4px}
+  #energyActions {margin-top:4px}
+  #energyActions button {min-height:27px;font-size:12px}
+  #lessonBox .labRow button {min-height:26px}
+  #energyBox {position:relative}
+  #energyBox>.labRow:nth-child(3) {position:absolute;top:5px;left:54%;transform:translateX(-50%)}
+  #energyBox>.labRow:nth-child(3)>span:last-child {display:none}
+}
+@media(max-width:360px),(max-height:600px) and (min-aspect-ratio:6/5){
+  #energyBox>.labRow:nth-child(3) {position:static;transform:none}
+  #reserveBadge {display:none}
+}
+@media(max-width:850px) and (max-height:740px) and (max-aspect-ratio:6/5){
+  #lessonBox {max-height:32dvh;overflow:auto}
+  #lessonBox #labRoute {display:none}
+}
 #labActions,#labTurn,#predictions {margin-top:12px}
 #labActions button,#labDock button,#predictions button {flex:1;min-height:36px;border:1px solid var(--line);background:#ffffff08;border-radius:6px;white-space:nowrap}
 #crownLab button:is(:hover,:focus-visible) {border-color:var(--warm)}

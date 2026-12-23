@@ -149,7 +149,26 @@ try {
   assert.equal(data.手动调整分钟, 1);
   assert.match(data.传动路径, /拨针轮/);
   assert.equal(data.透视, true);
+  assert.ok(describe(payload.scene).energy.模拟剩余秒 > 0);
   assert.match(await p.textContent("#answer"), /测试导师/);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await ask("把动力耗尽");
+  await wait('#energyBox[data-level="empty"]');
+  await ask("为什么停表了？");
+  await wait("#answer:not(:empty)");
+  assert.ok(validThread(payload.scene, payload.history));
+  assert.equal(describe(payload.scene).energy.状态, "动力耗尽");
+  assert.equal(payload.scene.running, false);
+  assert.equal(payload.scene.energy.reserve, 0);
+  await click("observe");
+  await wait('#energyBox[data-level="low"]');
+  await ask("还能走多久？");
+  await wait("#answer:not(:empty)");
+  assert.equal(payload.scene.running, true);
+  assert.ok(
+    payload.scene.energy.reserve > 0 && payload.scene.energy.reserve <= 60,
+  );
+  assert.equal(describe(payload.scene).energy.状态, "走时中");
   assert.deepEqual(errors, []);
   console.log("Mock watch transport and validated scene passed");
   const bundle = await build({
@@ -167,6 +186,12 @@ try {
       return [minute,hour,small,...c.rotors,c.fork,...c.works.wind,...c.works.set].map(o=>o.rotation.z);
     }
     window.samples=[sample(0,false),sample(1,false),sample(.5,true),sample(-.5,true)];
+    const geo=c.mainspring.geometry;
+    window.coils=[0,300,600].map(reserve=>{
+      c.tick(9,{...state,reserve});
+      const pos=geo.attributes.position, mid=(pos.count-4)/2;
+      return [Math.hypot(pos.getX(mid),pos.getY(mid)),pos.getX(pos.count-4),pos.getY(pos.count-4)];
+    });
   `,
     },
     bundle: true,
@@ -175,6 +200,9 @@ try {
   });
   await p.addScriptTag({ content: bundle.outputFiles[0].text });
   const [a, w, s, r] = await p.evaluate(() => window.samples);
+  const [loose, half, tight] = await p.evaluate(() => window.coils);
+  assert.ok(loose[0] > half[0] && half[0] > tight[0]);
+  assert.deepEqual(loose.slice(1), tight.slice(1));
   assert.deepEqual(a.slice(0, 9), w.slice(0, 9));
   assert.ok(w.slice(9, 14).every((angle, i) => angle !== a[i + 9]));
   assert.deepEqual(w.slice(2, 14), s.slice(2, 14));

@@ -3,6 +3,30 @@ import { releasedTime } from "./motion.js";
 // M01 teaching gearing. One turn of the 12-tooth clutch advances
 // the 12-tooth cannon pinion by one turn through two intermediates.
 export const initialSeconds = 36632;
+// Demonstration seconds, not a measured calibre specification.
+export const capacity = 600;
+export const secondsPerTurn = 60;
+export const initialReserve = capacity * 0.6;
+export const percent = (seconds) =>
+  seconds === 0
+    ? 0
+    : seconds === capacity
+      ? 100
+      : Math.max(
+          0.1,
+          Math.min(99.9, Math.round((seconds * 1000) / capacity) / 10),
+        );
+export function remaining(seconds) {
+  const s = Math.ceil(seconds);
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+// Only the interval for which power actually exists may advance the train.
+export function consume(state, seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return 0;
+  const spent = Math.min(seconds, state.reserve);
+  state.reserve -= spent;
+  return spent;
+}
 export const modulo = (x, n) => ((x % n) + n) % n;
 export const clockSeconds = (t) => initialSeconds + releasedTime(t);
 export function displayTime(seconds) {
@@ -12,13 +36,23 @@ export function displayTime(seconds) {
     .join(":");
 }
 export function crownState() {
-  return { setting: false, turns: 0, wound: 0, minutes: 0 };
+  return {
+    setting: false,
+    turns: 0,
+    wound: 0,
+    minutes: 0,
+    reserve: initialReserve,
+  };
 }
 export function rotate(state, turns) {
   if (!Number.isFinite(turns)) return;
-  state.turns += turns;
   if (state.setting) state.minutes += turns * 60;
-  else state.wound += Math.max(0, turns);
+  else if (turns > 0) {
+    turns = Math.min(turns, (capacity - state.reserve) / secondsPerTurn);
+    state.reserve = Math.min(capacity, state.reserve + turns * secondsPerTurn);
+    state.wound += turns;
+  }
+  state.turns += turns;
 }
 export function targetDelta(seconds, minutes) {
   return modulo(minutes - Math.floor(seconds / 60) + 360, 720) - 360;
@@ -46,6 +80,26 @@ export function crownCommand(raw) {
     return { op: "pull" };
   if (/^(推回|按回|按下|推入)表冠$|^切(换)?到上链档$/.test(s))
     return { op: "push" };
+  if (
+    /^(?:把|将|演示|模拟|加速)?(?:动力|动力储备|发条|能量)(?:耗尽|用完|放空)(?:停表)?$|^(?:演示|模拟)停表$|^(?:加速耗尽|耗尽动力|耗尽动力储备)$/.test(
+      s,
+    )
+  )
+    return { op: "drain" };
+  if (
+    /^(?:打开|开始|观察|看看|展示|看|演示)(?:发条|发条盒|发条收紧|动力储备|动力实验|发条特写)$/.test(
+      s,
+    )
+  )
+    return { op: "barrel" };
+  if (
+    /^(?:把发条|给机械表|给手表)?(?:上满链|上满弦|上满|满链|补满动力)$/.test(s)
+  )
+    return { op: "full" };
+  if (
+    /^(?:重新上链|上链启动|重新上链启动|重新上弦|重新上链让它走起来)$/.test(s)
+  )
+    return { op: "wind" };
   if (
     /^(看看|看|观察|展示|打开|演示|切到)(表冠传动|透视传动|拨针机构|离合轮|调时路径|调时过程)$/.test(
       s,
@@ -86,7 +140,7 @@ export function crownCommand(raw) {
 export const route = (setting) =>
   setting
     ? "柄轴 → 离合轮 → 拨针轮 → 跨轮 → 分轮与时轮"
-    : "柄轴 → 离合轮 → 上链轮系 → 大钢轮";
+    : "柄轴 → 离合轮 → 上链轮系 → 大钢轮 → 发条";
 export function validCrown(c) {
   return (
     c &&
@@ -112,6 +166,6 @@ export function describeCrown(c) {
     分针手动角度: +(c.minutes * 6).toFixed(2),
     时针手动角度: c.minutes / 2,
     传动路径: route(c.setting),
-    原理: "按入上链只示意单向传动，不计储能。拉出一档调时，表冠一圈对应60分钟，分针与时针角度比12:1。调时不停秒，不改变走时轮系速度。",
+    原理: "按入正向上链收紧发条，反向空转。拉出一档只调时，表冠一圈对应60分钟，分针与时针角度比12:1。调时不补充动力，不改变走时轮系速度。",
   };
 }

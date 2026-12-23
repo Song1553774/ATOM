@@ -55,6 +55,7 @@ const names = {
   screw: "螺钉|螺丝",
   jewel: "宝石",
   bridges: "夹板",
+  mainspring: "动力发条|发条带",
   barrel: "发条",
   centre: "二轮|中心轮",
   third: "三轮",

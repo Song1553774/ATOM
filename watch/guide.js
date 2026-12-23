@@ -34,7 +34,7 @@ export const topics = {
   ],
   side: [
     "表冠与壳肩",
-    "三点位置的表冠与柄轴相连。按入上链，拉出一档调时。表冠转一圈对应调时一小时，分针转360°，时针转30°。本教学机芯不设停秒，未模拟储能。",
+    "三点位置的表冠与柄轴相连。按入正转上链，反转空转。拉出一档调时，表冠转一圈对应调时一小时，分针转360°，时针转30°。本教学机芯不设停秒。",
     /表冠|柄轴|上链/,
   ],
   cut: [
@@ -55,13 +55,23 @@ export const topics = {
 };
 export function localAnswer(text, scene, history = []) {
   const context = scene && describe(scene);
+  const power=context?.energy;
+  if(power && /动力储备|还剩|能走多久|还能走|剩余|多少动力|动力.*多少|续航|发条.*(紧|松|展开|储能)|上满|为什么.*停|停了|停表|不走|不动|没动|没电|耗尽|重启|重新启动|重新走|恢复走时|怎么上链|怎么启动|为什么.*(上链|上弦)|上链.*(多少动力|增加|没反应)/.test(text)){
+    const fact="动力储备 "+power.动力储备+"，模拟剩余 "+power.模拟剩余+"（分:秒）。";
+    let detail="上链时金色发条向轴心收紧，释放时逐渐展开。按入表冠正转一圈增加 60 秒，满链 10 分钟，仅为教学参数。";
+    if(scene.t>0)detail="正在拆装，走时与动力消耗已冻结。先装回整表。"+(scene.energy.reserve===0?"随后按入表冠正向上链。":"");
+    else if(!scene.energy.reserve)detail="动力耗尽，轮系和摆轮停止。按入表冠，向右拖动滚花条或点「转一圈」重新上链。"+(power.手动暂停?"再点「继续」取消手动暂停。":"小秒针会重新走动。");
+    else if(power.手动暂停)detail="你已手动暂停。上链仍能储能，但不会解除暂停。点「继续」或「继续走时」恢复运动。";
+    else if(scene.crown?.setting&&/上链|储能|不动/.test(text))detail="当前为调时档，只能拨动时分针。按入表冠再正转一圈，储备增加 60 秒。";
+    return {answer:fact+detail,action:"none"};
+  }
   if(context?.crown && /现在|刚才|多少|当前|调时|调表|拨针|表冠|上链|离合|换档|时针|分针|小秒|不停秒|传动|为什么|怎么操作/.test(text)){
     const c=context.crown;
     let detail=c.原理;
     if(/秒针|停秒|摆轮/.test(text))detail="本机芯没有停秒杆。拨针只改变时分针的位置，小秒针仍由四轮带动，走时暂停时它也暂停。";
-    else if(/上链.*(圈|多少)/.test(text))detail="正向上链共 "+c.正向上链圈数+" 圈。反向为空转，本实验不计算储能。";
+    else if(/上链.*(圈|多少)/.test(text))detail="正向有效上链共 "+c.正向上链圈数+" 圈。反向空转不储能，走时会消耗动力。";
     else if(/多少|几分|几度|刚才|转角|比值|一圈/.test(text))detail="本轮手调 "+c.手动调整分钟+" 分钟，分针 "+c.分针手动角度+"°，时针 "+c.时针手动角度+"°。分针转一圈，时针转 30°，转角比是 12∶1。";
-    else if(/离合|换档|传动|上链/.test(text))detail=c.传动路径+"。拉出表冠，拨叉推动离合轮切换到拨针轮；按回则接入上链轮系。这里只演示传动，不计算储能。";
+    else if(/离合|换档|传动|上链/.test(text))detail=c.传动路径+"。拉出表冠，拨叉推动离合轮切换到拨针轮。按回则接入上链轮系，正转使发条收紧。";
     return {answer:context.summary+"。"+detail,action:"none"};
   }
   const selected = parts[scene?.part];
@@ -156,6 +166,7 @@ export function validGuide(value) {
 // Each pair names a visible mechanical relationship. Scripts stay local even
 // when the explanation is supplied by the online tutor.
 const related = {
+  mainspring: ["barrel","发条如何把储存的能量交给发条盒？"],
   motionWorks: ["hour","时针和分针的转角有什么关系？"],
   clutch: ["yoke","哪个零件推动离合轮换档？"],
   yoke: ["clutch","拨叉摆动会带动什么？"],

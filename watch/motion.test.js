@@ -8,7 +8,76 @@ import {
   displayTime,
   crownCommand,
   validCrown,
+  consume,
+  capacity,
+  percent,
+  remaining,
 } from "./crown.js";
+import { validScene, describe } from "./context.js";
+import { localAnswer } from "./guide.js";
+test("stored power caps actual turns, clamps the final tick and permits immediate restart", () => {
+  const s = crownState();
+  assert.equal(percent(s.reserve), 60);
+  rotate(s, 9);
+  assert.deepEqual([s.reserve, s.turns, s.wound], [capacity, 4, 4]);
+  rotate(s, 1);
+  rotate(s, -1);
+  assert.deepEqual([s.reserve, s.turns, s.wound], [capacity, 3, 4]);
+  assert.equal(consume(s, 599.75), 599.75);
+  assert.equal(remaining(s.reserve), "0:01");
+  assert.equal(consume(s, 3), 0.25);
+  assert.equal(consume(s, 1), 0);
+  s.setting = true;
+  rotate(s, 2);
+  assert.deepEqual([s.minutes, s.reserve], [120, 0]);
+  s.setting = false;
+  rotate(s, -1);
+  assert.equal(s.reserve, 0);
+  rotate(s, 0.5);
+  assert.equal(consume(s, 1), 1);
+  assert.equal(s.reserve, 29);
+});
+test("reserve snapshot distinguishes user pause, assembly and no energy", () => {
+  const energy = {
+    reserve: 0,
+    paused: false,
+    accelerating: false,
+    barrel: false,
+  };
+  const scene = {
+    part: null,
+    band: true,
+    t: 0,
+    reverse: false,
+    running: false,
+    energy,
+  };
+  assert.ok(validScene(scene));
+  assert.equal(describe(scene).energy.状态, "动力耗尽");
+  assert.match(localAnswer("为什么停表了？", scene).answer, /重新上链/);
+  energy.reserve = 60;
+  energy.paused = true;
+  assert.match(localAnswer("为什么停表了？", scene).answer, /手动暂停/);
+  scene.t = 0.5;
+  assert.match(localAnswer("为什么停表了？", scene).answer, /拆装/);
+  for (const invalid of [-1, 601, NaN, "90", null]) {
+    assert.ok(
+      !validScene({ ...scene, energy: { ...energy, reserve: invalid } }),
+    );
+  }
+});
+test("energy commands never treat questions or negative requests as actions", () => {
+  assert.equal(crownCommand("把动力耗尽").op, "drain");
+  assert.equal(crownCommand("重新上链启动").op, "wind");
+  assert.equal(crownCommand("上满链").op, "full");
+  for (const q of [
+    "不要耗尽动力",
+    "如果把动力耗尽",
+    "能否重新上链",
+    "发条怎么收紧？",
+  ])
+    assert.equal(crownCommand(q), undefined);
+});
 test("M01 clutch separates winding and signed setting, including noon", () => {
   const c = crownState();
   rotate(c, 1);

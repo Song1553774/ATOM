@@ -5,6 +5,11 @@ import {
   displayTime,
   modulo,
   route,
+  capacity,
+  secondsPerTurn,
+  percent,
+  remaining,
+  consume,
 } from "./crown.js";
 import { ease } from "./motion.js";
 
@@ -22,6 +27,8 @@ export function installCrown({
   tint,
   ready,
   highlight,
+  running,
+  setRunning,
 }) {
   const state = crownState(),
     panel = el("crownLab"),
@@ -29,11 +36,79 @@ export function installCrown({
   let active = false,
     xray = false,
     macro = false,
+    barrel = false,
+    speed = 1,
     drag,
     auto,
     quiz,
     origin = 0;
   state.pull = 0;
+  el("reserveMeter").max = capacity;
+  let lastMeter;
+  function energy() {
+    return {
+      reserve: state.reserve,
+      accelerating: speed > 1,
+      paused: !running(),
+      barrel,
+    };
+  }
+  function meter() {
+    const { reserve } = state;
+    const label = percent(reserve) + "%";
+    const fast = speed > 1;
+    const status = !reserve
+      ? "动力耗尽"
+      : !running()
+        ? "已暂停"
+        : fast
+          ? "加速释放"
+          : reserve === capacity
+            ? "已满链"
+            : "走时中";
+    const key = [label, status, remaining(reserve), running(), active].join();
+    if (lastMeter === key) return;
+    lastMeter = key;
+    el("reserveBadge").textContent = label;
+    if (!active) return;
+    el("energyStatus").textContent = status;
+    el("reservePercent").textContent = label;
+    el("reserveTime").textContent = remaining(reserve);
+    el("reserveMeter").value = reserve;
+    el("energyBox").dataset.level =
+      reserve === 0 ? "empty" : reserve <= capacity * 0.15 ? "low" : "normal";
+    el("energyPause").textContent = running() ? "暂停" : "继续";
+    el("energyPause").disabled = !reserve;
+    el("drain").textContent = fast ? "结束加速" : "加速耗尽";
+    el("drain").disabled = !reserve || !running();
+    el("drain").setAttribute("aria-pressed", fast);
+  }
+  function elapse(dt) {
+    if (!state.reserve) return 0;
+    const used = consume(
+      state,
+      speed > 1 && reduced() ? state.reserve : dt * speed,
+    );
+    if (!state.reserve) {
+      speed = 1;
+      if (!quiz)
+        tip("动力耗尽，摆轮和小秒针已停。按入表冠，正向上链使它重新走时。");
+      redraw();
+    }
+    return used;
+  }
+  function accelerate() {
+    if (speed > 1) {
+      speed = 1;
+      hint();
+    } else if (state.reserve && running()) {
+      shift(false);
+      speed = Math.max(2, state.reserve / 6);
+      tip("正在加速释放，表盘同步快进。观察发条松开，归零时检查小秒针。");
+    } else hint();
+    meter();
+    redraw();
+  }
   const shown = () => seconds() + 60 * state.minutes;
   function snapshot() {
     return {
@@ -50,7 +125,7 @@ export function installCrown({
     const d = state.minutes - origin;
     el("labStats").textContent = state.setting
       ? "分针 " + round(d * 6) + "°　时针 " + round(d / 2) + "°"
-      : "有效上链 " + round(state.wound) + " 圈 · 传动示意";
+      : "累计上链 " + round(state.wound) + " 圈 · 每圈 +10%";
     knurl.style.backgroundPosition = state.turns * 180 + "px 0";
     panel.dataset.minutes = String(round(state.minutes));
     panel.dataset.turns = String(round(state.turns));
@@ -66,9 +141,11 @@ export function installCrown({
       setMode: state.setting,
       xray,
       macro,
+      barrelView: barrel,
     }))
       el(id).setAttribute("aria-pressed", v);
-    tint(xray ? (state.setting ? "set" : "wind") : null);
+    tint(barrel ? "barrel" : xray ? (state.setting ? "set" : "wind") : null);
+    meter();
     stats();
     redraw();
   }
@@ -76,6 +153,16 @@ export function installCrown({
     el("labTip").textContent = text;
   }
   function hint() {
+    if (!state.reserve)
+      return tip(
+        state.setting
+          ? "调时只能拨动指针。按入表冠，正向上链重新启动。"
+          : "动力耗尽。向右拖动滚花条或点「转一圈」，观察摆轮重新启动。",
+      );
+    if (!running())
+      return tip("走时已手动暂停。上链仍可储能，点「继续」恢复走时。");
+    if (barrel)
+      return tip("观察金色发条。上链时向轴心收紧，释放时逐渐向外展开。");
     tip(
       state.setting
         ? "上下拖动表冠调时。观察小秒针，它会保持原有节奏。"
@@ -101,7 +188,8 @@ export function installCrown({
   }
   function leave() {
     if (!active) return;
-    active = xray = macro = state.setting = false;
+    active = xray = macro = barrel = state.setting = false;
+    speed = 1;
     state.pull = 0;
     auto = drag = null;
     endQuiz();
@@ -112,6 +200,11 @@ export function installCrown({
     redraw();
   }
   function shift(setting) {
+    speed = 1;
+    if (setting && barrel) {
+      barrel = false;
+      focus();
+    }
     auto = null;
     if (!setting) endQuiz();
     state.setting = setting;
@@ -124,6 +217,7 @@ export function installCrown({
       tip("先预测时针的转角，再旋转表冠验证。");
       return;
     }
+    const wasEmpty = state.reserve === 0;
     rotate(state, turns);
     if (quiz) {
       const d = state.minutes - origin;
@@ -145,19 +239,28 @@ export function installCrown({
         );
     } else if (!state.setting && turns < 0)
       tip("反转时表冠空转。试试正向转动，观察上链轮系。");
-    else if (!state.setting)
-      tip("表冠带动上链轮系。拉出一档，看看动力路径如何改变。");
+    else if (!state.setting) {
+      if (state.reserve === capacity)
+        tip("发条已上满，表冠到达上链限位。走时会逐渐释放储能。");
+      else if (!running()) hint();
+      else if (wasEmpty && state.reserve)
+        tip("发条重新供能，摆轮和小秒针已恢复运动。");
+      else if (!auto)
+        tip("金色发条向轴心收紧。观察储备增加，反转试试是否会释放动力。");
+    } else if (!state.reserve && !auto) hint();
     else if (!auto)
       tip("读数只统计手动拨针。比较两根指针的转角，找出它们的比例。");
     stats();
     redraw();
   }
   function animate(turns, target) {
+    speed = 1;
     if (quiz && !quiz.choice) return;
     auto = {
       turns,
       target,
       experiment: !!quiz,
+      restart: !state.setting && !state.reserve,
       dt: 0,
       done: 0,
       duration: Math.min(4, 0.8 + Math.abs(turns) * 0.54),
@@ -166,7 +269,10 @@ export function installCrown({
     redraw();
   }
   function advance(dt) {
-    if (!active) return;
+    if (!active) {
+      meter();
+      return;
+    }
     const goal = Number(state.setting);
     if (state.pull !== goal) {
       state.pull +=
@@ -191,16 +297,30 @@ export function installCrown({
           tip(
             "已调至 " +
               displayTime(task.target * 60).slice(0, 5) +
-              " 并推回表冠。小秒针保持原有节奏。",
+              " 并推回表冠。" +
+              (!state.reserve
+                ? "动力耗尽，请正向上链。"
+                : !running()
+                  ? "仍为手动暂停。"
+                  : "小秒针保持原有节奏。"),
           );
-        } else if (!task.experiment)
-          tip(
-            state.setting
-              ? "分针与时针按 12∶1 联动，小秒针独立走时。"
-              : "上链路径已演示，表盘不会被快进。",
-          );
+        } else if (!task.experiment) {
+          if (!state.reserve) hint();
+          else if (state.setting)
+            tip("分针与时针按 12∶1 联动，调时不消耗额外动力。");
+          else if (state.reserve === capacity)
+            tip("发条已满链，继续正转无法超过上限。");
+          else if (!running()) hint();
+          else
+            tip(
+              task.restart
+                ? "发条重新供能，摆轮和小秒针已恢复运动。"
+                : "发条收紧，动力储备增加。试试「加速耗尽」，观察停表。",
+            );
+        }
       }
     }
+    meter();
     const clock = displayTime(shown());
     if (el("labClock").textContent !== clock)
       el("labClock").textContent = clock;
@@ -211,8 +331,15 @@ export function installCrown({
     if (op === "push" || op === "pull") return shift(op === "pull");
     xray = true;
     macro = op === "path";
+    barrel = op === "barrel" || op === "full";
     focus();
-    shift(op !== "wind");
+    shift(!["wind", "full", "drain", "barrel"].includes(op));
+    if (op === "barrel") return;
+    if (op === "drain") return accelerate();
+    if (op === "full")
+      return animate(
+        (capacity - state.reserve) / secondsPerTurn + (running() ? 0.1 : 0),
+      );
     if (op === "quiz") {
       origin = state.minutes;
       quiz = {};
@@ -241,17 +368,36 @@ export function installCrown({
   el("exitCrown").onclick = home;
   el("labQuiz").onclick = () => command({ op: "quiz" });
   el("labAsk").onclick = ask;
+  el("drain").onclick = accelerate;
+  el("energyPause").onclick = () => {
+    speed = 1;
+    setRunning(!running());
+    if (!quiz) hint();
+    meter();
+  };
+  el("barrelView").onclick = () => {
+    barrel = !barrel;
+    if (barrel) {
+      macro = false;
+      xray = true;
+      if (state.setting) shift(false);
+    }
+    focus();
+    update();
+    if (speed === 1) hint();
+  };
   el("windMode").onclick = () => shift(false);
   el("setMode").onclick = () => shift(true);
   el("xray").onclick = () => {
     xray = !xray;
-    if (!xray && macro) {
-      macro = false;
+    if (!xray && (macro || barrel)) {
+      macro = barrel = false;
       focus();
     }
     update();
   };
   el("macro").onclick = () => {
+    barrel = false;
     macro = !macro;
     if (macro) xray = true;
     focus();
@@ -260,6 +406,7 @@ export function installCrown({
   el("wholeTurn").onclick = () =>
     animate(quiz ? 1 - (state.minutes - origin) / 60 : 1);
   function manual(n) {
+    speed = 1;
     auto = null;
     move(n);
   }
@@ -347,6 +494,18 @@ export function installCrown({
   });
   return {
     state,
+    energy,
+    elapse,
+    get barrel() {
+      return barrel;
+    },
+    stopAcceleration() {
+      if (speed > 1) {
+        speed = 1;
+        hint();
+        meter();
+      }
+    },
     advance,
     command,
     leave,

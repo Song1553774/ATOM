@@ -1,5 +1,5 @@
 import { pose } from "./motion.js";
-import { describeCrown, validCrown, displayTime } from "./crown.js";
+import { describeCrown, validCrown, displayTime, capacity, percent, remaining } from "./crown.js";
 export const stages = [
   [0, "整表", "表冠位于三点，六点为小秒盘"],
   [0.001, "表带舒展", "折叠扣打开，链节沿销轴依次伸展"],
@@ -73,6 +73,7 @@ export const parts = {
     "螺钉将夹板固定到机芯上。先旋出螺钉，才能抬起夹板。",
   ],
   barrel: ["发条盒", "power", "train", "发条储存能量，发条盒带动二轮。"],
+  mainspring: ["动力发条","power","train","上链时发条向轴心收紧并储能，走时过程中逐渐展开，通过发条盒驱动轮系。"],
   centre: ["二轮", "gear", "train", "二轮每小时转一圈，与分针同步，带动三轮。"],
   third: ["三轮", "gear", "train", "三轮连接二轮和四轮，传递动力并提高转速。"],
   fourth: [
@@ -159,6 +160,18 @@ const reversePhases = {
   plates: "装回夹板",
   train: "装回轮系",
 };
+export function describeEnergy(ctx){
+  const {reserve,paused,barrel,accelerating}=ctx.energy;
+  return {
+    状态:ctx.t>0?"拆装停表":reserve===0?"动力耗尽":paused?"手动暂停":accelerating?"加速释放":"走时中",
+    动力储备:percent(reserve)+"%",
+    模拟剩余:remaining(reserve),
+    模拟剩余秒:Math.ceil(reserve),
+    发条特写:barrel,
+    手动暂停:paused,
+    规则:"教学模拟满链10分钟，按入表冠正向每圈增加60秒，反转和调时不储能。耗尽后正向上链即可起走。手动暂停需点继续，拆装需先回装。"
+  };
+}
 export function describe(ctx) {
   const { t, part, band, running, reverse } = ctx;
   const i = stages.findLastIndex(([start]) => t >= start);
@@ -187,7 +200,7 @@ export function describe(ctx) {
   const summary = [
     stage,
     Math.round(t * 100) + "%",
-    t > 0 ? "拆装停表" : running ? "走时中" : "已暂停",
+    ctx.energy ? describeEnergy(ctx).状态+" · 动力 "+percent(ctx.energy.reserve)+"%" : t > 0 ? "拆装停表" : running ? "走时中" : "已暂停",
     reverse ? "回装方向" : "",
     ctx.crown ? (ctx.crown.setting?"调时档 ":"上链档 ")+displayTime(ctx.crown.seconds) : "",
   ]
@@ -202,6 +215,7 @@ export function describe(ctx) {
       : "下一阶段为" + stages[!band && i < 4 ? 4 : i + 1][1] + "。";
   return {
     summary,
+    ...(ctx.energy ? {energy:describeEnergy(ctx)} : {}),
     ...(ctx.crown ? {crown:describeCrown(ctx.crown)} : {}),
     selectedState: status[selected?.[2]],
     selected: selected?.[0] || "未点选",
@@ -220,6 +234,10 @@ export function validScene(ctx) {
     (ctx.part === null ||
       (typeof ctx.part === "string" && Object.hasOwn(parts, ctx.part))) &&
     (ctx.crown===undefined || (ctx.t===0 && validCrown(ctx.crown))) &&
+    (ctx.energy===undefined || (ctx.energy && Number.isFinite(ctx.energy.reserve) &&
+      ctx.energy.reserve>=0 && ctx.energy.reserve<=capacity &&
+      ["accelerating","paused","barrel"].every(k=>typeof ctx.energy[k]==="boolean") &&
+      ctx.running===(!ctx.energy.paused&&ctx.energy.reserve>0))) &&
     ["running", "band", "reverse"].every((k) => typeof ctx[k] === "boolean")
   );
 }

@@ -164,9 +164,9 @@ function ui() {
         : "开始拆解";
   $("#restore").disabled = progress === 0 && !direction;
   $("#run span").textContent =
-    progress > 0 ? "停表拆装" : running ? "暂停走时" : "继续走时";
+    progress > 0 ? "停表拆装" : !lab.state.reserve ? "停表 · 上链" : running ? "暂停走时" : "继续走时";
   $("#run").disabled = progress > 0;
-  $("#run").setAttribute("aria-pressed", running && progress === 0);
+  $("#run").setAttribute("aria-pressed", running && progress === 0 && lab.state.reserve>0);
   $("#strap").setAttribute("aria-pressed", hasBand);
   $("#powerPath").classList.toggle("active", mode === "power");
   for (const id of ["home", "cut", "explode"])
@@ -199,7 +199,9 @@ function framing() {
   if(lab.active){
     const compact=innerHeight<=600&&cam.aspect>=1.2;
     const narrow=phone&&!compact;
-    const size=lab.macro?Math.max(28,(narrow?34:47)/cam.aspect):Math.max(69,(narrow?54:72)/cam.aspect);
+    const available=narrow ? Math.max(0.33,(innerHeight-470)/innerHeight) : 1;
+    if(lab.barrel)return view([0.07,-0.18,1],[-4.6,9.6,-1.4],Math.max(24,18/available,20/cam.aspect),narrow?0:compact?0.17:0.12);
+    const size=lab.macro?Math.max(28,(narrow?34:47)/cam.aspect):Math.max(69,44/available,(narrow?54:72)/cam.aspect);
     return view([0.21,-0.13,1],lab.macro?[11,1.5,1]:[2,0,0],size,narrow?0:compact?0.17:0.12);
   }
   if (mode === "power" && reduce.matches)
@@ -296,7 +298,7 @@ function setCamera() {
     innerWidth,
     innerHeight,
     -innerWidth * viewX,
-    lab.active ? (mobile()&&cam.aspect<1.2?-0.07:0.035)*innerHeight : mobile() ? -innerHeight * 0.035 : 0,
+    lab.active ? (mobile()&&cam.aspect<1.2?-0.127:0.035)*innerHeight : mobile() ? -innerHeight * 0.035 : 0,
     innerWidth,
     innerHeight,
   );
@@ -358,6 +360,7 @@ $("#action").onclick = () =>
     ? pause()
     : go(paused ? goal : progress === 1 ? 0 : 1, paused && film);
 $("#run").onclick = () => {
+  if(!lab.state.reserve)return $("#enterCrown").click();
   running = !running;
   dirty = true;
 };
@@ -504,7 +507,7 @@ function frame(now) {
           direction = -1;
           reverse = true;
         } else {
-          if (film && running && !reduce.matches) outro = 0.001;
+          if (film && running && lab.state.reserve && !reduce.matches) outro = 0.001;
           direction = 0;
           film = false;
           paused = false;
@@ -517,8 +520,8 @@ function frame(now) {
       dirty = true;
     }
   }
-  const live = running && progress === 0 && !demo.paused;
-  time = advanceTime(time, elapsed, live, progress);
+  const live = running && progress === 0 && !demo.paused && lab.state.reserve>0;
+  if(live)time = advanceTime(time, lab.elapse(elapsed), true, progress);
   lab.advance(dt);
   if (!dirty && !live && !repaint) return;
   repaint = false;
@@ -567,11 +570,13 @@ const openGuide = installGuide(
     if (demo.active) demo.pause();
     else if (direction || outro) pause();
     part ??= demo.part;
+    lab.stopAcceleration();
     return {
       part,
       t: progress,
       band: hasBand,
-      running,
+      running:running&&lab.state.reserve>0,
+      energy:lab.energy(),
       reverse: progress > 0 && reverse,
       ...(lab.active ? {crown:lab.snapshot()} : {}),
     };
@@ -655,6 +660,8 @@ const lab = installCrown({
   home:()=>go(0),
   redraw:()=>{dirty=true},
   seconds:()=>clockSeconds(time),
+  running:()=>running,
+  setRunning:value=>{running=value;dirty=true;},
   reduced:()=>reduce.matches,
   ask:()=>openGuide("crown"),
   tint:crownView(head),

@@ -59,7 +59,7 @@ export function installGuide(snapshot, onObserve, execute, operate) {
     el("guideTitle").textContent = scene.crown ? "表冠实验" : part ? parts[part][0] : "腕表问答";
     el("sceneNote").textContent = ctx.summary;
     el("examples").replaceChildren();
-    el("commandHint").textContent = scene.crown ? "可输入「调到下午三点半」「向前调15分钟」或询问当前传动原理。" : part
+    el("commandHint").textContent = scene.crown ? "试试「观察发条」「把动力耗尽」「重新上链」或「调到下午三点半」。" : part
       ? "选择带演示的问题，导师会切换镜头并高亮相关零件。"
       : "直接输入操作指令会执行演示，提问只讲解。";
     for (const item of scene.crown ? [] : suggestions(part)) {
@@ -79,7 +79,8 @@ export function installGuide(snapshot, onObserve, execute, operate) {
       };
       el("examples").append(button);
     }
-    for (const q of scene.crown ? ["现在调了多少分钟？","为什么调时不停秒？","展示离合轮","调到下午三点半","开始表冠实验"] : part
+    const energyQuestions=scene.energy?.reserve===0?["为什么停表了？","重新上链"]:["还能走多久？","观察发条","把动力耗尽"];
+    for (const q of scene.crown ? [...energyQuestions,"现在调了多少分钟？","为什么调时不停秒？","展示离合轮","调到下午三点半","开始表冠实验"] : part
       ? ["现在是哪一步？", "高亮它并讲解"]
       : [
           "动力从哪里来？",
@@ -88,6 +89,7 @@ export function installGuide(snapshot, onObserve, execute, operate) {
           "切到摆轮微距并高亮摆轮",
           "播放完整拆装演示",
           "开始表冠实验",
+          ...energyQuestions,
         ]) {
       const button = document.createElement("button");
       button.textContent = q;
@@ -117,7 +119,8 @@ export function installGuide(snapshot, onObserve, execute, operate) {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || request) return;
-    if(scene.crown)scene=snapshot(scene.part);
+    scene=snapshot(scene.part);
+    el("sceneNote").textContent=describe(scene).summary;
     const command=crownCommand(text);
     if(command){
       history.push({text,answer:"已收到表冠操作指令，结果以模型为准。",scene,action:"none"});
@@ -212,14 +215,26 @@ export function installGuide(snapshot, onObserve, execute, operate) {
       execute(steps, reply?.steps?.length ? "在线 AI" : "本地指令");
       return;
     }
-    basis.textContent = "原理推演 · 讲解供参考";
+    const facts=describe(scene).energy;
+    const energyQuestion=facts&&/动力储备|还能走|停表|耗尽|续航|发条.*(?:收紧|释放|卷|松)|上链|不走|停了|不动/.test(text);
+    basis.textContent = energyQuestion
+      ? "提问时读数 · "+facts.状态+" · "+facts.动力储备+" · 剩余 "+facts.模拟剩余
+      : "原理推演 · 讲解供参考";
     remember({ op: "question", model: "M01", text });
     el("asked").textContent = text;
     el("answer").textContent = answer;
     requestAnimationFrame(() => {
       panel.scrollTop = panel.scrollHeight;
     });
-    if (action !== "none") {
+    if(energyQuestion && !scene.t && !facts.手动暂停){
+      const empty=!scene.energy.reserve;
+      el("observe").textContent=empty?"重新上链一圈　→":"观察发条收放　→";
+      el("observe").hidden=false;
+      el("observe").onclick=()=>{
+        panel.close();
+        operate({op:empty?"wind":"barrel"});
+      };
+    } else if (action !== "none") {
       el("observe").textContent = "观察" + topics[action][0] + "　→";
       el("observe").hidden = false;
       el("observe").onclick = () => {

@@ -11,6 +11,8 @@ export function markLayers(body, cal) {
   tag(cal.dial, "dial");
   tag(cal.hands, "hands");
   tag(body.crown, "crown");
+  tag(cal.mainspring, "springStrip");
+  tag(cal.bal, "balance");
   for (const [layer, parts] of Object.entries(cal.works))
     for (const part of parts) tag(part, layer);
 }
@@ -24,11 +26,17 @@ export function crownView(head) {
     const key = original.id + ":" + layer + ":" + active;
     if (variants.has(key)) return variants.get(key);
     let m;
-    if (
+    if (layer === "springBed" && active !== "set") {
+      m = new MeshBasicMaterial({ color: 0x111c29 });
+    } else if (
+      (layer === "balance" && active === "wind") ||
+      (layer === "drum" && active !== "set") ||
       layer === "crown" ||
       layer === "input" ||
       layer === active ||
-      layer === "hands"
+      (layer === "hands" && active !== "barrel") ||
+      (layer === "springStrip" && active !== "set") ||
+      (active === "barrel" && layer === "wind")
     ) {
       m = original.clone();
       if (
@@ -39,15 +47,22 @@ export function crownView(head) {
         m.metalness = 0.82;
         m.roughness = 0.28;
       }
-      if (m.emissive) {
+      if (m.emissive && layer !== "balance" && layer !== "drum") {
         m.emissive.setHex(
-          layer === "crown"
-            ? 0xba541a
-            : layer === "hands"
-              ? 0x453527
-              : 0x008775,
+          layer === "springStrip"
+            ? 0xd47515
+            : layer === "crown"
+              ? 0xba541a
+              : layer === "hands"
+                ? 0x453527
+                : 0x008775,
         );
         m.emissiveIntensity = 0.55;
+        if (layer === "springStrip") {
+          m.color.setHex(0xffcc78);
+          m.metalness = 0.64;
+          m.emissiveIntensity = 0.62;
+        }
       }
     } else {
       const opacity =
