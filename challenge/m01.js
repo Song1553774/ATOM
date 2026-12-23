@@ -1,0 +1,61 @@
+import { secondsPerTurn } from "../watch/crown.js";
+import { releasedTime } from "../watch/motion.js";
+const near = (x, y) => Math.abs(x - y) < 0.001;
+const pending = (reason) => ({ status: "pending", reason });
+export function validateM01(a, b, c, d) {
+  if (
+    !a?.runId ||
+    [a, b, c, d].some(
+      (s, i) =>
+        !s ||
+        s.runId !== a.runId ||
+        s.seq !== i + 1 ||
+        s.busy ||
+        s.progress !== 0 ||
+        s.running !== true ||
+        ![s.time, s.wound, s.reserve, s.minutes].every(Number.isFinite),
+    )
+  )
+    return pending("请先结束拆装或暂停，再重新观察");
+  if (
+    a.reserve !== 0 ||
+    b.reserve !== 0 ||
+    a.setting ||
+    !b.setting ||
+    !near(b.minutes - a.minutes, 15) ||
+    !near(b.time, a.time) ||
+    b.wound !== a.wound
+  )
+    return pending("动力耗尽后，在调时档拨快 15 分钟");
+  if (
+    [c, d].some(
+      (s) =>
+        s.setting ||
+        !near(s.wound - a.wound, 1) ||
+        !near(s.minutes, b.minutes) ||
+        s.time < a.time ||
+        s.reserve <= 0 ||
+        !near(s.reserve + s.time - a.time, secondsPerTurn),
+    )
+  )
+    return pending("请在上链档完整转动一圈");
+  const beats = Math.floor(d.time * 5) - Math.floor(c.time * 5);
+  if (
+    d.time - c.time < 0.4 ||
+    beats < 2 ||
+    releasedTime(d.time) <= releasedTime(c.time) ||
+    d.reserve >= c.reserve
+  )
+    return pending("松手后请继续观察小秒针");
+  return {
+    status: "verified",
+    evidence: {
+      minutes: Math.round(b.minutes - a.minutes),
+      reserve: b.reserve,
+      added: secondsPerTurn,
+      elapsed: d.time - c.time,
+      beats,
+      remaining: d.reserve,
+    },
+  };
+}
