@@ -396,6 +396,7 @@ window.onresize = () => {
   dirty = true;
 };
 window.onresize();
+let lastTick = -1;
 function frame(now) {
   const elapsed = Math.max(0, (now - last) / 1000),
     dt = Math.min(0.2, elapsed);
@@ -443,7 +444,10 @@ function frame(now) {
     ui();
     setCamera();
   }
-  cal.tick(time);
+  if (time !== lastTick) {
+    cal.tick(time);
+    lastTick = time;
+  }
   sync(dirty);
   r.render(scene, cam);
   dirty = false;

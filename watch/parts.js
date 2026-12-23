@@ -232,7 +232,7 @@ export function batch(root) {
   });
   const jobs = [];
   for (const items of lists.values()) {
-    if (items.length < 3) continue;
+    if (items.length < 2) continue;
     const o = new T.InstancedMesh(
       items[0].geometry,
       items[0].material,
