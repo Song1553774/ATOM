@@ -28,6 +28,8 @@
 | TASK-021 | M01 电影级运镜与动画 | P0 | Codex | REVIEW | `e2a4384` | watch/ 镜头、交互与检查 | [任务书](review/TASK-021.md) · [交接](../handoff/TASK-021.md) |
 | TASK-022 | M01 灯光与整体视觉统调 | P0 | Codex | REVIEW | `db16b81` | watch/ 摄影棚、背景和反射 | [任务书](review/TASK-022.md) · [交接](../handoff/TASK-022.md) |
 
+**前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
+
 **当前指针**　017–019 已复核通过。020–022 已交付 REVIEW，等待用户审查。023 未启动。
 
 **R1 返工（2026-12-23）**　TASK-016 轴尖改挂 train[4]、轮辐无齿 spokeShape、鱼鳞纹六角交叠、sample-check 锁定 a228055 + 活动帧基准，已转 REVIEW，见[交接](../handoff/TASK-016.md)。
