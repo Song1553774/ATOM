@@ -1313,7 +1313,7 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+if (window === window.top && !matchMedia("(prefers-reduced-motion: reduce)").matches)
   requestAnimationFrame(playFilm);
 
 // TASK-009 · 沉浸式入口代理到导航既有按钮，避免重复挂载实验/导师逻辑。

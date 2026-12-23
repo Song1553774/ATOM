@@ -63,7 +63,45 @@ function wireNavigation(doc, key) {
     header.prepend(bar);
   }
 }
+const intro = document.getElementById("intro");
+const video = intro.querySelector("video");
+const sound = document.getElementById("sound");
+const replay = document.getElementById("replay");
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function finish() {
+  video.pause();
+  intro.close();
+}
+function audioMode(muted) {
+  video.muted = muted;
+  sound.textContent = muted ? "开启声音" : "静音";
+}
+async function showIntro(manual) {
+  intro.showModal();
+  audioMode(!manual);
+  video.currentTime = 0;
+  try {
+    await video.play();
+  } catch (error) {
+    if (error.name !== "AbortError") finish();
+  }
+}
+sound.onclick = () => audioMode(!video.muted);
+replay.onclick = () => showIntro(true);
+document.getElementById("skip").onclick = finish;
+intro.oncancel = finish;
+video.onerror = finish;
+video.onended = () => {
+  if (reduced.matches) return finish();
+  const fade = intro.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: 480,
+  });
+  fade.onfinish = () => {
+    if (video.ended) finish();
+  };
+};
 function route() {
+  if (intro.open) finish();
   const key = location.hash.slice(1);
   // One document at a time, so a hidden model cannot keep running a render loop.
   viewer.inert = true;
@@ -114,3 +152,4 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+if (!location.hash && !reduced.matches) showIntro(false);

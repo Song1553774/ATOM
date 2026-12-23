@@ -28,6 +28,34 @@ try {
       errors.push(r.url());
   });
   await p.goto(base);
+  assert.equal(await p.locator("#intro").isVisible(), false);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.reload();
+  const clip = p.locator("#intro video");
+  await p.waitForFunction(
+    () => document.querySelector("video").currentTime > 0.08,
+    null,
+    { timeout: 12000 },
+  );
+  assert.equal(
+    await clip.evaluate((v) => v.muted && v.videoWidth === 1280),
+    true,
+  );
+  await p.click("#sound");
+  assert.equal(await clip.evaluate((v) => v.muted), false);
+  await p.click("#skip");
+  assert.equal(await clip.evaluate((v) => v.paused), true);
+  await p.click("#replay");
+  await p.keyboard.press("Escape");
+  await p.locator("#intro").waitFor({ state: "hidden" });
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.click("#replay");
+  await clip.evaluate((v) => {
+    v.currentTime = v.duration - 0.4;
+  });
+  await p.locator("#intro").waitFor({ state: "hidden", timeout: 5000 });
+  await p.setViewportSize({ width: 1366, height: 768 });
+  await p.emulateMedia({ reducedMotion: "reduce" });
   const shot = async (name) => {
     if (!online) await p.screenshot({ path: "dist/gallery-" + name + ".png" });
   };
