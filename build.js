@@ -45,19 +45,18 @@ writeFileSync(
 
 // The online gallery uses existing same-origin routes. The portable version
 // embeds both documents, but mounts only the selected one.
+const clip = (key) =>
+  "data:video/mp4;base64," +
+  readFileSync("assets/" + key + ".mp4").toString("base64");
 const plate = (key) =>
   "data:image/webp;base64," +
   readFileSync("assets/" + key + ".webp").toString("base64");
 const gallery = read("gallery.html")
   .replace("/*GALLERY_STYLE*/", () => read("gallery.css"))
   .replace("/*GALLERY_SCRIPT*/", () => read("gallery.js"))
-  .replace(
-    "FILM_HERE",
-    () =>
-      "data:video/mp4;base64," +
-      readFileSync("assets/twelve.mp4").toString("base64"),
-  )
-  .replace("COVER_PLATE", () => "data:image/png;base64," + readFileSync("assets/cover.png").toString("base64"))
+  .replace("FILM_HERE", () => clip("twelve"))
+  .replace("TO_M01", () => clip("to-m01"))
+  .replace("TO_V12", () => clip("to-v12"))
   .replace("V12_PLATE", () => plate("v12"))
   .replace("M01_PLATE", () => plate("m01"));
 writeFileSync(

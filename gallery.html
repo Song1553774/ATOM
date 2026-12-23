@@ -6,28 +6,38 @@
 <title>ATOM · 万物解构</title>
 <style>/*GALLERY_STYLE*/</style>
 <body>
-<main id="gallery">
+<main id="gallery" data-scene="home">
+  <div class="stage">
+  <div class="piece engine"><div><img src="V12_PLATE" alt=""></div></div>
+  <div class="piece watch"><div><img src="M01_PLATE" alt=""></div></div>
   <header>
     <h1><svg viewBox="0 0 40 36" width="34" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(-38 20 18)"/><ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(38 20 18)"/><circle cx="20" cy="18" r="2"/></svg><b>ATOM</b><span>万物解构</span></h1>
+    <a id="return" href="#home" hidden><i class="arrow left"></i>返回展厅</a>
     <div class="actions">
     <button id="replay" type="button"><svg width="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1L15 8 3 15Z"/></svg>重播片头</button>
+    <a id="switch" hidden><b></b><span></span><i class="arrow"></i></a>
     <button id="full" type="button"><svg width="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15"/></svg><span>全屏</span></button>
     <!--ACCOUNT_BUTTON-->
     </div>
   </header>
 
-  <section class="feature">
-    <div class="copy">
-      <h2>失火了，<br>活塞还会动吗<span>？</span></h2>
-      <p>模拟单缸失火，观察活塞运动与做功时序。</p>
-      <div class="actions"><button id="begin">开始实验　→</button><a href="#v12">自由探索</a></div>
-    </div>
-    <img id="cover" src="COVER_PLATE" alt="V12 十二缸发动机">
-  </section>
-  <nav class="collection" aria-label="模型库">
-    <a href="#v12" id="v12Link"><img src="V12_PLATE" alt=""><div>V12　十二缸发动机<small>四冲程与失火对照</small></div></a>
-    <a href="#m01" id="m01Link"><img src="M01_PLATE" alt=""><div>M01　手动机械腕表<small>机芯拆装与传动</small></div></a>
+  <nav class="collection" aria-label="选择模型">
+    <a href="#show-v12" id="v12Link"><span><b>V12</b>十二缸发动机<i class="arrow"></i></span><small>探索模型<i class="arrow"></i></small></a>
+    <a href="#show-m01" id="m01Link"><span><b>M01</b>手动机械腕表<i class="arrow"></i></span><small>探索模型<i class="arrow"></i></small></a>
   </nav>
+  <div class="copy">
+    <p class="hint"><i></i>选择模型，开始探索</p>
+  </div>
+  <section class="detail" hidden aria-labelledby="question">
+    <p id="category"></p>
+    <h2><b id="code"></b><span id="name"></span></h2>
+    <p id="specs"></p>
+    <h3 id="question" tabindex="-1"><span></span><br><span></span><em>？</em></h3>
+    <div class="actions"><button id="begin">开始实验<i class="arrow"></i></button><a id="explore">自由探索<i class="arrow"></i></a></div>
+    <button id="demo"><i></i>播放拆装演示</button>
+  </section>
+  <div class="position" aria-hidden="true"></div>
+  </div>
 </main>
 <dialog id="intro" aria-label="ATOM 开场短片">
   <video muted playsinline preload="none" aria-label="十二次点火，一圈刻度。V12 皮带轮切换至 M01 摆轮。" src="FILM_HERE"></video>
@@ -35,6 +45,11 @@
     <button type="button" id="sound">开启声音</button>
     <button type="button" id="skip">跳过片头 →</button>
   </div>
+</dialog>
+<dialog id="match" aria-label="模型切换">
+  <video id="to-m01" muted playsinline preload="none" src="TO_M01"></video>
+  <video id="to-v12" muted playsinline preload="none" src="TO_V12"></video>
+  <button id="skipSwitch" type="button">跳过转场 →</button>
 </dialog>
 <div id="viewer" hidden></div>
 <div id="loading" hidden><strong id="status" role="status"></strong><a href="#home">返回模型库</a></div>

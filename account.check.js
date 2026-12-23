@@ -41,6 +41,7 @@ test("gallery guest, signup, cross-model recall, logout and sign-in", async (t) 
   await p.getByText("喜欢慢动作演示", { exact: true }).waitFor();
   await p.keyboard.press("Escape");
   await p.click("#m01Link");
+  await p.click("#explore");
   const f = p.frameLocator("iframe");
   await f.locator("#guide").click();
   await f.locator("#query").fill("摆轮有什么用？");

@@ -4,21 +4,201 @@ const loading = document.getElementById("loading");
 const statusLine = document.getElementById("status");
 const full = document.getElementById("full");
 const models = {
-  v12: { label: "V12 动力实验室", path: "/" },
-  m01: { label: "M01 手动机械腕表", path: "/watch" },
+  v12: {
+    label: "V12 动力实验室",
+    path: "/",
+    name: "十二缸发动机",
+    category: "POWERTRAIN LAB",
+    specs: "60° 夹角　·　自然吸气　·　四冲程",
+    question: ["失火了，", "活塞还会动吗"],
+  },
+  m01: {
+    label: "M01 手动机械腕表",
+    path: "/watch",
+    name: "手动机械腕表",
+    category: "MECHANICAL WATCH",
+    specs: "Ø 42 mm　·　2.5 Hz　·　手动上链",
+    question: ["没有电池，", "它为什么会走"],
+  },
 };
 let current = null;
-let experimentRequested = false;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let transfer = null;
 let practice = null;
-function startPractice({route,model,cylinder}){
-  practice={route,cylinder};
-  location.hash=model.toLowerCase();
+function startPractice({ route, model, cylinder }) {
+  practice = { route, cylinder };
+  location.hash = model.toLowerCase();
 }
-document.getElementById("begin").onclick = () => {
-  experimentRequested = true;
-  location.hash = "v12";
-};
+const byId = (id) => document.getElementById(id);
+const detail = gallery.querySelector(".detail");
+const collection = gallery.querySelector(".collection");
+const swap = byId("switch");
+const back = byId("return");
+const match = byId("match");
+let entry = null;
+function openModel(action) {
+  const key = gallery.dataset.scene;
+  entry = { key, action };
+  location.hash = key;
+}
+byId("begin").onclick = () => openModel("lab");
+byId("demo").onclick = () => openModel("demo");
+function displayScene(key, delay = 0) {
+  const home = key === "home";
+  const model = models[key];
+  gallery.dataset.scene = key;
+  collection.inert = !home;
+  gallery.querySelector(".copy").inert = !home;
+  replay.hidden = !home;
+  detail.inert = home;
+  detail.hidden = false;
+  back.hidden = swap.hidden = home;
+  document.title = home ? "ATOM · 万物解构" : "ATOM · " + model.label;
+  if (home) return;
+  const other = key === "v12" ? "m01" : "v12";
+  swap.href = "#show-" + other;
+  swap.querySelector("b").textContent = other.toUpperCase();
+  swap.querySelector("span").textContent = models[other].name;
+  byId("explore").href = "#" + key;
+  byId("category").textContent = model.category;
+  byId("code").textContent = key.toUpperCase();
+  byId("name").textContent = model.name;
+  byId("specs").textContent = model.specs;
+  byId("question")
+    .querySelectorAll("span")
+    .forEach((line, i) => (line.textContent = model.question[i]));
+  if (!reduced.matches) {
+    Array.from(detail.children).forEach((item, i) => {
+      item.getAnimations().forEach((a) => a.cancel());
+      item.animate(
+        [
+          { opacity: 0, transform: "translateY(18px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        {
+          duration: 430,
+          delay: delay + i * 48,
+          easing: "cubic-bezier(.22,.6,.24,1)",
+          fill: "backwards",
+        },
+      );
+    });
+  }
+}
+let stopMatch;
+const seenMatch = new Set();
+// Decode the two directions normally. Hand the stage back only once the
+// matching endpoint is in place. A stale media event cannot change routes.
+function playMatch(to, commit, done) {
+  if (reduced.matches) {
+    commit();
+    done();
+    return;
+  }
+  const clip = byId("to-" + to);
+  for (const v of match.querySelectorAll("video")) v.hidden = v !== clip;
+  let committed = false,
+    fade,
+    timeout;
+  function reveal() {
+    if (!committed) {
+      committed = true;
+      commit();
+    }
+  }
+  function stop(cancel = false) {
+    if (stopMatch !== stop) return;
+    stopMatch = null;
+    clearTimeout(timeout);
+    clip.onended =
+      clip.onerror =
+      clip.onloadeddata =
+      clip.onseeked =
+      clip.ontimeupdate =
+        null;
+    clip.pause();
+    fade?.cancel();
+    match.close();
+    if (!cancel) {
+      reveal();
+      done();
+    }
+  }
+  stopMatch = stop;
+  match.oncancel = (ev) => {
+    ev.preventDefault();
+    stop();
+  };
+  byId("skipSwitch").onclick = () => stop();
+  match.classList.remove("closeup");
+  clip.playbackRate = seenMatch.has(to) ? 2.25 : 1;
+  // Present the decoded endpoint before starting the clock. Creating a
+  // full-screen composited layer during playback can drop the first frames.
+  function cue() {
+    if (stopMatch !== stop || match.open || clip.seeking || clip.readyState < 2)
+      return;
+    match.showModal();
+    fade = match.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 145 });
+    fade.onfinish = () => {
+      if (stopMatch === stop) clip.play().catch(() => stop());
+    };
+  }
+  clip.ontimeupdate = () => {
+    const fraction = clip.currentTime / clip.duration;
+    match.classList.toggle("closeup", fraction > 0.025 && fraction < 0.69);
+    if (fraction > 0.3) reveal();
+  };
+  clip.onended = () => {
+    seenMatch.add(to);
+    reveal();
+    fade = match.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 190,
+      fill: "forwards",
+    });
+    fade.onfinish = () => stop();
+  };
+  clip.onerror = () => stop();
+  timeout = setTimeout(() => stop(), 5200);
+  clip.onloadeddata = clip.onseeked = cue;
+  clip.preload = "auto";
+  clip.currentTime = 0;
+  cue();
+}
+reduced.addEventListener("change", () => {
+  if (reduced.matches) stopMatch?.();
+});
+function showGallery(key, live) {
+  const from = live || gallery.dataset.scene;
+  gallery.hidden = false;
+  if (live && !reduced.matches) {
+    gallery.dataset.scene = live;
+    gallery.getBoundingClientRect();
+    gallery.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280 });
+  }
+  if (key === "home") {
+    displayScene(key);
+    if (from !== "home") byId(from + "Link").focus({ preventScroll: true });
+    return;
+  }
+  const focus = () => byId("question").focus({ preventScroll: true });
+  if (!live && from !== "home" && from !== key) {
+    playMatch(key, () => displayScene(key), focus);
+  } else {
+    displayScene(key, live ? 0 : 385);
+    focus();
+  }
+}
+document.addEventListener("keydown", (ev) => {
+  if (
+    ev.key === "Escape" &&
+    !gallery.hidden &&
+    !gallery.inert &&
+    !document.querySelector("dialog[open]") &&
+    !back.hidden
+  )
+    location.hash = "home";
+});
+
 full.hidden = !document.fullscreenEnabled;
 full.onclick = () =>
   document.fullscreenElement
@@ -69,8 +249,10 @@ function wireNavigation(doc, key) {
   );
   const brand = doc.createElement("strong");
   brand.innerHTML = gallery.querySelector("h1 svg").outerHTML + "ATOM";
-  brand.style.cssText = "display:flex;align-items:center;gap:9px;font:700 21px Arial;letter-spacing:3px";
-  brand.querySelector("svg").style.cssText = "width:29px;height:29px;color:#ff8039;stroke-width:2.2";
+  brand.style.cssText =
+    "display:flex;align-items:center;gap:9px;font:700 21px Arial;letter-spacing:3px";
+  brand.querySelector("svg").style.cssText =
+    "width:29px;height:29px;color:#ff8039;stroke-width:2.2";
   bar.prepend(brand);
   if (key === "m01") header.querySelector(".brand").replaceWith(bar);
   else {
@@ -84,12 +266,12 @@ const intro = document.getElementById("intro");
 const video = intro.querySelector("video");
 const sound = document.getElementById("sound");
 const replay = document.getElementById("replay");
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let playRequest = 0;
 function finish() {
   playRequest++;
   video.pause();
   intro.close();
+  gallery.classList.remove("opening");
 }
 function audioMode(muted) {
   video.muted = muted;
@@ -98,6 +280,7 @@ function audioMode(muted) {
 async function showIntro(manual) {
   const request = ++playRequest;
   intro.showModal();
+  if (!reduced.matches) gallery.classList.add("opening");
   audioMode(!manual);
   video.currentTime = 0;
   try {
@@ -123,37 +306,57 @@ video.onerror = finish;
 video.onended = () => {
   if (reduced.matches) return finish();
   const fade = intro.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 480,
+    duration: 320,
   });
   fade.onfinish = () => {
     if (video.ended) finish();
   };
 };
 function route() {
+  stopMatch?.(true);
   if (intro.open) finish();
   const key = location.hash.slice(1);
+  if (current && current !== key && Object.hasOwn(models, key) && !transfer) {
+    // Replace the outgoing WebGL document under the macro shot so its last
+    // frame cannot flash back into view as the movie fades.
+    playMatch(
+      key,
+      () => mount(key),
+      () => {
+        if (loading.hidden) viewer.querySelector("iframe")?.focus();
+      },
+    );
+    return;
+  }
+  mount(key);
+}
+function mount(key) {
   // One document at a time, so a hidden model cannot keep running a render loop.
   viewer.inert = true;
   viewer.replaceChildren();
   if (!Object.hasOwn(models, key)) {
     viewer.hidden = loading.hidden = true;
-    gallery.hidden = false;
-    document.title = "ATOM · 万物解构";
-    if (current)
-      document.getElementById(current + "Link").focus({ preventScroll: true });
+    gallery.inert = false;
+    gallery.classList.remove("preparing");
+    const scene =
+      key === "show-v12" || key === "show-m01" ? key.slice(5) : "home";
+    showGallery(scene, current);
     current = null;
     return;
   }
   current = key;
   const exercise = practice;
-  practice=null;
+  practice = null;
   const topic = transfer?.to === key ? transfer.topic : null;
   transfer = null;
-  const enterLab = experimentRequested && key === "v12";
-  experimentRequested = false;
+  const action = entry?.key === key ? entry.action : null;
+  entry = null;
   const model = models[key];
   document.title = "ATOM · " + model.label;
-  gallery.hidden = true;
+  gallery.dataset.scene = key;
+  gallery.classList.add("preparing");
+  gallery.inert = true;
+  gallery.hidden = false;
   viewer.hidden = loading.hidden = false;
   statusLine.textContent = "正在载入 " + model.label;
   const frame = document.createElement("iframe");
@@ -174,23 +377,40 @@ function route() {
       if (!frame.isConnected) return;
       if (doc.getElementById(key === "m01" ? "loading" : "error")?.hidden) {
         viewer.inert = false;
+        gallery.hidden = true;
+        gallery.inert = false;
+        gallery.classList.remove("preparing");
         loading.hidden = true;
+        if (!reduced.matches)
+          viewer.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 220 });
         frame.focus();
         frame.contentWindow.atomTransfer = (topic) => {
-          if (!frame.isConnected || !["power", "rhythm"].includes(topic)) return;
-          transfer = {topic, to: key === "m01" ? "v12" : "m01"};
+          if (!frame.isConnected || !["power", "rhythm"].includes(topic))
+            return;
+          transfer = { topic, to: key === "m01" ? "v12" : "m01" };
           location.hash = transfer.to;
         };
         if (topic) frame.contentWindow.atomStudy(topic);
-        if (enterLab) doc.getElementById("lab").click();
-        if(exercise){
-          const {route,cylinder}=exercise;
-          if(["motion","rhythm","repeat"].includes(route)){
+        if (action === "lab")
+          doc.getElementById(key === "v12" ? "lab" : "enterCrown").click();
+        if (action === "demo")
+          doc
+            .getElementById(
+              key === "v12" ? "expand" : reduced.matches ? "explode" : "film",
+            )
+            .click();
+        if (exercise) {
+          const { route, cylinder } = exercise;
+          if (["motion", "rhythm", "repeat"].includes(route)) {
             doc.getElementById("lab").click();
-            if (cylinder) frame.contentWindow.ATOMLab.command({action:"select",n:cylinder%12+1});
+            if (cylinder)
+              frame.contentWindow.ATOMLab.command({
+                action: "select",
+                n: (cylinder % 12) + 1,
+              });
             doc.getElementById("startLesson").click();
-            doc.querySelector('#topics [data-goal="'+route+'"]').click();
-          }else frame.contentWindow.atomPractice(route,cylinder);
+            doc.querySelector('#topics [data-goal="' + route + '"]').click();
+          } else frame.contentWindow.atomPractice(route, cylinder);
         }
       } else if (performance.now() - start > 30000) fail();
       else requestAnimationFrame(ready);

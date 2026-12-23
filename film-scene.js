@@ -282,7 +282,7 @@ function plate(render, shot, x, y, size, ground, warm) {
   }
   out.drawImage(render(shot), left, top, W * size, H * size);
 }
-function engineShot(t, dual) {
+function engineShot(t, dual, exhibit = false) {
   const reveal = ramp(t, 2, 3.72),
     push = ramp(t, 5.22, 6.65),
     dive = ramp(t, 7.91, 8.5);
@@ -294,7 +294,11 @@ function engineShot(t, dual) {
   const dir = v(-0.9, 0.14 + 0.034 * t, 0.95)
     .lerp(v(0.46 + 0.67 * orbit, 0.396 - 0.076 * orbit, 1), reveal)
     .lerp(v(1, 0.19 * (1 - a), 0.32 * (1 - a)), push);
-  const wide = 20.3 - 0.65 * orbit;
+  if (exhibit) {
+    dir.lerp(v(0.82, 0.448, 1), 1 - push);
+    target.lerp(v(0, 1.56, 0), 1 - push);
+  }
+  const wide = exhibit ? 24.2 : 20.3 - 0.65 * orbit;
   const d = mix(
     mix(3.16 + 0.12 * t, wide, reveal),
     mix(3.44, 2.46, a) * Math.pow(0.164 / 2.46, dive),
@@ -339,16 +343,32 @@ function engineShot(t, dual) {
         dir,
         d,
         roll: 0.064 * (1 - reveal) + 0.059 * push * (1 - a) + twist(t),
-        pan,
+        pan: exhibit ? mix(0.32, pan, push) : pan,
         aperture: mix(0.081, 0, reveal) + 0.085 * push * (1 - dive),
         focus:
           d + 0.061 * push * (1 - dive) - (0.125 + 0.096 * t) * (1 - reveal),
         exposure:
-          mix(0.43 + 0.12 * ramp(t, 0, 2), 1.06, reveal) +
+          mix(
+            0.43 + 0.12 * ramp(t, 0, 2),
+            exhibit ? 1.46 - 0.4 * push : 1.06,
+            reveal,
+          ) +
           0.15 * push -
           0.53 * Math.exp(-(((t - 7.87) / 0.205) ** 2)) -
           0.05 * dive,
       };
+  if (exhibit) {
+    plate(
+      motor,
+      shot,
+      mix(0.678, 0.5, push),
+      mix(0.487, 0.5, push),
+      mix(1.022, 1, push),
+      1 - push,
+      false,
+    );
+    return;
+  }
   plate(
     motor,
     shot,
@@ -364,7 +384,7 @@ function engineShot(t, dual) {
 function twist(t) {
   return 1.48 * ramp(t, 7.88, 9.07) - 1.48 * ramp(t, 9.07, 11.68);
 }
-function watchShot(t) {
+function watchShot(t, exhibit = false) {
   const pull = ramp(t, 8.5, 9.43),
     swing = ramp(t, 9.03, 10.5),
     wide = ramp(t, 10.85, 12.38);
@@ -384,12 +404,14 @@ function watchShot(t) {
     0.153 - 0.045 * swing,
   ).lerp(v(0.1, -0.6, -1.2), wide);
   const dir = v(0.14 * swing, -0.77 * swing, 1).lerp(
-    v(0.37 + 0.22 * drift, -0.32 + 0.095 * drift, 1),
+    exhibit
+      ? v(0.43, -0.214, 1)
+      : v(0.37 + 0.22 * drift, -0.32 + 0.095 * drift, 1),
     wide,
   );
   const d = mix(
     0.082 * Math.pow(1.82 / 0.082, pull) + 0.143 * swing,
-    16.75 + 0.6 * drift,
+    exhibit ? 17.35 : 16.75 + 0.6 * drift,
     wide,
   );
   if (watchFloor === undefined && wide > 0.01) {
@@ -408,6 +430,20 @@ function watchShot(t) {
     pan: 0.17 * (t - 11.9) - 0.32 * dual,
     exposure: 1.16 - 0.285 * pull + 0.39 * wide + 0.25 * dual,
   };
+  if (exhibit) {
+    shot.pan += 0.2384 * wide;
+    shot.exposure += 0.215 * wide;
+    plate(
+      watch,
+      shot,
+      mix(0.5, 0.69, wide),
+      mix(0.5, 0.514, wide),
+      mix(1, 0.894, wide),
+      wide,
+      true,
+    );
+    return;
+  }
   plate(
     watch,
     shot,
@@ -499,3 +535,96 @@ window.frame = (t) => {
   } else draw(t);
   return out.canvas.toDataURL("image/jpeg", 0.985);
 };
+
+// Reuse the film's lens, focus pulls and ruby match. At either endpoint
+// the UI can take over with an identical, higher resolution still.
+export function galleryFrame(index, still) {
+  const samples =
+    still || index < 5 || index > 73 ? 1 : index >= 29 && index <= 47 ? 7 : 4;
+  for (let k = 0; k < samples; k++) {
+    const frame = index + ((k + 0.5) / samples - 0.5) * 0.44;
+    const stops = [
+      [0, 5.22],
+      [19.5, 6.65],
+      [30.3, 7.92],
+      [45.3, 9.5],
+      [56.7, 10.85],
+      [77, 12.38],
+    ];
+    const i = stops.findIndex(([at], i) => i > 0 && at >= frame);
+    const [from, start] = stops[i - 1],
+      [to, end] = stops[i];
+    const t = mix(start, end, (frame - from) / (to - from));
+    const blue = 1 - ramp(t, 5.22, 6.65),
+      gold = ramp(t, 10.85, 12.38);
+    out.fillStyle = "#040508";
+    out.fillRect(0, 0, W, H);
+    out.save();
+    out.globalAlpha = blue * 0.775;
+    halo(0.678, 0.426, 0.484, 0.71, "#2e5681");
+    halo(0.835, 0.24, 0.21, 0.53, "#4576a78c", -0.75);
+    halo(0.678, 0.39, 0.38, 0.41, "#60bbef95");
+    out.globalAlpha = blue * 0.65;
+    halo(0.554, 0.091, 0.116, 0.695, "#8ebfe478", -0.681);
+    halo(0.557, 0.24, 0.208, 0.357, "#7fbae750", -0.681);
+    out.globalAlpha = gold;
+    halo(0.69, 0.45, 0.45, 0.78, "#523329");
+    halo(0.838, 0.04, 0.13, 0.83, "#ffce9fe6", 0.74);
+    halo(0.69, 0.408, 0.2, 0.44, "#a46e497c");
+    out.globalAlpha = 1;
+    const floor = out.createLinearGradient(0, H * 0.785, 0, H);
+    floor.addColorStop(0, "#05080b00");
+    floor.addColorStop(0.085, "#070b1180");
+    floor.addColorStop(0.65, "#080a0f");
+    floor.addColorStop(1, "#070a0e");
+    out.fillStyle = floor;
+    out.fillRect(0, 0, W, H);
+    out.globalAlpha = blue;
+    halo(0.678, 0.823, 0.423, 0.075, "#538fc747");
+    out.globalAlpha = gold;
+    halo(0.69, 0.84, 0.345, 0.087, "#d7954a42");
+    out.restore();
+    sweep.value = 0.51 + 0.28 * t + 2.69 * ramp(t, 7.71, 9.22);
+    if (t < 8.5) engineShot(t, false, true);
+    else watchShot(t, true);
+    flash(t);
+    out.save();
+    const vignette = out.createRadialGradient(
+      0.5 * W,
+      0.5 * H,
+      260 * S,
+      0.5 * W,
+      0.5 * H,
+      1220 * S,
+    );
+    vignette.addColorStop(0, "transparent");
+    vignette.addColorStop(1, "#000107b3");
+    out.fillStyle = vignette;
+    out.fillRect(0, 0, W, H);
+    out.globalAlpha = blue + gold;
+    const top = out.createLinearGradient(0, 0, 0, H * 0.19);
+    top.addColorStop(0, "#03060bd9");
+    top.addColorStop(1, "#04060900");
+    out.fillStyle = top;
+    out.fillRect(0, 0, W, H);
+    const left = out.createLinearGradient(0, 0, W * 0.56, 0);
+    left.addColorStop(0, "#070a0ef9");
+    left.addColorStop(0.5, "#070a0ee6");
+    left.addColorStop(1, "#08090b00");
+    out.fillStyle = left;
+    out.fillRect(0, 0, W, H);
+    out.restore();
+    shutter.save();
+    shutter.filter =
+      "brightness(" +
+      mix(1.08, 1.145, blue + gold) +
+      ") contrast(1.05) saturate(1.16)";
+    shutter.globalAlpha = 1 / (k + 1);
+    shutter.drawImage(out.canvas, 0, 0);
+    shutter.restore();
+  }
+  return shutter.canvas.toDataURL(
+    still ? "image/webp" : "image/jpeg",
+    still ? 0.96 : 0.985,
+  );
+}

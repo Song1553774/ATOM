@@ -98,6 +98,7 @@ try {
     await p.click("#full");
     await p.waitForFunction(() => !document.fullscreenElement);
   }
+  await p.click("#v12Link");
   await p.click("#begin");
   await ready("v12");
   await f.locator("#labPanel").waitFor();
@@ -119,6 +120,7 @@ try {
   await f.locator("#advanceStep").click();
   await f.locator("#modelNav button").first().click();
   await p.click("#v12Link");
+  await p.click("#explore");
   await ready("v12");
   await f.locator("#cut").click();
   await f.locator("body.sectioned").waitFor();
@@ -152,6 +154,7 @@ try {
   await p.setViewportSize({ width: 390, height: 844 });
   await shot("mobile");
   await p.click("#m01Link");
+  await p.click("#explore");
   await ready("m01");
   await shot("mobile-watch");
   await f.locator("#guide").click();
