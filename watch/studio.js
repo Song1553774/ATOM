@@ -1,16 +1,12 @@
 import * as T from "three";
 import { reflections } from "../film-studio.js";
+import { machined } from "./metal.js";
 export function studio(scene, r) {
   r.toneMapping = T.AgXToneMapping;
   r.toneMappingExposure = 1.48;
   // Keep the polished bevels distinct from the satin case and bracelet.
   m.edge.roughness = 0.105;
-  m.body.roughness = 0.212;
   m.smoke.color.setHex(0x909daa);
-  m.gilt.color.setHex(0xffb954);
-  m.giltHub.color.setHex(0xdf923e);
-  m.giltRim.color.setHex(0xffda8b);
-  m.gold.color.setHex(0xffc460);
   m.ruby.color.setHex(0x840422);
   m.blue.color.setHex(0x5176ae);
   for (const mat of Object.values(m)) {
@@ -60,8 +56,6 @@ function finish(color, roughness, grain = "", metalness = 1) {
       radial: "length(stock.xy)+stock.z",
       linear: "stock.x+.27*stock.z",
       vertical: "stock.y+.42*stock.z",
-      circumferential: "stock.z+.12*length(stock.xy)",
-      buckle: "stock.x+.15*stock.z",
     }[grain];
     s.fragmentShader =
       "varying vec3 stock;\n" +
@@ -252,13 +246,14 @@ export function useCrystalReflection(crystal, gain = 1) {
 }
 
 export const m = {
-  satin: finish(0xc7ccd1, 0.295, "linear"),
-  turn: finish(0xc6cacf, 0.277, "radial"),
+  satin: machined(0xbac4d1, 0.305, "brush", .55),
+  turn: machined(0xc6ccda, 0.26, "turned", .52),
   edge: finish(0xe3e7eb, 0.134),
   smoke: finish(0xbabec5, 0.25, "vertical"),
-  body: finish(0xbec3c9, 0.282, "circumferential"),
-  buckle: finish(0xbec3c8, 0.244, "buckle"),
-  gold: finish(0xedc884, 0.255, "radial"),
+  body: machined(0xb0bdce, 0.29, "case", .56),
+  centerLink: machined(0x9daabc, 0.198, "brush", .24),
+  buckle: machined(0xbac4d1, 0.288, "brush", .51),
+  gold: machined(0xffc36a, 0.247, "turned", .48),
   pale: finish(0xffe4af, 0.16),
   bridge: finish(0x545b68, 0.36, "linear"),
   dark: finish(0x222837, 0.43, "radial", 0.86),
@@ -266,9 +261,9 @@ export const m = {
   blue: finish(0x446192, 0.235),
   ruby: finish(0xb81238, 0.14, "", 0.38),
   rubyV: finish(0xb81238, 0.14, "", 0),
-  gilt: finish(0xd9b87f, 0.34, "radial"),
-  giltHub: finish(0xd2b076, 0.3, "radial"),
-  giltRim: finish(0xe9cf9d, 0.24, "circumferential"),
+  gilt: machined(0xf0ae54, 0.27, "turned", .61),
+  giltHub: machined(0xde8d3e, 0.216, "turned", .42),
+  giltRim: machined(0xffdc92, 0.174, "turned", .24),
   plateW: finishPlate(0xb9bdc5, 0.34, 0.3),
   plateMain: finishPerlage(0x222837, 0.43, 0.86, -7, -8.5, 6.4, 0.42),
   mark: finish(0xf1ebdf, 0.27, "", 0.13),

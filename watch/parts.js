@@ -75,14 +75,15 @@ export function ring(p, mat, R, r, z, h, b = 0.025, x = 0, y = 0) {
 export function shape(pts) {
   return new T.Shape(pts.map((v) => new T.Vector2(...v)));
 }
-export function plate(p, mat, s, z, h, b = 0.05, key) {
+export function plate(p, mat, s, z, h, b = 0.05, key, inset = 0) {
   const fn = () =>
     new T.ExtrudeGeometry(s, {
       depth: h - 2 * b,
       curveSegments: 20,
       bevelSegments: 2,
       bevelEnabled: b > 0,
-      bevelSize: b,
+      bevelSize: b + inset,
+      bevelOffset: -inset,
       bevelThickness: b,
     }).translate(0, 0, b - h / 2);
   return mesh(p, key ? shared(key, fn) : fn(), mat, 0, 0, z);
@@ -161,7 +162,9 @@ export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dres
     }
     ring(p, rim || m.pale, outer + 0.12, outer + 0.035, z + 0.155, 0.026, 0.008);
   }
-  const faceMesh = plate(p, face, s, z, 0.31, mating ? 0.006 : 0.018);
+  // Cut the wider polished land into the face. At the working flank,
+  // bevelSize + bevelOffset still equals the original tooth allowance.
+  const faceMesh = plate(p, face, s, z, 0.31, mating ? 0.006 : 0.018, undefined, pinion ? 0 : .022);
   if (dress) dress(p, { s, z, inner, outer, face });
   return faceMesh;
 }

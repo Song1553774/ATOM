@@ -1,5 +1,5 @@
 // Reproducible warm-light material review with the live M01 HDR pipeline.
-// node watch/crystal-check.js [label] [--motion]
+// node watch/crystal-check.js [label] [--motion] [--metal]
 import { build } from "esbuild";
 import { chromium } from "playwright-core";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -16,7 +16,7 @@ const js = await build({
     contents: `
 import * as T from 'three';
 import {m,studio,useCrystalReflection} from './watch/studio.js';
-import {makeCase} from './watch/case.js';
+import {makeCase,bracelet} from './watch/case.js';
 import {calibre} from './watch/calibre.js';
 import {batch} from './watch/parts.js';
 import {lens} from './lens.js';
@@ -29,19 +29,22 @@ studio(scene,renderer);
 useCrystalReflection(m.glass);
 const root=new T.Group();
 scene.add(root);
-const body=makeCase(root),cal=calibre(root);
+const head=new T.Group();
+root.add(head);
+const body=makeCase(head),cal=calibre(head),band=bracelet(root);
 m.mark.emissive.setHex(0x5e503a);
 root.traverse(o=>{if(o.isMesh)encodeReflectance(o.material)});
-const sync=batch(root), draw=lens(renderer,scene,camera,false,true);
+const sync=batch(head), draw=lens(renderer,scene,camera,false,true);
 const c=document.createElement('canvas');
 c.width=c.height=920;
 const ctx=c.getContext('2d',{willReadFrequently:true});
-window.take=([yaw,tilt,size,pan=0.32,separate=0,roll=0,y=0,z=0,time=0])=>{
+window.take=([yaw,tilt,size,pan=0.32,separate=0,roll=0,y=0,z=0,time=0,strap=false,x=0])=>{
   cal.tick(time);
   body.glass.position.z=separate;
   root.rotation.z=roll;
+  band({open:0,detach:0,pin:0},strap);
   const distance=size/(2*Math.tan(Math.PI/12));
-  const target=new T.Vector3(0,y,separate?5.35+separate:z);
+  const target=new T.Vector3(x,y,separate?5.35+separate:z);
   camera.position.set(Math.sin(yaw),tilt,Math.cos(yaw)).setLength(distance).add(target);
   camera.lookAt(target);
   camera.updateMatrixWorld();
@@ -112,7 +115,74 @@ try {
     lift: [0.67, -0.12, 50, 1.4, 88],
     rim: [1.32, 0.1, 49, 1.6, 88],
   };
-  if (process.argv.includes("--motion")) {
+  const metal = process.argv.includes("--metal");
+  if (metal)
+    Object.assign(shots, {
+      watch: [0.406, -0.197, 93, 0.32, 0, -0.55, -6, -12, 0, true],
+      bracelet: [0.28, 0.62, 31, 0.32, 0, 0, 31, -5, 0, true],
+      case: [1.13, 0.04, 29, 0.48, 0, 0, 1, 0, 0, true, 17],
+      train: [0.16, -0.22, 19, 0.48, 0, 0, 1, 0.5, 0, false, 2],
+      clasp: [2.97, 0.27, 36, 0.63, 0, 0, -9, -49, 0, true],
+    });
+  if (metal && process.argv.includes("--motion")) {
+    for (let i = 0; i < 240; i++) {
+      const t = (i % 60) / 59;
+      const pan = 0.05 + 0.72 * t;
+      const views = [
+        [
+          0.12 + 0.35 * t,
+          0.54 + 0.12 * t,
+          32 - 3 * t,
+          pan,
+          0,
+          0,
+          31,
+          -5,
+          i / 30,
+          true,
+        ],
+        [
+          1.28 - 0.42 * t,
+          0.04 - 0.18 * t,
+          28 + 4 * t,
+          pan,
+          0,
+          0,
+          1,
+          0,
+          i / 30,
+          true,
+          17,
+        ],
+        [
+          0.34 - 0.43 * t,
+          -0.23 + 0.11 * t,
+          19 - 2 * t,
+          pan,
+          0,
+          0,
+          1,
+          0.5,
+          i / 30,
+          false,
+          2,
+        ],
+        [
+          0.63 - 0.23 * t,
+          -0.22,
+          78 + 15 * t,
+          0.63 - 0.31 * t,
+          0,
+          -0.55,
+          -6,
+          -12,
+          i / 30,
+          true,
+        ],
+      ];
+      shots["turn-" + String(i).padStart(3, "0")] = views[Math.floor(i / 60)];
+    }
+  } else if (process.argv.includes("--motion")) {
     for (let i = 0; i < 150; i++) {
       const phase = (Math.PI * 2 * i) / 150;
       shots["turn-" + String(i).padStart(3, "0")] = [

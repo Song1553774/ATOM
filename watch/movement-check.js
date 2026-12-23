@@ -900,9 +900,14 @@ try {
         `state ${i}`,
       );
     });
-    // TASK-018 changed the dial facets and hand profiles after the 017 snapshot.
-    const accepted = { ...beforeReport.info.subtrees,
-      dial: { meshes: 155, tris: 36664 }, hands: { meshes: 14, tris: 3664 } };
+    // The crown train and mainspring postdate the original TASK-017 fixture.
+    // Counts from ae08515 before the metal pass, sampled before instancing.
+    const accepted = {
+      ...beforeReport.info.subtrees,
+      base: { meshes: 195, tris: 133488 },
+      dial: { meshes: 176, tris: 77424 },
+      hands: { meshes: 14, tris: 3664 },
+    };
     for (const key of ["base", "dial", "hands", "bal", "fork"]) {
       check(
         `non-target subtree unchanged: ${key}`,

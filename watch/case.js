@@ -63,7 +63,12 @@ export function makeCase(root) {
     bezel = group(root),
     glass = group(root);
   for (const a of [-1, 1]) for (const b of [-1, 1]) lug(body, a, b);
-  ring(body, m.body, 21, 18.6, 0, 5.74, 0.44);
+  // Hold the tangent of the brushed case wall up to the polished shoulders.
+  lathe(body, m.body, [
+    [18.6,-2.43],[19.04,-2.87],[20.56,-2.87],[20.935,-2.495],
+    [21,-2.43],[21,-2.34],[21,2.34],[21,2.43],
+    [20.935,2.495],[20.56,2.87],[19.04,2.87],[18.6,2.43],[18.6,-2.43],
+  ],0,256);
   ring(body, m.edge, 20.96, 20.3, 2.57, 0.47, 0.147);
   ring(body, m.edge, 20.96, 20.3, -2.55, 0.43, 0.14);
   ring(body, m.ink, 20.57, 18.65, 2.963, 0.22, 0.06);
@@ -73,11 +78,13 @@ export function makeCase(root) {
     [18.68, 4],
     [20.43, 4],
     [20.31, 4.28],
+    [20.27, 4.337],
+    [19.9, 4.863],
     [19.86, 4.92],
     [19.73, 5.06],
     [18.68, 5.06],
     [18.68, 4],
-  ]);
+  ], 0, 256);
   ring(bezel, m.edge, 19.93, 18.71, 5.06, 0.23, 0.087);
   ring(bezel, m.ink, 18.72, 18.51, 4.43, 1.43, 0.08);
   // Roll the shoulder into the dome without widening the gasket seat.
@@ -207,7 +214,7 @@ export function bracelet(root) {
         mid - 0.3,
         6.02,
         3.26,
-        m.smoke,
+        m.centerLink,
         i === 0 ? 2.43 : 1.92,
       );
       for (const s of [-1, 1])

@@ -462,6 +462,20 @@ function glbExterior(glbPath) {
   const sides = names.filter((n) => n === "Upper" || n === "Lower");
   const clasps = names.filter((n) => n === "Clasp");
   const glass = json.materials.find((o) => o.name === "glass");
+  const link = json.materials.find((o) => o.name === "centerLink");
+  const outer = json.materials.find((o) => o.name === "satin");
+  const linkFinish = (node) => {
+    const finishes = [];
+    function visit(n) {
+      if (n.mesh != null)
+        for (const p of json.meshes[n.mesh].primitives)
+          finishes.push(json.materials[p.material]?.name);
+      for (const i of n.children || []) visit(json.nodes[i]);
+    }
+    visit(node);
+    return finishes.filter((v) => v === "centerLink").length === 1 &&
+      finishes.filter((v) => v === "satin").length === 2;
+  };
   const crownIdx = names.indexOf("crown");
   const crownKids = crownIdx >= 0 ? (json.nodes[crownIdx].children || []).length : 0;
   const bodyIdx = names.indexOf("body");
@@ -493,6 +507,8 @@ function glbExterior(glbPath) {
     crownMeshes: crownIdx >= 0 ? countMeshes(crownIdx) : 0,
     bodyChildren: bodyKids,
     materials: json.materials.length,
+    finishedLinks: json.nodes.filter((n) => n.name?.startsWith("Link ") && linkFinish(n)).length,
+    mirrorCenter: link?.pbrMetallicRoughness.roughnessFactor < outer?.pbrMetallicRoughness.roughnessFactor,
   };
 }
 
@@ -762,7 +778,9 @@ try {
     check("GLB: 24 links, 2 sides, 2 clasps", glb.links === 24 && glb.sides === 2 && glb.clasps === 2, JSON.stringify(glb));
     check("GLB: glass physical transmission + ior", glb.glassTransmission === 1 && glb.glassIor === 1.76, `${glb.glassTransmission}/${glb.glassIor}`);
     check("GLB: crown hierarchy with knurl meshes", glb.crownMeshes > 40, glb.crownMeshes);
-    check("GLB: materials count stable", glb.materials === 28, glb.materials);
+    check("GLB: material count including the separate centre link", glb.materials === (stage === "before" ? 28 : 29), glb.materials);
+    if (stage === "after")
+      check("GLB: all links have a smoother centre between two satin shoulders", glb.finishedLinks === 24 && glb.mirrorCenter, JSON.stringify(glb));
   } else {
     check("GLB present for readback", false, glbPath);
   }
