@@ -33,6 +33,8 @@
 
 ## 代码入口
 
+[本机账号与学习记忆](docs/handoff/TASK-030.md)由 [account-server.js](account-server.js) 管理，服务版模型库提供登录和记忆管理。V12 与 M01 共用 [memory-client.js](memory-client.js)。游客可直接使用模型，独立离线包不依赖账号。
+
 | 关注点 | 文件 | 作用 |
 | --- | --- | --- |
 | 应用与操作 | [app.js](app.js)、[index.html](index.html)、[style.css](style.css) | 模式、相机、动画循环、交互面板 |
