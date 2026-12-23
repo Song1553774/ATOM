@@ -33,7 +33,7 @@
 | TASK-026 | M01 自然语言演示与同步讲解 | P0 | Codex | REVIEW | `2ac5fcd` | watch/、assistant-server.js | [任务书](review/TASK-026.md) · [交接](../handoff/TASK-026.md) |
 | TASK-027 | V12 与 M01 统一模型库 | P0 | Codex | REVIEW | `84cf5c5` | gallery、构建、本地服务、封面 | [任务书](review/TASK-027.md) · [交接](../handoff/TASK-027.md) |
 | TASK-028 | 双模型开场影片与 R4 精修 | P0 | Codex | REVIEW | 105ee03 | film、gallery、构建与入口 | [任务书](review/TASK-028.md) · [交接](../handoff/TASK-028.md) |
-| TASK-029 | 双模型 AI 实验与评测 | P0/P1 | Codex | REVIEW | 8384c15 | academy、导师、腕表与实验 | [任务书](review/TASK-029.md) · [交接](../handoff/TASK-029.md) |
+| TASK-029 | 双模型 AI 实验与评测 | P0/P1 | Codex | REVIEW | 8384c15 | academy、导师、腕表与实验 | [任务书](review/TASK-029.md) · [交接](../handoff/TASK-029.md) · [R1 联调](../handoff/TASK-029-R1.md) |
 | TASK-030 | 登录与导师长期记忆 | P0 | Codex | REVIEW | fd9768e | 账号、SQLite 与问答 | [任务书](review/TASK-030.md) · [交接](../handoff/TASK-030.md) |
 | TASK-031 | 错题推荐与 M01 联动问答 | P0 | Codex | REVIEW | 8f02cd7 | 账号、课堂与腕表 | [任务书](review/TASK-031.md) · [交接](../handoff/TASK-031.md) |
 

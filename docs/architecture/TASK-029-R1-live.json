@@ -1,0 +1,108 @@
+{
+  "live": true,
+  "sent": 7,
+  "errors": [],
+  "rows": [
+    {
+      "label": "V12 问答",
+      "expected": "辨认连杆",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 1786,
+      "tokens": 1772,
+      "model": "deepseek-v4.1-flash-1214",
+      "answer": "活塞下方斜着摆动的那根杆叫连杆。它的小头连活塞销，大头连曲柄销，活塞直线往复，它一边摆一边把力传给曲轴转动。当前1缸相位30.8°，处于做功冲程，活塞下行推动曲轴。",
+      "pass": true
+    },
+    {
+      "label": "诊断复盘",
+      "expected": "定位计划槽与缺失的实际事件",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 724,
+      "tokens": 195,
+      "model": "deepseek-v4.1-flash-1214",
+      "basis": "model",
+      "focus": "transfer",
+      "answer": "3 缸在 240° 有计划做功，但本周期失火，实际未做功。相邻有效事件从 180° 到 300°，间隔 120°。 换成另一个气缸失火，缺口位置和最大间隔各会怎样变化？",
+      "pass": true,
+      "source": "在线 AI 选题"
+    },
+    {
+      "label": "答辩",
+      "expected": "同缸两工况，纠正运动等于燃烧的推断",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 882,
+      "tokens": 259,
+      "model": "deepseek-v4.1-flash-1214",
+      "basis": "model",
+      "focus": "motion",
+      "answer": "3 缸在 288° 时，正常与失火两次采样的活塞销高度相同。失火时整机相邻有效做功的最大间隔为 120°。 曲轴仍可带动活塞，活塞运动不能证明发生了燃烧。怎样用该缸的燃烧标记验证失火？",
+      "pass": true,
+      "source": "在线 AI 选题"
+    },
+    {
+      "label": "跨模型",
+      "expected": "区分发条储能和气缸做功",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 1203,
+      "tokens": 281,
+      "model": "deepseek-v4.1-flash-1214",
+      "answer": "V12燃料燃烧推动活塞连杆曲轴，720°每60°一次计划做功；M01发条储能经轮系到擒纵，摆轮调节释放。类比仅在“周期做功/释放”相似，不能等同燃烧与储能、曲轴强制与擒纵调速，也不推车功率。",
+      "pass": true,
+      "source": "在线 AI"
+    },
+    {
+      "label": "擒纵实验",
+      "expected": "一次完整振荡对应两次释放，一分钟小秒针一圈",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 562,
+      "tokens": 196,
+      "model": "deepseek-v4.1-flash-1214",
+      "basis": "calculation",
+      "focus": "ratio",
+      "answer": "摆轮每次完整振荡释放两次，每个半振释放一次。每秒释放 5 次，小秒针与四轮同步。已释放 300 次，小秒针累计 360°。 四轮转一圈时，二轮转过多少度？",
+      "pass": true,
+      "source": "在线 AI 选题"
+    },
+    {
+      "label": "拆装纠错",
+      "expected": "拆解时先移除固定螺钉，不能先抬夹板",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 464,
+      "tokens": 173,
+      "model": "deepseek-v4.1-flash-1214",
+      "basis": "model",
+      "focus": "order",
+      "answer": "拆解阶段，当前应拆下固定螺钉。螺钉仍固定着夹板，不能直接抬起夹板。 从固定螺钉开始，这三个部件应按什么顺序移开？",
+      "pass": true,
+      "source": "在线 AI 选题"
+    },
+    {
+      "label": "腕表动作",
+      "expected": "实际到达 70% 并高亮夹板",
+      "status": 200,
+      "upstreamStatus": "200",
+      "failure": null,
+      "ms": 1329,
+      "tokens": 658,
+      "model": "deepseek-v4.1-flash-1214",
+      "answer": "将拆分进度推进到70%，并持续高亮机芯夹板，以便边演示边讲解夹板与轮轴的关系。",
+      "steps": [
+        "seek:70",
+        "mark:bridges"
+      ],
+      "pass": true
+    }
+  ]
+}
