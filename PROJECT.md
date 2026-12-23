@@ -33,6 +33,8 @@
 
 ## 代码入口
 
+M01 [表冠实验](docs/handoff/TASK-032.md)支持上链与调时切换、透视传动、指针转角预测和导师问答。[传动状态](watch/crown.js)把调时偏移同正常走时分开，[操作区](watch/crown-ui.js)负责手势、接管与本地反馈。
+
 [知识掌握度与实验推荐](mastery.js)按本机账号统计七类练习。模型库展示下一次实验，[腕表问答](watch/guide.js)把零件问题与本地演示步骤关联。实际覆盖与验证见 [TASK-031](docs/handoff/TASK-031.md)。
 
 [本机账号与学习记忆](docs/handoff/TASK-030.md)由 [account-server.js](account-server.js) 管理，服务版模型库提供登录和记忆管理。V12 与 M01 共用 [memory-client.js](memory-client.js)。游客可直接使用模型，独立离线包不依赖账号。

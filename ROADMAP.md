@@ -1,5 +1,7 @@
 # 路线图
 
+**M01 表冠实验**　[第一阶段](docs/handoff/TASK-032.md)覆盖两档操作、内部传动、透视与导师。动力储备、能量耗尽和停秒机构暂未实施。
+
 **统一入口**　[TASK-027](docs/handoff/TASK-027.md) 已整合 V12 与 M01，交付本地服务页面与断网单文件。[TASK-028](docs/handoff/TASK-028.md) 已交付片头首版，待审查。
 
 **国赛展示 · M01**　按[精修总体计划](docs/superpowers/plans/2026-12-22-m01-master.md)推进。[016 样板](docs/handoff/TASK-016.md)已获用户验收。DeepSeek 依次执行 017 机芯推广、018 表盘指针、019 表壳表镜与钢带，Codex 逐项独立验收。后续由 Codex 负责 020 机械校验、021 [拆装运镜](docs/superpowers/plans/2026-12-22-m01-demo.md)、022 灯光与视觉统调、023 性能与展示交付，另行独立复核。用户追加授权 024 真实 API 调试，已完成[腕表问答规划与首版](docs/superpowers/plans/m01-guide.md)。017–019 已复核，020–026 待用户审查。026 已交付自然语言演示、高亮与同步讲解。025 已扩展到零件点选、拆装状态和多轮问答。详见[看板](docs/tasks/BOARD.md)。
