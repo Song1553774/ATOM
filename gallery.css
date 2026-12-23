@@ -975,3 +975,67 @@ iframe {
     background: none;
   }
 }
+
+#viewer[inert] {
+  pointer-events: none;
+}
+#viewer.crossing {
+  opacity: 1;
+  background: transparent;
+}
+#viewer.crossing iframe {
+  pointer-events: none;
+}
+#loading {
+  place-content: end center;
+  padding: 0 1rem max(4dvh, 22px);
+  gap: 4px;
+  background: linear-gradient(transparent 70%, #04070dba);
+  font-size: clamp(12px, 1.04vw, 17px);
+  animation: waiting 0.32s 0.32s both;
+}
+#loading a {
+  font-size: 13px;
+}
+#status {
+  color: #d3d9e0;
+}
+#status:before {
+  content: "";
+  display: inline-block;
+  width: 1.4em;
+  height: 2px;
+  margin: 0 0.75em 0.3em 0;
+  background: var(--orange);
+  animation: pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  from {
+    opacity: 0.36;
+    transform: scaleX(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+@keyframes waiting {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.preparing header,
+.preparing .detail {
+  visibility: visible;
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+@media (prefers-reduced-motion: reduce) {
+  #loading,
+  #status:before {
+    animation: none;
+  }
+}

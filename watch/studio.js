@@ -1,59 +1,28 @@
 import * as T from "three";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
-import hdr from "../assets/studio-small-03.hdr";
-
-// Reuse the V12 studio with narrow reflection panels and black flags for polished edges.
+import { reflections } from "../film-studio.js";
 export function studio(scene, r) {
-  r.toneMapping = T.ACESFilmicToneMapping;
-  r.toneMappingExposure = 0.86;
+  r.toneMapping = T.AgXToneMapping;
+  r.toneMappingExposure = 1.48;
   // Keep the polished bevels distinct from the satin case and bracelet.
   m.edge.roughness = 0.105;
-  m.body.roughness = 0.235;
+  m.body.roughness = 0.212;
   m.smoke.color.setHex(0x909daa);
   m.gilt.color.setHex(0xffb954);
   m.giltHub.color.setHex(0xdf923e);
   m.giltRim.color.setHex(0xffda8b);
   m.gold.color.setHex(0xffc460);
-  const {
-    width: w,
-    height: h,
-    data,
-  } = new HDRLoader().setDataType(T.FloatType).parse(hdr.buffer);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const u = x / w,
-        v = y / h,
-        i = 4 * (y * w + x);
-      const panel = (a, b, c, d) =>
-        Math.exp(-(((u - a) / c) ** 10 + ((v - b) / d) ** 8));
-      const p =
-        panel(0.19, 0.44, 0.026, 0.29) * 4.5 +
-        panel(0.425, 0.31, 0.045, 0.12) * 2.8 +
-        panel(0.64, 0.36, 0.012, 0.3) * 6.4 +
-        panel(0.87, 0.68, 0.095, 0.018) * 4.8;
-      // Feathered flags next to softboxes give broad steel faces a dark return.
-      const flag =
-        panel(0.47, 0.46, 0.031, 0.22) + panel(0.74, 0.52, 0.04, 0.21);
-      const strip =
-        panel(0.53, 0.47, 0.011, 0.23) * 3.25 +
-        panel(0.795, 0.53, 0.012, 0.26) * 2.5;
-      for (let k = 0; k < 3; k++)
-        data[i + k] =
-          (Math.min(7, data[i + k] * 0.19) + p + 0.009) * (1 - 0.95 * flag) +
-          strip * (0.76 + 0.12 * k);
-    }
-  const map = new T.DataTexture(data, w, h, T.RGBAFormat, T.FloatType);
-  map.mapping = T.EquirectangularReflectionMapping;
-  map.flipY = true;
-  map.needsUpdate = true;
-  const pm = new T.PMREMGenerator(r);
-  scene.environment = pm.fromEquirectangular(map).texture;
-  scene.environmentRotation.y = 1.29;
-  scene.environmentIntensity = 1.1;
-  map.dispose();
-  pm.dispose();
-  const sun = new T.DirectionalLight(0xfff3e4, 1.85);
-  sun.position.set(-41, 57, 48);
+  m.ruby.color.setHex(0x840422);
+  m.blue.color.setHex(0x5176ae);
+  m.glass.specularIntensity = 0.06;
+  for (const mat of Object.values(m)) {
+    if (mat.metalness > 0.8)
+      mat.roughness = Math.max(0.105, mat.roughness * 0.86);
+  }
+  scene.environment = reflections(r, true);
+  scene.environmentRotation.y = 0.32;
+  scene.environmentIntensity = 0.83;
+  const sun = new T.DirectionalLight(0xffdfbc, 2.3);
+  sun.position.set(-40, 80, 60);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, {
@@ -69,12 +38,12 @@ export function studio(scene, r) {
   r.shadowMap.enabled = true;
   r.shadowMap.type = T.PCFSoftShadowMap;
   r.shadowMap.autoUpdate = false;
-  const rim = new T.DirectionalLight(0xb2cfff, 2.65);
-  rim.position.set(20, 7, -12);
+  const rim = new T.DirectionalLight(0xffb67e, 7.2);
+  rim.position.set(20, 40, -60);
   // A gridded softbox above the lens lifts the front-facing gear planes.
-  const fill = new T.DirectionalLight(0xfff5e5, 0.125);
+  const fill = new T.DirectionalLight(0xffe6c7, 0.23);
   fill.position.set(-7, 11, 60);
-  scene.add(sun, rim, fill, new T.HemisphereLight(0xffffff, 0x9aadc8, 0.43));
+  scene.add(sun, rim, fill, new T.HemisphereLight(0xfff0e2, 0x9aadc8, 0.12));
 }
 // Grain follows object coordinates through the explosion. Derivative fade avoids aliasing.
 function finish(color, roughness, grain = "", metalness = 1) {
@@ -235,7 +204,7 @@ export function useCrystalReflection(crystal) {
       vec3 ray = inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
       float offset = dot(ray.xy,vec2(.54,.842))-.137;
       float panel = exp(-pow(abs(offset)/.032,2.)) * smoothstep(.28,.75,ray.z);
-      totalSpecular += vec3(.036,.053,.078)*panel;
+      totalSpecular *= .11; totalSpecular += vec3(.015,.017,.021)*panel;
       float intensity = dot(totalSpecular,vec3(.2126,.7152,.0722));
       diffuseColor.a = clamp(.026 + .66*grazing + .67*sqrt(intensity),.03,.84);
       outgoingLight = totalSpecular / max(diffuseColor.a,.08);

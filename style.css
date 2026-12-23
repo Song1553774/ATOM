@@ -2226,7 +2226,7 @@ dialog::backdrop {
 /* 移动端：问题与主操作置顶优先，次要入口收起，依据独立滚动 */
 @media (max-width: 900px) {
   body:not(.inLab) main:not(:has(#assistant:not([hidden]))) #stage {
-    top: 166px;
+    top: 106px;
   }
   section:has(#assistant:not([hidden])) > .heroQuestion {
     display: none;
@@ -3016,3 +3016,111 @@ main:has(#assistant:not([hidden])) > :is(#inspection, #selectionLine),
   from { opacity: 0; transform: translateY(7px) }
 }
 @media(prefers-reduced-motion:reduce) { #inspection { animation: none } }
+
+/* Exhibition lighting extends under the live controls. */
+#stage canvas {
+  width: 100%;
+  height: 100%;
+}
+body:before {
+  background:
+    radial-gradient(ellipse at 62% 42%, #172a3b, transparent 57%), #06080c;
+}
+body {
+  background: #06080c;
+}
+@media (min-width: 901px) {
+  header,
+  footer {
+    background: linear-gradient(90deg, #090d12cc, #090e15ac);
+    border-color: #d8e6ff17;
+  }
+  body:not(.inLab) footer {
+    margin: 0 0 18px;
+    padding-inline: 2vw;
+    border: 1px solid #d3e4f31f;
+    border-radius: 12px;
+    background: #111821cb;
+    align-self: center;
+    min-height: 72px;
+  }
+  body:not(.inLab) section:not(:has(#assistant:not([hidden]))) h1 {
+    font:
+      600 clamp(34px, 4.4vw, 66px) / 1 Bahnschrift,
+      "Segoe UI",
+      sans-serif;
+    letter-spacing: -0.02em;
+    margin: 0.28em 0 0.12em;
+  }
+  body:not(.inLab) section > h2 {
+    font-size: clamp(18px, 1.45vw, 26px);
+  }
+  body:not(.inLab) section > p {
+    font-size: 13px;
+    margin: 10px 0;
+  }
+  #tools,
+  .director {
+    background: #0a1018b8;
+    border: 1px solid #d5e8ff21;
+    box-shadow: none;
+  }
+  .inLab #labPanel,
+  .inLab #pulsePanel {
+    background: linear-gradient(135deg, #141e29f5, #0e141cea);
+    border: 1px solid #b6dffe1e;
+    border-radius: 10px;
+  }
+}
+body[data-travel] {
+  overflow: hidden;
+}
+body[data-travel] :is(header, footer, main > :not(#stage), #marker) {
+  pointer-events: none;
+  opacity: var(--controls, 0);
+}
+body[data-travel] :is(main > section, footer, #pulsePanel) {
+  opacity: var(--panels, 0);
+}
+#stage canvas {
+  mask-image:
+    linear-gradient(90deg, transparent, #000 13%, #000 94%, transparent),
+    linear-gradient(transparent, #000 11%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+body[data-travel] #stage canvas {
+  mask-image: none;
+}
+body[data-travel] #stage {
+  mask-image: radial-gradient(
+    ellipse 69% 70% at 50% 50%,
+    #000 60%,
+    transparent
+  );
+}
+
+body:not(.inLab) section > .heroHint,
+body:not(.inLab) section > .heroQuestion {
+  display: none;
+}
+@media (min-width: 620px) and (max-width: 900px) {
+  body:not(.inLab) .director {
+    bottom: 149px;
+    left: calc(50% - 90px);
+  }
+  body:not(.inLab) #tools {
+    right: calc(50% - 155px);
+  }
+  .inLab:not(.comparing) #tools {
+    right: 0;
+    translate: 0;
+    display: grid;
+    bottom: calc(var(--lab-height) + 116px);
+  }
+  .inLab:not(.comparing) #pulsePanel {
+    bottom: calc(var(--lab-height) + 7px);
+  }
+  .inLab:not(.comparing) #stage {
+    bottom: calc(var(--lab-height) + 86px);
+  }
+}

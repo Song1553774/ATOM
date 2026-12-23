@@ -1,3 +1,5 @@
+import { liveStage, renderBudget, holdPreview } from "./live-stage.js";
+import { finishBells, finishSurface } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
@@ -36,6 +38,25 @@ const floor = studio(scene, renderer),
   move = engine(scene),
   controls = new OrbitControls(camera, renderer.domElement);
 interactiveFinish();
+move(0, 0, 1);
+finishBells(scene);
+const polished = new Set();
+for (const mesh of scene.children) {
+  const mat = mesh.material;
+  if (
+    !mesh.isInstancedMesh ||
+    !mat?.isMeshStandardMaterial ||
+    mat.transparent ||
+    mat.userData.bell ||
+    polished.has(mat)
+  )
+    continue;
+  polished.add(mat);
+  finishSurface(mat, false);
+  if (mat.vertexColors) mat.color.setHex(0xffc97c);
+}
+const budget = renderBudget(renderer),
+  journey = liveStage(camera, host);
 const expose = lens(renderer, scene, camera);
 controls.enablePan = false;
 controls.maxPolarAngle = Math.PI * 0.492;
@@ -303,10 +324,7 @@ new ResizeObserver(() => {
     h = host.clientHeight;
   redraw = true;
   // Limit HDR/MSAA allocation on high-DPI displays without reducing 1080p playback.
-  renderer.setPixelRatio(
-    Math.min(1.75, devicePixelRatio, Math.sqrt(3200000 / Math.max(1, w * h))),
-  );
-  renderer.setSize(w, h);
+  budget.resize(w,h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   if (filmActive) {
@@ -1075,7 +1093,9 @@ const updateAssistant = assistant({
 function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
-  floor.tick(t);
+  journey.tick(t);
+  if (journey.active) redraw = true;
+  floor.tick(t, journey.lab ? journey.progress : undefined);
   const open = mode === "expand";
   if (slow && (!open || slow.joint !== inspect.joint)) slow = null;
   if (slow) {
@@ -1093,6 +1113,13 @@ function frame(t) {
   const targetSection = Number(mode === "cut" && e === 0);
   const stride = reducedMotion.matches ? 1 : dt / 1.35;
   section += T.MathUtils.clamp(targetSection - section, -stride, stride);
+  if (journey.lab && mode === "cut") {
+    // Draw both casing and internals once behind the detail image so the
+    // first exposed piston does not trigger shader compilation mid-move.
+    section = journey.priming
+      ? 0.35
+      : T.MathUtils.smootherstep(journey.progress, 0.27, 0.82);
+  }
   if (open && e > 0) section = 0; // Explicit timeline seek.
   const position = e * lastStep;
   const target = open && section > 0 ? position : destination;
@@ -1249,11 +1276,14 @@ function frame(t) {
   }
   updateAssistant(t, a, e * lastStep, mode, dt);
   if (redraw || filmActive) {
+    budget.sample(t);
+    journey.before();
     guides(e * lastStep, open && linesOn && !inspect.solo);
     floor.light(
       t,
       a,
       [mode, e, selected, inspect.solo, playing ? true : a].join(),
+      budget.level,
     );
     const range = camera.position.distanceTo(controls.target);
     if (!$("inspection").hidden) inspect.layout(range < 12 || !!pickedPoint);
@@ -1281,8 +1311,14 @@ function frame(t) {
       );
     if (overview)
       showFiring ??= firingDisplay(scene, move.details, move.flywheel);
-    showFiring?.(a, lab.fault, overview ? lab.settings : null, camera);
-    if (lab.comparing) {
+    // Keep both chamber lights in the shader from the first covered frame.
+    // Adding them mid-flight recompiles every lit material.
+    const signals =
+      journey.lab && !journey.priming && journey.progress < 0.72
+        ? { flow: false, burn: false }
+        : lab.settings;
+    showFiring?.(a, lab.fault, overview ? signals : null, camera);
+    if (lab.comparing && !journey.active) {
       compareScene ??= createComparison(renderer, scene, move.details);
       compareScene(
         a,
@@ -1296,7 +1332,9 @@ function frame(t) {
         Math.max(1, range + focusOffset),
         iris * (1 - T.MathUtils.smootherstep(range, 8, 18)),
         mode === "cut" || inspect.solo,
+        budget.level,
       );
+    journey.after();
 
     anchor.getWorldPosition(loc).project(camera);
     const x = ((loc.x + 1) * host.clientWidth) / 2,
@@ -1313,7 +1351,11 @@ function frame(t) {
       Math.abs(loc.x) > 0.96 ||
       loc.y < -0.92;
     tag.classList.toggle("below", overview && y < 75);
-    tag.classList.toggle("flip", loc.x > 0.1);
+    const compactTag = overview && innerWidth <= 900;
+    tag.classList.toggle(
+      "flip",
+      compactTag ? x > host.clientWidth - 105 : loc.x > 0.1,
+    );
     tag.style.transform = "translate3d(" + x + "px," + y + "px,0)";
     tag.firstElementChild.textContent =
       "CYL " +
@@ -1322,13 +1364,22 @@ function frame(t) {
       (lab.fault === selected ? "失火" : stages[state(a, selected).stage]);
     if (overview)
       tag.firstElementChild.textContent =
-        selected + " 缸 · " + (lab.fault ? "失火" : "观察中") + "  ›";
+        selected +
+        " 缸" +
+        (lab.fault ? " · 失火" : compactTag ? "" : " · 观察中") +
+        "  ›";
     redraw =
       Math.abs(iris - desired) > 0.001 ||
       Math.abs(focusOffset - targetOffset) > 0.005;
   }
   $("error").hidden = true;
-  requestAnimationFrame(frame);
+  if (
+    !holdPreview((t) => {
+      last = t;
+      frame(t);
+    })
+  )
+    requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 if (window === window.top && !matchMedia("(prefers-reduced-motion: reduce)").matches)

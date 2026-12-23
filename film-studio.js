@@ -4,7 +4,7 @@ import { encodeReflectance } from "./lighting.js";
 
 // As in Three's RoomEnvironment, light cards appear in reflections only.
 // Negative space between the strips gives polished steel its dark return.
-function reflections(renderer, warm) {
+export function reflections(renderer, warm) {
   const room = new T.Scene();
   room.background = new T.Color(0.012, 0.013, 0.017);
   const cool = warm ? 0xc5dcff : 0x9ecfff,
@@ -44,7 +44,7 @@ function reflections(renderer, warm) {
 
 // Circular machining on the pulley, with the tool pitch filtered at distance.
 // Use world coordinates so instanced screws and the turning face agree.
-function finishSurface(mat, warm) {
+export function finishSurface(mat, warm) {
   const compile = mat.onBeforeCompile,
     key = mat.customProgramCacheKey();
   mat.customProgramCacheKey = () => key + "-studio";

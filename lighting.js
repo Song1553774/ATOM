@@ -46,7 +46,7 @@ vec4 traceSpecular(vec3 point,vec3 n,float gloss,float footprint){
  for(int i=0;i<12;i++){
    vec3 q=origin+ray*travel;
    if(q.z>=-clip.x)break;
-   vec2 uv=.5-.5*q.xy/(q.z*halfFrustum);
+   vec2 uv=.5-.5*center-.5*q.xy/(q.z*halfFrustum);
    if(any(lessThan(uv,vec2(.002)))||any(greaterThan(uv,vec2(.998))))break;
    float gap=-q.z-distanceAt(uv);
    if(gap>0.){
@@ -56,7 +56,7 @@ vec4 traceSpecular(vec3 point,vec3 n,float gloss,float footprint){
      for(int j=0;j<3;j++){
        float t=.5*(lo+hi);
        vec3 h=origin+ray*t;
-       vec2 p=.5-.5*h.xy/(h.z*halfFrustum);
+       vec2 p=.5-.5*center-.5*h.xy/(h.z*halfFrustum);
        if(-h.z>distanceAt(p)){hi=t;uv=p;}else lo=t;
      }
      float error=abs(distanceAt(uv)+origin.z+ray.z*hi);

@@ -1,3 +1,4 @@
+import { reflections } from "./film-studio.js";
 import { lastStep } from "./assembly.js";
 import { obsidian } from "./obsidian.js";
 import { buildSet } from "./set.js";
@@ -96,33 +97,29 @@ export function studio(scene, renderer) {
   strokes(marks, 0xa1bcd7, 0.24);
   strokes(accent, 0xff6225, 0.9);
 
-  // Long studio cards yield connected specular bands on the castings.
+  const original = scene.environment;
+  const softboxes = reflections(renderer, false);
+  // Fill the open cylinder banks without bleaching the outer casings.
   const room = new T.Scene();
-  room.background = new T.Color(0.021, 0.026, 0.034);
-  function card(x, y, z, w, h, tint, power, roll = 0) {
-    const o = new T.Mesh(
+  room.background = new T.Color(0.035, 0.04, 0.052);
+  const generator = new T.PMREMGenerator(renderer);
+  function card(x, y, z, w, h, tint, power) {
+    const panel = new T.Mesh(
       new T.PlaneGeometry(w, h),
       new T.MeshBasicMaterial({
         color: new T.Color(tint).multiplyScalar(power),
         side: T.DoubleSide,
       }),
     );
-    o.position.set(x, y, z);
-    o.lookAt(0, 0, 0);
-    o.rotateZ(roll);
-    room.add(o);
+    panel.position.set(x, y, z);
+    panel.lookAt(0, 0, 0);
+    room.add(panel);
   }
-  card(1, 6, 2, 10, 1.25, 0xfff4e5, 6.5, -0.16);
-  card(-1, 5, -4, 11, 0.85, 0xc6e2ff, 13);
-  card(6, 2, 1, 1.65, 7, 0xf1f7ff, 6, 0.18);
-  card(-6, 1, 4, 1.35, 6, 0xffdbac, 6, -0.12);
-  // Low returns keep the header bends legible below the cylinder banks.
-  card(0, 0.6, 7, 10, 0.52, 0xffdfb7, 6);
-  card(2, -2.8, -5, 9, 0.68, 0xc1dbff, 2.6);
-  card(-5, -1.8, -2, 0.68, 6, 0xffdfa9, 5);
-  const original = scene.environment,
-    generator = new T.PMREMGenerator(renderer);
-  const softboxes = generator.fromScene(room, 0.016).texture;
+  card(-2, 6, -4, 11, 1, 0xd1e4ff, 17);
+  card(1, 6, 2, 9, 1.45, 0xfff7ee, 6.1);
+  card(5, 2, -3, 0.75, 7, 0xffd5ad, 7);
+  card(-6, 2, 2, 1, 6, 0xbde0ff, 9);
+  card(0, 1, 7, 8, 0.6, 0xfff0d5, 5);
   // Narrow neutral reflectors and low bounce recover the cylindrical silhouettes.
   card(-1, 0.4, -6, 9.6, 0.48, 0xe5efff, 4.4);
   card(0, -4, 2, 9, 1.45, 0xf1ede8, 0.82);
@@ -154,7 +151,7 @@ export function studio(scene, renderer) {
     activeTheme = value;
     setTheme(value);
     const black = value === "obsidian";
-    renderer.toneMapping = black ? T.ACESFilmicToneMapping : T.AgXToneMapping;
+    renderer.toneMapping = T.AgXToneMapping;
     scene.environment = black
       ? sectionMix >= 0.5
         ? sectionBoxes
@@ -164,16 +161,16 @@ export function studio(scene, renderer) {
     floor.visible = !black;
     orange.visible = !black;
     if (black) scene.background = dark.sky;
-    key.intensity = black ? 1.17 : 2.85;
-    rim.intensity = black ? 3.1 : 4;
-    scene.environmentIntensity = black
-      ? 1.04 + (0.87 - 1.04) * sectionMix
-      : 0.64;
+    key.position.set(black ? -8 : 5, black ? 16 : 11, black ? 12 : 4);
+    rim.position.set(black ? 2 : -4, black ? 4 : 6, -6);
+    key.intensity = black ? 2.3 : 2.85;
+    rim.intensity = black ? 7.2 - 2.6 * sectionMix : 4;
+    scene.environmentIntensity = black ? 0.92 - 0.035 * sectionMix : 0.64;
     if (black) {
-      renderer.toneMappingExposure = 0.83;
+      renderer.toneMappingExposure = 1.54 - 0.32 * sectionMix;
       key.color.lerpColors(keyBase, keyCut, sectionMix);
       rim.color.lerpColors(rimBase, rimCut, sectionMix);
-      scene.environmentRotation.y = 1.36 + (1.23 - 1.36) * sectionMix;
+      scene.environmentRotation.y = 0.32 + 0.63 * sectionMix;
       return;
     }
     renderer.toneMappingExposure = value === "gallery" ? 0.94 : 0.98;
@@ -186,26 +183,34 @@ export function studio(scene, renderer) {
   theme("obsidian");
   const position = (e) => {
     const descent = 2.9 * T.MathUtils.smootherstep(e * lastStep, 9, 10);
-    dark.floor.position.y = -1.98 - e * 1.73 - descent;
+    dark.floor.position.y = -1.65 - e * 1.73 - descent;
     floor.position.y = -1.67 - e * 1.65 - descent;
     floor.scale.setScalar(1 + e * 0.46);
   };
   return {
     position,
+    get dark() {
+      return activeTheme === "obsidian";
+    },
     theme,
     section(on) {
       if (sectioned === on) return;
       sectioned = on;
+      sectionGoal = on ? 1 : 0;
       if (noMotion()) {
         sectionMix = on ? 1 : 0;
         theme(activeTheme);
         return;
       }
       sectionFrom = sectionMix;
-      sectionGoal = on ? 1 : 0;
       sectionStart = performance.now();
     },
-    tick(time) {
+    tick(time, travel) {
+      if (travel !== undefined) {
+        sectionMix = T.MathUtils.smootherstep(travel, 0.26, 0.8);
+        theme(activeTheme);
+        return;
+      }
       if (sectionMix === sectionGoal) return;
       const k = Math.min(1, (time - sectionStart) / 620);
       sectionMix =
@@ -213,7 +218,7 @@ export function studio(scene, renderer) {
         (sectionGoal - sectionFrom) * T.MathUtils.smootherstep(k, 0, 1);
       theme(activeTheme);
     },
-    light(time, angle, signature) {
+    light(time, angle, signature, quality) {
       const state = activeTheme + signature;
       // The key is fixed in world space. Camera motion alone does not move a shadow.
       if (shadowState !== state || Math.abs(angle - shadowAngle) >= 1.25) {
@@ -221,7 +226,7 @@ export function studio(scene, renderer) {
         shadowState = state;
         renderer.shadowMap.needsUpdate = true;
       }
-      dark.prepare(time, state);
+      dark.prepare(time, state, quality, sectionMix);
       if (!dark.sweep.visible) return;
       dark.sweep.target.position.set(Math.sin(time * 0.00055) * 6, 2, 0);
       dark.sweep.position.x = Math.cos(time * 0.00055) * 6;

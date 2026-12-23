@@ -180,7 +180,10 @@ function showGallery(key, live) {
     if (from !== "home") byId(from + "Link").focus({ preventScroll: true });
     return;
   }
-  const focus = () => byId("question").focus({ preventScroll: true });
+  const focus = () => {
+    byId("question").focus({ preventScroll: true });
+    prime(key);
+  };
   if (!live && from !== "home" && from !== key) {
     playMatch(key, () => displayScene(key), focus);
   } else {
@@ -189,6 +192,10 @@ function showGallery(key, live) {
   }
 }
 document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && viewer.classList.contains("crossing")) {
+    viewer.querySelector("iframe")?.contentWindow.atomSkipTravel?.();
+    return;
+  }
   if (
     ev.key === "Escape" &&
     !gallery.hidden &&
@@ -221,9 +228,9 @@ function wireNavigation(doc, key) {
  #modelNav button+button{padding-left:14px;border-left:1px solid #ffffff37;color:#c4cdd4;font-size:13px}
  #modelNav button:hover{color:#f7bd8e}
  #modelNav svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.7;fill:none}
- @media(max-width:1099px){#modelNav strong{display:none!important}}
- @media(max-width:850px){#modelNav{gap:8px}#modelNav button,#modelNav button+button{font-size:12px;gap:3px;padding-block:3px}#modelNav button+button{padding-left:8px}}
- @media(max-width:355px){#modelNav button+button{display:none}}
+ @media(max-width:1290px){#modelNav strong{display:none!important}}
+ @media(max-width:1000px){#modelNav{gap:8px}#modelNav button,#modelNav button+button{font-size:12px;gap:3px;padding-block:3px}#modelNav button+button{padding-left:8px}}
+ @media(max-width:355px){#modelNav button:last-child{display:none}}
  `;
   doc.head.append(css);
   function control(target, text, icon, title) {
@@ -241,6 +248,7 @@ function wireNavigation(doc, key) {
     '<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h6v6h-6z"/></svg>',
     "返回模型库",
   );
+  control("show-" + key, "详情", "", "回到模型详情");
   control(
     other,
     other.toUpperCase() + " →",
@@ -312,10 +320,105 @@ video.onended = () => {
     if (video.ended) finish();
   };
 };
+// Prime only the selected model once the detail view has settled. The child
+// suspends its frame loop after the first draw until the user commits.
+let warmTimer,
+  prepared = null,
+  leaving = false;
+function makeFrame(key) {
+  const frame = document.createElement("iframe");
+  frame.title = models[key].label;
+  frame.allowFullscreen = true;
+  if (pages) frame.srcdoc = pages[key];
+  else frame.src = models[key].path;
+  return frame;
+}
+function prime(key) {
+  clearTimeout(warmTimer);
+  if (reduced.matches || navigator.connection?.saveData) return;
+  warmTimer = setTimeout(() => {
+    if (
+      location.hash !== "#show-" + key ||
+      document.hidden ||
+      current ||
+      prepared ||
+      match.open ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    const frame = makeFrame(key);
+    prepared = { frame, key };
+    frame.dataset.warm = "";
+    frame.onload = () => (frame.dataset.loaded = "");
+    viewer.inert = true;
+    viewer.hidden = false;
+    viewer.append(frame);
+  }, 2100);
+}
+function plateBounds(key) {
+  return gallery
+    .querySelector(key === "v12" ? ".engine img" : ".watch img")
+    .getBoundingClientRect();
+}
+function returnDetail(key, frame) {
+  leaving = true;
+  viewer.inert = true;
+  viewer.classList.add("crossing");
+  gallery.hidden = false;
+  gallery.inert = true;
+  gallery.classList.add("preparing");
+  gallery.dataset.scene = key;
+  const doc = frame.contentDocument;
+  const lab = doc.body.matches(".inLab,.crowning");
+  const finish = () => {
+    if (!frame.isConnected || !leaving) return;
+    leaving = false;
+    current = null;
+    mount("show-" + key);
+  };
+  const dissolve = () => {
+    if (!frame.isConnected || !leaving) return;
+    const fade = frame.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 285,
+      fill: "forwards",
+    });
+    fade.onfinish = finish;
+  };
+  // An arbitrary exploded or isolated pose cannot safely retrace a full
+  // assembly. Dissolve those views to the exhibit instead of snapping parts.
+  if (
+    (doc.querySelector("#view[data-links='false']") && !lab) ||
+    doc.querySelector(
+      "#procedure:not([hidden]),#view:not([data-t='0']),#inspection:not([hidden]),dialog[open]",
+    ) ||
+    doc.body.matches(".comparing") ||
+    (doc.body.matches(".sectioned") && !lab)
+  ) {
+    dissolve();
+  } else {
+    frame.contentWindow.atomTravel(plateBounds(key), true, lab, (state) => {
+      if (state === "done") dissolve();
+    });
+  }
+  setTimeout(finish, 4600);
+}
 function route() {
   stopMatch?.(true);
   if (intro.open) finish();
+  clearTimeout(warmTimer);
   const key = location.hash.slice(1);
+  const frame = viewer.querySelector("iframe");
+  if (
+    current &&
+    key === "show-" + current &&
+    !reduced.matches &&
+    !viewer.inert &&
+    frame?.contentWindow.atomTravel
+  ) {
+    returnDetail(current, frame);
+    return;
+  }
+  leaving = false;
   if (current && current !== key && Object.hasOwn(models, key) && !transfer) {
     // Replace the outgoing WebGL document under the macro shot so its last
     // frame cannot flash back into view as the movie fades.
@@ -333,7 +436,10 @@ function route() {
 function mount(key) {
   // One document at a time, so a hidden model cannot keep running a render loop.
   viewer.inert = true;
-  viewer.replaceChildren();
+  const cached = prepared?.key === key ? prepared.frame : null;
+  prepared = null;
+  viewer.classList.remove("crossing");
+  if (!cached) viewer.replaceChildren();
   if (!Object.hasOwn(models, key)) {
     viewer.hidden = loading.hidden = true;
     gallery.inert = false;
@@ -344,6 +450,8 @@ function mount(key) {
     current = null;
     return;
   }
+  const fromDetail =
+    !current && gallery.dataset.scene === key && !gallery.hidden;
   current = key;
   const exercise = practice;
   practice = null;
@@ -359,9 +467,10 @@ function mount(key) {
   gallery.hidden = false;
   viewer.hidden = loading.hidden = false;
   statusLine.textContent = "正在载入 " + model.label;
-  const frame = document.createElement("iframe");
-  frame.title = model.label;
-  frame.allowFullscreen = true;
+  const frame = cached || makeFrame(key);
+  delete frame.dataset.warm;
+  const transition =
+    fromDetail && !reduced.matches && action !== "demo" && !exercise && !topic;
   const fail = () => {
     if (frame.isConnected)
       statusLine.textContent = "模型未能载入，请检查 WebGL 2 支持后重试";
@@ -376,20 +485,44 @@ function mount(key) {
     function ready() {
       if (!frame.isConnected) return;
       if (doc.getElementById(key === "m01" ? "loading" : "error")?.hidden) {
-        viewer.inert = false;
-        gallery.hidden = true;
-        gallery.inert = false;
-        gallery.classList.remove("preparing");
-        loading.hidden = true;
-        if (!reduced.matches)
-          viewer.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 220 });
-        frame.focus();
+        const reveal = () => {
+          if (!frame.isConnected || !viewer.inert) return;
+          viewer.inert = false;
+          viewer.classList.remove("crossing");
+          gallery.hidden = true;
+          gallery.inert = false;
+          gallery.classList.remove("preparing");
+          loading.hidden = true;
+          frame.focus();
+        };
         frame.contentWindow.atomTransfer = (topic) => {
           if (!frame.isConnected || !["power", "rhythm"].includes(topic))
             return;
           transfer = { topic, to: key === "m01" ? "v12" : "m01" };
           location.hash = transfer.to;
         };
+        if (transition && frame.contentWindow.atomTravel) {
+          frame.contentWindow.atomTravel(
+            plateBounds(key),
+            false,
+            action === "lab",
+            (state) => {
+              if (!frame.isConnected) return;
+              if (state === "ready") {
+                loading.hidden = true;
+                viewer.classList.add("crossing");
+                frame.animate([{ opacity: 0 }, { opacity: 1 }], {
+                  duration: 295,
+                  easing: "ease-in-out",
+                });
+              } else reveal();
+            },
+          );
+        } else {
+          reveal();
+          if (!reduced.matches)
+            viewer.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 });
+        }
         if (topic) frame.contentWindow.atomStudy(topic);
         if (action === "lab")
           doc.getElementById(key === "v12" ? "lab" : "enterCrown").click();
@@ -417,9 +550,8 @@ function mount(key) {
     }
     ready();
   };
-  if (pages) frame.srcdoc = pages[key];
-  else frame.src = model.path;
-  viewer.append(frame);
+  if (!cached) viewer.append(frame);
+  else if (frame.hasAttribute("data-loaded")) frame.onload();
 }
 window.addEventListener("hashchange", route);
 route();

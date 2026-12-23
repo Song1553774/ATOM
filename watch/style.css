@@ -981,3 +981,71 @@ body.crowning #strap {visibility:hidden}
   #enterCrown {padding-inline:4px}
   #labDock button {font-size:11px}
 }
+
+/* Dark warm studio, with restrained light behind the case. */
+#view {
+  background: transparent;
+}
+body {
+  min-height: 100dvh;
+  background: #08090c;
+}
+body:before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 19% 4% at 60% 87%, #9c592b3d, transparent),
+    radial-gradient(ellipse 24% 61% at 70% 12%, #ab754938, transparent),
+    radial-gradient(
+      ellipse 47% 64% at 57% 45%,
+      #563829 0%,
+      #231915 42%,
+      #08090c 91%
+    );
+}
+body:is(.wide, .crowning):before {
+  background: radial-gradient(ellipse at 55% 45%, #30231c, #0a0b0f 76%);
+}
+@media (min-width: 851px) and (min-height: 550px) {
+  header {
+    background: linear-gradient(#07090ced, #09090aa1);
+    border-color: #ffe7bd18;
+  }
+  footer {
+    left: 3.5%;
+    right: 3.5%;
+    bottom: 2.4%;
+    padding: 13px 1.5%;
+    border: 1px solid #fee1bf24;
+    border-radius: 12px;
+    background: #100f0ee3;
+  }
+  aside h1 {
+    font:
+      600 clamp(44px, 5vw, 76px) / 1 Bahnschrift,
+      "Segoe UI",
+      sans-serif;
+    letter-spacing: -0.02em;
+  }
+  aside h2 {
+    font-size: clamp(18px, 1.6vw, 26px);
+  }
+}
+#lessonBox,
+#labDock {
+  border-color: #ffdbac33;
+  background: linear-gradient(135deg, #1a1918f5, #0b0f14f7);
+}
+body[data-travel] :is(header, footer, aside, #partsKey, #crownLab),
+body.detail[data-travel] #status {
+  transition: none;
+  pointer-events: none;
+  opacity: var(--controls, 0);
+}
+body[data-travel] #view {
+  mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
+}
+body[data-travel] :is(aside, #crownLab, footer) {
+  opacity: var(--panels, 0);
+}

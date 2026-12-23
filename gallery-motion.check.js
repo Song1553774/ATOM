@@ -19,7 +19,10 @@ try {
     await page.evaluate(async () => {
       await Promise.allSettled(document.getAnimations().map((a) => a.finished));
     });
-    assert.equal(await page.locator("iframe").count(), 0);
+    assert.equal(await page.locator("iframe:not([data-warm])").count(), 0);
+    assert.ok(
+      (await page.locator("iframe").count()) <= (key === "home" ? 0 : 1),
+    );
   };
   const shot = async (key) =>
     page.screenshot({ path: "dist/exhibit-" + key + ".jpg", quality: 95 });
@@ -75,6 +78,7 @@ try {
   console.log("Both matches, history, return and skip passed");
   await page.click("#begin");
   await model.locator("#labDock").waitFor({ timeout: 60000 });
+  await page.locator("#viewer:not([inert])").waitFor();
   await model.locator("#wholeTurn").click();
   await model
     .locator('#crownLab[data-turns="1"]')

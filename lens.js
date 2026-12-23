@@ -4,7 +4,7 @@ import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 
 // Use the original surface depth, before display conversion. All scene units
 // and focus distances use camera space, including at non-default zoom.
-export function lens(renderer, scene, camera, film = false) {
+export function lens(renderer, scene, camera, film = false, watch = false) {
   const size = new T.Vector2();
   const depth = new T.DepthTexture(1, 1);
   const hdr = renderer.extensions.has("EXT_color_buffer_float");
@@ -22,8 +22,15 @@ export function lens(renderer, scene, camera, film = false) {
     focus: { value: 10 },
     aperture: { value: 0 },
 
+    quality: { value: 2 },
+    reflection: { value: 0 },
+    center: { value: new T.Vector2() },
     halfFrustum: { value: new T.Vector2() },
-    clip: { value: new T.Vector2(camera.near, camera.far) },
+    clip: {
+      value: new T.Vector2(camera.near, camera.far).multiplyScalar(
+        watch ? 0.1 : 1,
+      ),
+    },
   };
   const lightSize = new T.Vector2();
   const light = new T.WebGLRenderTarget(1, 1, {
@@ -36,7 +43,8 @@ export function lens(renderer, scene, camera, film = false) {
  void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`;
   const shared = ` varying vec2 coord;
  uniform sampler2D image,depth;
- uniform vec2 resolution,clip,halfFrustum;
+ uniform vec2 resolution,clip,halfFrustum,center;
+ uniform float quality,reflection;
 
  uniform float focus,aperture;
  float distanceAt(vec2 uv){
@@ -56,7 +64,7 @@ export function lens(renderer, scene, camera, film = false) {
         `// Reconstruct view-space points from the same depth attachment used for focus.
 // Use the nearer neighbour on each axis to avoid crossing the silhouette.
 vec3 viewPoint(vec2 uv, float z){
-  return vec3((uv*2.-1.)*halfFrustum*z,-z);
+  return vec3((uv*2.-1.+center)*halfFrustum*z,-z);
 }
 vec3 offsetTo(vec2 uv,vec3 p){
   return viewPoint(uv,distanceAt(uv))-p;
@@ -70,7 +78,7 @@ ${transport}
      float z=distanceAt(coord);
      float blur=min(.014,aperture*abs(1./focus-1./z));
      float gloss=clamp((1.-texture2D(image,coord).a)/.86,0.,1.);
-     gl_FragColor=illuminate(z,1./resolution,gloss,blur);
+     gl_FragColor=illuminate(z,1./resolution,quality>1.5?gloss:0.,blur);
    }`,
     }),
   );
@@ -85,7 +93,7 @@ ${transport}
       depthTest: false,
       depthWrite: false,
       premultipliedAlpha: film,
-      defines: film ? { FILM: 1 } : {},
+      defines: film ? { FILM: 1 } : watch ? { WATCH: 1 } : {},
       fragmentShader:
         shared +
         `
@@ -128,7 +136,7 @@ ${transport}
  color/=weight;
 
  // Bilateral reconstruction. A bright reflection must not leak across a foreground edge.
- if(z<52.){
+ if(z<52. && quality>.5){
    vec2 grid=coord*lightSize-.5;
    vec2 cell=floor(grid+.5);
    vec4 lighting=vec4(0.);
@@ -156,10 +164,39 @@ ${transport}
  coverage=clamp(coverage/weight+dot(glow,vec3(.32)),0.,1.);
  gl_FragColor=vec4(color+glow,coverage);
  #else
+
+ // Small diffusion kernel, only on bright metal. Keep text and picking crisp.
+ if (quality>1.5 && z<52.) {
+   vec3 spill=vec3(0.);
+   for(int i=0;i<6;i++){
+     vec2 tap=vec2(cos(float(i)*1.0472),sin(float(i)*1.0472));
+     spill+=max(texture2D(image,coord+tap*pixel*3.).rgb-.55,0.);
+   }
+   color+=min(spill,vec3(6.))*.012;
+ }
  gl_FragColor=vec4(color,1.);
+ #ifdef WATCH
+ // Preserve the CSS studio behind the transparent watch. A vertically
+ // diffused reflection samples the live bracelet, never the overlay UI.
+ if(z>=clip.y*.995 && surface.a<.002){
+   float y=reflection-coord.y;
+   vec3 floorLight=vec3(0.);
+   if(y>0. && reflection>0.){
+     for(int i=-4;i<=4;i++){
+       float k=float(i);
+       vec2 uv=vec2(coord.x+.001*k,reflection+y*.87+k*.012);
+       floorLight+=min(texture2D(image,uv).rgb,vec3(1.))*max(0.,5.-abs(k))*.04;
+     }
+   }
+   gl_FragColor=vec4(floorLight*.27,.45*(1.-smoothstep(.0,.135,abs(y)))*step(.002,y)*step(.001,reflection));
+ }
+ #endif
  #endif
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
+ #ifdef WATCH
+ gl_FragColor.rgb*=gl_FragColor.a;
+ #endif
  #ifdef FILM
  #include <premultiplied_alpha_fragment>
  #endif
@@ -167,13 +204,23 @@ ${transport}
    }`,
     }),
   );
-  return (focus, aperture, closeInspection = false) => {
-    const projection = camera.projectionMatrix.elements;
+  return (
+    focus,
+    aperture,
+    closeInspection = false,
+    quality = 2,
+    reflection = 0,
+    view = camera,
+  ) => {
+    uniforms.quality.value = quality;
+    uniforms.reflection.value = reflection;
+    const projection = view.projectionMatrix.elements;
+    uniforms.center.value.set(projection[8], projection[9]);
     uniforms.halfFrustum.value.set(1 / projection[0], 1 / projection[5]);
     renderer.getDrawingBufferSize(size);
     target.setSize(size.x, size.y);
     const scale = Math.min(
-      closeInspection ? 0.75 : 0.625,
+      quality === 1 ? 0.4 : closeInspection ? 0.75 : 0.625,
       Math.sqrt(1000000 / (size.x * size.y)),
     );
     lightSize.copy(size).multiplyScalar(scale).ceil();
@@ -181,9 +228,11 @@ ${transport}
     uniforms.focus.value = focus;
     uniforms.aperture.value = aperture;
     renderer.setRenderTarget(target);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(light);
-    gather.render(renderer);
+    renderer.render(scene, view);
+    if (quality > 0) {
+      renderer.setRenderTarget(light);
+      gather.render(renderer);
+    }
     renderer.setRenderTarget(null);
     quad.render(renderer);
   };

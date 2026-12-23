@@ -1,3 +1,6 @@
+import { liveStage, renderBudget, holdPreview } from "../live-stage.js";
+import { lens } from "../lens.js";
+import { encodeReflectance } from "../lighting.js";
 import { mountAcademy } from "../academy-ui.js";
 import { director } from "./director.js";
 import { stages, returning } from "./context.js";
@@ -25,6 +28,8 @@ const r = new T.WebGLRenderer({
   powerPreference: "high-performance",
 });
 studio(scene, r);
+const budget = renderBudget(r),
+  journey = liveStage(cam, canvas, true);
 useCrystalReflection(m.glass);
 const controls = new OrbitControls(cam, canvas);
 controls.enablePan = false;
@@ -35,8 +40,12 @@ const world = group(scene),
   body = makeCase(head),
   cal = calibre(head),
   band = bracelet(world);
-m.mark.emissive.setHex(0x494337);
-markLayers(body,cal);
+m.mark.emissive.setHex(0x5e503a);
+markLayers(body, cal);
+world.traverse((o) => {
+  if (o.isMesh) encodeReflectance(o.material);
+});
+const expose = lens(r, scene, cam, false, true);
 const sync = batch(head),
   reduce = matchMedia("(prefers-reduced-motion:reduce)");
 const slider = $("#progress"),
@@ -80,7 +89,10 @@ const closeups = {
 };
 function layout() {
   const p = pose(progress);
-  band(p, hasBand && progress < 0.29);
+  if (journey.lab) {
+    const unfasten = pose(0.29 * ease(journey.progress, 0.11, 0.68));
+    band(unfasten, unfasten.detach < 1);
+  } else band(p, hasBand && progress < 0.29);
   body.crown.position.x = 16 * p.crown + 1.55 * lab.state.pull;
   body.crown.rotation.x = -2 * Math.PI * lab.state.turns;
   body.crown.position.y = -24 * p.plates;
@@ -121,12 +133,24 @@ function layout() {
         ? T.MathUtils.lerp(from.roll, roll, ease(tween, 0, 1))
         : roll;
   }
+  if (journey.active)
+    world.rotation.z = T.MathUtils.lerp(
+      -0.55,
+      world.rotation.z,
+      ease(journey.progress, 0.13, 0.84),
+    );
   r.shadowMap.needsUpdate = true;
   // Narrow moving reflection on the crystal, held steady during the screw close-up.
   const sweep = ease(progress, 0.32, 0.49) * (1 - ease(progress, 0.49, 0.61));
   scene.environmentRotation.y =
-    1.29 + 0.88 * p.detach + 0.35 * p.plates + 0.24 * sweep;
-  scene.environmentIntensity = 1.1 + 0.22 * ease(progress, 0.53, 0.64);
+    0.32 +
+    (lab.active
+      ? 0.33 * (journey.lab ? ease(journey.progress, 0.18, 0.85) : 1)
+      : 0) +
+    0.88 * p.detach +
+    0.35 * p.plates +
+    0.24 * sweep;
+  scene.environmentIntensity = 0.83 + 0.18 * ease(progress, 0.53, 0.64);
 }
 function ui() {
   const detail = progress > 0 || mode !== "auto" || film || outro > 0;
@@ -234,7 +258,7 @@ function framing() {
   const moving = hasBand ? ease(t, 0, 0.16) : 0;
   const angled = ease(t, 0.3, 0.72);
   const across = Math.max(1, 1.18 / cam.aspect);
-  const hero = hasBand ? 107 : 73;
+  const hero = hasBand ? (window.frameElement && !phone ? 118 : 107) : 73;
   const base =
     hero + (260 - hero) * moving - (260 - 74) * moving * ease(t, 0.177, 0.31);
   const size =
@@ -298,7 +322,13 @@ function setCamera() {
     innerWidth,
     innerHeight,
     -innerWidth * viewX,
-    lab.active ? (mobile()&&cam.aspect<1.2?-0.127:0.035)*innerHeight : mobile() ? -innerHeight * 0.035 : 0,
+    lab.active
+      ? (mobile() && cam.aspect < 1.2 ? -0.127 : 0.035) * innerHeight
+      : mobile()
+        ? -innerHeight * 0.035
+        : window.frameElement && mode === "auto" && hasBand && progress === 0
+          ? innerHeight * 0.034
+          : 0,
     innerWidth,
     innerHeight,
   );
@@ -458,13 +488,7 @@ controls.addEventListener("change", () => {
 });
 window.onresize = () => {
   cam.aspect = innerWidth / innerHeight;
-  r.setPixelRatio(
-    Math.min(
-      Math.max(1.22, devicePixelRatio),
-      Math.sqrt(3200000 / (innerWidth * innerHeight)),
-    ),
-  );
-  r.setSize(innerWidth, innerHeight, false);
+  budget.resize(innerWidth, innerHeight);
   if (manual) {
     cam.setViewOffset(innerWidth, innerHeight, -innerWidth * viewX, mobile() ? -0.035 * innerHeight : 0, innerWidth, innerHeight);
   }
@@ -473,10 +497,22 @@ window.onresize = () => {
 window.onresize();
 let lastTick = -1, repaint = false;
 function frame(now) {
-  const elapsed = Math.max(0, (now - last) / 1000),
+  const elapsed = window.frameElement?.hasAttribute("data-warm")
+      ? 0
+      : Math.max(0, (now - last) / 1000),
     dt = Math.min(0.2, elapsed);
   last = now;
+  if (
+    $("#loading").hidden &&
+    holdPreview((t) => {
+      last = t;
+      frame(t);
+    })
+  )
+    return;
   requestAnimationFrame(frame);
+  journey.tick(now);
+  if (journey.active) dirty = true;
   if (detailMove) advanceDetail(dt);
   demo.advance(dt);
   if (!demo.paused) {
@@ -545,11 +581,45 @@ function frame(now) {
     lastTick = time;
   }
   sync(dirty);
+  // Cue the real crown briefly before the experiment controls take over.
+  const cue =
+    journey.lab &&
+    !journey.reverse &&
+    journey.progress > 0.62 &&
+    journey.progress < 0.97;
+  if (cue !== crownCue) {
+    crownCue = cue;
+    if (!inspector.active && !demo.active)
+      demo.preview(cue ? "crown" : null, body.crown);
+  }
   demo.update(progress, reverse, mode, hasBand);
   cam.updateMatrixWorld();
-  inspector.update(dirty, mobile() || ["side", "link", "clasp", "balance", "gear", "power"].includes(mode)
-    || (manual && cam.position.distanceTo(controls.target) < 100), progress > 0);
-  r.render(scene, guideCamera());
+  inspector.update(
+    dirty,
+    mobile() ||
+      ["side", "link", "clasp", "balance", "gear", "power"].includes(mode) ||
+      (manual && cam.position.distanceTo(controls.target) < 100),
+    progress > 0,
+  );
+  budget.sample(now);
+  journey.before();
+  const renderCam = guideCamera();
+  const distance = cam.position.distanceTo(controls.target) * 0.1;
+  const gleam =
+    mode === "auto" && hasBand && !manual && progress === 0 && !lab.active;
+  expose(
+    distance,
+    mode === "balance" || mode === "gear" ? 0.002 : 0,
+    progress > 0,
+    budget.level,
+    gleam && budget.level > 0
+      ? window.frameElement && !mobile()
+        ? 0.18
+        : 0.132
+      : 0,
+    renderCam,
+  );
+  journey.after();
   dirty = false;
   $("#loading").hidden = true;
   canvas.dataset.state =
@@ -632,6 +702,7 @@ const demo = director(scene, picking, {
   },
 });
 const inspector = inspection(cam, picking, demo, openGuide, zoomPart);
+let crownCue = false;
 const crownPoint = V();
 const lab = installCrown({
   canvas,
