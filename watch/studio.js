@@ -176,25 +176,21 @@ function finishPerlage(color, roughness, metalness, cx, cy, radius, cell) {
  vec2 pp=vStock.xy;
  float dx=${cell};
  float dy=${cell}*.866;
- float row=floor(pp.y/dy);
- vec2 offs=vec2(dx*.5,0.)*mod(row,2.);
- vec2 q=pp-offs;
- vec2 gq=floor(q/vec2(dx,dy));
- vec2 o0=gq*vec2(dx,dy)+offs;
- float r0=length(pp-o0);
- float rowA=row-1.;
- vec2 offsA=vec2(dx*.5,0.)*mod(rowA,2.);
- vec2 gA=floor((pp-offsA)/vec2(dx,dy));
- vec2 oA=gA*vec2(dx,dy)+offsA;
- float rA=length(pp-oA);
- float rowB=row+1.;
- vec2 offsB=vec2(dx*.5,0.)*mod(rowB,2.);
- vec2 gB=floor((pp-offsB)/vec2(dx,dy));
- vec2 oB=gB*vec2(dx,dy)+offsB;
- float rB=length(pp-oB);
- vec2 cc=r0<rA?o0:oA;
- float rr=min(r0,rA);
- if(rB<rr){rr=rB;cc=oB;}
+ // TASK-017: true hex packing — nearest circle centre among the current row
+ // and both adjacent rows, each row keeping its own Y and half-cell X offset
+ // (the old code kept neighbour rows at the current row's Y, which left
+ // repeated vertical seams and unclear overlap arcs).
+ float row0=round(pp.y/dy);
+ float rr=1e4;
+ vec2 cc=vec2(0.);
+ for(int kr=-1;kr<=1;kr++){
+   float rw=row0+float(kr);
+   float ox=dx*.5*mod(rw,2.);
+   float ox2=round((pp.x-ox)/dx)*dx+ox;
+   vec2 o=vec2(ox2,rw*dy);
+   float d=length(pp-o);
+   if(d<rr){rr=d;cc=o;}
+ }
  float dotR=${cell}*.72;
  float disc=1.-smoothstep(dotR-.03,dotR+.03,rr);
  float ang=atan(cc.y-pp.y,cc.x-pp.x)+.75;
@@ -203,7 +199,9 @@ function finishPerlage(color, roughness, metalness, cx, cy, radius, cell) {
  float region=1.-smoothstep(${radius},${radius}+1.6,length(pp-vec2(${cx},${cy})));
  float front=smoothstep(.3,.7,vON.z);
  float guard=1.-smoothstep(1.1,8.5,fwidth(pp).x*55.);
- float perlage=per*region*front*guard;
+ // keep the balance-window edge clear of the scales
+ float win=smoothstep(5.14,5.74,length(pp-vec2(-10.44,-1.37)));
+ float perlage=per*region*front*guard*win;
  roughnessFactor=clamp(roughnessFactor+perlage*.055,.1,.62);
  diffuseColor.rgb*=1.+perlage*.04;
 `,

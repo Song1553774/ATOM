@@ -157,8 +157,9 @@ export function wheel(p, r, n, z, pinion = false, escape = false, mat, rim, dres
     }
     ring(p, rim || m.pale, outer + 0.12, outer + 0.035, z + 0.155, 0.026, 0.008);
   }
-  plate(p, face, s, z, 0.31, 0.018);
+  const faceMesh = plate(p, face, s, z, 0.31, 0.018);
   if (dress) dress(p, { s, z, inner, outer, face });
+  return faceMesh;
 }
 export function text(p, txt, x, y, z, w, h, color = "#f0eee3") {
   const c = document.createElement("canvas");

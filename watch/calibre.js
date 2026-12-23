@@ -15,7 +15,14 @@ import {
   radial,
 } from "./parts.js";
 import { train, rate } from "./motion.js";
-import { slotScrew, jewelBearing, linedBridge, giltEscapeWheel } from "./sample.js";
+import {
+  slotScrew,
+  jewelBearing,
+  linedBridge,
+  linedBridgePair,
+  giltEscapeWheel,
+  giltWheel,
+} from "./sample.js";
 
 function hand(p, length, width, z) {
   const g = group(p, 0, 0, z);
@@ -185,7 +192,7 @@ export function calibre(root) {
       giltEscapeWheel(g, t.r, t.teeth, 0);
       g.userData.sample = "gilt";
     } else {
-      wheel(g, t.r, t.teeth, 0, false, false);
+      giltWheel(g, t.r, t.teeth, 0);
     }
     if (i) wheel(g, t.pin, t.leaves, -0.47, true);
     if (i === 0) {
@@ -236,9 +243,7 @@ export function calibre(root) {
   // Open bridges: perimeter chamfer and satin face are separate reflectors.
   ring(bridges, m.bridge, 18.32, 16.52, 1.44, 1.25, 0.1);
   function bridge(a) {
-    const sh = shape(a);
-    plate(bridges, m.smoke, sh, 1.49, 0.78, 0.13);
-    plate(bridges, m.bridge, sh, 1.881, 0.105, 0.026);
+    linedBridgePair(bridges, a);
   }
   bridge([
     [-12.65, 11.12],
@@ -285,11 +290,20 @@ export function calibre(root) {
     [-5.66, -9.53],
     [-9.3, -9.33],
   ]);
-  for (const { x, y } of train)
+  for (const [i, { x, y }] of train.entries())
     if (y !== -10) {
       if (x === -5.9 && y === -10.7)
         jewelBearing(bridges, rotors[4], x, y, 1.99, 0.74);
-      else bearing(bridges, x, y, 1.99, 0.74);
+      else if (i === 1)
+        jewelBearing(bridges, null, x, y, 1.99, 0.74, {
+          mark: false,
+          pivot: "none",
+        });
+      else
+        jewelBearing(bridges, rotors[i], x, y, 1.99, 0.74, {
+          mark: false,
+          pivot: "arbor",
+        });
     }
   for (const [x, y] of [
     [-10.5, 12.69],
@@ -301,7 +315,7 @@ export function calibre(root) {
     const s =
       x === -10.9 && y === -10.9
         ? slotScrew(bridges, x, y, 1.99, 0.68)
-        : screw(bridges, x, y, 1.99, 0.68);
+        : slotScrew(bridges, x, y, 1.99, 0.68, { mark: false });
     ring(s, m.turn, 0.34, 0, -0.75, 1.5);
     for (let i = 0; i < 7; i++)
       ring(s, m.smoke, 0.386, 0.31, -0.19 - 0.175 * i, 0.065);
