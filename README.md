@@ -2,7 +2,7 @@
 
 **一句话定位**：一个可以完全离线运行的三维机械教学实验台。学习者不需要知道「曲柄连杆机构」这类术语，就能从一句自然语言提问出发，看到机械怎么动、自己设计对照实验、并用程序给出的读数验证结论。教学实验对象为 60° V12 四冲程发动机。
 
-**M01 机械腕表独立展示**　安装依赖后运行 `npm run build`，在 Edge 中打开 `dist/ATOM-M01.html`，点「播放拆装演示」。滑杆可停在任意拆装位置，镜头菜单可看链节、表扣和机芯。系统开启减少动态效果时直接切到目标位置。安装 Edge 的环境可运行 `npm run watch:check` 检查演示，或用 `npm run watch:export` 生成静态 `dist/ATOM-M01.glb`。详见[展示交接](docs/handoff/TASK-015.md)。
+**M01 机械腕表独立展示**　安装依赖后运行 `npm run build`，在 Edge 中打开 `dist/ATOM-M01.html`，点「播放拆装演示」。滑杆可停在任意拆装位置，镜头菜单可看链节、表扣和机芯，选择「动力路径」可依次观察发条盒至摆轮。擒纵接触和指针传动为教学示意。运行 node watch/shot-check.js 可复验运镜，导出后运行 node watch/train-check.js 可复验齿面高度与相位。系统开启减少动态效果时直接切到目标位置。安装 Edge 的环境可运行 `npm run watch:check` 检查演示，或用 `npm run watch:export` 生成静态 `dist/ATOM-M01.glb`。详见[展示交接](docs/handoff/TASK-015.md)。
 
 > 本文件是**面向评委与首次接触者**的入口。开发过程、协作规范与验收方法在 [`docs/`](docs/README.md)，不复述于此。
 
