@@ -7,8 +7,8 @@ import { encodeReflectance } from "./lighting.js";
 function reflections(renderer, warm) {
   const room = new T.Scene();
   room.background = new T.Color(0.012, 0.013, 0.017);
-  const cool = warm ? 0xc5dcff : 0x84c3ff,
-    gold = warm ? 0xffbb79 : 0xffc592;
+  const cool = warm ? 0xc5dcff : 0x9ecfff,
+    gold = warm ? 0xffcb98 : 0xffc592;
   function card(x, y, z, w, h, tint, power, angle = 0) {
     const panel = new T.Mesh(
       new T.PlaneGeometry(w, h),
@@ -22,13 +22,15 @@ function reflections(renderer, warm) {
     panel.rotateZ(angle);
     room.add(panel);
   }
-  card(-2, 6, -4, 11, 1.26, warm ? gold : cool, 30);
-  card(1, 6, 2, 9, 1.75, warm ? 0xffe1c1 : 0xfff9ef, 5.4, -0.22);
+  card(-2, 6, -4, 11, 0.81, warm ? gold : cool, 42);
+  card(1, 6, 2, 9, 1.05, warm ? 0xffe1c1 : 0xfff9ef, 6.1, -0.22);
   card(5, 2, -3, 0.75, 7, gold, 11);
-  card(-6, 2, 2, 1.25, 6, warm ? gold : cool, 13, 0.28);
+  card(-6, 2, 2, 0.76, 6, warm ? gold : cool, 13, 0.28);
   card(0, 1, 7, 8, 0.43, 0xfff3e5, 3.5, 0.4);
   card(4, -1, 4, 0.48, 6, warm ? gold : cool, 6, -0.25);
-  card(0, -4, 2, 10, 1.2, warm ? gold : cool, 0.82);
+  card(0, -4, 2, 10, 1.2, gold, 1.03);
+  card(-4, 2, -4, 0.22, 6, 0xfff0d9, 22, -0.16);
+  card(0.8, 0.24, 6, 0.14, 7, 0xfff5ed, 9, 0.32);
   card(-2, -1, -5, 8, 1, gold, 3);
   const pm = new T.PMREMGenerator(renderer);
   const env = pm.fromScene(room, 0.009).texture;
@@ -71,8 +73,11 @@ function finishSurface(mat, warm) {
  // from washing out the hairspring through the open balance window.
  float falloff=smoothstep(-.28,.02,studioPos.z);
  outgoingLight*=mix(.68,1.,falloff);
- float inCase=1.-smoothstep(1.1,1.8,length(studioPos.xy));
- outgoingLight*=mix(1.,.012,(1.-falloff)*inCase);
+ float inCase=1.-smoothstep(1.7,2.05,length(studioPos.xy));
+ outgoingLight*=mix(1.,.31,(1.-falloff)*inCase*smoothstep(-1.,-.58,studioPos.z));
+ // Keep detail in the specular reflections on the hands and bezel.
+ outgoingLight=min(outgoingLight,vec3(6.));
+
  `
           : `
  {vec2 hub=studioPos.yz-vec2(3.39,1.96);
@@ -81,11 +86,30 @@ function finishSurface(mat, warm) {
  vec2 axis=hub/max(.0001,radius);
  float turn=radius*1160.;
  float cut=(sin(turn)+.42*sin(turn*1.765))*(1.-smoothstep(1.,4.,fwidth(turn)));
- vec2 beam=normalize(vec2(.64,.74)+.5*cameraPosition.yz/max(cameraPosition.x,.1));
- float along=abs(dot(axis,beam));
- float sheen=pow(along,16.)+.54*pow(1.-along,6.);
- vec3 tint=mix(vec3(.33,.61,1.),vec3(1.,.62,.31),smoothstep(-.38,.38,axis.y));
- outgoingLight=mix(outgoingLight,(outgoingLight*.56+tint*sheen*.085*smoothstep(.14,.21,radius))*(.96+.11*cut),face); }
+ vec2 beam=normalize(vec2(.88,.24)+.6*cameraPosition.yz/max(cameraPosition.x,.1));
+ float along=clamp(abs(dot(axis,beam)),0.,1.);
+ float sheen=pow(along,30.)+.73*pow(max(0.,1.-along),10.);
+ vec3 tint=mix(vec3(1.,.65,.35),vec3(.41,.66,1.),smoothstep(-.38,.38,axis.y));
+ float machined=(smoothstep(.17,.19,radius)-smoothstep(.33,.35,radius)) + smoothstep(.57,.61,radius);
+ float fastener=smoothstep(.223,.246,radius)*(1.-smoothstep(.321,.33,radius))*smoothstep(5.428,5.44,studioPos.x);
+ vec3 milled=outgoingLight*(.32+.52*fastener) + tint*sheen*(.025+.69*machined)*(1.-.99*fastener);
+ outgoingLight=mix(outgoingLight,milled*(.915+.245*cut),face);
+ // Negative fill behind the wheel and below the polished trumpet lips.
+ float flag=smoothstep(5.18,5.31,studioPos.x);
+ float closeUp=1.-smoothstep(4.,12.,length(cameraPosition-vec3(5.58,3.39,1.96)));
+ outgoingLight*=mix(1.,.24+.76*flag,closeUp);
+ outgoingLight*=mix(vec3(1.),vec3(1.5,1.,.63),closeUp*(1.-flag)*smoothstep(-1.,1.,1.96-studioPos.z));
+ outgoingLight+=closeUp*(1.-flag)*vec3(.09,.21,.32)*pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),5.);
+ float lift=smoothstep(4.42,5.23,studioPos.y);
+ float macro=1.-smoothstep(4.,12.,distance(cameraPosition,vec3(0.,5.,1.3)));
+ float grain=sin(1517.*studioPos.y)*.053*(1.-smoothstep(.9,4.,fwidth(1517.*studioPos.y)));
+ outgoingLight*=mix(vec3(1.),vec3(.51,.43,.39)*(.25+.45*lift+grain),macro*(1.-closeUp));
+ float grazing=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),4.);
+ outgoingLight+=vec3(.86,.91,1.)*grazing*lift*(.6+macro*1.25);
+ float lid=smoothstep(1.7,2.3,abs(studioPos.z))*smoothstep(1.,2.,studioPos.y);
+ outgoingLight*=mix(vec3(1.),vec3(.50,.43,.36),lid);
+ outgoingLight*=mix(vec3(1.),vec3(1.77,1.5,1.17),(1.-smoothstep(1.28,1.56,studioPos.y))*smoothstep(1.67,2.,abs(studioPos.z)));
+ }
  `) + "\n#include <opaque_fragment>",
       );
   };
@@ -117,7 +141,7 @@ export function rig(setup, warm = false) {
   });
   sun.shadow.normalBias = 0.002 * a;
   sun.shadow.bias = -0.00009;
-  const rim = new T.DirectionalLight(warm ? 0xffb67e : 0x88caff, 5.1);
+  const rim = new T.DirectionalLight(warm ? 0xffb67e : 0xa3d5ff, 7.2);
   rim.position.set(2, 4, -6);
   const fill = new T.DirectionalLight(warm ? 0xffe6c7 : 0xcbe2ff, 0.23);
   fill.position.set(0.2, 0.4, 2);
@@ -128,11 +152,11 @@ export function rig(setup, warm = false) {
     const mat = o.material;
     if (!mat?.isMeshStandardMaterial || finished.has(mat)) return;
     finished.add(mat);
-    if (!mat.transparent) finishSurface(mat, warm);
+    if (!mat.transparent && !mat.userData.filmProp) finishSurface(mat, warm);
     encodeReflectance(mat);
     if (mat.metalness > 0.8)
-      mat.roughness = Math.max(0.105, mat.roughness * 0.83);
-    if (!warm && mat.vertexColors) mat.color.setHex(0xffc390);
+      mat.roughness = Math.max(0.105, mat.roughness * 0.73);
+    if (!warm && mat.vertexColors) mat.color.setHex(0xffc97c);
   });
   const shoot = lens(r, scene, cam, true);
   return ({
@@ -144,6 +168,7 @@ export function rig(setup, warm = false) {
     aperture = 0,
     pan = 0,
     floor = null,
+    footprint,
     exposure = 1,
   }) => {
     scene.environmentRotation.y = pan;
@@ -151,6 +176,17 @@ export function rig(setup, warm = false) {
     cam.position.copy(dir).setLength(d).add(target);
     cam.lookAt(target);
     cam.rotateZ(roll);
+    if (footprint) {
+      cam.updateMatrixWorld();
+      footprint(
+        [
+          [-4.8, 1.12],
+          [4.8, 1.12],
+          [4.8, -1.12],
+          [-4.8, -1.12],
+        ].map(([x, z]) => new T.Vector3(x, -1.56, z).project(cam)),
+      );
+    }
     if (floor !== null) {
       cam.position.y = 2 * floor - cam.position.y;
       const reflected = target.clone();

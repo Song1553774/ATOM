@@ -8,6 +8,7 @@
     "check": "node check.js",
     "gallery:check": "node gallery-check.js",
     "film:check": "node film-check.js",
+    "film:review": "node film-review.js",
     "film:render": "node film-render.js",
     "gallery:render": "node gallery-render.js",
     "watch:check": "node watch/check.js",

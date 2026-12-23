@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ATOM · 逐帧审片</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #0a0c10;
+      color: #f1ede6;
+      margin: 0 auto;
+      padding: 4vh 4vw;
+      max-width: 1800px;
+      font:
+        14px "Segoe UI",
+        "Microsoft YaHei",
+        sans-serif;
+    }
+    header,
+    nav,
+    footer,
+    .controls,
+    figcaption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    h1 {
+      font:
+        500 22px "Segoe UI",
+        sans-serif;
+      letter-spacing: 0.32em;
+      margin: 0;
+    }
+    h1 span {
+      color: #b5b9c0;
+      font-size: 14px;
+      letter-spacing: 0.17em;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 4vh 0;
+    }
+    figure {
+      margin: 0;
+    }
+    figcaption,
+    footer {
+      color: #adb4bb;
+      font-size: 13px;
+    }
+    figcaption {
+      margin-bottom: 12px;
+    }
+    img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #030405;
+    }
+    button {
+      color: inherit;
+      font: inherit;
+      border: none;
+      background: #191d23;
+      padding: 11px 15px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    button[aria-pressed="true"],
+    button:hover {
+      color: #16110c;
+      background: #e7c295;
+    }
+    nav {
+      margin-block: 24px;
+      gap: 6px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+    }
+    input {
+      flex: 1;
+      cursor: ew-resize;
+      accent-color: #e8c391;
+      min-width: 0;
+    }
+    output,
+    time {
+      font:
+        15px Consolas,
+        monospace;
+      color: #ecc699;
+    }
+    footer {
+      border-top: 1px solid #30343b;
+      padding-top: 20px;
+      flex-wrap: wrap;
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+        margin-block: 20px;
+      }
+      nav {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      button {
+        font-size: 12px;
+        padding: 9px 6px;
+      }
+      h1 {
+        font-size: 17px;
+      }
+      .controls {
+        gap: 6px;
+      }
+      output {
+        font-size: 12px;
+      }
+      figcaption {
+        margin-bottom: 4px;
+      }
+    }
+  </style>
+  <header>
+    <h1>ATOM <span>光影审片　/　R3</span></h1>
+    <button id="mode">对比 R2</button>
+  </header>
+  <main>
+    <figure>
+      <figcaption><span id="label"></span><span id="shot"></span></figcaption>
+      <img id="left" alt="对应镜头参考" />
+    </figure>
+    <figure>
+      <figcaption>R3 精修版<time></time></figcaption>
+      <img id="right" alt="当前帧" />
+    </figure>
+  </main>
+  <div class="controls">
+    <button id="prev" aria-label="上一帧">←</button
+    ><input
+      type="range"
+      aria-label="帧号"
+      min="0"
+      max="509"
+      value="255"
+    /><button id="next" aria-label="下一帧">→</button><output></output>
+  </div>
+  <nav aria-label="选取镜头"></nav>
+  <footer>
+    <span>方向键逐帧查看　·　帧号从 000 开始　·　30 fps</span
+    ><button id="hub">定位轴心切换　08.500 s</button>
+  </footer>
+  <script>
+    const { shots, refs, versions } = EVIDENCE_DATA;
+    const el = (s) => document.querySelector(s),
+      bar = el("input"),
+      pad = (n) => String(n).padStart(3, "0");
+    let compare = false;
+    function show(n) {
+      n = Math.min(509, Math.max(n, 0));
+      bar.value = n;
+      const k = shots.findLastIndex(([a]) => n >= a);
+      el("#label").textContent = compare ? "R2 同帧" : "概念图 0" + (k + 1);
+      el("#shot").textContent = shots[k][2];
+      el("#left").src = compare ? versions[0][n] : refs[k];
+      el("#right").src = versions[1][n];
+      el("time").textContent = (n / 30).toFixed(3) + " s";
+      el("output").textContent = pad(n) + " / 509";
+      el("#mode").textContent = compare ? "对比概念图" : "对比 R2";
+      document
+        .querySelectorAll("nav button")
+        .forEach((b, i) => b.setAttribute("aria-pressed", String(i === k)));
+    }
+    shots.forEach(([, n, name], i) => {
+      const b = document.createElement("button");
+      b.textContent = "0" + (i + 1) + "　" + name;
+      b.onclick = () => show(n);
+      el("nav").append(b);
+    });
+    el("#prev").onclick = () => show(+bar.value - 1);
+    el("#next").onclick = () => show(+bar.value + 1);
+    el("#mode").onclick = () => {
+      compare = !compare;
+      show(+bar.value);
+    };
+    el("#hub").onclick = () => show(255);
+    bar.oninput = () => show(+bar.value);
+    document.onkeydown = (e) => {
+      if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
+        e.preventDefault();
+        show(+bar.value + (e.key === "ArrowLeft" ? -1 : 1));
+      }
+    };
+    show(228);
+  </script>
+</html>

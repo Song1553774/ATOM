@@ -3,7 +3,7 @@ import { chromium } from "playwright-core";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 const preview = process.argv.includes("--preview");
-const dir = preview ? "dist/proof" : "dist/frames-r2";
+const dir = preview ? "dist/proof" : "dist/frames-r3";
 mkdirSync(dir, { recursive: true });
 const code = buildSync({
   entryPoints: ["film-scene.js"],
@@ -21,8 +21,8 @@ try {
   await page.addScriptTag({ content: code });
   const times = preview
     ? [
-        0.75, 1.68, 2.85, 3.65, 5.2, 5.99, 6.62, 7.8, 8.3, 8.46, 8.54, 8.81,
-        9.85, 10.85, 11.5, 12.5, 13.25, 14.1, 15, 16.8,
+        0.7, 1.5, 2.5, 3.1, 4.6, 6.3, 7.14, 7.65, 8.15, 8.46, 8.52, 8.87, 9.78,
+        10.42, 11.6, 12.5, 13, 14.24, 15.6, 16.7,
       ]
     : Array.from({ length: 510 }, (_, i) => i / 30);
   for (const [i, t] of times.entries()) {
@@ -76,7 +76,9 @@ else {
     "-crf",
     "16",
     "-vf",
-    "eq=contrast=1.13:brightness=0.038:saturation=1.17",
+    // Gradually lift studio midtones for the wide shots. Keep deep
+    // blacks for the trumpet, jewel and hairspring macros.
+    "eq=contrast=1.12:brightness=.039:saturation=1.14:gamma='0.94+.217*clip((t-2.1)/1.42,0,1)-.22*clip((t-7.7)/.72,0,1)+.235*clip((t-10.85)/1.38,0,1)-.037*clip((t-13.4)/1.6,0,1)':eval=frame",
     "dist/ATOM-Twelve.mp4",
   );
   ff(

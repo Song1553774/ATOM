@@ -4,6 +4,7 @@ import { m, useCrystalReflection } from "./watch/studio.js";
 import { makeCase, bracelet } from "./watch/case.js";
 import { calibre } from "./watch/calibre.js";
 import { pose } from "./watch/motion.js";
+import { bearing, dressWheel, sweep } from "./film-bearing.js";
 import { rig } from "./film-studio.js";
 
 const { lerp: mix, smootherstep: ramp } = T.MathUtils;
@@ -21,6 +22,7 @@ const out = canvas(),
 let move, cal, watchFloor;
 const world = new T.Group(),
   marks = new T.Group();
+const jewelMount = new T.Group();
 const motor = rig((scene) => {
   move = engine(scene);
   scene.add(marks);
@@ -28,7 +30,7 @@ const motor = rig((scene) => {
   for (let i = 0; i < 12; i++) {
     const a = (Math.PI * i) / 6;
     const baton = new T.Mesh(
-      new T.BoxGeometry(0.014, 0.094, 0.022),
+      new T.BoxGeometry(0.014, 0.091, 0.024),
       new T.MeshStandardMaterial({
         color: 0xffcf84,
         metalness: 0.76,
@@ -40,24 +42,13 @@ const motor = rig((scene) => {
     baton.position.set(0, 0.647 * Math.cos(a), -0.647 * Math.sin(a));
     marks.add(baton);
   }
-  // The hub picks up the concentric red bearing just before the match cut.
-  for (const [radius, width, tint] of [
-    [0.144, 0.009, 0xf4c58e],
-    [0.113, 0.027, 0x730318],
-    [0.072, 0.005, 0xf3d6ae],
-  ]) {
-    const ring = new T.Mesh(
-      new T.TorusGeometry(radius, width, 24, 100),
-      new T.MeshStandardMaterial({
-        color: tint,
-        metalness: 0.78,
-        roughness: 0.16,
-      }),
-    );
-    ring.rotation.y = Math.PI / 2;
-    ring.position.x = 0.079;
-    marks.add(ring);
-  }
+  marks.children.forEach((tick) => (tick.material.userData.filmProp = true));
+  dressWheel(marks);
+  marks.add(jewelMount);
+  const jewel = bearing(jewelMount);
+  jewel.rotation.y = Math.PI / 2;
+  jewel.position.x = 0.134;
+  jewel.scale.setScalar(0.2);
 });
 const watch = rig((scene) => {
   useCrystalReflection(m.glass);
@@ -67,18 +58,27 @@ const watch = rig((scene) => {
     coat(s);
     s.fragmentShader = s.fragmentShader.replace(
       "totalSpecular += vec3",
-      "totalSpecular *= .055; totalSpecular += vec3",
+      "totalSpecular *= .009; totalSpecular += .16*vec3",
     );
   };
   m.mark.emissive.setHex(0x5e503a);
   m.gold.color.setHex(0xf8b758);
-  m.blue.color.setHex(0x4366a3);
+  m.blue.color.setHex(0x5176ae);
   m.ruby.color.setHex(0x670017);
   m.ruby.metalness = 0.5;
   world.scale.setScalar(0.1);
   scene.add(world);
   makeCase(world);
   cal = calibre(world);
+  const jewel = bearing(cal.bal);
+  jewel.position.z = 0.98;
+  // Flag rear reflections in the exposed balance window.
+  const shade = new T.Mesh(
+    new T.CircleGeometry(4.74, 128),
+    new T.MeshBasicMaterial({ color: 0x051126 }),
+  );
+  shade.position.z = -0.48;
+  cal.bal.add(shade);
   bracelet(world)(pose(0), true);
 }, true);
 
@@ -94,6 +94,137 @@ function halo(x, y, rx, ry, tint, angle = 0) {
   out.fillRect(-1, -1, 2, 2);
   out.restore();
 }
+// Static woven highlights for the watch plinth, in screen space behind the live asset.
+function satin() {
+  const c = canvas(),
+    h = 360,
+    frame = c.createImageData(W, h);
+  const square = (x) => x * x;
+  for (let i = 0; i < W; i++) {
+    const x = i / W;
+    for (let j = 0; j < h; j++) {
+      const y = j / h;
+      const fold =
+        0.113 * Math.sin(8 * x + 0.8) + 0.084 * Math.cos(15 * x + 0.15);
+      const a = y - 0.53 + fold;
+      const b = y - 0.79 - 0.068 * Math.sin(16 * x + 0.5) + 0.88 * fold;
+      const light =
+        Math.exp(-square((x - 0.11) * 6)) +
+        0.87 * Math.exp(-square((x - 0.84) * 7));
+      const sheen =
+        light *
+        (0.27 * Math.exp(-square(a * 5)) +
+          Math.exp(-square(a * 31)) +
+          0.82 * Math.exp(-square(b * 15)));
+      const fibre =
+        0.74 +
+        0.38 *
+          T.MathUtils.euclideanModulo(
+            Math.sin(i * 47.14 + j * 87.54) * 536.12,
+            1,
+          );
+      const n = (j * W + i) * 4;
+      frame.data[n] = 255;
+      frame.data[n + 1] = 195;
+      frame.data[n + 2] = 148;
+      frame.data[n + 3] = 109 * sheen * fibre;
+    }
+  }
+  c.putImageData(frame, 0, H - h);
+  return c.canvas;
+}
+const cloth = satin();
+const streaks = canvas();
+function stage(x, size, y, warm) {
+  // Integrate the reflected model vertically to simulate an anisotropic
+  // floor. Sample the actual highlights, so they follow the moving lens.
+  const c = streaks;
+  c.clearRect(0, 0, W, H);
+  c.save();
+  c.translate(0, H * 0.94);
+  c.scale(1, -1);
+  c.filter = "blur(6px)";
+  for (let i = -3; i <= 3; i++) {
+    c.globalAlpha = 0.19;
+    c.drawImage(surface.canvas, 0, 0, W, H, 0, -0.36 * H + 14 * i, W, 0.85 * H);
+  }
+  c.restore();
+  c.save();
+  c.globalCompositeOperation = "destination-in";
+  const mask = c.createLinearGradient(0, 0.7 * H, 0, H);
+  mask.addColorStop(0, "transparent");
+  mask.addColorStop(0.47, "#0005");
+  mask.addColorStop(0.73, "#000b");
+  mask.addColorStop(1, "transparent");
+  c.fillStyle = mask;
+  c.fillRect(0, 0, W, H);
+  c.restore();
+  out.drawImage(
+    c.canvas,
+    (x - size * 0.5) * W,
+    (y - size * 0.5) * H,
+    W * size,
+    H * size,
+  );
+  const floor = y + (warm ? 0.397 : 0.352) * size;
+  const glints = warm
+    ? [
+        [0.007, 0.8],
+        [0.028, 0.56],
+        [-0.069, 0.52],
+        [-0.056, 0.61],
+        [0.089, 0.39],
+      ]
+    : [
+        [-0.26, 0.35],
+        [-0.21, 0.67],
+        [-0.112, 0.81],
+        [-0.085, 0.34],
+        [-0.035, 0.67],
+        [0.071, 0.83],
+        [0.184, 0.36],
+        [0.243, 0.79],
+      ];
+  out.save();
+  out.globalCompositeOperation = "screen";
+  for (const [u, gain] of glints) {
+    const tint = warm ? "#ffd3a1" : Math.abs(u) > 0.158 ? "#b3deff" : "#ff9b4d";
+    const xx = x + u * size,
+      yy = floor + (0.073 + (warm ? 0 : 0.27 * u)) * size;
+    out.save();
+    out.globalAlpha *= gain;
+    halo(xx, yy, 0.032 * size, 0.16 * size, tint + "44");
+    halo(xx, yy, 0.009 * size, 0.147 * gain * size, tint + "88");
+    halo(
+      xx - 0.004 * size,
+      yy - 0.009 * size,
+      0.002 * size,
+      0.08 * size,
+      tint + "69",
+    );
+    out.restore();
+  }
+  out.restore();
+}
+// Light from the moving pin sweeps across the entrance pupil at the match.
+function flash(t) {
+  const power = Math.exp(-(((t - 8.5) / 0.087) ** 2));
+  if (power < 0.001) return;
+  const a = sweep.value - twist(t);
+  const x = 0.5 + 0.124 * Math.cos(a),
+    y = 0.5 - 0.221 * Math.sin(a);
+  out.save();
+  out.globalCompositeOperation = "screen";
+  out.globalAlpha = power;
+  halo(x, y, 0.28, 0.47, "#ff893a96");
+  halo(x, y, 0.062, 0.11, "#ffedc2eb");
+  halo(x, y, 0.64, 0.012, "#ffd293b1", -0.048);
+  halo(x, y, 0.22, 0.0034, "#fff8d9fc", -0.048);
+  halo(x, y, 0.047, 0.004, "#fff7e2ca", 1.38);
+  halo(1 - x, 1 - y, 0.064, 0.116, "#ff75552a");
+  out.restore();
+}
+
 function plate(render, shot, x, y, size, ground, warm) {
   const left = W * (x - size / 2),
     top = H * (y - size / 2);
@@ -103,12 +234,29 @@ function plate(render, shot, x, y, size, ground, warm) {
     out.globalAlpha = ground;
     const floor = y + size * (warm ? 0.382 : 0.332);
     halo(x, floor, 0.47 * size, 0.13 * size, warm ? "#9f643a66" : "#4e8ab2a3");
-    halo(x, floor, 0.35 * size, 0.025 * size, "#000000ed");
+    if (warm) halo(x, floor, 0.21 * size, 0.024 * size, "#000000ed");
     const reflection = render({ ...shot, floor: warm ? watchFloor : -1.61 });
     surface.clearRect(0, 0, W, H);
     surface.drawImage(reflection, 0, 0);
-    out.globalAlpha = 0.37 * ground;
-    out.filter = "blur(8px)";
+    stage(x, size, y, warm);
+    if (!warm && shot.d > 15) {
+      shot.footprint = (points) => {
+        out.save();
+        out.globalAlpha = ground * ramp(shot.d, 15, 19);
+        out.beginPath();
+        for (const p of points)
+          out.lineTo((x + p.x * size * 0.5) * W, (y - p.y * size * 0.5) * H);
+        out.closePath();
+        out.fillStyle = "#000103";
+        out.filter = "blur(18px)";
+        out.fill();
+        out.filter = "blur(4px)";
+        out.fill();
+        out.restore();
+      };
+    }
+    out.globalAlpha = 0.12 * ground;
+    out.filter = "blur(14px)";
     out.translate(0, 2 * H * y);
     out.scale(1, -1);
     out.drawImage(surface.canvas, left, top, W * size, H * size);
@@ -119,66 +267,73 @@ function plate(render, shot, x, y, size, ground, warm) {
 function engineShot(t, dual) {
   const reveal = ramp(t, 2, 3.72),
     push = ramp(t, 5.22, 6.65),
-    dive = ramp(t, 7.91, 8.59);
+    dive = ramp(t, 7.77, 8.5);
   const orbit = ramp(t, 2.8, 6.8),
-    a = ramp(t, 6.1, 8.42);
-  const target = v(2.36 - 0.95 * t, 5.21, 1.38)
+    a = ramp(t, 6.12, 8.28);
+  const target = v(-1.06 + 0.47 * t, 5.06, 1.32)
     .lerp(v(0, 1.6, 0), reveal)
-    .lerp(v(5.53, 3.39, 1.96), push);
-  const dir = v(1, 0.53, 0.5 + 0.075 * t)
-    .lerp(v(0.5 + 0.71 * orbit, 0.365 - 0.08 * orbit, 1), reveal)
+    .lerp(v(5.584, 3.39, 1.96), push);
+  const dir = v(-0.9, 0.14 + 0.034 * t, 0.95)
+    .lerp(v(0.46 + 0.67 * orbit, 0.396 - 0.076 * orbit, 1), reveal)
     .lerp(v(1, 0.19 * (1 - a), 0.32 * (1 - a)), push);
-  const wide = 21.4 - 0.65 * orbit;
+  const wide = 20.3 - 0.65 * orbit;
   const d = mix(
-    mix(3.62 + 0.24 * t, wide, reveal),
-    mix(3.48, 2.71, a) * Math.pow(0.153, dive),
+    mix(3.16 + 0.12 * t, wide, reveal),
+    mix(3.44, 2.46, a) * Math.pow(0.164 / 2.46, dive),
     push,
   );
   marks.visible = t > 5.9 && t < 8.63;
-  marks.children.forEach((o) =>
-    o.scale.setScalar(Math.max(0.001, ramp(t, 5.98, 6.3))),
-  );
+  const form = Math.max(0.0001, ramp(t, 5.93, 6.33));
+  marks.children.forEach((o) => o.scale.setScalar(form));
   marks.children
     .slice(0, 12)
     .forEach(
       (b, i) =>
         (b.material.emissiveIntensity =
-          4 * ramp(t, 6.24 + i * 0.12, 6.41 + i * 0.12)),
+          4.6 * ramp(t, 6.23 + i * 0.108, 6.37 + i * 0.108)),
     );
   move(150 * t, 0, 1);
-  const pan = 0.16 * t - 0.49;
+  const pan = 0.16 * t - 0.49 + 0.44 * push;
   const zoom = dual ? ramp(t, 13.16, 14.94) : 0;
   const shot = dual
     ? {
         target: v(0, 1.56, 0),
-        dir: v(0.59 + 0.11 * zoom, 0.4, 1),
-        d: 24,
-        exposure: 1.38,
+        dir: v(0.65 + 0.09 * zoom, 0.38, 1),
+        d: 24.2,
+        exposure: 1.44,
         pan: 0.19 + 0.08 * (t - 14),
       }
     : {
         target,
         dir,
         d,
-        roll: -0.12 * (1 - reveal) + 0.07 * push * (1 - a),
+        roll: 0.064 * (1 - reveal) + 0.059 * push * (1 - a) + twist(t),
         pan,
-        aperture: mix(0.147, 0, reveal) + 0.131 * push * (1 - dive),
-        focus: d + 0.05 * push,
-        exposure: 0.58 + 0.67 * reveal,
+        aperture: mix(0.131, 0, reveal) + 0.085 * push * (1 - dive),
+        focus: d + 0.061 * push * (1 - dive),
+        exposure:
+          mix(0.43 + 0.12 * ramp(t, 0, 2), 1.06, reveal) +
+          0.15 * push -
+          0.05 * dive,
       };
   plate(
     motor,
     shot,
-    dual ? mix(-0.23, 0.218, zoom) : 0.5,
-    0.5,
-    dual ? 0.65 : 1,
+    dual ? mix(-0.23, 0.199, zoom) : 0.5,
+    dual ? 0.502 : 0.5,
+    dual ? 0.645 : 1,
     dual ? 1 : reveal * (1 - push),
     false,
   );
 }
+// One camera roll through both scales. At the cut both views centre on
+// the same ruby at 0.82 mm, with identical lens, sensor and magnification.
+function twist(t) {
+  return 0.93 * ramp(t, 7.86, 9.17) - 0.93 * ramp(t, 9.17, 11.94);
+}
 function watchShot(t) {
-  const pull = ramp(t, 8.48, 9.58),
-    swing = ramp(t, 8.6, 11.65),
+  const pull = ramp(t, 8.5, 9.56),
+    swing = ramp(t, 9.03, 10.5),
     wide = ramp(t, 10.85, 12.38);
   const drift = ramp(t, 11.42, 15.85),
     dual = ramp(t, 13.16, 14.94);
@@ -190,15 +345,20 @@ function watchShot(t) {
       0.77 * (blend ** 3 * (1 - 0.5 * blend) + Math.max(0, elapsed - 3.7)),
   );
   world.rotation.z = -0.55 * wide;
-  const target = v(-1.044 + 0.24 * swing, -0.137, 0.144).lerp(
-    v(0.1, -0.6, -1.2),
+  const target = v(
+    -1.044 + 0.245 * swing,
+    -0.137 + 0.006 * swing,
+    0.153 - 0.045 * swing,
+  ).lerp(v(0.1, -0.6, -1.2), wide);
+  const dir = v(0.14 * swing, -0.77 * swing, 1).lerp(
+    v(0.37 + 0.22 * drift, -0.32 + 0.095 * drift, 1),
     wide,
   );
-  const dir = v(0.32 * swing, -0.65 * swing, 1).lerp(
-    v(0.28 + 0.28 * drift, -0.36 + 0.09 * drift, 1),
+  const d = mix(
+    0.082 * Math.pow(1.82 / 0.082, pull) + 0.143 * swing,
+    16.75 + 0.6 * drift,
     wide,
   );
-  const d = mix(0.237 + 1.38 * pull + 0.3 * swing, 17.8 - 0.18 * drift, wide);
   if (watchFloor === undefined && wide > 0.01) {
     const z = world.rotation.z;
     world.rotation.z = -0.55;
@@ -209,13 +369,21 @@ function watchShot(t) {
     target,
     dir,
     d,
-    roll: 0.14 * swing * (1 - wide),
-    focus: d + 0.012,
-    aperture: 0.123 * pull * (1 - wide),
-    pan: 0.17 * (t - 11.9),
-    exposure: 0.97 + 0.22 * wide,
+    roll: -0.11 * swing * (1 - wide) + twist(t),
+    focus: d + 0.021 * pull,
+    aperture: 0.055 * pull * (1 - wide),
+    pan: 0.17 * (t - 11.9) - 0.32 * dual,
+    exposure: 1.16 - 0.285 * pull + 0.39 * wide + 0.25 * dual,
   };
-  plate(watch, shot, 0.5 + dual * 0.3, 0.493, 1 - 0.273 * dual, wide, true);
+  plate(
+    watch,
+    shot,
+    0.5 + dual * 0.307,
+    mix(0.5, 0.49, wide),
+    1 - 0.285 * dual,
+    wide,
+    true,
+  );
 }
 
 function titles(t) {
@@ -234,29 +402,29 @@ function titles(t) {
   out.restore();
 }
 function draw(t) {
+  sweep.value = 0.51 + 0.28 * t + 1.91 * ramp(t, 7.72, 9.35);
   out.fillStyle = "#040508";
   out.fillRect(0, 0, W, H);
   const dual = ramp(t, 13.16, 14.94),
     warm = t >= 8.5;
   if (!warm || dual > 0) {
-    const x = warm ? mix(-0.23, 0.218, dual) : 0.5;
-    halo(x, 0.4, 0.54 - 0.25 * dual, 0.68, "#295585");
+    const x = warm ? mix(-0.23, 0.199, dual) : 0.5;
+    out.globalAlpha = ramp(t, 1.95, 3.55) * (1 - 0.75 * dual);
+    halo(x, 0.4, 0.54 - 0.25 * dual, 0.78, "#326193");
     halo(x + 0.17, 0.24, 0.25, 0.53, "#4576a78c", -0.75);
-    halo(x, 0.39, 0.36, 0.32, "#4b99ce6b");
+    halo(x, 0.39, 0.38, 0.41, "#60bbef95");
+    out.globalAlpha = 1;
   }
   if (warm) {
-    halo(0.48 + 0.32 * dual, 0.45, 0.58 - 0.32 * dual, 0.77, "#4d3021");
-    halo(0.15 + 0.79 * dual, 0.04, 0.105, 0.74, "#ffbd7d9b", 0.74);
-  }
-  if (t > 8.38 && t < 8.62) {
-    engineShot(t, false);
-    out.globalAlpha = ramp(t, 8.38, 8.62);
-    watchShot(t);
+    halo(0.48 + 0.32 * dual, 0.45, 0.61 - 0.35 * dual, 0.78, "#523329");
+    halo(0.19 + 0.75 * dual, 0.04, 0.13, 0.83, "#ffce9fe6", 0.74);
+    out.globalAlpha = ramp(t, 11.46, 12.33) * (1 - dual);
+    out.drawImage(cloth, 0, 0);
     out.globalAlpha = 1;
-  } else {
-    if (!warm || dual > 0) engineShot(t, warm);
-    if (warm) watchShot(t);
   }
+  if (!warm || dual > 0) engineShot(t, warm);
+  if (warm) watchShot(t);
+  flash(t);
   if (dual) titles(t);
   const shade = out.createRadialGradient(960, 540, 260, 960, 540, 1240);
   shade.addColorStop(0, "transparent");
@@ -274,16 +442,17 @@ window.frame = (t) => {
   const moving =
     (t >= 2 && t < 3.72) ||
     (t >= 5.22 && t < 6.65) ||
-    (t >= 7.85 && t < 9.62) ||
+    (t >= 7.77 && t < 9.62) ||
     (t >= 10.85 && t < 12.38) ||
     (t >= 13.16 && t < 14.94);
   if (moving) {
-    draw(t - 1 / 285);
-    shutter.drawImage(out.canvas, 0, 0);
-    draw(t + 1 / 285);
-    out.globalAlpha = 0.5;
+    const count = t > 7.76 && t < 9.56 ? 5 : 3;
+    for (let k = 0; k < count; k++) {
+      draw(t + ((k + 0.5) / count - 0.5) / 75);
+      shutter.globalAlpha = 1 / (k + 1);
+      shutter.drawImage(out.canvas, 0, 0);
+    }
     out.drawImage(shutter.canvas, 0, 0);
-    out.globalAlpha = 1;
   } else draw(t);
   return out.canvas.toDataURL("image/jpeg", 0.968);
 };
