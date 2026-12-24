@@ -64,9 +64,18 @@ export function startResearch(ui, initial) {
     prior = "",
     bridge = "",
     explanation = "";
-  const typed = initial?.text ?? archive[0].body.text;
+  const examples = {
+    phase: archive[0].body.text,
+    slots: "V12 恰有一缸失火，只能看单槽，最多4次保证定位吗？",
+    sequence:
+      "M01 初始储备 0 至 600 秒，先上链1圈再经过30秒，和先经过30秒再上链1圈，最终余量总是相同吗？",
+    clock: "从零开始上链一至四圈，最多看两次走停，允许复位，怎样判断上链圈数？",
+  };
+  const typed =
+    initial?.text ??
+    (initial?.plan ? nameOf(q) + " · " + synopsis(q) : examples.phase);
   const intro = () =>
-    '<h2>让假设接受检验</h2><p>改写左侧条件，再运行一次。你可以交换操作顺序，或限定可见的传感器。</p><div class="irHow"><b>01　固定条件</b>让两个副本从同一状态出发。<b>02　寻找差异</b>扫描多个初态，或为剩余候选选择测点。<b>03　用证据修正</b>试着加一条限制，再看结论是否改变。</div>';
+    '<h2>让假设接受检验</h2><p>改写左侧条件，再运行一次。你可以交换操作顺序，或限定可见的传感器。</p><div class="irHow"><b>01　固定条件</b>让两个副本从同一状态出发。<b>02　寻找差异</b>扫描多个初态，或为剩余候选选择测点。<b>03　用证据修正</b>试着加一条限制，再看结论是否改变。</div><div class="irActions"><button id="irGoForm" class="alGo">核对条件与预测 ↓</button></div>';
   ui.screen(
     '<section class="irPage"><div class="irBar"><div class="alTag">ATOM　 /　 AI 自主研究</div>' +
       btn("New", "返回实验室") +
@@ -443,10 +452,15 @@ export function startResearch(ui, initial) {
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
       try {
+        if (b.id === "irGoForm") {
+          $("Run").scrollIntoView({ block: "center" });
+          $("Guess")?.focus({ preventScroll: true });
+          return;
+        }
         if (b.dataset.template) {
           const k = b.dataset.template;
           load(presets[k](), "manual");
-          $("Text").value = archive[Object.keys(titles).indexOf(k)].body.text;
+          $("Text").value = examples[k];
         } else if (b.id === "irDraft") draft().catch(reportError);
         else if (b.id === "irRun") run().catch(reportError);
         else if (b.dataset.remove || b.id.startsWith("irAdd")) {
@@ -487,6 +501,26 @@ export function startResearch(ui, initial) {
             : "条件已更改。重新确认后执行。",
         );
         if ($("Out").querySelector(".irTools")) $("Out").innerHTML = intro();
+      }
+    },
+    { signal },
+  );
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (
+        document.hidden &&
+        !signal.aborted &&
+        ($("Draft").disabled ||
+          ($("Run").disabled && controller && !controller.signal.aborted) ||
+          ($("Step")?.disabled &&
+            $("Path")?.textContent &&
+            !$("Path").querySelector("b")))
+      ) {
+        cancel();
+        $("Out").innerHTML = intro();
+        form();
+        msg("切到后台，待处理方案或测量已中断。已保存记录不变。");
       }
     },
     { signal },

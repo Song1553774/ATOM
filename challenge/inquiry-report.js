@@ -128,6 +128,7 @@ function line(q, track, steps) {
     "</ol>"
   );
 }
+import { explain } from "./inquiry-explain.js";
 export function witnessView(q, e) {
   const v = q.model === "V",
     unit = v ? "°" : " 秒",
@@ -183,6 +184,7 @@ export function witnessView(q, e) {
       : e.holds
         ? "在这个初态下判断成立。"
         : "该初态推翻了原判断。") +
+    explain(q, e) +
     "</p>"
   );
 }
