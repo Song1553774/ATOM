@@ -1,4 +1,16 @@
 import test from "node:test";
+test("a sent probe is an immutable-in-time snapshot, not the completed experiment", () => {
+  const q = recipe("M"),
+    h = [observe(q, "fast", 6)],
+    msg = requestNext(q, h);
+  h.push(observe(q, "fast", 24));
+  assert.equal(msg.history.length, 1);
+  h[0].value = 999;
+  q.points[0] = 30;
+  assert.equal(msg.history[0].value, 3);
+  assert.equal(msg.spec.points[0], 0);
+  assert.ok(publicPhysics(msg));
+});
 
 test("preserve explicit precision and reject unit swaps, ambiguous or unavailable physical conditions", async () => {
   for (const [model, t] of [

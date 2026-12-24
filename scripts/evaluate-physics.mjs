@@ -132,6 +132,17 @@ export async function assess(task, online = false) {
         });
         h.push(read);
       }
+      const requests = calls.filter((x) => x.request.phase === "next");
+      if (online) {
+        assert(requests.length === steps.length, "missing probe request");
+        requests.forEach(({ request }, j) => {
+          const prefix = h.slice(0, (task.first == null ? 0 : 1) + j);
+          assert(
+            JSON.stringify(request.history) === JSON.stringify(prefix),
+            "history was not recorded at request time",
+          );
+        });
+      }
       if (task.group === "transfer") {
         const t = transferCheck(p);
         Object.assign(actual, {
