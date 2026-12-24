@@ -10,12 +10,25 @@ try {
   const p = await b.newPage({
     viewport: { width: 1366, height: 768 },
     offline: true,
+    reducedMotion: "no-preference",
   });
   p.setDefaultTimeout(8000);
   const errors = [];
   p.on("pageerror", (e) => {
     errors.push(e);
     console.error(e);
+  });
+  // Observe the rendered V12 scene, including the real layout / resize cycle.
+  await p.addInitScript(() => {
+    window.__THREE_DEVTOOLS__ = new EventTarget();
+    function observe({ detail }) {
+      if (!detail.isScene) return;
+      window.__THREE_DEVTOOLS__.removeEventListener("observe", observe);
+      detail.onAfterRender = (renderer, scene, camera) => {
+        window.eye = camera.position.toArray();
+      };
+    }
+    window.__THREE_DEVTOOLS__.addEventListener("observe", observe);
   });
   await p.goto(pathToFileURL("dist/ATOM-V12.html").href);
 
@@ -51,9 +64,17 @@ try {
     assert.equal(await sectioned(), id === "cut");
     assert.equal(await p.locator("#procedure").isVisible(), id === "expand");
   };
-  const started = () =>
-    p.waitForFunction(() => +document.querySelector("#timeline").value > 0);
+  const loomDistanceAt = async (step) => {
+    await p.waitForFunction(
+      (s) => +document.querySelector("#timeline").value >= s,
+      step,
+    );
+    // Approximate location of the near bank's ignition connectors.
+    const [x, y, z] = await p.evaluate(() => window.eye);
+    return Math.hypot(x - 1, y - 4, z - 3.5);
+  };
 
+  await p.waitForSelector("body.screening");
   await select("cut");
   await midway();
   await p.screenshot({ path: "dist/review-010/cut-during.png" });
@@ -63,7 +84,11 @@ try {
   await midway();
   await waitSection(0);
   await select("expand");
-  await started();
+  const start = await loomDistanceAt(0.02);
+  const loom = await loomDistanceAt(0.55);
+  assert.ok(loom < start * 0.75, "拆解应从整机推近点火线束");
+  const intake = await loomDistanceAt(1.8);
+  assert.ok(intake > loom * 1.4, "第二步应拉开镜头展示进气总成");
   await select("cut");
   await midway();
   await waitSection(1);
@@ -71,7 +96,12 @@ try {
   await midway();
   assert.equal(+(await p.inputValue("#timeline")), 0);
   await waitSection(0);
-  await started();
+  await loomDistanceAt(0.1);
+  await p.setViewportSize({ width: 390, height: 844 });
+  const phone = await loomDistanceAt(0.55);
+  assert.ok(phone > loom && phone < start, "窄屏应适配线束特写并保持跟拍");
+  await p.setViewportSize({ width: 1366, height: 768 });
+  assert.ok(Math.abs((await loomDistanceAt(0.8)) - loom) < 0.5, "恢复原取景");
   await select("home");
   await waitSection(0);
 

@@ -321,12 +321,28 @@ function glide(pos, target, duration, instant = false) {
 new ResizeObserver(() => {
   const w = host.clientWidth,
     h = host.clientHeight;
+  if (!w || !h) return;
   redraw = true;
   // Limit HDR/MSAA allocation on high-DPI displays without reducing 1080p playback.
   budget.resize(w,h);
+  const oldAspect = camera.aspect;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   if (tutorial.active) return;
+  // Opening the procedure panel resizes the stage. fit() cancels guided travel,
+  // so preserve the shot and its timing while adapting to the new aspect.
+  if (mode === "expand" && guided) {
+    if (previousStage > 0) {
+      const scale = guideScale(camera.aspect) / guideScale(oldAspect);
+      if (goal) goal.to.radius *= scale;
+      else
+        camera.position
+          .sub(controls.target)
+          .multiplyScalar(scale)
+          .add(controls.target);
+    }
+    return;
+  }
   if (filmActive) {
     fit("reset", true);
     buildRail();
@@ -440,11 +456,14 @@ const durations = [
   1, 3.6, 2.65, 3.2, 2.65, 4, 2.75, 3.65, 4.6, 5.6, 4.8, 4.2, 5.2, 4.1, 4.2,
   4.1, 5,
 ];
+function guideScale(aspect) {
+  return Math.max(1, 1.34 / aspect);
+}
 function guide(stage, remaining = 0) {
   const [at, offset] = stageShots[stage];
   const target = new T.Vector3(...at);
   const pos = new T.Vector3(...offset)
-    .multiplyScalar(Math.max(1, 1.34 / camera.aspect))
+    .multiplyScalar(guideScale(camera.aspect))
     .add(target);
   const seconds = remaining * durations[stage];
   if (stage >= 8 && seconds > 1.7) {
