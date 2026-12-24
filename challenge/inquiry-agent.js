@@ -65,7 +65,7 @@ function guard(text) {
   return "";
 }
 const fields = {
-  pin: /销高|活塞高度|活塞销位置/,
+  pin: /销高|活塞高度|活塞销位置|销子高度/,
   direction: /方向/,
   stage: /冲程/,
   intake: /进气门|进气阀/,
@@ -159,6 +159,46 @@ function semanticIssues(t, q) {
   const issues = [];
   if (q.goal !== "compare") return issues;
   const v = q.model === "V";
+  const allOps = [...q.a, ...q.b];
+  for (const [op, n] of numericActions(t)) {
+    if (
+      !allOps.some(
+        ([o, x]) =>
+          (o === op || (op === "wait" && o === "run" && t.includes("运行"))) &&
+          n === x,
+      )
+    )
+      issues.push("order");
+  }
+  const match =
+    t.match(
+      /(?:若|如果|当|假设|只要|限制为)([^,，。?？]{1,42}?)(?:均相同|相同|相等|一样|一致)(?:时|则|就|,|，)/,
+    ) ?? t.match(/([^,，。?？]{1,35}?)(?:相同|一样)(?:就|,|，)/);
+  if (match) {
+    const required = Object.entries(fields)
+      .filter(
+        ([k, re]) => Object.hasOwn(sensors[q.model], k) && re.test(match[1]),
+      )
+      .map(([k]) => k);
+    if (required.some((k) => !q.same.includes(k))) issues.push("same");
+  }
+  if (
+    v &&
+    /高度相同.*方向.{0,5}相同/.test(t) &&
+    !["direction", "pin"].every((k) => q.same.includes(k))
+  )
+    issues.push("same");
+  if (
+    v &&
+    /正常/.test(t) &&
+    !/失火|断火/.test(t) &&
+    allOps.some(([op, n]) => op === "fail" && n === 1)
+  )
+    issues.push("order");
+  if (/(?:不同|不一样)(?:吗|呢|么|[?？]|$)/.test(t) && q.op !== "ne")
+    issues.push("op");
+  if (/(?:相同|相等|一样)(?:吗|呢|么|[?？]|[。]|$)/.test(t) && q.op !== "eq")
+    issues.push("op");
   const pieces = t.split(/(?:[，,。；;]|^)[AB甲乙](?:先|组|方案|:)?/i);
   if (pieces.length === 3) {
     for (const [s, steps] of [

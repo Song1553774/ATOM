@@ -1,4 +1,20 @@
 import test from "node:test";
+
+test("veto partial premise and silently changed action values", () => {
+  for (const [text, q] of [
+    [
+      "如果活塞销高度和运动方向相同，活塞一定处于相同冲程吗？",
+      { ...presets.phase(), same: ["pin"] },
+    ],
+    [
+      "M01，两个相同初态的副本先上链1圈再经过10秒与相反顺序比较，剩余储备相等吗？",
+      presets.sequence(),
+    ],
+    ["如果限制为进气门相同，冲程一定相同吗", presets.phase()],
+    ["V12 销高相同就能确定冲程不同吗", { ...presets.phase(), same: ["pin"] }],
+  ])
+    assert.equal(validateProposal(text, q).ok, false, text);
+});
 import assert from "node:assert/strict";
 import { presets } from "./inquiry-spec.js";
 import {
