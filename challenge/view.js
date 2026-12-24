@@ -1,5 +1,14 @@
 import { createChallenge, nextObservation } from "./session.js";
-import { askCoach } from "./coach.js";
+import { askCoach, focusTarget } from "./coach.js";
+import {
+  labels,
+  choices,
+  names,
+  prompts,
+  buildRecord,
+  formatRecord,
+} from "./record.js";
+import { button, row, quiz, recap, recall } from "./recap.js";
 
 // Mounted by the gallery bundle, sharing its frame factory and single-document lifecycle.
 const entry = document.getElementById("challengeStart");
@@ -16,24 +25,6 @@ root.innerHTML = `<div class="pr-top"><b>ATOM <span>/</span> 双模型探究</b>
 <div class="pr-body"><div id="prScene"><div id="prHost"></div><div id="prWait" role="status"></div><div id="prMeter"></div></div><section id="prPanel" aria-label="挑战步骤"></section></div>`;
 document.body.append(root);
 const $ = (id) => root.querySelector("#" + id);
-const labels = { yes: "能", no: "不能", unsure: "还不确定" };
-const prompts = {
-  v12: "活塞还在动，能断定这缸有燃烧吗？",
-  m01: "手动拨快分针，能证明腕表恢复走时吗？",
-};
-const choices = {
-  v12: {
-    pin: "活塞销的位置",
-    pulse: "整机做功总次数",
-    burn: "该缸的燃烧标记与时序空槽",
-  },
-  m01: {
-    hands: "分针到了新位置",
-    seconds: "松手后小秒针仍在连续前进",
-    reserve: "动力储备大于零",
-  },
-};
-const names = { v12: "十二缸发动机", m01: "机械腕表" };
 const tips = {
   compare: "同角度下，两侧销高是否相同？再看火焰标记。",
   pulse: "计数只能说明整机少了一次。请在时序图中定位是哪一缸。",
@@ -48,10 +39,10 @@ const done = {
   v12: "活塞能由曲轴带动。判断某缸是否实际做功，还要核对该缸燃烧标记和时序。",
   m01: "调时改变显示，上链补充动力。松手后小秒针持续前进，才有了恢复走时的证据。",
 };
-const button = (id, text, primary = false) =>
-  `<button id="pr-${id}" ${primary ? 'class="pr-go"' : ""}>${text}<span aria-hidden="true">→</span></button>`;
-const row = (name, value) =>
-  `<div class="pr-row"><span>${name}</span><strong>${value}</strong></div>`;
+let hiddenEpoch = 0;
+document.addEventListener("visibilitychange", () => {
+  hiddenEpoch++;
+});
 let extension = "";
 let session,
   model,
@@ -198,6 +189,9 @@ function snapshot() {
     ...probe.read(),
     runId: session.read().runId,
     seq: observations.length + 1,
+    stamp: performance.now(),
+    visible: !document.hidden,
+    hiddenEpoch,
   };
 }
 function record(s) {
@@ -210,16 +204,29 @@ async function action(id) {
   busy = true;
   panel.querySelectorAll("button,input").forEach((b) => (b.disabled = true));
   try {
-    if (id === "pauseTest") {
+    if (id === "compareWindows") {
+      if (!session.read().m01.moving || probe.read().reserve <= 0)
+        throw Error("当前样本已失效，请重新采集。");
+      wait.textContent = "正在采集第二组松手后的读数…";
+      wait.hidden = false;
       probe.pause();
-      const start = probe.read();
+      const a = snapshot();
+      await settle(key, () => performance.now() - a.stamp >= 850);
+      const b = { ...snapshot(), seq: a.seq + 1 };
+      wait.hidden = true;
+      if (!send("still", [a, b]) || !send("continue"))
+        throw Error("采样被中断，请在页面可见时补测。");
+    } else if (id === "pauseTest") {
+      probe.pause();
+      const start = snapshot();
       probe.turn("wind");
       await settle(key, () => !probe.read().busy);
-      const after = probe.read();
+      const after = snapshot();
       if (
         after.running ||
         after.time !== start.time ||
-        after.reserve <= start.reserve
+        after.reserve <= start.reserve ||
+        !send("extra", [start, after])
       )
         throw Error("请重新核对暂停时的时钟与储备");
       displayM(after);
@@ -231,11 +238,17 @@ async function action(id) {
       const i = observations.length,
         extra = ["overview", "pair"].includes(id);
       const offset = extra || i >= 2 ? 90 : 30;
+      if (i === 1 && !extra) {
+        wait.textContent = "正在准备同角对照 · 保持曲轴角度不变";
+        wait.hidden = false;
+        await settle(key);
+      }
       probe.pose(n, offset, extra || !!(i % 2), id !== "overview" && i !== 0);
       await settle(key);
       await settle(key);
       const s = snapshot();
       displayV(s);
+      wait.hidden = true;
       if (!extra) record(s);
     } else {
       const op = {
@@ -265,7 +278,7 @@ async function action(id) {
         await settle(key, () => {
           const t = probe.read();
           displayM(t);
-          return t.time - s.time >= 0.8;
+          return t.time - s.time >= 0.8 && performance.now() - s.stamp >= 800;
         });
         const after = snapshot();
         record(after);
@@ -275,7 +288,15 @@ async function action(id) {
     busy = false;
     render();
   } catch (e) {
-    problem(key, e);
+    if (key === epoch && id === "compareWindows") {
+      busy = false;
+      wait.hidden = true;
+      panel.innerHTML =
+        '<h2>证据不足</h2><p id="prError"></p>' +
+        button("retry", "重新采集腕表数据", true) +
+        button("skipTransfer", "跳过独立题，保留本次实验");
+      $("prError").textContent = e.message;
+    } else problem(key, e);
   }
 }
 function evidence(model, e) {
@@ -322,13 +343,24 @@ function render() {
     e = p.evidence;
   const phase = state.stage.split("-")[1],
     i = observations.length;
-  $("prTrack").innerHTML = ["V12 取证", "M01 迁移", "复盘"]
+  $("prTrack").innerHTML = ["V12 取证", "M01 迁移", "独立判断", "复盘"]
     .map(
       (label, k) =>
-        `<span ${k === (state.stage === "summary" ? 2 : v ? 0 : 1) ? 'aria-current="step"' : ""}>0${k + 1}　${label}</span>`,
+        `<span ${k === (state.stage === "summary" ? 3 : ["transfer", "review"].includes(state.stage) ? 2 : v ? 0 : 1) ? 'aria-current="step"' : ""}>0${k + 1}　${label}</span>`,
     )
     .join("");
-  if (state.stage === "summary") return summary(state);
+  if (["transfer", "review", "summary"].includes(state.stage)) {
+    stop();
+    root.classList.add("pr-summary");
+    if (state.stage === "summary") {
+      const record = buildRecord(state);
+      panel.innerHTML = recap(record);
+      $("prPaper").textContent = formatRecord(record);
+    } else panel.innerHTML = quiz(state.transfer, state.stage === "review");
+    panel.scrollTop = 0;
+    panel.querySelector("h2").focus({ preventScroll: true });
+    return;
+  }
   let title = prompts[model],
     text = intro[model],
     body = "",
@@ -421,6 +453,10 @@ function render() {
         (p.wrong ? "再试一次 · " : "本地提示 · ") +
         tips[actionId] +
         "</p>";
+      if (p.wrong)
+        body +=
+          button("recall", "回看对应证据") +
+          '<div hidden id="prRecall" tabindex="-1"></div>';
       if (online && p.wrong) body += button("coach", "在线 AI · 换个角度提示");
     } else body += button("hint", "给我一条提示");
     if (v)
@@ -435,7 +471,11 @@ function render() {
       evidence(model, e) +
       button(
         "next",
-        v && !state.m01.answer ? "转到 M01 验证" : "查看双模型复盘",
+        v
+          ? !state.m01.answer
+            ? "转到 M01 验证"
+            : "查看双模型复盘"
+          : "开始独立判断",
         true,
       );
     if (!v)
@@ -462,61 +502,6 @@ function render() {
   panel.querySelector("h2").focus({ preventScroll: true });
   if ($("prTip")) $("prTip").scrollIntoView({ block: "nearest" });
 }
-function summary(state) {
-  stop();
-  root.classList.add("pr-summary");
-  panel.innerHTML =
-    '<small class="pr-tag">03　/　探究记录</small><h2 tabindex="-1">运动从哪里来？</h2><p>看见位置变化后，还要检查动力来源与持续运行的证据。</p><div id="prResults">' +
-    ["v12", "m01"]
-      .map((m) => {
-        const p = state[m];
-        return (
-          "<article><small>" +
-          m.toUpperCase() +
-          "　/　" +
-          names[m] +
-          "</small><h3>" +
-          prompts[m] +
-          "</h3>" +
-          row("首次判断", labels[p.first]) +
-          (p.prior
-            ? row(
-                "加试前 · 7 缸",
-                labels[p.prior.first] +
-                  " / " +
-                  (p.prior.independent ? "独立完成" : "已复核"),
-              )
-            : "") +
-          evidence(m, p.evidence) +
-          row("复答依据", choices[m][p.answer]) +
-          row(
-            "提示与重试",
-            (p.hint ? "已看提示" : "未用提示") + " · " + p.retries + " 次重试",
-          ) +
-          "<p>" +
-          done[m] +
-          "</p><b>" +
-          (p.independent
-            ? "独立完成"
-            : p.first === "no"
-              ? "提示后完成"
-              : "复核后改正") +
-          "</b>" +
-          button(m, "重做本题") +
-          "</article>"
-        );
-      })
-      .join("") +
-    '</div><h3>下次看到运动，还要查什么？</h3><div class="pr-bottom">' +
-    button("position", "只看位置变化") +
-    button("reflect", "查动力与持续运动") +
-    '</div><p id="prReflection" role="status"></p><div class="pr-bottom">' +
-    button("copy", "复制本次记录") +
-    button("again", "重新挑战", true) +
-    '</div><p id="prResult" role="status"></p>';
-  panel.scrollTop = 0;
-  panel.querySelector("h2").focus();
-}
 panel.onclick = async (event) => {
   const btn = event.target.closest("button");
   if (!btn || btn.disabled || busy || !session) return;
@@ -524,14 +509,7 @@ panel.onclick = async (event) => {
     s = session.read();
   if (id === "copy") {
     const out = $("prResult");
-    const text = Array.from(
-      $("prResults").querySelectorAll("article"),
-      (card) =>
-        Array.from(card.children)
-          .filter((el) => el.tagName !== "BUTTON")
-          .map((el) => el.innerText)
-          .join("\n"),
-    ).join("\n\n");
+    const text = formatRecord(buildRecord(s));
     try {
       await navigator.clipboard.writeText(text);
       out.textContent = "已复制本次记录。";
@@ -544,14 +522,44 @@ panel.onclick = async (event) => {
     }
     return;
   }
-  if (id === "position") {
-    $("prReflection").textContent =
-      "再想想，拨针和正常走时都能改变分针的位置。哪条线索能区分这两种情况？";
+  if (id === "print") {
+    window.print();
     return;
   }
-  if (id === "reflect") {
-    $("prReflection").textContent =
-      "先找动力来源，再观察松手后是否持续运动。换到 1 缸失火，试着找出跨过 720° 的缺口。";
+  if (id === "submitTransfer") {
+    const group = panel.querySelector('input[name="prGroup"]:checked')?.value;
+    const reason = panel.querySelector('input[name="prReason"]:checked')?.value;
+    if (!send("transfer", { group, reason })) {
+      $("prMissing").textContent = "请同时选择一组数据和一条依据。";
+      return;
+    }
+    return render();
+  }
+  if (id === "skipTransfer" || id === "retryTransfer") {
+    send(id);
+    return render();
+  }
+  if (id === "recall") {
+    const focus = focusTarget(model, s[model].wrong),
+      box = $("prRecall");
+    if (!focus || !box) return;
+    if (focus === "pair" && !probe.read().comparing) {
+      const key = epoch;
+      probe.pose(n, 90, true, true);
+      await tick();
+      if (key !== epoch || !box.isConnected) return;
+      displayV(probe.read());
+      const pair = $("pr-pair");
+      if (pair) {
+        pair.id = "pr-overview";
+        pair.firstChild.textContent = "看整机";
+      }
+    }
+    box.dataset.focus = focus;
+    box.innerHTML = recall(focus, s[model].evidence);
+    box.hidden = false;
+    box.focus({ preventScroll: true });
+    box.scrollIntoView({ block: "nearest" });
     return;
   }
   if (id === "again" || id === "v12" || id === "m01") {
@@ -585,6 +593,7 @@ panel.onclick = async (event) => {
     tip.textContent = "正在匹配追问…";
     const hint = await askCoach(model, s[model].wrong, controller.signal);
     if (!controller.signal.aborted && tip.isConnected) {
+      send("hintSource", hint ? "online" : "fallback");
       tip.textContent = hint
         ? "在线 AI 选题 · " + hint
         : "本地回退 · " + tips[nextObservation(s).actionId];
@@ -601,6 +610,7 @@ panel.onclick = async (event) => {
   else if (Object.hasOwn(choices[model], id)) send("answer", id);
   else if (id === "hint") send("hint");
   else if (id === "next") {
+    if (model === "m01") return action("compareWindows");
     send("continue");
     if (session.read().stage === "m01-predict") {
       model = "m01";

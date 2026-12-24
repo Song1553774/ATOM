@@ -27,7 +27,8 @@ test("guard stages, evidence, first answer and stale runs", () => {
   send("predict", "no");
   send("evidence", collectWatch());
   send("answer", "seconds");
-  send("continue");
+  assert.equal(send("continue"), false);
+  send("skipTransfer");
   assert.equal(c.read().stage, "summary");
   assert.equal(c.read().m01.independent, true);
   send("redo", "v12");

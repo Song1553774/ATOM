@@ -480,3 +480,193 @@
     font-size: 13px;
   }
 }
+/* Use the same readings in the question, on screen and on paper. */
+#prCompare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+#prCompare label,
+#prReasons label,
+.pr-outcome,
+#prRecall {
+  display: block;
+  background: #ffffff05;
+  border: 1px solid #ffffff26;
+  border-radius: 12px;
+  padding: 14px 20px;
+  min-width: 0;
+}
+#prCompare label,
+#prReasons label {
+  cursor: pointer;
+}
+#prCompare label:has(:checked),
+#prReasons label:has(:checked),
+#prCompare label:hover,
+#prReasons label:hover {
+  border-color: var(--accent);
+  background: #77e0d411;
+}
+#prCompare input,
+#prReasons input {
+  width: 17px;
+  height: 17px;
+  vertical-align: middle;
+  accent-color: #338c81;
+  margin: 0 8px 2px 0;
+}
+#prReasons {
+  padding: 0;
+  border: 0;
+  margin: 14px 0;
+  min-width: 0;
+}
+#prReasons legend {
+  font-weight: 600;
+  margin: 0 0 7px;
+}
+#prReasons label {
+  padding: 10px 16px;
+  min-height: 44px;
+  margin: 5px 0;
+}
+#prPanel summary {
+  cursor: pointer;
+  padding: 9px 0;
+  color: #cad8e6;
+  font-size: 14px;
+}
+#prResults b {
+  display: block;
+  margin-top: 10px;
+}
+#prPanel .pr-next {
+  margin: 8px 0;
+}
+#prPanel .pr-tools {
+  margin-bottom: 10px;
+}
+#prPanel .pr-outcome > strong,
+#prMissing {
+  color: var(--accent);
+}
+#prRecall[hidden],
+#prPaper {
+  display: none;
+}
+#prRecall {
+  border-color: var(--accent);
+  font-size: 14px;
+}
+#prPanel #prResult textarea {
+  background: #fff;
+  color: #142031;
+}
+#prPanel .pr-row span {
+  flex-shrink: 0;
+}
+#prPanel .pr-row strong {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 960px) {
+  #prTrack {
+    gap: 10px;
+    font-size: 12px;
+  }
+  #prPanel .pr-tools {
+    display: flex;
+    gap: 5px;
+  }
+  #prPanel .pr-tools button {
+    justify-content: center;
+    text-align: center;
+    padding: 8px 3px;
+    font-size: 13px;
+  }
+  .pr-tools span {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  #prCompare {
+    gap: 8px;
+  }
+  #prCompare label {
+    padding: 10px;
+  }
+  #prCompare .pr-row {
+    display: block;
+    padding: 5px 0;
+    font-size: 13px;
+  }
+  #prCompare strong {
+    display: block;
+    text-align: left;
+  }
+  #prReasons label {
+    font-size: 14px;
+  }
+  #prResults article,
+  .pr-outcome {
+    padding: 12px;
+  }
+  #prPanel .pr-row span {
+    flex-shrink: 1;
+  }
+  #prPanel .pr-row {
+    font-size: 13px;
+  }
+  #prPanel .pr-tools button {
+    font-size: 12px;
+  }
+  #prPanel details .pr-row {
+    display: block;
+  }
+  #prPanel details strong {
+    display: block;
+    text-align: left;
+  }
+}
+@media print {
+  html:has(#prPaper),
+  body:has(#prPaper),
+  body:has(#prPaper) #probeRoom[open],
+  #probeRoom:has(#prPaper) :is(.pr-body, #prPanel) {
+    display: block !important;
+    position: static !important;
+    overflow: visible !important;
+    inset: auto !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    color: #172839 !important;
+    border: none !important;
+  }
+  body:has(#prPaper) > :not(#probeRoom),
+  #probeRoom:has(#prPaper) :is(.pr-top, #prScene),
+  #prPanel:has(#prPaper) > :not(#prPaper) {
+    display: none !important;
+  }
+  #probeRoom:has(#prPaper)::backdrop {
+    background: white;
+  }
+  #prPaper {
+    display: block;
+    white-space: pre-wrap;
+    font:
+      11pt/1.65 "Microsoft YaHei",
+      sans-serif;
+    padding: 10mm;
+    break-inside: avoid;
+  }
+  #prPaper::first-line {
+    font-size: 19pt;
+    line-height: 2.1;
+    font-weight: bold;
+  }
+}

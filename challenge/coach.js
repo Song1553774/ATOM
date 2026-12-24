@@ -66,3 +66,10 @@ export async function askCoach(
     return null;
   }
 }
+
+export function focusTarget(model, mistake) {
+  if (!challengeGuide(model, mistake)) return null;
+  return { pin: "pair", pulse: "pulse", hands: "offset", reserve: "seconds" }[
+    mistake
+  ];
+}

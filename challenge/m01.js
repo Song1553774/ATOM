@@ -59,3 +59,49 @@ export function validateM01(a, b, c, d) {
     },
   };
 }
+
+// Compare two consecutive settled readings only. Wall time cannot be inferred
+// from a paused mechanism, so the caller records both clocks independently.
+export function windowEvidence(a, b, wallMs) {
+  if (
+    !a?.runId ||
+    !b ||
+    a.runId !== b.runId ||
+    !Number.isInteger(a.seq) ||
+    b.seq !== a.seq + 1 ||
+    !Number.isFinite(wallMs) ||
+    a.hiddenEpoch !== b.hiddenEpoch ||
+    wallMs < 800 ||
+    wallMs > 5000 ||
+    typeof a.running !== "boolean" ||
+    a.running !== b.running ||
+    [a, b].some(
+      (s) =>
+        s.visible !== true ||
+        s.busy ||
+        s.setting ||
+        s.progress !== 0 ||
+        s.reserve <= 0 ||
+        ![s.time, s.reserve, s.wound, s.minutes].every(Number.isFinite),
+    ) ||
+    a.minutes !== b.minutes ||
+    a.wound !== b.wound
+  )
+    return null;
+  const delta = b.time - a.time,
+    beats = Math.floor(b.time * 5) - Math.floor(a.time * 5);
+  if (
+    a.running
+      ? delta < 0.7999 || beats < 3 || !near(a.reserve - b.reserve, delta)
+      : delta !== 0 || b.reserve !== a.reserve
+  )
+    return null;
+  return {
+    reserveStart: a.reserve,
+    reserveEnd: b.reserve,
+    delta,
+    beats,
+    wallMs,
+    angle: (releasedTime(b.time) - releasedTime(a.time)) * 6,
+  };
+}

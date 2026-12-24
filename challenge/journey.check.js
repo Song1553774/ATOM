@@ -52,7 +52,13 @@ const click = (id) => p.locator("#pr-" + id).click();
 const wait = (id) => p.waitForSelector("#pr-" + id + ":enabled");
 const state = () =>
   p.locator("#prHost iframe").evaluate((f) => f.contentWindow.atomProbe.read());
-async function hint() {
+async function hint(focus) {
+  const review = p.locator("#pr-recall");
+  assert.equal(await review.count(), 1, "missing evidence review");
+  await review.click();
+  const card = p.locator("#prRecall");
+  await card.waitFor();
+  assert.equal(await card.getAttribute("data-focus"), focus);
   if (!live) return;
   const [res] = await Promise.all([
     p.waitForResponse((r) => r.url() === base + "/api/academy"),
@@ -148,9 +154,9 @@ try {
   await shot("v12");
   if (!correct) {
     await click("pin");
-    await hint();
+    await hint("pair");
     await click("pulse");
-    await hint();
+    await hint("pulse");
   }
   await click("overview");
   await wait("pair");
@@ -184,18 +190,69 @@ try {
   assert.ok(c.time > b.time && c.reserve > 0 && c.reserve <= 60);
   if (!correct) {
     await click("hands");
-    await hint();
+    await hint("offset");
     await click("reserve");
-    await hint();
+    await hint("seconds");
   }
   await click("seconds");
-  if (!live) {
+  if (!live && !correct) {
     await click("pauseTest");
     await p.waitForSelector("#prExtra");
     assert.equal((await state()).running, false);
   }
   await click("next");
+  await wait("submitTransfer");
+  const quiz = p.locator("#prCompare");
+  assert.ok(await quiz.isVisible());
+  assert.doesNotMatch(
+    await p.innerText("#prPanel"),
+    /暂停组|正确答案|调时改变显示|走时组/,
+  );
+  assert.equal(await p.locator("iframe").count(), 0);
+  await shot("transfer");
+  const aMoves =
+    Number(await p.locator("#caseA [data-beats]").getAttribute("data-beats")) >
+    0;
+  const choose = async (reason) => {
+    await p.locator("#prGroup" + (aMoves ? "A" : "B")).check();
+    await p.locator("#prReason-" + reason).check();
+    await click("submitTransfer");
+  };
+  if (!correct) {
+    await choose("reserve");
+    await click("retryTransfer");
+  }
+  await choose("motion");
   await wait("again");
+  assert.ok(
+    await p
+      .locator("#pr-copy")
+      .evaluate((b) => b.getBoundingClientRect().bottom <= innerHeight),
+  );
+  await shot("summary");
+  const recordText = await p.innerText("#prPanel");
+  assert.match(recordText, correct ? /独立题首次答对/ : /复答后改正/);
+  await p.evaluate(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async () => {
+          throw Error("denied");
+        },
+      },
+    }),
+  );
+  await click("copy");
+  const copied = await p.locator("#prResult textarea").inputValue();
+  assert.match(copied, /独立判断/);
+  assert.match(copied, /首次判断/);
+  if (!live && !correct) assert.match(copied, /暂停加试.*60/);
+  if (live) assert.match(copied, /在线 AI/);
+  if (!mobile && !live)
+    await p.pdf({
+      path: "dist/challenge-" + variant + ".pdf",
+      format: "A4",
+      printBackground: true,
+    });
   const text = await p.innerText("#prResults");
   assert.equal(
     (text.match(correct ? /独立完成/g : /复核后改正/g) || []).length,
@@ -207,11 +264,8 @@ try {
       .locator("#prPanel")
       .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
   );
-  await shot("summary");
-  await click("position");
-  assert.match(await p.innerText("#prReflection"), /拨针/);
-  await click("reflect");
-  assert.match(await p.innerText("#prReflection"), /动力来源/);
+  await shot("copy-fallback");
+  assert.match(await p.innerText("#prPanel"), /下一步/);
   await click("v12");
   await click("v12");
   await wait("yes");
@@ -226,7 +280,7 @@ try {
     await click("burn");
     await click("next");
     await wait("again");
-    assert.match(await p.innerText("#prResults"), /跨零/);
+    assert.match(await p.textContent("#prResults"), /跨零/);
   }
   await p.keyboard.press("Escape");
   await p.waitForSelector("#probeRoom", { state: "hidden" });
