@@ -1,5 +1,9 @@
 # ATOM · 万物解构 | V12 与 M01
 
+2026-12-25 · 第五轮 REVIEW。双击离线 ATOM.html，从 V12 或 M01 开始，不需要开通账号。先选一次补测，再尝试更改测量条件，答题后换机。首页「AI 选点原案」提供历史调用及本地复验。「学习记录」支持换机复练，也可进入「课堂读数」。联网运行方式沿用已有服务，密钥只放在本地服务端。离线文件不会请求模型。
+
+新增 `node scripts/evaluate-guide.mjs` 和 `node challenge/entry-guide.check.js`。使用 `node scripts/reproduce.mjs` 可在临时目录复建和重验。旧版章节按各自发布日期保留。[第五轮交接与验证说明](docs/handoff/TASK-041.md)。
+
 2026-12-25 · 第四轮 REVIEW。打开 ATOM.html → AI 反证实验室 → 物理诊断室。V12 可查理想缸压、温度与示功图，M01 可分离初始偏差、日差和停走。局部特写、扫描、盲测、匿名迁移均可离线操作。接入服务后，AI 设计备选测点和下一次测量，本机复算。仅作教学模拟。[复查参数、公式与限制](docs/handoff/TASK-040.md)。
 
 `node challenge/physics.check.js` 运行离线三种宽度。专项使用 `node scripts/evaluate-physics.mjs --seed=408525`，原研究使用 `node scripts/evaluate-inquiry.mjs --holdout --seed=223333661`。仅在已获授权且本地配好密钥时添加 `--live`。两套题集的原始实网结果和失败过程单独装入验收记录。
