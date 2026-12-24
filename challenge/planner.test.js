@@ -1,4 +1,46 @@
 import test from "node:test";
+test("distinguish idioms from numeric claims or disclosed answers", () => {
+  const b = coachRequest(trial("V", 0), 0, "做功次数说明位置");
+  const hint = localCoach(b);
+  for (const ask of [
+    "怎样用缺口角度判断是哪一缸？",
+    "两边的缺口角度一样吗？",
+    "用缺口角度怎样检验少响一下的影响？",
+  ])
+    assert.ok(validCoach(b, { ...hint, ask }), ask);
+  for (const ask of [
+    "缺口角度在第一缸吗？",
+    "看缺口角度能确定两圈吗？",
+    "查缺口角度就能确定是右边吗？",
+  ])
+    assert.ok(!validCoach(b, { ...hint, ask }));
+});
+test("a new explicit claim is not routed through the previous slot topic", async () => {
+  const reason = "我觉得只要第十二缸的活塞还上下运动，就说明这个缸还在燃烧。";
+  let ctx;
+  const r = await academyPlan(
+    { kind: "director", topic: "slot", reason },
+    async (url, init) => {
+      ctx = JSON.parse(JSON.parse(init.body).messages[1].content);
+      return Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                focus: ctx.candidate,
+                cue: "活塞",
+                ask: "活塞移动能证明燃烧吗？",
+              }),
+            },
+          },
+        ],
+      });
+    },
+  );
+  assert.equal(r?.focus, "motion");
+  assert.equal(ctx.previous, undefined);
+});
 import { coachRequest, localCoach, validCoach } from "./diagnostic-coach.js";
 import { trial } from "./diagnosis.js";
 test("coaching gets only public readings and rejects forged prompts and answers", async () => {
