@@ -27,7 +27,14 @@ export function analysis(anchor, expanded = false) {
     draft = $(".aiDraft");
   details.open = expanded;
   let online = false,
-    finished = false;
+    finished = false,
+    scrollFrame = 0;
+  // Keep the first characters visible immediately. Avoid forcing style and
+  // layout on every SSE event, especially when several arrive in a burst.
+  function followDraft() {
+    scrollFrame = 0;
+    if (!finished && draft.isConnected) draft.scrollTop = draft.scrollHeight;
+  }
   function mount(target) {
     if (root.parentNode && mounted.get(root.nextElementSibling) === root)
       mounted.delete(root.nextElementSibling);
@@ -73,10 +80,12 @@ export function analysis(anchor, expanded = false) {
     },
     draft(text) {
       if (finished) return;
-      state.textContent = "讲解生成中";
-      draft.hidden = false;
+      if (draft.hidden) {
+        state.textContent = "讲解生成中";
+        draft.hidden = false;
+      }
       draft.textContent = text;
-      draft.scrollTop = draft.scrollHeight;
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(followDraft);
     },
     cancel() {
       if (!finished) {

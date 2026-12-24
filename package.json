@@ -11,6 +11,7 @@
     "build": "node build.js",
     "check": "node check.js",
     "analysis:check": "node analysis.check.js && node analysis-stream.check.js",
+    "analysis:live": "node analysis-live.js",
     "demo:check": "node demo.check.js",
     "stroke:check": "node stroke.check.js",
     "account:check": "node --test account.check.js",

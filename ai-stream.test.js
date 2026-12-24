@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { plan, watchPlan } from "./assistant-server.js";
 import { readCompletion } from "./ai-stream.js";
 import { readAI, requestAI } from "./ai-fetch.js";
 
@@ -140,4 +141,56 @@ test("保留 JSON 客户端兼容，断流与错误帧不会升级为有效结�
     send('{"type":"error","status":502}\n'),
   );
   assert.equal(failed.status, 502);
+});
+async function contextFor(query) {
+  let messages;
+  await query(async (_, opts) => {
+    messages = JSON.parse(opts.body).messages;
+    return Response.json({
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: '{"answer":"讲解","action":"none"}' },
+        },
+      ],
+    });
+  });
+  return [messages[0].content, JSON.parse(messages[1].content)];
+}
+
+test("V12 教学约束保留配气边界和当前零件，省略无关零件的详细资料", async () => {
+  const [system, user] = await contextFor((send) =>
+    plan("活塞向下就一定在做功吗", 1, send, { topic: "crank", angle: 46 }),
+  );
+  assert.match(system, /无气门重叠/);
+  assert.match(system, /压缩.*两门/);
+  assert.match(system, /曲柄销/);
+  assert.doesNotMatch(system, /限制弹簧下端/);
+  assert.equal(user.ctx.angle, 46);
+});
+
+test("M01 讲原理不附加未点选占位或拆装步骤，询问现状保留现场读数", async () => {
+  const scene = { t: 0, part: null, reverse: false, band: true, running: true };
+  const [system, user] = await contextFor((send) =>
+    watchPlan("摆轮为什么会振动？", send, scene),
+  );
+  assert.match(system, /回复力/);
+  assert.doesNotMatch(system, /折叠扣|生耳/);
+  const [drive] = await contextFor((send) =>
+    watchPlan("发条怎样带动小秒针？", send, scene),
+  );
+  assert.match(drive, /四轮.*同轴/);
+  assert.match(drive, /擒纵轮/);
+  assert.doesNotMatch(JSON.stringify(user.current), /未点选|未开始/);
+  const [, current] = await contextFor((send) =>
+    watchPlan("现在拆到哪一步？", send, {
+      ...scene,
+      part: "crown",
+      t: 0.3,
+      running: false,
+    }),
+  );
+  assert.match(current.current.summary, /30%/);
+  assert.match(current.current.selected, /表冠/);
+  assert.ok(current.current.state.length);
 });
