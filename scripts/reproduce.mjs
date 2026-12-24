@@ -97,6 +97,11 @@ function copySource(dir = root) {
 }
 const tracked = repo ? new Set(git("ls-files", "-z").stdout.split("\0")) : null;
 const checks = {
+  physicsModel: "challenge/physics-model.test.js",
+  physicsPolicy: "challenge/physics-policy.test.js",
+  physicsAgent: "challenge/physics-agent.test.js",
+  precision: "challenge/physics-precision.test.js",
+  physicsReview: "challenge/physics-review.test.js",
   researchModel: "challenge/inquiry-model.test.js",
   search: "challenge/inquiry-search.test.js",
   policy: "challenge/inquiry-policy.test.js",
@@ -175,6 +180,7 @@ try {
     "challenge/audit.test.js",
     "challenge/inquiry-explain.test.js",
     "scripts/evaluate-inquiry.test.mjs",
+    "scripts/evaluate-physics.test.mjs",
     "challenge/m01.test.js",
   ]);
   step("冻结题集本地评估", node, ["scripts/evaluate-intent.mjs"]);
@@ -182,7 +188,11 @@ try {
   step("60 题本机对照及独立公式核验", node, [
     "scripts/evaluate-inquiry.mjs",
     "--holdout",
-    "--seed=682449046",
+    "--seed=223333661",
+  ]);
+  step("80 题物理与主动测量对照", node, [
+    "scripts/evaluate-physics.mjs",
+    "--seed=408525",
   ]);
   const channel = process.env.ATOM_BROWSER || "msedge";
   env.ATOM_BROWSER = channel;
@@ -203,6 +213,7 @@ try {
       "--quick",
     ]);
     step("自主研究与跨机迁移", node, ["challenge/inquiry.check.js", "--quick"]);
+    step("双机物理诊断", node, ["challenge/physics.check.js", "--quick"]);
     step("实际三维采样与复验", node, ["challenge/lab.check.js"]);
     step("M01 六张截图", node, ["challenge/material.check.js"]);
     report.result = repo
