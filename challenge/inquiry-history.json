@@ -1,0 +1,255 @@
+[
+  {
+    "body": {
+      "kind": "inquiry",
+      "phase": "draft",
+      "text": "一号缸活塞高度相同，运动方向也相同，就一定是同一个冲程吗"
+    },
+    "reply": {
+      "quote": "一号缸活塞高度相同，运动方向也相同，就一定是同一个冲程吗",
+      "plan": {
+        "model": "V",
+        "goal": "compare",
+        "range": [
+          0,
+          719
+        ],
+        "a": [],
+        "b": [
+          [
+            "advance",
+            360
+          ]
+        ],
+        "same": [
+          "pin",
+          "direction"
+        ],
+        "test": "stage",
+        "op": "eq",
+        "cylinder": 1
+      }
+    },
+    "meta": {
+      "status": 200,
+      "ms": 1601,
+      "model": "deepseek-v4.1-flash-1214",
+      "finishReason": "stop",
+      "promptTokens": 549,
+      "completionTokens": 71,
+      "totalTokens": 620
+    }
+  },
+  {
+    "body": {
+      "kind": "inquiry",
+      "phase": "draft",
+      "text": "只有一个气缸失火，只能查单个做功槽，四次以内能保证找到吗"
+    },
+    "reply": {
+      "quote": "只有一个气缸失火，只能查单个做功槽，四次以内能保证找到吗",
+      "plan": {
+        "model": "V",
+        "goal": "identify",
+        "sensor": "slot",
+        "width": 1,
+        "candidates": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "budget": 4,
+        "points": [],
+        "reset": true
+      }
+    },
+    "meta": {
+      "status": 200,
+      "ms": 917,
+      "model": "deepseek-v4.1-flash-1214",
+      "finishReason": "stop",
+      "promptTokens": 549,
+      "completionTokens": 82,
+      "totalTokens": 631
+    }
+  },
+  {
+    "body": {
+      "kind": "inquiry",
+      "phase": "draft",
+      "text": "初始储备570秒，上链一圈再运行30秒，和先运行30秒再上链一圈，最终余量相同吗"
+    },
+    "reply": {
+      "quote": "初始储备570秒，上链一圈再运行30秒，和先运行30秒再上链一圈，最终余量相同吗",
+      "plan": {
+        "model": "M",
+        "goal": "compare",
+        "range": [
+          570,
+          570
+        ],
+        "a": [
+          [
+            "wind",
+            1
+          ],
+          [
+            "run",
+            30
+          ]
+        ],
+        "b": [
+          [
+            "run",
+            30
+          ],
+          [
+            "wind",
+            1
+          ]
+        ],
+        "same": [],
+        "test": "reserve",
+        "op": "eq"
+      }
+    },
+    "meta": {
+      "status": 200,
+      "ms": 3286,
+      "model": "deepseek-v4.1-flash-1214",
+      "finishReason": "stop",
+      "promptTokens": 560,
+      "completionTokens": 89,
+      "totalTokens": 649
+    }
+  },
+  {
+    "body": {
+      "kind": "inquiry",
+      "phase": "draft",
+      "text": "从零开始上链一至四圈，只允许观察两次走停，怎么确定上了几圈"
+    },
+    "reply": {
+      "quote": "从零开始上链一至四圈，只允许观察两次走停，怎么确定上了几圈",
+      "plan": {
+        "model": "M",
+        "goal": "identify",
+        "sensor": "clock",
+        "width": 1,
+        "candidates": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "budget": 2,
+        "points": [],
+        "reset": false
+      }
+    },
+    "meta": {
+      "status": 200,
+      "ms": 1044,
+      "model": "deepseek-v4.1-flash-1214",
+      "finishReason": "stop",
+      "promptTokens": 554,
+      "completionTokens": 71,
+      "totalTokens": 625
+    }
+  },
+  {
+    "body": {
+      "kind": "inquiry",
+      "phase": "revise",
+      "plan": {
+        "model": "M",
+        "goal": "identify",
+        "sensor": "clock",
+        "width": 1,
+        "candidates": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "budget": 2,
+        "points": [],
+        "reset": true
+      },
+      "history": [
+        {
+          "probe": {
+            "point": 120,
+            "width": 1
+          },
+          "reading": 0
+        }
+      ]
+    },
+    "reply": {
+      "point": 60,
+      "width": 1
+    },
+    "meta": {
+      "status": 200,
+      "ms": 502,
+      "model": "deepseek-v4.1-flash-1214",
+      "finishReason": "stop",
+      "promptTokens": 285,
+      "completionTokens": 10,
+      "totalTokens": 295
+    }
+  },
+  {
+    "body": {
+      "kind": "inquiry",
+      "phase": "revise",
+      "plan": {
+        "model": "M",
+        "goal": "identify",
+        "sensor": "clock",
+        "width": 1,
+        "candidates": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "budget": 2,
+        "points": [],
+        "reset": true
+      },
+      "history": [
+        {
+          "probe": {
+            "point": 120,
+            "width": 1
+          },
+          "reading": 1
+        }
+      ]
+    },
+    "reply": {
+      "point": 180,
+      "width": 1
+    },
+    "meta": {
+      "status": 200,
+      "ms": 538,
+      "model": "deepseek-v4.1-flash-1214",
+      "finishReason": "stop",
+      "promptTokens": 285,
+      "completionTokens": 10,
+      "totalTokens": 295
+    }
+  }
+]
