@@ -187,6 +187,15 @@ try {
     assert.match(await text(), /本地回退/);
     await click("Yes");
     await page.waitForSelector("#alScene iframe");
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+    await page.waitForSelector("#aiLab [role=alert]");
+    assert.match(await text(), /后台/);
+    await click("Cancel");
+    assert.equal(await page.locator("iframe").count(), 0);
+    await click("Yes");
+    await page.waitForSelector("#alScene iframe");
     await click("Cancel");
     assert.equal(await page.locator("iframe").count(), 0);
     await click("Edit");

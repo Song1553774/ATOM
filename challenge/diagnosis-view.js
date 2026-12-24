@@ -151,6 +151,19 @@ export function startDiagnosis(key, ui) {
   const signal = step(),
     t = trial(key, crypto.getRandomValues(new Uint8Array(1))[0] % 4),
     { v } = t;
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (!document.hidden || signal.aborted) return;
+      clear();
+      screen(
+        '<section class="alPage"><h2>本次盲测已中断</h2><p>页面转入后台，未提交的判断已清除。之前的记录不受影响。</p>' +
+          btn("New", "返回实验室", true) +
+          "</section>",
+      );
+    },
+    { signal },
+  );
   const r = {
     roundId: crypto.randomUUID(),
     key,

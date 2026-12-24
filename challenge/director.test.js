@@ -9,6 +9,15 @@ test("only execute explicit feasible comparisons", () => {
   ])
     assert.equal(encode(resolveRequest(q).plan), "slot.3.8", q);
   for (const q of [
+    "两缸同时失火会丢几次做功？",
+    "让两个气缸一起失火",
+    "3、8、9三个缸分别失火",
+    "1到3气缸都不点火",
+    "向前拨30秒",
+    "拨快半刻钟能给表上链吗",
+    "拨快20min",
+    "把手表调慢五分钟",
+    "3/8缸一起失火",
     "1缸和7缸都失火了，会少几次做功？",
     "1缸和7缸同时失火",
     "13缸失火",

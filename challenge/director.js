@@ -199,6 +199,16 @@ export function resolveRequest(text, candidate) {
     /[0-9][.至到~～-][0-9]+(?:号)?(?:气)?缸/.test(claim)
   )
     return stop("请指定 1–12 缸中的一个或两个不同缸号。");
+  if (
+    (ns.length < 2 &&
+      /两(?:个)?(?:气)?缸|多缸|双缸|[二三四五六七八九0-9]个(?:气)?缸|[一二三四五六七八九十\d][\/至到~-][一二三四五六七八九十\d]+(?:气)?缸/.test(
+        s,
+      )) ||
+    /三(?:个)?(?:气)?缸同时|[三四五六七八九十]个(?:气)?缸/.test(s)
+  )
+    return stop(
+      "这里只能逐缸试验。请给出一至两个具体缸号，并说明是否分别失火。",
+    );
   if (ns.length === 2) {
     if (/同时|一起|都失火|一次关|一同|共同|双缸|都不|全部/.test(s))
       return stop(
@@ -222,7 +232,9 @@ export function resolveRequest(text, candidate) {
   if (
     turns.length > 1 ||
     turns.some((n) => n !== 1) ||
-    /半圈|反转|拨慢|倒拨|往回|向后|回拨|小时|半分钟|半个钟|半小时/.test(s) ||
+    /半圈|反转|拨慢|调慢|倒拨|往回|向后|回拨|小时|半分钟|半个钟|半小时|半刻|[二三四五六七八九十\d]刻|[零一二三四五六七八九十\d](?:秒(?!针)|min|分半)|\d+点\d+分/.test(
+      s,
+    ) ||
     times.length > 1 ||
     times.some((n) => ![5, 15].includes(n)) ||
     /\d+\.\d+分/.test(claim)
