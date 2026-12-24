@@ -1,5 +1,11 @@
 # 项目决策记录
 
+## 2026-12-25 · 展示可复核的分析记录，在线讲解分段显示
+
+用户要求 V12、M01 的导师和相关 AI 功能在离线时也能展示真实分析，在线可看流式输出。参考 [assistant-ui](https://github.com/assistant-ui/assistant-ui) 和 [AI Elements](https://github.com/vercel/ai-elements) 的可折叠过程与回答分离方式。沿用 ATOM 的原生界面、暗色侧栏与橙色时间线。完整导师默认展开，紧凑入口保留可展开的摘要。只显示系统实际读取、计算或检查的内容，无人工延时，不推测模型内部思维。
+
+在线传输参考 [Chat Completions 协议](https://api-docs.deepseek.com/api/create-chat-completion)。服务端通过 [eventsource-parser](https://github.com/rexxars/eventsource-parser) 读取 SSE，[streamparser-json](https://github.com/juanjoDiaz/streamparser-json) 增量提取顶层讲解，浏览器收到 NDJSON 事件。保留旧调用者的 JSON 协议和现有校验器。讲解草稿只作纯文本预览，校验完成后才写入历史或执行指令。实验方案、盲测提示和练习选择只传进度与校验后的结果，避免把无效控制参数或隐藏选项提前交给页面。离线单文件不依赖模型服务。
+
 ## 2026-12-25 · 两款模型共用分步演示
 
 沿用已确认的暗场主展与问题引导。用户希望扩展 V12 四冲程的教学方式。对照 [PhET Joist](https://github.com/phetsims/joist)、[model-viewer](https://github.com/google/model-viewer) 和 [Driver.js](https://github.com/driver-js/driver.js)，使用项目中的播放进度、模型、分步控制与高亮，在原生页面内实现。具体取舍见[设计方案](docs/guided-demos.md)。

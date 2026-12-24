@@ -5,7 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export async function fixture(t, online = true) {
+export async function fixture(t, online = true, respond) {
   const dir = await mkdtemp(join(tmpdir(), "atom-test-"));
   const calls = [];
   const fake = createServer(async (req, res) => {
@@ -13,6 +13,7 @@ export async function fixture(t, online = true) {
     for await (const chunk of req) raw += chunk;
     const body = JSON.parse(raw);
     calls.push(body);
+    if (respond) return respond(body,res);
     const { lab: lesson, experiments } = JSON.parse(
       body.messages.at(-1).content,
     );

@@ -1,3 +1,5 @@
+import { analysis } from "./analysis-ui.js";
+import { requestAI } from "./ai-fetch.js";
 (() => {
   const byId = (id) => document.getElementById(id);
   const dialog = byId("accountDialog"),
@@ -44,6 +46,9 @@
     byId("practiceTitle").textContent = next.model + "　" + next.title;
     byId("practiceHint").textContent = next.hint;
     byId("startPractice").onclick = () => startPractice(next);
+    const trace = analysis(byId("practiceHint"));
+    trace.add("复习依据",next.reason);
+    trace.finish("选择练习",next.model+" · "+next.title,!!next.online);
   }
   function showSkills(data) {
     const list = byId("skillList"),
@@ -90,7 +95,9 @@
       return;
     plannedFor = key;
     cachedPlan = null;
-    fetch("/api/memory", {
+    const trace = analysis(byId("practiceHint"));
+    trace.add("学习记录",skills.length+" 项 · "+skills.filter(x=>x.outcome !== "solo").length+" 项需复习");
+    requestAI("/api/memory", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -98,7 +105,7 @@
       },
       body: JSON.stringify({ op: "plan" }),
       signal: AbortSignal.timeout(15000),
-    })
+    },trace)
       .then((r) => (r.status === 200 ? r.json() : null))
       .then((result) => {
         if (result?.next && key === plannedFor) {
@@ -106,7 +113,8 @@
           showPractice(cachedPlan);
         }
       })
-      .catch(() => {}); // The evidence-based local plan stays usable.
+      .catch(() => {})
+      .finally(()=>trace.finish("保留练习","沿用本机推荐"));
   }
   window.addEventListener("hashchange", () => {
     if ((!location.hash || location.hash === "#home") && current?.user)

@@ -114,6 +114,9 @@ export function showReport(snap, image, actions, {history, online}) {
     history,
     tutor: {
       online,
+      evidence: [["读取报告",snap.target+" 缸 · "+(snap.failed?"失火":"正常")],
+        ["核对时序","有效做功 "+snap.count+" 次 · 最大间隔 "+snap.gap+"°"],
+        ["检查对照",data.pair ? data.pair.angle+"° · 两组活塞销高度相同" : "尚缺同角度样本"]],
       intro: `${snap.failed ? "这次失火改变了做功节奏，活塞仍由曲轴带动。" : "本周期做功节奏均匀，可作为失火对照的基准。"}${evidence}`,
       topics: localTopics(snap, data),
       url: "/api/plan",

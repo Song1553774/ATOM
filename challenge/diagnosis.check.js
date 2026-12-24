@@ -2,6 +2,7 @@ import { coachRequest } from "./diagnostic-coach.js";
 import { trial } from "./diagnosis.js";
 import cases from "../checks/intent-cases.json" with { type: "json" };
 import { chromium } from "playwright-core";
+import { observedAI } from "../ai-observation.js";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { inspectBatch } from "./evidence-batch.js";
@@ -146,14 +147,13 @@ try {
             coachRequest(trial(key, 0), 0, reason),
           );
           if (live) {
-            const response = await res;
-            const data = await response.json();
+            const {data, status, headers} = await observedAI(await res);
             console.log(
               key,
               p,
-              response.status(),
+              status,
               data.nextProbe,
-              response.headers()["x-atom-ms"],
+              headers["x-atom-ms"],
               data.ask,
             );
             assert.equal(data.nextProbe, p);

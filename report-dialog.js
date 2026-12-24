@@ -1,3 +1,5 @@
+import { analysis } from "./analysis-ui.js";
+import { requestAI } from "./ai-fetch.js";
 import { esc, fmtTime } from "./report-format.js";
 import { tutorHeaders } from "./memory-client.js";
 import { reportStyle, entryStyle } from "./report-style.js";
@@ -66,7 +68,7 @@ export function printReport(html) {
 
 function mountTutor(
   box,
-  { online, intro, topics, url, request, validate },
+  { online, intro, topics, url, request, validate, evidence },
   notes,
 ) {
   const panel = box.querySelector(".rTutor");
@@ -83,6 +85,12 @@ function mountTutor(
         : '<div class="rHint">当前为离线讲解。使用已配置 AI 的服务版可自由提问。</div>'
     }`;
   const thread = panel.querySelector(".rThread");
+  function snapshotTrace(anchor) {
+    const trace = analysis(anchor);
+    for (const [title,value] of evidence) trace.add(title,value);
+    return trace;
+  }
+  snapshotTrace(panel.querySelector("p")).finish();
   const lifetime = new AbortController();
   box.addEventListener("close", () => lifetime.abort());
   const form = panel.querySelector("form");
@@ -96,15 +104,16 @@ function mountTutor(
     title.textContent = question;
     item.append(title, reply);
     thread.append(item);
+    const trace = snapshotTrace(reply);
     let source = "本地讲解",
       answer = fallback;
     if (online) {
       busy = true;
       buttons.forEach((b) => (b.disabled = true));
-      reply.textContent = "AI 正在分析报告…";
+      trace.add("对话上下文","最近 "+Math.min(notes.length,3)+" 轮问答");
       item.scrollIntoView({ block: "nearest" });
       try {
-        const res = await fetch(url, {
+        const res = await requestAI(url, {
           method: "POST",
           headers: tutorHeaders(),
           body: JSON.stringify(request(question, notes)),
@@ -112,7 +121,7 @@ function mountTutor(
             lifetime.signal,
             AbortSignal.timeout(20000),
           ]),
-        });
+        },trace);
         const result = res.ok && validate(await res.json());
         if (!result) throw Error();
         source = "在线 AI";
@@ -125,6 +134,7 @@ function mountTutor(
       }
     }
     if (!box.open) return;
+    trace.finish("解读来源",answer ? source : "未取得有效回答",source === "在线 AI");
     if (answer) {
       notes.push({ question, source, answer });
       reply.textContent = source + " · " + answer;

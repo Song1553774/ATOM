@@ -1,3 +1,5 @@
+import { analysis, clearAnalysis } from "../analysis-ui.js";
+import { requestAI } from "../ai-fetch.js";
 import {homeTutor} from "../home-tutor.js";
 import {tutorAtlas} from "../tutor-atlas.js";
 import {courses} from "../demo-course.js";
@@ -10,6 +12,7 @@ import {
 import { isCommand, localSteps } from "./directives.js";
 import { crownCommand } from "./crown.js";
 import { describe, parts } from "./context.js";
+import { rate } from "./motion.js";
 import { topics, validGuide, localAnswer, suggestions } from "./guide.js";
 
 export function installGuide(snapshot, onObserve, execute, operate, slow, model) {
@@ -24,7 +27,7 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
   const basis = document.createElement("small");
   basis.id = "acEvidence";
   el("answer").before(basis);
-  let request, scene, selectedDemo;
+  let request, scene, selectedDemo, activeTrace;
   const history = [];
   const thread = el("thread");
   function renderHistory() {
@@ -42,6 +45,7 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
     thread.scrollTop = thread.scrollHeight;
   }
   function resetResult() {
+    clearAnalysis(el("answer"));
     basis.textContent = "";
     el("asked").textContent = "";
     el("answer").textContent = "";
@@ -52,6 +56,7 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
     el("send").disabled = false;
   }
   function cancel() {
+    activeTrace?.cancel();
     request?.abort();
     request = null;
   }
@@ -178,13 +183,24 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
     if (!text || request) return;
     const inline = tutor.inline;
     scene=snapshot(inline ? tutor.part : scene.part);
-    el("sceneNote").textContent=describe(scene).summary;
+    const snapshotInfo = describe(scene);
+    el("sceneNote").textContent=snapshotInfo.summary;
     const command=crownCommand(text);
     if(command){
       history.push({text,answer:"已收到表冠操作指令，结果以模型为准。",scene,action:"none"});
       if(history.length>4)history.shift();
       panel.close();
       operate(command);
+      if (!el("crownLab").hidden) {
+        const trace = analysis(el("labTip"));
+        trace.add("指令来源","本机表冠指令 · "+text);
+        trace.add("初始状态",snapshotInfo.summary);
+        trace.finish("选择操作",({
+          quiz:"一圈挑战",pull:"拉出调时",push:"按回上链",drain:"加速耗尽",
+          barrel:"发条特写",full:"上满发条",wind:"上链一圈",path:"查看传动路径",
+          turn:"调整 "+command.minutes+" 分钟",set:"调至指定时间"
+        })[command.op]);
+      }
       return;
     }
     const demo = selectedDemo;
@@ -199,6 +215,7 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
     el("answer").textContent = "";
     el("observe").hidden = true;
     el("source").textContent = "正在查阅机芯资料…";
+    const trace = activeTrace = analysis(inline ? document.querySelector("#homeTutor .htAnswer") : el("answer"), !inline);
     const intent = memoryIntent(text);
     if (intent) {
       const reply = await memoryReply(intent);
@@ -210,13 +227,19 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
       el("source").textContent = "本机档案";
       el("asked").textContent = text;
       el("answer").textContent = reply;
+      trace.finish("查阅档案", intent.op === "save" ? "学习偏好保存请求" : "学习记录查询请求");
       if (inline) tutor.reply(reply, [], "本机档案");
       return;
     }
+    const facts = snapshotInfo.energy;
+    trace.add("读取机芯", snapshotInfo.stage+" · "+Math.round(scene.t*100)+"% · "+(facts?.状态 || (scene.running?"走时中":"已暂停")));
+    if (facts) trace.add("动力储备",facts.动力储备+" · 模拟剩余 "+facts.模拟剩余);
+    if (scene.crown) trace.add("表冠档位",scene.crown.setting?"调时档":"上链档");
+    if (scene.part) trace.add("当前零件",snapshotInfo.selected);
     let reply;
     if (online) {
       try {
-        const response = await fetch("/api/watch", {
+        const response = await requestAI("/api/watch", {
           method: "POST",
           headers: tutorHeaders(),
           body: JSON.stringify({
@@ -229,7 +252,7 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
             })),
           }),
           signal: AbortSignal.any([current.signal, AbortSignal.timeout(20000)]),
-        });
+        },trace);
         if (response.ok) reply = validGuide(await response.json());
       } catch {
         /* Continue with the local watch facts. */
@@ -253,6 +276,17 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
       isCommand(text) && reply?.steps?.length
         ? reply.steps
         : localSteps(text, scene.part);
+    if (action !== "none") trace.add("匹配主题",topics[action][0]);
+    if (action === "gear" || action === "power")
+      trace.add("齿比换算","二轮每圈 "+Math.round(1/Math.abs(rate[1]))+" 秒 · 四轮每圈 "+Math.round(1/Math.abs(rate[3]))+" 秒");
+    if (action === "balance") trace.add("节拍换算","2.5 次振荡/秒 × 2 = 5 次释放/秒");
+    if (demo || steps.length) {
+      trace.add("编排演示",(demo?.steps || steps).length+" 步 · "+(demo?"关联零件":"操作指令"));
+    }
+    if (reply) trace.finish("格式校验","讲解和动作字段通过检查",true);
+    else if (action === "none" && !steps.length && !demo)
+      trace.finish("本地匹配",answer.startsWith("我可以介绍")?"未匹配到明确主题":scene.crown?"表冠与机芯状态":"机芯状态与走时规则");
+    else trace.finish();
     const record =
       steps.length && !reply?.steps?.length
         ? "已收到本地演示指令，实际进度以当前场景为准。"
@@ -267,17 +301,20 @@ export function installGuide(snapshot, onObserve, execute, operate, slow, model)
         reply ? "在线 AI" : online ? "本地回退" : "本地讲解",
         answer,
       );
+      trace.collapse();
+      trace.mount(el("directTitle"));
       return;
     }
     input.value = "";
     input.placeholder = "继续追问…";
     if (steps.length) {
-      if (inline) tutor.reset();
       panel.close();
       execute(steps, reply?.steps?.length ? "在线 AI" : "本地指令");
+      trace.collapse();
+      if (!el("director").hidden) trace.mount(el("directTitle"));
+      if (inline) tutor.reset();
       return;
     }
-    const facts=describe(scene).energy;
     const energyQuestion=facts&&/动力储备|还能走|停表|耗尽|续航|发条.*(?:收紧|释放|卷|松)|上链|不走|停了|不动/.test(text);
     basis.textContent = energyQuestion
       ? "提问时读数 · "+facts.状态+" · "+facts.动力储备+" · 剩余 "+facts.模拟剩余

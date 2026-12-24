@@ -1,3 +1,4 @@
+import { requestAI } from "../ai-fetch.js";
 const guides = {
   v12: {
     pin: [
@@ -44,17 +45,18 @@ export async function askCoach(
   signal,
   send = fetch,
   timeout = 4000,
+  trace,
 ) {
   const guide = challengeGuide(model, mistake);
   if (!guide || signal.aborted) return null;
   const stop = AbortSignal.any([signal, AbortSignal.timeout(timeout)]);
   try {
-    const res = await send("/api/academy", {
+    const res = await requestAI("/api/academy", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: "challenge", model, mistake }),
       signal: stop,
-    });
+    },trace,send);
     if (res.status !== 200) return null;
     const { focus } = await res.json();
     return !stop.aborted &&

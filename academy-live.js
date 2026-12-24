@@ -1,5 +1,6 @@
 // Browser-based functional probes. No external model unless --live is explicit.
 import { chromium } from "playwright-core";
+import { observedAI } from "./ai-observation.js";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -110,16 +111,16 @@ try {
       p.waitForResponse((r) => r.url() === base + "/api/" + route),
       click(id),
     ]);
-    const response = await res.json().catch(() => null);
+    const { data:response, headers, status } = await observedAI(res);
     const row = {
       label,
       expected,
-      status: res.status(),
-      upstreamStatus: res.headers()["x-atom-status"] ?? null,
-      failure: res.headers()["x-atom-failure"] ?? null,
+      status,
+      upstreamStatus: headers["x-atom-status"] ?? null,
+      failure: headers["x-atom-failure"] ?? null,
       ms: Date.now() - start,
-      tokens: Number(res.headers()["x-atom-tokens"]) || null,
-      model: res.headers()["x-atom-model"] ?? null,
+      tokens: Number(headers["x-atom-tokens"]) || null,
+      model: headers["x-atom-model"] ?? null,
       basis: response?.basis,
       focus: response?.focus,
       answer: response?.answer,

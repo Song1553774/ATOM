@@ -1,3 +1,5 @@
+import { analysis } from "./analysis-ui.js";
+import { requestAI } from "./ai-fetch.js";
 import { library, persist } from "./report-store.js";
 import {
   brief,
@@ -200,10 +202,18 @@ async function openLibrary(pending) {
       find("#rlCompare").focus();
     };
     find("#rlBack").focus();
+    function compareTrace() {
+      const trace = analysis(find(".rlAnalysis"));
+      trace.add("对齐指标","两份"+titles[a.kind]+"报告 · 共 "+rows.length+" 项");
+      for (const [key,x,y,change] of rows) trace.add(key,x+" → "+y+" · "+change);
+      return trace;
+    }
+    compareTrace().finish();
     const ai = find("#rlAI");
     if (!ai) return;
     ai.onclick = async () => {
       const target = find(".rlAnalysis");
+      const trace = compareTrace();
       ai.disabled = true;
       ai.textContent = "正在分析…";
       controller = new AbortController();
@@ -212,21 +222,23 @@ async function openLibrary(pending) {
         const latest = await db.read(b.id);
         if (signal.aborted) return;
         const req = comparisonRequest(a, b, latest.snap);
-        const res = await fetch(req.url, {
+        const res = await requestAI(req.url, {
           method: "POST",
           headers: tutorHeaders(),
           body: JSON.stringify(req.body),
           signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
-        });
+        },trace);
         const result = res.ok && req.validate(await res.json());
         if (!result) throw Error();
         target.innerHTML = "<b>在线 AI 对比分析</b><p></p>";
+        trace.finish("格式校验","已取得两次实验的对比讲解",true);
         target.querySelector("p").textContent = result.answer;
         ai.textContent = "重新分析";
       } catch {
         if (signal.aborted) return;
         target.innerHTML =
           "<b>在线 AI 暂不可用 · 本地解读</b><p>" + esc(insight) + "</p>";
+        trace.finish("本机对比","保留原始读数与差值");
         ai.textContent = "重试 AI 分析";
       } finally {
         ai.disabled = false;

@@ -206,6 +206,7 @@ export function installCrown({
     state.pull = 0;
     auto = drag = null;
     endQuiz();
+    panel.querySelector('.aiAnalysis')?.remove();
     panel.hidden = true;
     document.body.classList.remove("crowning");
     tint(null);

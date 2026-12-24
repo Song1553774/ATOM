@@ -1,3 +1,5 @@
+import { analysis } from "../analysis-ui.js";
+import { requestAI } from "../ai-fetch.js";
 import {
   auditRequest,
   resolveRequest,
@@ -237,6 +239,9 @@ function durationPlan(p, text = "") {
       btn("Edit", "返回修改") +
       '<div id="alSpent" role="status"></div></section>',
   );
+  const trace = analysis($("Duration"));
+  trace.add("初始条件","M01 · 空储备");
+  trace.finish("控制变量","正向上链 "+p.turns+" 圈 · 连续走时");
   $("Duration").onclick = () => {
     const s = crownState();
     consume(s, s.reserve);
@@ -253,6 +258,9 @@ function durationPlan(p, text = "") {
       " 秒后剩余 " +
       s.reserve +
       " 秒。每圈增加 60 模拟秒，不能据此推断实体表的续航。</p></div>";
+    const measured = analysis($("Duration"));
+    measured.add("模拟上链",p.turns+" 圈 · 储备 "+added+" 秒");
+    measured.finish("连续走时","消耗 "+spent+" 秒 · 剩余 "+s.reserve+" 秒");
     $("Duration").disabled = true;
   };
 }
@@ -392,6 +400,8 @@ async function propose() {
   const signal = step();
   const local = classify(text);
   const early = auditRequest(text);
+  const trace = analysis(msg);
+  trace.add("匹配主题",topics[local.intent]?.title || "未找到明确的本地主题");
   if (early?.plan?.id === "duration") {
     user = text;
     return durationPlan(early.plan, text);
@@ -406,7 +416,7 @@ async function propose() {
     msg.textContent = "正在理解问题，选择要控制的变量…";
     try {
       const stop = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
-      const res = await fetch("/api/academy", {
+      const res = await requestAI("/api/academy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -415,7 +425,7 @@ async function propose() {
           ...(previous ? { topic: previous } : {}),
         }),
         signal: stop,
-      });
+      },trace);
       if (res.status !== 200) throw Error();
       const r = await res.json();
       if (
@@ -433,6 +443,7 @@ async function propose() {
       excerpt = r.cue;
       ask = r.ask;
       source = "在线 AI 规划";
+      trace.add("核对原话","“"+r.cue+"” · 追问格式通过");
       if (local.intent !== id && Object.hasOwn(topics, local.intent))
         suggestion = local.intent;
     } catch {
@@ -453,6 +464,7 @@ async function propose() {
     resolved.status !== "ready" &&
     !(suggestion && resolveRequest(text, suggestion).plan)
   ) {
+    trace.finish("核对条件",resolved.message,source === "在线 AI 规划");
     msg.textContent = "未启动实验 · " + resolved.message;
     if (resolved.alternative?.startsWith("duration.")) {
       msg.insertAdjacentHTML("beforeend", btn("Zero", "查看空储备方案"));
@@ -474,6 +486,7 @@ async function propose() {
     return;
   }
   if (id === "unknown") {
+    trace.finish("核对条件","需补充具体的观测对象");
     msg.textContent =
       source +
       " · 暂时无法确定对照条件。请说明活塞、失火、调时或储备方面的具体问题。";
@@ -495,6 +508,8 @@ async function propose() {
         btn("Edit", "修改问题") +
         "</section>",
     );
+    trace.finish("核对方案","本地与在线理解不同，等待选择",true);
+    trace.mount($("PickLocal"));
     if (a)
       $("PickAI").onclick = () => {
         task = a;
@@ -512,13 +527,14 @@ async function propose() {
   }
   task = resolved.plan;
   if (!task) {
+    trace.finish("核对条件","请核对目标缸号");
     msg.textContent =
       "请核对方案与缸号。可指定 1–12 缸，定位实验最多比较两个不同气缸。";
     return;
   }
-  proposal();
+  proposal(trace);
 }
-function proposal() {
+function proposal(trace = analysis()) {
   const t = topics[task.id];
   screen(
     '<section class="alPage">' +
@@ -554,6 +570,11 @@ function proposal() {
       (log.length ? btn("Back", "返回记录") : "") +
       "</div></section>",
   );
+  const audit = auditRequest("",task);
+  trace.mount(main.querySelector(".alBand"));
+  trace.add("确认对象",task.targets.map(name).join(" → "));
+  trace.add("控制变量",audit.initial+" · "+audit.variable);
+  trace.finish("选取读数",t.check,source === "在线 AI 规划");
 }
 async function run(prediction) {
   const roundId = crypto.randomUUID();

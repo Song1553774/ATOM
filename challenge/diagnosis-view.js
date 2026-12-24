@@ -1,3 +1,5 @@
+import { analysis } from "../analysis-ui.js";
+import { requestAI } from "../ai-fetch.js";
 import {
   trial,
   labels,
@@ -173,7 +175,7 @@ export function startDiagnosis(key, ui) {
   };
   const get = (id) => document.getElementById("dg" + id);
   let reason = "",
-    tip = "";
+    tip = "", tipTrace;
   const lead = () =>
     tag("盲测　 /　" + subject(t) + (key.length > 1 ? "　 /　变式复练" : "")) +
     gauge(t, r.observed) +
@@ -278,12 +280,15 @@ export function startDiagnosis(key, ui) {
         r.observed[p] = sample(key, t.hidden, p);
         probes();
       };
+    if (tip) tipTrace.mount(get("Tip"));
     if (seen.length) document.getElementById("alDecide").onclick = decide;
     else if (!tip) document.getElementById("alHint").onclick = hint;
   }
   async function hint() {
     r.hint = true;
     const body = coachRequest(t, r.first, reason);
+    const trace = tipTrace = analysis(get("Note"));
+    trace.add("读取初判",subject(t)+" · "+Object.keys(t.initial).length+" 项公开读数");
     let reply = localCoach(body),
       source = "本地引导";
     if (online) {
@@ -293,12 +298,12 @@ export function startDiagnosis(key, ui) {
         .forEach((b) => (b.disabled = true));
       try {
         const stop = AbortSignal.any([signal, AbortSignal.timeout(7600)]);
-        const res = await fetch("/api/academy", {
+        const res = await requestAI("/api/academy", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
           signal: stop,
-        });
+        },trace);
         const data = await res.json();
         if (!res.ok || stop.aborted || !validCoach(body, data)) throw Error();
         reply = data;
@@ -308,6 +313,8 @@ export function startDiagnosis(key, ui) {
       }
     }
     if (signal.aborted) return;
+    trace.add("核对依据",reply.evidenceIds.map(id=>labels[id]+" "+read(id,t.initial[id])).join("、"));
+    trace.finish("选择观测",probeName(t,reply.nextProbe),source === "在线 AI 追问");
     tip =
       tag(source) +
       "<p>你说“" +

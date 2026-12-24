@@ -120,10 +120,10 @@ try {
     await shot("M01-answer");
     await backAndForth();
     await p.click("#observe");
-    await q("details:not([hidden]) summary").click();
+    await q(".atScroll > details:not([hidden]) summary").click();
     assert.match(await q("#thread").innerText(), /拆装时，M01 会自动停表/);
     await p.click("#clearChat");
-    assert.ok(await q("details").isHidden());
+    assert.ok(await q(".atScroll > details").isHidden());
     await p.setViewportSize(phone);
     await shot("M01-mobile");
     await p.setViewportSize(desktop);

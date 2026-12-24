@@ -1,9 +1,12 @@
+import { analysis, clearAnalysis } from "./analysis-ui.js";
+import { requestAI } from "./ai-fetch.js";
+import { createExperiment } from "./experiment.js";
 import { cycle } from "./stroke.js";
 import { homeTutor } from "./home-tutor.js";
 import { tutorAtlas } from "./tutor-atlas.js";
 import { remember, tutorHeaders, memoryIntent, memoryReply } from "./memory-client.js";
 import { prompts } from "./part-questions.js";
-import { experimentQuery } from "./lesson.js";
+import { experimentQuery, parseTarget } from "./lesson.js";
 import { cylinderQuery, describeCylinder } from "./cylinders.js";
 import { invalidCylinder, coach, validReply, experiment } from "./tutor.js";
 import { catalog } from "./catalog.js";
@@ -72,12 +75,16 @@ export function assistant({
     guide.start(cycle, current());
   };
   $("homeTutor").append(tour);
-  let inlineReply=false;
+  let inlineReply=false, request, activeTrace;
   function cancel() {
+    request?.abort();
+    request = null;
+    activeTrace?.cancel();
     if(waiting && inlineReply)strip.reset();
     ticket++;
     guide.stop();
     if (job) stop();
+    if (waiting) $("source").textContent = "本轮已取消";
     if (job || waiting) answer.textContent = "已中止自动操作。";
     waiting = false;
     job = null;
@@ -244,6 +251,7 @@ export function assistant({
     topic = null;
     history.length = 0;
     choices.replaceChildren();
+    clearAnalysis(answer);
     log.replaceChildren(answer);
     atlas.reset();
     answer.textContent = "可以点选零件，也可以直接问原理。";
@@ -257,12 +265,22 @@ export function assistant({
     if (!text) return;
     const inline=strip.inline;
     const intent = memoryIntent(text);
-    if (!intent && experimentQuery.test(text)) {
+    if (!intent && !invalidCylinder(text) && experimentQuery.test(text)) {
       cancel();
       clearPair();
       input.value = "";
       if (inline) {
         strip.begin(text);
+        const trace = analysis(document.querySelector("#homeTutor .htAnswer"));
+        const test = createExperiment();
+        test.command({action:"select", n:parseTarget(text,window.ATOMLab?.read?.()?.target ?? 7)});
+        const angle = (test.read(0).start + 90) % 720;
+        const normal = test.read(angle);
+        test.command({action:"misfire"});
+        const failed = test.read(angle);
+        trace.add("设定对照", normal.target+" 缸 · 曲轴 "+angle+"° · 同一转角");
+        trace.add("计算间隔", "正常 "+normal.gap+"° → 失火 "+failed.gap+"°");
+        trace.finish("比对位置", normal.pin === failed.pin ? "两次模拟的活塞销高度相同" : "活塞销高度不同");
         strip.reply("失火时，这一缸没有正常燃烧。把正常和失火画面停在相同的曲轴转角，对比活塞位置，就能验证你的判断。",
           [["进入失火对照实验",()=>teachLab(text)]],"本地实验");
       } else teachLab(text);
@@ -316,12 +334,15 @@ export function assistant({
     atlas.archive();
     atlas.respond(snap.mode === "expand"
       ? [["提问时的步骤", ctx.stageName], ["拆解进度", Math.round(snap.step / (steps.length - 1) * 100) + "%"]]
-      : [["提问时的曲轴转角", Math.round(snap.angle) + "°"], [n + " 缸冲程", stages[state(snap.angle,n).stage]]]);
+      : [["提问时的曲轴转角", Math.floor(snap.angle) + "°"], [n + " 缸冲程", stages[state(snap.angle,n).stage]]]);
     input.value = "";
     choices.replaceChildren();
     basis.textContent = "";
     waiting = true;
-    answer.textContent = "正在结合当前模型分析…";
+    answer.textContent = "";
+    $("sourceMeta").textContent = "";
+    clearAnalysis(answer);
+    const trace = activeTrace = analysis(inline ? document.querySelector("#homeTutor .htAnswer") : answer, !inline);
     bottom();
     if (intent) {
       lastQuestion = "";
@@ -330,26 +351,39 @@ export function assistant({
       waiting = false;
       $("source").textContent = "本机档案";
       $("sourceMeta").textContent = "";
+      trace.finish("查阅档案", intent.op === "save" ? "学习偏好保存请求" : "学习记录查询请求");
       answer.textContent = reply;
       if(inline) strip.reply(reply,[],"本机档案");
       bottom();
       return;
     }
+    const q = state(snap.angle,n);
+    if (snap.mode === "expand") {
+      trace.add("读取进度", ctx.stageName+" · "+Math.round(snap.step/(steps.length-1)*100)+"%");
+    } else {
+      trace.add("读取模型", "曲轴 "+Math.floor(snap.angle)+"° · "+n+" 缸相位 "+Math.floor(q.phase)+"°");
+      trace.add("计算冲程", stages[q.stage]+" · 进气门"+(q.intake?"开":"关")+" · 排气门"+(q.exhaust?"开":"关"));
+    }
+    if (ctx.topic && catalog[ctx.topic] && !$("inspection").hidden) trace.add("当前点选",catalog[ctx.topic][0]);
     const recommendation = suggested;
     // A phase question is a calculation, not a command to move the camera.
     const phaseQuery = !recommendation && !invalidCylinder(text) && cylinderQuery(text);
     let r;
     if (!phaseQuery && !recommendation && connected && !invalidCylinder(text))
       try {
-        const res = await fetch("/api/plan", {
+        $("source").textContent = "正在连接在线导师…";
+        request = new AbortController();
+        const res = await requestAI("/api/plan", {
           method: "POST",
           headers: tutorHeaders(),
           body: JSON.stringify({ text, n, ctx, needMeta: true }),
-          signal: AbortSignal.timeout(20000),
-        });
+          signal: AbortSignal.any([request.signal,AbortSignal.timeout(20000)]),
+        },trace);
+        if (id !== ticket) return;
         const metaEl = $("sourceMeta");
         if (res.ok) {
           r = validReply(await res.json());
+          if (id !== ticket) return;
           if (metaEl) {
             const ms = res.headers.get("X-ATOM-Ms");
             const tokens = res.headers.get("X-ATOM-Tokens");
@@ -360,18 +394,21 @@ export function assistant({
           }
         } else if (metaEl) metaEl.textContent = "";
       } catch {
+        if (id !== ticket) return;
         const metaEl = $("sourceMeta");
         if (metaEl) metaEl.textContent = "";
       }
     if (id !== ticket) return;
     waiting = false;
+    request = null;
+    const verified = !!r;
     $("source").textContent = r
       ? "DeepSeek"
-      : connected
+      : connected && !invalidCylinder(text)
         ? "本地回退"
         : "本地课程";
     if (phaseQuery) {
-      r = { answer: describeCylinder(phaseQuery) };
+      r = { answer: describeCylinder(phaseQuery,trace.add) };
       $("source").textContent = "本地课程";
       $("sourceMeta").textContent = "";
     } else if (recommendation) {
@@ -381,6 +418,19 @@ export function assistant({
     }
     basis.textContent = phaseQuery ? "理论计算 · 本地冲程相位" : "原理推演 · 讲解供参考";
     r ??= coach(text, ctx);
+    if (r.topic) trace.add("定位主题",catalog[r.topic][0]+(r.topic === "crank" && /配重|平衡重/.test(text) ? " · 配重与旋转平衡" : ""));
+    if (r.contrast) trace.add("对照冲程",r.contrast.join(" / "));
+    if (r.lesson?.length) trace.add("选择演示",r.lesson.join(" → "));
+    if (verified) trace.finish("格式校验", r.tool?"讲解与操作指令通过校验":"讲解通过格式检查", true);
+    else if (r.tool) {
+      const names = {compare:"对比两缸",inspect:"查看零件",home:"恢复整机",cut:"切换剖视",pause:"暂停",play:"开始运行"};
+      trace.finish("匹配操作",names[r.tool.action]);
+    }
+    else if (invalidCylinder(text)) trace.finish("检查缸号","超出 1 至 12 缸范围");
+    else if (recommendation) trace.finish("查阅课程", "选中零件的推荐问答");
+    else if (!r.contrast && !r.lesson && !r.topic && !phaseQuery)
+      trace.finish("本地匹配",/无法确认|暂时无法/.test(r.answer)?"未匹配到明确主题":"V12 机械原理与零件资料");
+    else trace.finish();
     if (r.answer && !r.tool) remember({op:"question",model:"V12",text});
     answer.textContent = r.answer;
     if (r.tool) {
@@ -394,6 +444,7 @@ export function assistant({
     teach(r, n, recommendation?.[2]?.view);
     if(inline) {
       if(pair || job){
+        trace.mount(answer);
         strip.reset();
         if(panel.hidden)$("ask").click();
       }else{

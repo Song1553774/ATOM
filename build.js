@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
-const homeCSS=read("home-tutor.css")+read("demo.css")+read("tutor-atlas.css");
+const homeCSS=read("home-tutor.css")+read("demo.css")+read("tutor-atlas.css")+read("analysis.css");
 const storeLicense = "\n/* idb-keyval\n"+read("node_modules/idb-keyval/LICENCE")+"\n*/\n";
 const result = await build({
   entryPoints: ["app.js"],
@@ -55,11 +55,14 @@ const plate = (key) =>
 const challenge = await build({
   entryPoints: ["challenge/view.js"], bundle: true, minify: true, write: false,
 });
+const account = await build({
+  entryPoints: ["account.js"], bundle:true, minify:true, write:false,
+});
 const archive = await build({
   entryPoints: ["report-gallery.js"], bundle: true, minify: true, write: false,
 });
 const gallery = read("gallery.html")
-  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css") + "\n" + read("challenge/lab.css"))
+  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css") + "\n" + read("challenge/lab.css") + read("analysis.css"))
   .replace("/*GALLERY_SCRIPT*/", () => [read("gallery.js"), challenge.outputFiles[0].text, archive.outputFiles[0].text]
     .join("\n;").replace(/<\/script/gi, "<\\/script") + storeLicense)
   .replace("FILM_HERE", () => clip("twelve"))
@@ -72,7 +75,7 @@ writeFileSync(
   gallery.replace("GALLERY_PAGES", "null")
     .replace("</style>", () => read("account.css") + "</style>")
     .replace("<!--ACCOUNT_BUTTON-->", '<button id="accountButton" type="button" aria-haspopup="dialog"><span>登录</span></button>')
-    .replace("<!--ACCOUNT_PANEL-->", () => read("account.html") + "<script>" + read("account.js") + "</script>"),
+    .replace("<!--ACCOUNT_PANEL-->", () => read("account.html") + "<script>" + account.outputFiles[0].text + "</script>"),
 );
 const pages = {
   v12: read("dist/ATOM-V12.html"),

@@ -1,3 +1,5 @@
+import { analysis, clearAnalysis } from "./analysis-ui.js";
+import { requestAI } from "./ai-fetch.js";
 import { remember, tutorHeaders } from "./memory-client.js";
 import { goals, evidence, checkPair, decideDesign, localPlan } from "./lesson.js";
 import {
@@ -25,7 +27,13 @@ const labels = {
 // Same mechanical site, different student answers, different observation order.
 export function mountLesson({ read, command, records, export: exportApi = {} }) {
   // 当前引导观察的起录标记：观察被打断/超时后取消该批采样，不计证据。
-  let pendingMark = null;
+  let pendingMark = null, designTrace;
+  function traceDesign(lab, goal) {
+    const trace = analysis($("lessonText"));
+    trace.add("读取实验",lab.target+" 缸 · "+Math.round(lab.angle)+"° · "+(lab.failed?"失火":"正常"));
+    trace.add("确定目标",goals[goal]);
+    return trace;
+  }
   const panel = $("lesson"),
     choices = $("responses"),
     input = $("student"),
@@ -134,6 +142,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
   function cancel() {
     token.cancelled = true;
     token = { cancelled: false };
+    designTrace?.cancel();
     pending?.abort();
     pending = null;
     waitingFor?.(true);
@@ -253,6 +262,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
       predict();
     };
   function predict() {
+    traceDesign(read(),session.goal).finish();
     session.reason = "只模拟无法燃烧，机构仍然连接。先预测，再用同一缸验证。";
     clearPlan();
     const g = session.goal;
@@ -351,6 +361,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
       lab: read(),
       observed: session.runs.map((r) => r.id),
     };
+    const trace = designTrace = traceDesign(ctx.lab,next.goal);
     const result = await decideDesign(
       ctx,
       transport,
@@ -365,7 +376,12 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
     session.rejected = result.rejected ?? "";
     setPhase(result.rejected ? "正在核对机械状态（回退）" : "正在核对机械状态");
     if (session.rejected) record("回退", session.rejected);
-    adopt(result.design, text);
+    const design = result.design;
+    if (design.hypothesis !== "unknown") trace.add("识别预测",hypothesisLabel(design.hypothesis));
+    if (result.rejected) trace.add("未予采用",session.rejected);
+    if (design.observations.length) trace.add("规划观测",design.observations.map(id=>labels[id]).join(" → "));
+    trace.finish("方案来源",session.source, transport === requestDesign && result.source === "模拟模型");
+    adopt(design, text);
   }
   function online() {
     return document.documentElement.hasAttribute("data-lesson");
@@ -375,12 +391,12 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
     return provider ? "模拟模型" : "在线适配器";
   }
   async function requestDesign(request, signal) {
-    const res = await fetch("/api/lesson", {
+    const res = await requestAI("/api/lesson", {
       method: "POST",
       headers: tutorHeaders(),
       body: JSON.stringify({ text: request.text, ctx: request, needMeta: true }),
       signal,
-    });
+    },designTrace);
     session.meta = {
       model: res.headers.get("X-ATOM-Model") ?? "",
       tokens: res.headers.get("X-ATOM-Tokens") ?? "",
@@ -623,6 +639,9 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
         return takeOver();
       }
       session.runs.push(r);
+      const trace = traceDesign(read(),design.goal);
+      trace.add("已获证据",session.runs.map(run=>labels[run.id]).join("、"));
+      trace.finish("核对读数","有效做功 "+read().count+" 次 · 最大间隔 "+read().gap+"°");
       updateEvidence();
       if (Array.isArray(r.samples)) session.rows.push(...r.samples);
       else session.rows.push(evidence(read()));
@@ -1099,6 +1118,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
     ]);
   }
   function start(text = "") {
+    clearAnalysis($("lessonText"));
     if (!read().active) run("open");
     safe("pause");
     session.source = "离线引导";
@@ -1122,6 +1142,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
   }
   function close() {
     cancel();
+    clearAnalysis($("lessonText"));
     clearPlan();
     setPhase("");
     input.value = "";

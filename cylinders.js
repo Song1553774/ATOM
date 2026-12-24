@@ -117,14 +117,17 @@ function spanText(segments) {
   return segments.map((s) => s.start + "°–" + s.end + "°").join("、");
 }
 
-export function describeCylinder(q) {
+export function describeCylinder(q, record) {
   const aName = q.a + " 缸";
   const bName = q.b + " 缸";
   const aSpan = strokeSpan(q.a, q.aStroke);
+  record?.("划定区间",aName+" · "+strokeIds[q.aStroke]+" "+spanText(aSpan));
   if (q.mode === "can") {
     const bSpan = strokeSpan(q.b, q.bStroke);
     const overlap = overlapSegments(aSpan, bSpan);
     const len = spanLength(overlap);
+    record?.("对齐冲程",bName+" · "+strokeIds[q.bStroke]+" "+spanText(bSpan));
+    record?.("计算交集","重叠 "+len+"°");
     if (len > 0)
       return (
         "会。" +
@@ -165,6 +168,7 @@ export function describeCylinder(q) {
   const brief = segs
     .map((s) => s.start + "°–" + s.end + "° " + strokeIds[s.stroke])
     .join("，");
+  record?.("分段计算",bName+" · "+brief);
   const boundaries = segs
     .filter((s, i) => i > 0 && segs[i - 1].stroke !== s.stroke)
     .map((s) => s.start + "°")

@@ -1,3 +1,4 @@
+import { responseChannel } from "./ai-stream.js";
 import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
 import { topics as watchTopics, validGuide, suggestions } from "./watch/guide.js";
@@ -490,17 +491,15 @@ if (
   const port = Number(process.env.ATOM_PORT || 4173);
   const host = "127.0.0.1:" + port;
   const accounts = await openAccounts("http://" + host,
-    key ? choices=>planPractice(choices,upstream(),key,fetch) : null);
+    key ? (choices, send)=>planPractice(choices,upstream(),key,send) : null);
   let coaching = false;
   createServer(async (req, res) => {
-    const fail = (status) => {
-      res.writeHead(status);
-      res.end();
-    };
+    const channel = responseChannel(req, res, fetch);
+    const {fail, send} = channel;
     try {
       if (req.headers.host !== host) return fail(403);
       if (req.url === "/api/memory" || req.url.startsWith("/api/auth/"))
-        return await accounts.route(req, res);
+        return await accounts.route(req, res, channel);
       const bindSession = async html => {
         const owner = await accounts.identity(req);
         return owner ? html.replace('<html lang="zh-CN"', '<html lang="zh-CN" data-atom-session="' + owner.session + '"') : html;
@@ -581,15 +580,16 @@ if (
       };
       if (req.url === "/api/academy") {
         if (coaching) return fail(429);
+        if (request?.kind === "compare" && request.topic === "power") channel.allowPreview();
         coaching = true;
         try {
           let attempted = false;
-          const result = await academyPlan(request,fetch,meta=>{
+          const result = await academyPlan(request,send,meta=>{
             attempted = true;
-            if (meta.failure) res.setHeader("X-ATOM-Failure",meta.failure);
-            headerSet(res,meta);
+            if (meta.failure) channel.setHeader("X-ATOM-Failure",meta.failure);
+            headerSet(channel,meta);
           });
-          return result ? res.end(JSON.stringify(result)) : fail(attempted ? 502 : 400);
+          return result ? channel.finish(result) : fail(attempted ? 502 : 400);
         } finally { coaching = false; }
       }
       if (req.url === "/api/watch") {
@@ -601,8 +601,8 @@ if (
         if (watchBusy) return fail(429);
         watchBusy = true;
         try {
-          const reply = await watchPlan(text.trim(),fetch,scene,history,isCommand(text) ? undefined : memory("M01"),meta=>headerSet(res,meta));
-          return reply ? res.end(JSON.stringify(reply)) : fail(502);
+          const reply = await watchPlan(text.trim(),send,scene,history,isCommand(text) ? undefined : memory("M01"),meta=>headerSet(channel,meta));
+          return reply ? channel.finish(reply) : fail(502);
         } catch {
           return fail(502);
         } finally {
@@ -612,14 +612,15 @@ if (
       if (req.url === "/api/lesson") {
         let meta = null;
         const design = await lessonPlan(request, {
+          send,
           learnerMemory: memory("V12"),
           onMeta: (m) => {
             meta = m;
           },
         });
         if (!design) return fail(502);
-        if (request.needMeta && meta) headerSet(res, meta);
-        return res.end(JSON.stringify(design));
+        if (request.needMeta && meta) headerSet(channel, meta);
+        return channel.finish(design);
       }
       const { text, n } = request ?? {};
       if (
@@ -642,7 +643,7 @@ if (
       const result = await plan(
         text,
         n,
-        fetch,
+        send,
         {
           ...planCtx(ctx),
           phase: q.phase,
@@ -655,8 +656,8 @@ if (
         },
         memory("V12"),
       );
-      if (request.needMeta && meta) headerSet(res, meta);
-      res.end(JSON.stringify(result));
+      if (request.needMeta && meta) headerSet(channel, meta);
+      channel.finish(result);
     } catch {
       fail(502);
     }
@@ -670,7 +671,7 @@ if (
 }
 
 const teaching =
-  '你是 ATOM V12 机械教师。先用通俗中文直接回答，结合最近问答、当前点选对象、曲轴相位与视角，解释原因。对模糊指代给出候选并请用户点选。可以纯文字回答，不要求知道术语。只有运动学和理想气门升程，不能捏造测量、功率、执行结果。返回 JSON，必填 answer 为纯文本，建议 150 字以内。可选 next 为一句引导追问，topic 为定位对象 ID，lesson 为按教学顺序展示的冲程名数组，最多4项。需要验证猜想时设计对照实验，用 contrast 指定希望同时观察的两个不同冲程，可选 a、b 锁定气缸，优先留空让本地模型搜索，如 {"answer":"下行也可能在进气。","contrast":["做功","进气"],"next":"上行呢？"}。冲程名仅限做功、排气、进气、压缩。只有明确要求操作或比较指定两缸时附加 tool 字段，以下规则仅适用于 tool，无法操作请省略。' +
+  '你是 ATOM V12 机械教师。先用通俗中文直接回答，结合最近问答、当前点选对象、曲轴相位与视角，解释原因。对模糊指代给出候选并请用户点选。可以纯文字回答，不要求知道术语。只有运动学和理想气门升程，不能捏造测量、功率、执行结果。返回 JSON，第一个字段必须为 answer，answer 为纯文本，建议 150 字以内。可选 next 为一句引导追问，topic 为定位对象 ID，lesson 为按教学顺序展示的冲程名数组，最多4项。需要验证猜想时设计对照实验，用 contrast 指定希望同时观察的两个不同冲程，可选 a、b 锁定气缸，优先留空让本地模型搜索，如 {"answer":"下行也可能在进气。","contrast":["做功","进气"],"next":"上行呢？"}。冲程名仅限做功、排气、进气、压缩。只有明确要求操作或比较指定两缸时附加 tool 字段，以下规则仅适用于 tool，无法操作请省略。' +
   prompt +
   " 可定位 topic 与运动关系 " +
   JSON.stringify(topics) +

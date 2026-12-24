@@ -62,6 +62,7 @@ export function homeTutor({ watch = false, online, form, input, suggestions, dem
     box.append(b);
   }
   function reset() {
+    exchange.querySelector('.aiAnalysis')?.remove();
     pending = false;
     question.readOnly = false;
     $(".htAsk button").disabled = false;
@@ -136,7 +137,7 @@ export function homeTutor({ watch = false, online, form, input, suggestions, dem
       $(".htAsk button").disabled = true;
       $(".htQuestion").textContent = text;
       next.replaceChildren();
-      answer.textContent = "正在查阅模型资料…";
+      answer.textContent = "";
       list.hidden = sample.hidden = true;
       exchange.hidden = fresh.hidden = false;
       exchange.scrollTop = 0;

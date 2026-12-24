@@ -156,6 +156,11 @@ export function coach(text, c) {
   const cmp = compareCylinders(text);
   if (cmp) return { tool: { action: "compare", a: cmp.a, b: cmp.b }, answer: "" };
 
+  if (/配重|平衡重/.test(text) && (/曲轴/.test(text) || c.topic === "crank"))
+    return {
+      topic: "crank",
+      answer: "曲柄销和连杆大头偏离旋转中心，转起来会产生不平衡的惯性力。曲轴上的配重放在相对的一侧，抵消一部分不平衡力，减轻振动。这个模型可以观察结构，不能测出实际的减振量。",
+    };
   const reply = partReply(text, c.topic, c);
   if (reply)
     return {

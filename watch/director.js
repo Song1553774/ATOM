@@ -171,6 +171,7 @@ export function director(scene, picking, api) {
     api.redraw();
   }
   function start(steps, source, answer = "") {
+    panel.querySelector(".aiAnalysis")?.remove();
     if (!validSteps(steps) || !steps.length) return;
     if (steps[0] === "pause") {
       if (active) pause();

@@ -29,6 +29,7 @@ export function showWatchReport(report, image, {history, online}) {
     tutor: {
       online,
       intro,
+      evidence: [["读取报告",label], ...stats.map(([name,value,unit])=>[name,String(value)+(unit || "")])],
       topics,
       url: "/api/watch",
       validate: validGuide,

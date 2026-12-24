@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { observedAI } from "../ai-observation.js";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -100,20 +101,19 @@ try {
         page.waitForResponse("**/api/academy", { timeout: 12000 }),
         click("Plan"),
       ]);
-      const data = await r.json().catch(() => null),
-        h = r.headers();
+      const {data,headers:h,status} = await observedAI(r);
       log.push({
         request: r.request().postDataJSON(),
-        status: r.status(),
+        status,
         upstream: h["x-atom-status"],
         ms: Number(h["x-atom-ms"]),
         tokens: Number(h["x-atom-tokens"]),
         model: h["x-atom-model"],
         data,
       });
-      console.log(id, r.status(), data?.focus, h["x-atom-ms"]);
+      console.log(id, status, data?.focus, h["x-atom-ms"]);
       assert.ok(
-        r.status() === 200 &&
+        status === 200 &&
           h["x-atom-status"] === "200" &&
           Number(h["x-atom-tokens"]) > 0 &&
           data.focus === id &&

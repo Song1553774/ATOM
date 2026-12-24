@@ -1,3 +1,4 @@
+import { analysis } from "../analysis-ui.js";
 import { prepareScene } from "./scene.js";
 
 import "./lab.js";
@@ -324,6 +325,14 @@ function pulse() {
     "°</small>"
   );
 }
+function hintTrace(tip,state) {
+  const trace = analysis(tip);
+  const {evidence:e,wrong} = state[model];
+  trace.add("读取证据",model==="v12" ? "有效做功 "+e.normalCount+" → "+e.count+" 次" :
+    "松手后 "+e.elapsed.toFixed(1)+" 秒 · 小秒针 +"+e.angle.toFixed(1)+"°");
+  trace.add("匹配提示",wrong ? "根据本轮选择定位需复看的证据" : "按当前观测步骤提供提示");
+  return trace;
+}
 function render() {
   const state = session.read(),
     v = model === "v12",
@@ -488,7 +497,10 @@ function render() {
     panel.querySelectorAll("button").forEach((b) => (b.disabled = true));
   panel.scrollTop = 0;
   panel.querySelector("h2").focus({ preventScroll: true });
-  if ($("prTip")) $("prTip").scrollIntoView({ block: "nearest" });
+  if ($("prTip")) {
+    hintTrace($("prTip"),state).finish();
+    $("prTip").scrollIntoView({block:"nearest"});
+  }
 }
 panel.onclick = async (event) => {
   const btn = event.target.closest("button");
@@ -579,8 +591,10 @@ panel.onclick = async (event) => {
     const controller = (coach = new AbortController()),
       tip = $("prTip");
     tip.textContent = "正在匹配追问…";
-    const hint = await askCoach(model, s[model].wrong, controller.signal);
+    const trace = hintTrace(tip,s);
+    const hint = await askCoach(model, s[model].wrong, controller.signal,fetch,4000,trace);
     if (!controller.signal.aborted && tip.isConnected) {
+      trace.finish("校验选题",hint?"追问在允许范围内":"沿用本地提示",!!hint);
       send("hintSource", hint ? "online" : "fallback");
       tip.textContent = hint
         ? "在线 AI 选题 · " + hint

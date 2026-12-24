@@ -1,3 +1,5 @@
+import { analysis, clearAnalysis } from "./analysis-ui.js";
+import { requestAI } from "./ai-fetch.js";
 import {
   diagnosis,
   defense,
@@ -87,11 +89,30 @@ export function mountAcademy(model, tools) {
     cancel();
     const output = el("acExtra");
     output.replaceChildren();
+    function evidenceTrace() {
+      const trace = analysis(output);
+      if (data.kind === "compare") {
+        trace.add("对比机构","V12 发动机 / M01 机械腕表");
+        trace.add("选取维度",data.topic === "power" ? "能量来源与传动" : "曲轴转角与摆轮振荡");
+      } else if (data.kind === "train") {
+        trace.add("核对顺序",(data.reverse?"回装":"拆解")+" · 下一步 "+data.step);
+        trace.add("记录尝试",data.mistakes+" 次顺序错误");
+      } else if (data.kind === "watch") {
+        trace.add("读取时长",data.seconds.toFixed(1)+" 模拟秒");
+        trace.add("换算周期","摆轮每秒振荡 2.5 次 · 每秒释放 5 次");
+      } else {
+        trace.add("读取工况",data.n+" 缸 · 最大间隔 "+data.gap+"°");
+        if (data.angle != null) trace.add("取样转角",data.angle+"°");
+        trace.add("核对评分","本机判定 "+data.score+" 分");
+      }
+      return trace;
+    }
     function show(source, text) {
       output.textContent = source + " · " + text;
       save?.(source, text);
     }
     show("本地讲解", local);
+    evidenceTrace().finish();
     if (!online) return;
     const ask = document.createElement("button");
     ask.type = "button";
@@ -101,15 +122,16 @@ export function mountAcademy(model, tools) {
     output.append(ask);
     ask.onclick = async () => {
       const job = (request = new AbortController());
+      const trace = evidenceTrace();
       ask.disabled = true;
       ask.textContent = "导师正在阅读证据…";
       try {
-        const res = await fetch("/api/academy", {
+        const res = await requestAI("/api/academy", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
           signal: AbortSignal.any([job.signal, AbortSignal.timeout(20000)]),
-        });
+        },trace);
         const failure = res.headers.get("X-ATOM-Failure");
         if (job === request && failure) {
           show(
@@ -126,10 +148,13 @@ export function mountAcademy(model, tools) {
           const source = reply.basis === "model" ? "在线 AI 选题 · 模型验证"
             : reply.basis === "calculation" ? "在线 AI 选题 · 理论计算"
             : "在线 AI · 原理推演";
+          trace.finish("结果校验",reply.basis ? "已匹配允许的追问" : "讲解已通过格式检查",true);
           show(source, reply.answer);
         }
       } catch {
         if (job === request) show("本地回退", local);
+      } finally {
+        trace.finish("保留讲解","使用本机计算结果");
       }
     };
   }
@@ -409,6 +434,7 @@ export function mountAcademy(model, tools) {
     }
     const resetEvidence = () => {
       cancel();
+      clearAnalysis(el("acExtra"));
       el("acExtra").replaceChildren();
     };
     click("acPlay", () => {
@@ -504,7 +530,8 @@ export function mountAcademy(model, tools) {
         if (s.busy || done) return;
         const r = training(s.t, id, reverse);
         cancel();
-        el("acExtra").replaceChildren();
+        clearAnalysis(el("acExtra"));
+      el("acExtra").replaceChildren();
         if (!r.ok) {
           mistakes++;
           if(mistakes===1)remember({op:"grade",attempts:[{skill:"sequence",choice:id,outcome:"retry"}]});

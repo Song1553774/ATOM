@@ -1,3 +1,5 @@
+import { analysis, clearAnalysis } from "../analysis-ui.js";
+import { requestAI } from "../ai-fetch.js";
 import {
   claimRequest,
   interpretClaim,
@@ -99,7 +101,7 @@ export function mountCoach(r, { signal, online, escape, editable }) {
     (online ? "用 AI 检验解释" : "用模型检验解释") +
     '</button><div id="mdFinding" aria-live="polite"></div></section>';
   let seq = 0;
-  function render(c, source, example = false) {
+  function render(c, source, example = false, trace = analysis($("Finding"))) {
     const claim = meanings[c.relation],
       status = verifyClaim(c, r),
       proof = findCounterexample(c, r);
@@ -119,6 +121,9 @@ export function mountCoach(r, { signal, online, escape, editable }) {
       r.review?.relation === c.relation
     )
       r.review.affirm = c.affirm;
+    trace.add("提取主张",claim ? (c.affirm?"主张":"否定")+"「"+label+"」" : "尚未识别单一主张");
+    trace.add("核对读数",m.states[r.reading]);
+    trace.finish("本机验证",verdicts[status],source === "cloud");
     $("Finding").innerHTML =
       '<div class="alVerdict"><small>' +
       sourceName[source] +
@@ -176,11 +181,14 @@ export function mountCoach(r, { signal, online, escape, editable }) {
     const reason = $("Reason").value.trim(),
       body = claimRequest(reason, r);
     if (!publicClaim(body)) {
+      clearAnalysis($("Finding"));
       $("Finding").textContent =
         "请用一句陈述说明这次观察，避免指令、隐私或反问。";
       return;
     }
     const id = ++seq;
+    const trace = analysis($("Finding"));
+    trace.add("读取样本",v?"V12 实验记录":"M01 实验记录");
     let c = interpretClaim(reason, r),
       source = online ? "fallback" : "local";
     if (online) {
@@ -188,12 +196,12 @@ export function mountCoach(r, { signal, online, escape, editable }) {
       $("Finding").textContent = "AI 正在提取你的判断，本机将独立重算…";
       try {
         const stop = AbortSignal.any([signal, AbortSignal.timeout(7400)]);
-        const response = await fetch("/api/academy", {
+        const response = await requestAI("/api/academy", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
           signal: stop,
-        });
+        },trace);
         if (response.ok) {
           const reply = await response.json();
           if (!stop.aborted && validInterpretation(body, reply)) {
@@ -205,11 +213,12 @@ export function mountCoach(r, { signal, online, escape, editable }) {
     }
     if (signal.aborted || seq !== id) return;
     $("Check").disabled = false;
-    render(c, source);
+    render(c, source, false, trace);
   };
   $("Reason").oninput = () => {
     seq++;
     $("Check").disabled = false;
+    clearAnalysis($("Finding"));
     $("Finding").textContent = "";
   };
 }

@@ -231,6 +231,8 @@
 #practiceHint {
   display: block;
 }
+#practiceCard .aiAnalysis {margin:4px 0 5px;font-size:12px}
+#practiceCard .aiTrace > summary {padding:4px 7px}
 #practiceReason {
   font-size: 12px;
   color: #ffbc8b;

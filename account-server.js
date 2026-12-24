@@ -210,8 +210,9 @@ export async function openAccounts(origin, suggest) {
     ).run(id, kind, model, topic, text, now);
     return 200;
   }
-  async function route(req, res) {
+  async function route(req, res, channel) {
     const end = (code, body) => {
+      if (channel && res.headersSent) return code === 200 ? channel.finish(body) : channel.fail(502);
       res.writeHead(code, {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
@@ -266,7 +267,7 @@ export async function openAccounts(origin, suggest) {
         const choices = candidates(skillsFor(id));
         if (!choices.length) return end(204);
         try {
-          const next = await suggest(choices);
+          const next = await suggest(choices,channel?.send);
           if (
             !next ||
             !enabled(id) ||

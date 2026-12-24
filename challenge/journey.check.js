@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { observedAI } from "../ai-observation.js";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -82,14 +83,14 @@ async function hint(focus) {
         ". Online selection was not verified.",
     );
   }
-  const data = await res.json().catch(() => null);
+  const {data,headers,status} = await observedAI(res);
   const row = {
     request: res.request().postDataJSON(),
-    status: res.status(),
-    upstream: res.headers()["x-atom-status"],
-    model: res.headers()["x-atom-model"],
-    tokens: Number(res.headers()["x-atom-tokens"]),
-    ms: Number(res.headers()["x-atom-ms"]),
+    status,
+    upstream: headers["x-atom-status"],
+    model: headers["x-atom-model"],
+    tokens: Number(headers["x-atom-tokens"]),
+    ms: Number(headers["x-atom-ms"]),
     data,
   };
   log.push(row);

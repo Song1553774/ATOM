@@ -1,4 +1,5 @@
 import { chromium } from "playwright-core";
+import { observedAI } from "./ai-observation.js";
 import { fixture } from "./account-fixture.js";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
@@ -92,8 +93,8 @@ try {
       r.request().postDataJSON()?.op === "plan",
   );
   await p.goto(base + "/atom#home");
-  const res = await pending;
-  evidence.next = res.status() === 200 ? (await res.json()).next : profile.next;
+  const res = await observedAI(await pending);
+  evidence.next = res.status === 200 ? res.data.next : profile.next;
   console.log(evidence.next);
   await p.locator("#practiceCard:not([hidden])").waitFor();
   await p.screenshot({ path: "dist/practice-home.png" });
@@ -132,10 +133,10 @@ try {
   await p.screenshot({ path: "dist/practice-part.png" });
   const answered = p.waitForResponse((r) => r.url() === base + "/api/watch");
   await q.click();
-  const answer = await answered;
+  const answer = await observedAI(await answered);
   evidence.watch = {
-    status: answer.status(),
-    answer: answer.status() === 200 ? (await answer.json()).answer : "",
+    status: answer.status,
+    answer: answer.status === 200 ? answer.data.answer : "",
   };
   console.log(evidence.watch);
   await p.locator('#view[data-highlight="small"]').waitFor();
@@ -147,7 +148,7 @@ try {
   await p.screenshot({ path: "dist/practice-demo.png" });
   assert.deepEqual(errors, []);
   assert.ok(evidence.next.online);
-  assert.equal(answer.status(), 200);
+  assert.equal(answer.status, 200);
   if (live) {
     assert.match(evidence.paused.answer, /没有|暂无|未.*记录|无.*记录/);
     assert.match(evidence.enabled.answer, /60|六十/);

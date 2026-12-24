@@ -224,7 +224,7 @@ export function tutorAtlas({ watch = false, getPart, zoom, highlight }) {
   }
   function archive() {
     if (!watch) {
-      const entries = [...log.children].filter((n) => n !== answer);
+      const entries = [...log.children].filter((n) => n !== answer && !n.classList.contains('aiAnalysis'));
       history.append(...entries.slice(0, -1));
     }
     history.hidden = watch
