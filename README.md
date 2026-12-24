@@ -1,5 +1,9 @@
 # ATOM · 万物解构 | V12 与 M01
 
+2026-12-25 · 第四轮 REVIEW。打开 ATOM.html → AI 反证实验室 → 物理诊断室。V12 可查理想缸压、温度与示功图，M01 可分离初始偏差、日差和停走。局部特写、扫描、盲测、匿名迁移均可离线操作。接入服务后，AI 设计备选测点和下一次测量，本机复算。仅作教学模拟。[复查参数、公式与限制](docs/handoff/TASK-040.md)。
+
+`node challenge/physics.check.js` 运行离线三种宽度。专项使用 `node scripts/evaluate-physics.mjs --seed=408525`，原研究使用 `node scripts/evaluate-inquiry.mjs --holdout --seed=223333661`。仅在已获授权且本地配好密钥时添加 `--live`。两套题集的原始实网结果和失败过程单独装入验收记录。
+
 2026-12-25 · 第三轮进入 REVIEW。双机研究模式支持双轨对照、边界复算、读数驱动的动态规划、AI 约束修订、证据 v4 与跨机迁移。[复查步骤与局限](docs/handoff/TASK-039.md)。
 
 打开 ATOM.html → AI 反证实验室 → AI 自主研究。离线可编辑、回放和复算。实网使用配置过凭证的本地服务。`node challenge/inquiry.check.js` 检查三种视口，`node scripts/evaluate-inquiry.mjs --holdout --seed=223333661` 核对本机与独立公式，`node scripts/reproduce.mjs` 从临时目录重建。
