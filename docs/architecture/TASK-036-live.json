@@ -1,0 +1,89 @@
+[
+  {
+    "request": {
+      "kind": "director",
+      "reason": "三缸和八缸分别失火，总做功次数能区分故障位置吗？"
+    },
+    "status": 200,
+    "upstream": "200",
+    "ms": 953,
+    "tokens": 461,
+    "model": "deepseek-v4.1-flash-1214",
+    "data": {
+      "basis": "director",
+      "focus": "slot",
+      "cue": "三缸和八缸分别失火，总做功次数能区分故障位置吗？",
+      "ask": "每次只让一个缸失火时，如何核对整机计数和缺失角度来定位故障缸？"
+    }
+  },
+  {
+    "request": {
+      "kind": "director",
+      "reason": "我觉得只要第十二缸的活塞还上下运动，就说明这个缸还在燃烧。",
+      "topic": "slot"
+    },
+    "status": 200,
+    "upstream": "200",
+    "ms": 794,
+    "tokens": 457,
+    "model": "deepseek-v4.1-flash-1214",
+    "data": {
+      "basis": "director",
+      "focus": "motion",
+      "cue": "只要第十二缸的活塞还上下运动，就说明这个缸还在燃烧",
+      "ask": "如何固定缸号和曲轴角度，只改变燃烧状态来验证活塞运动是否代表燃烧？"
+    }
+  },
+  {
+    "request": {
+      "kind": "director",
+      "reason": "停表后调时拨动分针能替代上链吗？"
+    },
+    "status": 200,
+    "upstream": "200",
+    "ms": 692,
+    "tokens": 451,
+    "model": "deepseek-v4.1-flash-1214",
+    "data": {
+      "basis": "director",
+      "focus": "dial",
+      "cue": "停表后调时拨动分针能替代上链吗？",
+      "ask": "拨动分针后动力储备是否变化，如何与上链后的储备对比？"
+    }
+  },
+  {
+    "request": {
+      "kind": "director",
+      "reason": "发条里还有储备，我认为表就一定在走时。",
+      "topic": "dial"
+    },
+    "status": 200,
+    "upstream": "200",
+    "ms": 873,
+    "tokens": 448,
+    "model": "deepseek-v4.1-flash-1214",
+    "data": {
+      "basis": "director",
+      "focus": "power",
+      "cue": "发条里还有储备，我认为表就一定在走时。",
+      "ask": "有储备时擒纵释放是否持续，松手运行与软件暂停如何对比验证？"
+    }
+  },
+  {
+    "request": {
+      "kind": "director",
+      "reason": "比较活塞和分针，两台机器的部件都在动就能证明有动力吗？"
+    },
+    "status": 200,
+    "upstream": "200",
+    "ms": 1679,
+    "tokens": 450,
+    "model": "deepseek-v4.1-flash-1214",
+    "data": {
+      "basis": "director",
+      "focus": "both",
+      "cue": "两台机器的部件都在动就能证明有动力吗？",
+      "ask": "分别去掉燃烧和储能后，活塞与分针的运动是否仍能证明有动力？"
+    }
+  }
+]
