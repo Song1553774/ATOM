@@ -32,7 +32,7 @@ function extract(text) {
     /真实|温度变化|摄氏|℃|°C|mPa|kPa|psi|大气压|毫秒|能准|再等|安全|持续供能.*储备|储备.{0,12}持续供能|进气.{0,6}-\d/i.test(
       t,
     ) ||
-    [...t.matchAll(/\d+号?(?:气)?缸/g)].length > 1
+    [...t.matchAll(/(?<![Vv\d])\d+号?(?:气)?缸/g)].length > 1
   )
     return null;
   const model = v ? "V" : "M",
@@ -51,7 +51,7 @@ function extract(text) {
   } else if (/±|传感器误差|测量误差/.test(t)) return null;
   if (set.budget === 0) return null;
   if (v) {
-    get("cylinder", /(\d+)号?(?:气)?缸/);
+    get("cylinder", /(?<![Vv\d])(\d+)号?(?:气)?缸/);
     get("ratio", /压缩比(?:为|取|设为|=)?([\d.]+)/);
     get("phase", /([+-]?[\d.]+)(?:度|°)/);
     if (/上止点前|压缩上止点前/.test(t) && set.phase)
