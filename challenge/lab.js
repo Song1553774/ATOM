@@ -117,7 +117,7 @@ function reportBlind() {
       '</div><div class="alActions">' +
       btn("Data", "导出匿名证据") +
       btn("Save", "打印 / 存 PDF") +
-      '</div><p class="alNote">导出本次所有已提交的实验与盲测轮次，匿名文件不含原话。PDF 会保留常规实验问题。退出展厅前请保存。</p>' +
+      '</div><p class="alNote">导出本次所有已提交的实验与盲测轮次，匿名文件不含原话。PDF 会保留常规实验问题。退出实验室前请保存。</p>' +
       (diagnoses.length > 1
         ? "<details><summary>回看前 " +
           (diagnoses.length - 1) +
@@ -797,7 +797,13 @@ main.addEventListener("change", async (e) => {
     contents.push(f.size > 2e6 ? null : await f.text().catch(() => null));
     if (signal.aborted || !e.target.isConnected) return;
   }
-  const { stats, groups, bad, experiments: rows } = inspectBatch(contents);
+  const {
+    stats,
+    groups,
+    bad,
+    experiments: rows,
+    rows: responses,
+  } = inspectBatch(contents);
   screen(
     '<section class="alPage">' +
       tag("教师复核　/　仅本机重算") +
@@ -826,6 +832,10 @@ main.addEventListener("change", async (e) => {
             '">' +
             btn("Copy" + i, "复制复练码") +
             btn("Train" + i, "立即复练", true) +
+            btn("Inspect" + i, "逐轮看依据") +
+            '<div id="alTrace' +
+            i +
+            '"></div>' +
             "</article>",
         )
         .join("") +
@@ -849,6 +859,35 @@ main.addEventListener("change", async (e) => {
       "</section>",
   );
   groups.forEach((g, i) => {
+    const rounds = responses.filter(
+      (x) =>
+        x.blind &&
+        x.blind.key.startsWith(g.model[0]) &&
+        (x.result.weak || "无明确误解") === g.label,
+    );
+    const trace = $("Trace" + i),
+      toggle = $("Inspect" + i);
+    function detail(n) {
+      trace.innerHTML =
+        '<div class="alActions">' +
+        tag("本组第 " + (n + 1) + " / " + rounds.length + " 轮") +
+        (n > 0 ? btn("PrevTrace" + i, "上一轮") : "") +
+        (n + 1 < rounds.length ? btn("NextTrace" + i, "下一轮") : "") +
+        "</div>" +
+        diagnosisSheet(rounds[n].blind);
+      if (n > 0) $("PrevTrace" + i).onclick = () => detail(n - 1);
+      if (n + 1 < rounds.length)
+        $("NextTrace" + i).onclick = () => detail(n + 1);
+    }
+    toggle.onclick = () => {
+      if (trace.childElementCount) {
+        trace.replaceChildren();
+        toggle.textContent = "逐轮看依据";
+      } else {
+        detail(0);
+        toggle.textContent = "收起记录";
+      }
+    };
     $("Train" + i).onclick = () => blind(practice(g.code));
     $("Copy" + i).onclick = async (event) => {
       const b = event.currentTarget,

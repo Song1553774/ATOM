@@ -256,6 +256,11 @@ try {
           assert.equal(stats, inspectBatch(files).stats);
           console.log("batch", stats);
           await shot("teacher");
+          await click("alInspect0");
+          assert.match(await page.innerText("#alTrace0"), /实际补测/);
+          assert.match(await page.innerText("#alTrace0"), /首轮证据不足/);
+          await click("alInspect0");
+          assert.equal(await page.locator("#alTrace0 .alSheet").count(), 0);
           const paths = await Promise.all(
             files.map(async (s, i) => {
               const p = "dist/blind-" + width + "-" + i + ".json";
