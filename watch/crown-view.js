@@ -39,6 +39,11 @@ export function crownView(head) {
       (active === "barrel" && layer === "wind")
     ) {
       m = original.clone();
+      // PhysicalMaterial.clone drops the machining shader's custom tangent frame.
+      if (original.anisotropy > 0) {
+        m.onBeforeCompile = original.onBeforeCompile;
+        m.customProgramCacheKey = original.customProgramCacheKey;
+      }
       if (
         (layer === active || layer === "input") &&
         [finish.gold, finish.turn].includes(original)
