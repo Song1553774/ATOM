@@ -1,5 +1,9 @@
 # ATOM · 万物解构 | V12 与 M01
 
+2026-12-25 · 第三轮进入 REVIEW。双机研究模式支持双轨对照、边界复算、读数驱动的动态规划、AI 约束修订、证据 v4 与跨机迁移。[复查步骤与局限](docs/handoff/TASK-039.md)。
+
+打开 ATOM.html → AI 反证实验室 → AI 自主研究。离线可编辑、回放和复算。实网使用配置过凭证的本地服务。`node challenge/inquiry.check.js` 检查三种视口，`node scripts/evaluate-inquiry.mjs --holdout --seed=223333661` 核对本机与独立公式，`node scripts/reproduce.mjs` 从临时目录重建。
+
 2026-12-24 · 第二轮 95 分冲刺已进入 REVIEW。V12 与 M01 新增单次测量、双预测、交卷后解释检验、按依据复练和第三版匿名证据。上一轮审批包保留。见[执行交接](docs/handoff/TASK-038.md)。
 
 打开 ATOM.html 进入 AI 反证实验室，选择「只测一次」。可运行 `node challenge/design.check.js`，或运行 `node scripts/evaluate-claims.mjs` 做本地对照。旧版记录可继续导入。
