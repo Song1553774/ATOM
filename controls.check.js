@@ -91,6 +91,51 @@ try {
       await page.evaluate(() => (location.hash = "home"));
       await page.waitForSelector("#enterLab");
     }
+    for (const model of ["v12", "m01"]) {
+      await page.evaluate((k) => (location.hash = "show-" + k), model);
+      const explore = page.locator("#explore");
+      await explore.waitFor();
+      await page.waitForFunction(
+        (model) =>
+          document.getElementById("explore").getAttribute("href") ===
+          "#" + model,
+        model,
+      );
+      for (const [w, h] of width === 390
+        ? [
+            [320, 568],
+            [390, 844],
+            [844, 390],
+          ]
+        : [
+            [1366, 768],
+            [1024, 650],
+          ]) {
+        await page.setViewportSize({ width: w, height: h });
+        const check = await explore.evaluate(async (e) => {
+          await new Promise((r) =>
+            requestAnimationFrame(() => requestAnimationFrame(r)),
+          );
+          const r = e.getBoundingClientRect(),
+            begin = document.querySelector("#begin").getBoundingClientRect();
+          return {
+            height: r.height,
+            end: r.right,
+            bottom: r.bottom,
+            padding: parseFloat(getComputedStyle(e).paddingLeft),
+            gap: r.left - begin.right,
+          };
+        });
+        assert.ok(
+          check.padding >= 7 &&
+            check.height >= 43.8 &&
+            check.end <= w + 1 &&
+            check.bottom <= h + 1 &&
+            check.gap > 0,
+          JSON.stringify({ model, w, h, check }),
+        );
+      }
+    }
     assert.deepEqual(errors, []);
     console.log("Mechanical controls passed", width);
     await page.close();

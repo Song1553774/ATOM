@@ -175,6 +175,12 @@
     width: 2.6em;
   }
 }
+#gallery #explore {
+  align-self: stretch;
+  min-height: 44px;
+  padding-inline: clamp(8px, 1.25cqw, 1.32em);
+  white-space: nowrap;
+}
 #gallery:not([data-lab]) #challengeStart,
 #gallery #explore,
 #intro .actions button,

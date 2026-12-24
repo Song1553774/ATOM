@@ -101,6 +101,7 @@ const checks = {
   physicsPolicy: "challenge/physics-policy.test.js",
   physicsAgent: "challenge/physics-agent.test.js",
   precision: "challenge/physics-precision.test.js",
+  controls: "controls.check.js",
   guided: "challenge/guided-case.test.js",
   guideReview: "challenge/guided-review.test.js",
   caseSearch: "challenge/case-search.test.js",
@@ -212,7 +213,7 @@ try {
     true,
   );
   if (browser) {
-    step("机械拨杆、键盘与两机仪表", node, ["controls.check.js"]);
+    step("机械拨杆、键盘与两机仪表", node, [checks.controls]);
     step("双机首访与课堂数据", node, ["challenge/entry-guide.check.js", "--quick"]);
     step("双模型无网盲测", node, ["challenge/diagnosis.check.js", "--quick"]);
     step("双模型锁定观测与反例", node, [
