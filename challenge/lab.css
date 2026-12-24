@@ -671,6 +671,29 @@
     margin: 7px 0;
   }
 }
+#aiLab .mdCritique {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+#aiLab .mdCritique textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  margin: 8px 0;
+  font: inherit;
+  background: #12232c;
+  border: 1px solid #57707b;
+  color: #f0f6fa;
+  padding: 12px;
+  border-radius: 9px;
+}
+#aiLab .mdCritique table {
+  margin: 10px 0;
+}
+#aiLab .mdCritique button {
+  white-space: normal;
+}
 @media print {
   html:has(#alPaper),
   body:has(#alPaper),

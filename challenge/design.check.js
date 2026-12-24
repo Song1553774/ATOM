@@ -52,6 +52,27 @@ try {
       requests = [];
     p.setDefaultTimeout(14000);
     p.on("pageerror", (e) => errors.push(e.message));
+    if (base)
+      p.on("request", (q) => {
+        if (q.url().endsWith("/api/academy")) requests.push(q.postDataJSON());
+      });
+    if (mock)
+      await p.route("**/api/academy", async (route) => {
+        const b = route.request().postDataJSON();
+        if (b.reason.includes("稍后"))
+          await new Promise((r) => setTimeout(r, 500));
+        await route
+          .fulfill({
+            json: {
+              relation: "speed",
+              affirm: true,
+              cue: "伪造证据",
+              evidenceIds: ["answer"],
+              answer: 1,
+            },
+          })
+          .catch(() => {});
+      });
     if (!base)
       p.on("request", (r) => {
         if (r.url().startsWith("http")) errors.push("network");
@@ -117,7 +138,35 @@ try {
         else await attempt(k, 90, 0, 1, (val) => (val === "已耗尽" ? 0 : 1));
         assert.match(await text(), /独立设计成功/);
         console.log(width, k, "independent");
-        // check claims
+        const v = k === "V";
+        assert.match(
+          await p.innerText("#mdFinding"),
+          v ? /最大间隔/ : /秒耗尽/,
+        );
+        await p.fill(
+          "#mdReason",
+          v ? "我不觉得活塞会动就能证明点火" : "小秒针转速相同就能保证相同续航",
+        );
+        await c("mdCheck");
+        await p.waitForSelector("#mdFlip");
+        const answer = await p.innerText("#mdFinding");
+        console.log(k, answer.slice(0, 45));
+        assert.match(
+          answer,
+          live ? /在线 AI 解析/ : mock ? /本机回退/ : /本机规则/,
+        );
+        assert.match(answer, v ? /模型支持/ : /观测冲突/);
+        await shot(k + "-claim");
+        await c("mdFlip");
+        assert.match(
+          await p.innerText("#mdFinding"),
+          v ? /观测冲突/ : /模型支持/,
+        );
+        if (mock && !v) {
+          await p.fill("#mdReason", "稍后，小秒针转速相同就能说明续航");
+          await c("mdCheck");
+          await p.waitForTimeout(70);
+        }
         await c("alNew");
       }
       if (!quick && !base) {
@@ -140,6 +189,20 @@ try {
           delete document.hidden;
         });
         assert.match(await text(), /本轮已中断/);
+      }
+      if (base) {
+        if (mock) await p.waitForTimeout(600);
+        assert.equal(requests.length, mock ? 3 : 2);
+        assert.equal(await p.locator("#mdFinding").count(), 0);
+        for (const q of requests) {
+          assert.equal(q.kind, "claim");
+          assert.deepEqual(Object.keys(q.evidence).sort(), [
+            "mode",
+            "pair",
+            "point",
+            "reading",
+          ]);
+        }
       }
       await c("alExit");
       await p.waitForSelector("#aiLab", { state: "hidden" });

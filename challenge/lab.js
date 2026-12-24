@@ -81,6 +81,8 @@ function showCoaching(key) {
 }
 import { startDesign, designSheet } from "./design-view.js";
 import { makeSpec, modes } from "./measurement.js";
+import { mountCoach } from "./claim-view.js";
+const exported = new WeakSet();
 let designs = [];
 function design(spec, parent = null) {
   if (log.length + diagnoses.length + designs.length >= 100) {
@@ -119,6 +121,12 @@ function reportDesign() {
       btn("New", "返回实验室") +
       '</div><div id="mdTools"></div></div>',
   );
+  mountCoach(r, {
+    signal: step(),
+    online: online && useCloud,
+    escape,
+    editable: !exported.has(r),
+  });
   $("NextDesign").onclick = () => design(makeSpec(r.mode, true), r.roundId);
   $("SwapDesign").onclick = () => design(makeSpec(v ? "clock" : "slot"));
   $("SceneDesign").onclick = () =>
@@ -510,8 +518,7 @@ function proposal() {
       auditRequest("", task).variable +
       "</p><h3>本次测量　" +
       t.check +
-      "</h3><p>请确认这是你想验证的问题。AI 可提出追问与对照方案，缸号取自输入或默认值，读数由本机生成。</p></div><h3>仅对下列问题作出预测　" +
-      t.check +
+      "</h3><p>请确认这是你想验证的问题。AI 可提出追问与对照方案，缸号取自输入或默认值，读数由本机生成。</p></div><h3>你的预测" +
       '</h3><div class="alActions">' +
       btn("Yes", "是，开始验证", true) +
       btn("No", "否，开始验证") +

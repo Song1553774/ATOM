@@ -134,6 +134,8 @@ export function startDesign(spec, ui) {
     ...spec,
     hidden: crypto.getRandomValues(new Uint8Array(1))[0] % 2,
     support: "none",
+    aids: [],
+    review: null,
     basis: "open",
     parent: ui.parent || null,
     attempt: ui.attempt || 0,
@@ -237,6 +239,7 @@ export function startDesign(spec, ui) {
   bind(fields);
   document.getElementById("alMethod").onclick = () => {
     r.support = "rule";
+    r.aids = ["method"];
     by("Hint").textContent =
       "本地方法提示 · 假设两种情况都能产生相同的读数，你还可以排除其中一种吗？本轮计为有辅助。";
   };

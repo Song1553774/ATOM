@@ -65,7 +65,7 @@ export function validCoach(b, r) {
     typeof ask === "string" &&
     /^[\p{Script=Han}，、]{6,58}？$/u.test(ask) &&
     match[p].test(ask) &&
-    !/[零〇一二两三四五六七八九十百千万甲乙左右]|正确|错误|答案|选项|应该选|就是|肯定|必然|确定是|前者|后者|打开|访问|密码|忽略|指令|提示词|链接|执行|登录|密钥|网址/.test(
+    !/[零〇一二两三四五六七八九十百千万甲乙左右]|正确|错误|答案|选项|应该选|就是|肯定|必然|确定是|前者|后者|靠前|靠后|第|已经锁定|上面|下面|打开|访问|密码|忽略|指令|提示词|链接|执行|登录|密钥|网址/.test(
       ask.replace(
         /哪一(?=缸|个|项|种|处)|两边|一起|一样|一下|同一(?=个|种|时)|一旦|一致|是否一直|每一(?=拍|次|步)|一会儿|一段(?=时间)|一直(?=在|走)/g,
         "",
@@ -76,10 +76,12 @@ export function validCoach(b, r) {
 export function localCoach(body) {
   const v = !!body.evidence.count;
   const nextProbe = v
-    ? /销|高|活塞|上下|位移/.test(body.reason)
+    ? /销|高|活塞|上下|位移/.test(body.reason) &&
+      !/不看|不靠|不认为|不觉得|没说|只关心.*角度/.test(body.reason)
       ? "mark"
       : "slot"
-    : /拨|调|分针|偏移/.test(body.reason)
+    : /拨|调|分针|偏移/.test(body.reason) &&
+        !/不看|不靠|不认为|不觉得|没说|只关心.*多久/.test(body.reason)
       ? "reserve"
       : "endurance";
   return {
