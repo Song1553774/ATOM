@@ -1,5 +1,7 @@
 import { makeCase, compare, change, readPoint } from "./guided-case.js";
-import { tally, makeTrace } from "./learning-trace.js";
+import { generate, witness } from "./case-search.js";
+const seen = new Set();
+import { inspectTrace, tally, makeTrace } from "./learning-trace.js";
 import { choices, decision, probe } from "./physics-policy.js";
 import { defaults } from "./physics-model.js";
 import { linkScene } from "./physics-scene.js";
@@ -194,18 +196,20 @@ function draw() {
       ? "活塞还在动，这一缸点着了吗？"
       : "手表快了 3 秒，还会越走越快吗？";
   const range = label(m, c.first.point);
-  const opts = v
-    ? [
-        ["standard", "全部角度"],
-        ["exclude", "禁测 +10°"],
-        ["before", "仅放热前"],
-        ["mirror", "同容积"],
-      ]
-    : [
-        ["standard", "±0.5 秒"],
-        ["wide", "±1.5 秒"],
-        ["only", "±1.5 秒 · 仅 9 h"],
-      ];
+  const opts = c.generated
+    ? []
+    : v
+      ? [
+          ["standard", "全部角度"],
+          ["exclude", "禁测 +10°"],
+          ["before", "仅放热前"],
+          ["mirror", "同容积"],
+        ]
+      : [
+          ["standard", "±0.5 秒"],
+          ["wide", "±1.5 秒"],
+          ["only", "±1.5 秒 · 仅 9 h"],
+        ];
   const conditions = v
     ? "第 " +
       c.spec.cylinder +
@@ -253,7 +257,18 @@ function draw() {
       "</div>" +
       '<div class="gdLimits">' +
       (c.generated
-        ? "系统生成的新题　·　误差 ±" + c.spec.epsilon + unit(m)
+        ? (c.origin === "cloud"
+            ? "AI 提案" +
+              (c.revised ? "（重拟）" : "") +
+              " · 采纳 " +
+              c.adopted.map((x) => label(m, x)).join("、")
+            : c.origin === "fallback"
+              ? "AI 未采用 · 本机出题"
+              : "本机出题") +
+          (c.goal === "precision" ? " · 比较误差" : " · 比较选点") +
+          " · 误差 ±" +
+          c.spec.epsilon +
+          unit(m)
         : '<p>改条件，再规划</p><div class="gdTools">' +
           opts
             .map(([k, l]) => btn("Set" + k, l, k === c.kind ? "selected" : ""))
@@ -370,7 +385,7 @@ function draw() {
         round.prev = d.probe;
         $("Suggest").click();
       });
-      on("Extra", () => practice(m, r.trace.id));
+      on("Extra", () => practice(m, r.trace, "Extra"));
       focus("Result");
       scene(m, r);
     }
@@ -600,19 +615,23 @@ function answerPane(r, d) {
     right = r.answer === truth,
     skip = r.answer === "skip",
     id = a.result;
-  const reason = !id
-    ? v
-      ? "放热前的压缩压力与接下来的放热状态无关。"
-      : "两个测量区间在实读值处相交，不能强行归因。"
-    : v
-      ? id === "miss"
-        ? "失火时，曲轴仍能带动活塞。运动本身不能证明气体放热。"
-        : id === "normal"
-          ? "压缩阶段看不出差别，放热后的缸压才支持正常放热。"
-          : "实际压力低于正常放热的预测，同时高于失火预测。"
-      : id === "fast"
-        ? "起初对时，日快 12 秒。一次快 3 秒的读数无法单独证明速率。"
-        : "起初快 6 秒，日慢 12 秒。此刻显示快，走时仍可能偏慢。";
+  const reason = r.c.generated
+    ? !id
+      ? "实读落在多个预测范围内，应保留相容解释。"
+      : "实读仅与这一种预测相容。首条读数本身仍不足以定案。"
+    : !id
+      ? v
+        ? "放热前的压缩压力与接下来的放热状态无关。"
+        : "两个测量区间在实读值处相交，不能强行归因。"
+      : v
+        ? id === "miss"
+          ? "失火时，曲轴仍能带动活塞。运动本身不能证明气体放热。"
+          : id === "normal"
+            ? "压缩阶段看不出差别，放热后的缸压才支持正常放热。"
+            : "实际压力低于正常放热的预测，同时高于失火预测。"
+        : id === "fast"
+          ? "起初对时，日快 12 秒。一次快 3 秒的读数无法单独证明速率。"
+          : "起初快 6 秒，日慢 12 秒。此刻显示快，走时仍可能偏慢。";
   return (
     '<div class="gdEyebrow">04　核对证据　 /　' +
     (skip ? "未作答" : right ? "判断吻合" : "需要复练") +
@@ -633,7 +652,7 @@ function answerPane(r, d) {
     "</p></div>" +
     '<div class="gdActions">' +
     btn("Transfer", "换到 " + name(other(m)) + " 再试　→", "primary") +
-    btn("Branch", "改条件复算") +
+    (r.c.generated ? "" : btn("Branch", "改条件复算")) +
     "</div>" +
     '<div class="gdCaption">' +
     (r.firstPick != null ? "首次选择 " + label(m, r.firstPick) : "跳过首选") +
@@ -641,7 +660,8 @@ function answerPane(r, d) {
     (r.hint ? src[r.source] : "自主测量") +
     "</div>" +
     prediction(row, m, q.epsilon) +
-    btn("Extra", "换一组读数复练", "plain")
+    (r.c.generated ? showWitness(r.c) : "") +
+    btn("Extra", connected ? "请 AI 设计复练题" : "换一组读数复练", "plain")
   );
 }
 function showArchive() {
@@ -731,9 +751,58 @@ function showArchive() {
       : "当前复验未通过";
   });
 }
-function practice(m, id) {
-  last = id;
-  location.hash = "case-" + other(m).toLowerCase();
+async function practice(m, r, id, transfer = false) {
+  job?.abort();
+  const ctrl = (job = new AbortController()),
+    el = $(id),
+    original = el.textContent;
+  el.disabled = true;
+  el.innerText = connected ? "AI 提案与核验中…" : "核验新题…";
+  try {
+    const prev = inspectTrace(r);
+    const goal =
+      prev.valid === false && r.spec.model === "V" && r.spec.epsilon === 0
+        ? "choice"
+        : "precision";
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    const next = await generate(
+      m,
+      seed,
+      { seen, goal },
+      connected ? cloud : null,
+      ctrl.signal,
+    );
+    if (ctrl.signal.aborted) return;
+    if (!next) {
+      el.textContent = "未找到新题，再试";
+      return;
+    }
+    refresh(m, r.id, next, !transfer);
+    const target = "#case-" + m.toLowerCase();
+    if (location.hash !== target) location.hash = target;
+  } catch {
+    if (!ctrl.signal.aborted) el.textContent = "未通过复算，重试";
+  } finally {
+    el.disabled = false;
+    if (ctrl.signal.aborted) el.textContent = original;
+  }
+}
+function showWitness(c) {
+  const w = witness(c),
+    m = c.spec.model;
+  return (
+    '<div class="gdReason"><b>为什么这样出题</b><p>' +
+    label(m, w.good.point) +
+    " 能区分全部候选。" +
+    label(m, w.bad.point) +
+    " 的最小间隔为 " +
+    num(w.bad.gap, 5) +
+    unit(m) +
+    "，不超过两倍误差 " +
+    num(2 * c.spec.epsilon) +
+    unit(m) +
+    "，不能保证成功。</p></div>"
+  );
 }
 function records() {
   const rows = tally([...book, ...loaded]);
@@ -778,7 +847,7 @@ function records() {
                     : "先对照两种可能的读数范围") +
                 (r.hint ? " · 查看过提示" : "") +
                 "</span></div>" +
-                btn("Again" + i, "换机复练 →") +
+                btn("Again" + i, connected ? "AI 换机出题 →" : "换机复练 →") +
                 "</article>",
             )
             .join("")
@@ -789,7 +858,9 @@ function records() {
   rows.rows
     .slice()
     .reverse()
-    .forEach(({ r, model }, i) => on("Again" + i, () => practice(model, r.id)));
+    .forEach(({ r, model }, i) =>
+      on("Again" + i, () => practice(other(model), r, "Again" + i, true)),
+    );
   $("Save").disabled = !book.length;
   on("Save", () => {
     const a = document.createElement("a");

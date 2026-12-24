@@ -142,6 +142,23 @@ try {
           document.querySelector("#gdErr")?.textContent.includes("复核完成"),
         );
         assert.equal(await p.locator(".gdNotebook article").count(), 2);
+        if (width === 1366) {
+          await c("gdAgain0");
+          await p.waitForFunction(
+            () =>
+              document
+                .querySelector("#gdTitle")
+                ?.textContent.includes("换一组"),
+            undefined,
+            { timeout: 30000 },
+          );
+          console.log("RETRY", await p.innerText(".gdLimits"));
+          await shot("practice-" + start);
+          await c("gdPick0");
+          await c("gdRead");
+          await c("gdAnswerunknown");
+          assert.match(await p.innerText(".gdChoice"), /为什么这样出题/);
+        }
         await c("gdHistory");
         await c("gdArchive" + start);
         await c("gdReplay");
