@@ -4,6 +4,7 @@ import { classify, resolveRequest, encode } from "../challenge/director.js";
 import { coachRequest, localCoach } from "../challenge/diagnostic-coach.js";
 import { trial } from "../challenge/diagnosis.js";
 import cases from "../checks/intent-cases.json" with { type: "json" };
+import fresh from "../checks/paraphrase-cases.json" with { type: "json" };
 import transfers from "../checks/transfer-cases.json" with { type: "json" };
 const live = process.argv.includes("--live");
 const api = live ? (await import("../assistant-server.js")).academyPlan : null;
@@ -28,9 +29,16 @@ const report = {
     "固定题目，逐项调用。参数命中含复验码，分歧时停下确认。错误放行指产生不匹配的可运行方案，脚本不代替学生启动三维。追问另分建议能区分和与理由匹配。",
   records,
 };
-for (const batch of ["regression", "holdout", "coaching", "transfer"]) {
-  const coach = ["coaching", "transfer"].includes(batch);
-  const prompts = batch === "transfer" ? transfers : cases[batch];
+for (const batch of [
+  "regression",
+  "holdout",
+  "coaching",
+  "transfer",
+  "fresh",
+]) {
+  const coach = ["coaching", "transfer", "fresh"].includes(batch);
+  const prompts =
+    batch === "fresh" ? fresh : batch === "transfer" ? transfers : cases[batch];
   for (const [subject, text, ...expected] of prompts) {
     for (const mode of live ? ["local", "online"] : ["local"]) {
       const begin = performance.now(),
@@ -106,7 +114,13 @@ for (const batch of ["regression", "holdout", "coaching", "transfer"]) {
   }
 }
 report.summary = [];
-for (const batch of ["regression", "holdout", "coaching", "transfer"]) {
+for (const batch of [
+  "regression",
+  "holdout",
+  "coaching",
+  "transfer",
+  "fresh",
+]) {
   for (const mode of live ? ["local", "online"] : ["local"]) {
     const rows = records.filter((r) => r.batch === batch && r.mode === mode),
       n = rows.length,
