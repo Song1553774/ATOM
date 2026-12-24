@@ -1,0 +1,484 @@
+#aiLab #alPhysics {
+  margin-bottom: 5px;
+  padding: 16px 18px;
+  background: linear-gradient(110deg, #193f43, #0e292f);
+  border: 1px solid #65d4c56b;
+  border-radius: 12px;
+  color: #a1f7e6;
+  font-weight: 600;
+}
+#pxRoot {
+  --fg: #eef6f7;
+  --sub: #a4bac7;
+  --sea: #8decd9;
+  --rule: #273f4a;
+  --well: #101e29;
+  --gold: #ffc18d;
+  max-width: 1680px;
+  margin: auto;
+  padding: clamp(16px, 2vw, 36px) 3.4vw 44px;
+  font:
+    14px/1.65 "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+#pxRoot * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#pxRoot :is(.pxTop, .pxBar, .pxLegend, .pxSlider, .pxAsk > div, .pxTop nav) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#pxRoot .pxTop {
+  justify-content: start;
+  gap: 22px;
+  margin-bottom: 20px;
+}
+#pxRoot h2,
+#pxRoot h3 {
+  font-size: clamp(22px, 2vw, 34px);
+  line-height: 1.3;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+#pxRoot .pxTop span,
+#pxRoot .pxOver {
+  font:
+    600 11px/1.5 Consolas,
+    monospace;
+  color: var(--sea);
+  letter-spacing: 0.16em;
+}
+#pxRoot nav {
+  margin-left: auto;
+  border-bottom: 1px solid var(--rule);
+}
+#aiLab #pxRoot button {
+  font-size: 14px;
+  min-height: 41px;
+  line-height: 1.4;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #36525f;
+  background: #152733;
+  color: var(--fg);
+  text-align: center;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+#aiLab #pxRoot button:hover {
+  color: var(--sea);
+  background: #203f47;
+}
+#aiLab #pxRoot button:active {
+  transform: translateY(1px);
+}
+#aiLab #pxRoot button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#aiLab #pxRoot nav button {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  border-radius: 0;
+  color: var(--sub);
+  font-size: 16px;
+  font-weight: 600;
+}
+#aiLab #pxRoot nav button[aria-pressed="true"] {
+  color: var(--sea);
+  border-color: var(--sea);
+}
+#aiLab #pxRoot button.pxPrimary {
+  background: var(--sea);
+  color: #062b2b;
+  font-weight: 700;
+}
+#aiLab #pxRoot button.pxPrimary:hover {
+  background: #c0fff0;
+}
+#pxRoot .pxWide {
+  width: 100%;
+  margin-top: 10px;
+}
+#pxRoot :is(.pxLayout, .pxBench) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(278px, 23vw, 360px);
+  gap: 20px;
+  align-items: start;
+}
+#pxRoot .pxStage,
+#pxRoot .pxAside,
+#pxRoot .pxPanel {
+  background: linear-gradient(115deg, #122430, var(--well) 60%);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  overflow: hidden;
+}
+#pxRoot .pxFigure {
+  display: grid;
+  grid-template-columns: 41% minmax(0, 1fr);
+  background: #0c1924;
+}
+#pxRoot .pxFrame {
+  position: relative;
+  overflow: hidden;
+  min-height: 300px;
+  isolation: isolate;
+  background: radial-gradient(#28434a, #0a141e);
+}
+#pxRoot #pxHost,
+#pxRoot #pxHost iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  pointer-events: none;
+}
+#pxRoot .pxStamp,
+#pxSync {
+  position: absolute;
+  left: 14px;
+  right: auto;
+  padding: 5px 10px;
+  background: #06131dd9;
+  border-radius: 5px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+#pxRoot .pxStamp {
+  top: 14px;
+}
+#pxRoot .pxStamp i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--gold);
+  border-radius: 50%;
+  margin-right: 8px;
+}
+#pxSync {
+  bottom: 13px;
+  color: var(--sub);
+}
+#pxSync[data-ready="yes"] {
+  color: var(--sea);
+}
+#pxRoot .pxScope {
+  padding: 17px 17px 12px;
+  border-left: 1px solid var(--rule);
+  align-self: center;
+}
+#pxRoot .pxBar b {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+#pxRoot .pxBar span,
+#pxRoot label,
+#pxRoot small,
+#pxRoot .pxLegend,
+#pxRoot .pxOption span {
+  color: var(--sub);
+  font-size: 12px;
+}
+#pxRoot #pxPlot svg {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#pxRoot svg text {
+  fill: #a6bdca;
+  font:
+    12px Consolas,
+    "Microsoft YaHei",
+    monospace;
+}
+#pxRoot :is(.pxGrid, .pxLine, .pxRef, .pxCross) {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+#pxRoot .pxLine {
+  stroke: var(--sea);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+}
+#pxRoot .pxRef {
+  stroke: #f4b173;
+  stroke-width: 1.65;
+  stroke-dasharray: 4 4;
+}
+#pxRoot .pxCross {
+  stroke: #ffcd956e;
+  stroke-dasharray: 3 3;
+}
+#pxRoot .pxLegend {
+  flex-wrap: wrap;
+  justify-content: start;
+  gap: 4px 16px;
+}
+#pxRoot .pxLegend span:first-child {
+  color: var(--sea);
+}
+#pxRoot .pxLegend span:nth-child(2) {
+  color: var(--gold);
+}
+#pxRoot .pxLegend span:last-child {
+  margin-left: auto;
+}
+#pxRoot .pxSlider {
+  padding: 7px 22px 6px;
+  background: #0b1821;
+  font:
+    13px Consolas,
+    monospace;
+  color: var(--sub);
+}
+#pxRoot .pxSlider > * {
+  white-space: nowrap;
+  flex: none;
+}
+#aiLab #pxCursor {
+  flex: 1;
+  cursor: ew-resize;
+  accent-color: var(--sea);
+  padding: 0;
+  margin: 0;
+  height: 35px;
+}
+#pxRoot output {
+  color: var(--sea);
+  text-align: right;
+}
+#pxValues {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  padding: 21px 19px;
+}
+#pxValues span {
+  color: var(--sub);
+  font-size: 12px;
+}
+#pxValues b {
+  display: block;
+  font:
+    500 clamp(17px, 1.45vw, 25px) / 1.5 Consolas,
+    "Microsoft YaHei",
+    monospace;
+  overflow-wrap: anywhere;
+}
+#pxValues div:first-child b {
+  color: var(--sea);
+}
+#pxResult,
+#pxOutcome {
+  padding: 15px 20px;
+  border-top: 1px solid var(--rule);
+  color: #c5d7df;
+  line-height: 1.85;
+}
+#pxRoot #pxApply {
+  margin: 4px 12px;
+}
+#pxResult b,
+#pxOutcome b,
+.pxStep strong {
+  color: var(--gold);
+}
+#pxRoot .pxAside {
+  padding: 18px;
+  display: grid;
+  align-content: start;
+}
+#pxRoot .pxFields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  margin: 16px 0 6px;
+}
+#aiLab #pxRoot :is(input:not([type="range"], [type="checkbox"]), select) {
+  font:
+    15px/1.45 Consolas,
+    "Microsoft YaHei",
+    monospace;
+  color: var(--fg);
+  border: 1px solid #2b4754;
+  padding: 7px 9px;
+  width: 100%;
+  height: 39px;
+  background: #0a1721;
+  margin: 4px 0 0;
+  border-radius: 6px;
+  cursor: auto;
+}
+#aiLab #pxRoot select {
+  cursor: pointer;
+}
+#aiLab #pxRoot :is(button, input, select):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#aiLab #pxRoot input:disabled {
+  opacity: 0.42;
+}
+#aiLab #pxRoot #pxGraph {
+  width: auto;
+  height: 34px;
+  font-size: 13px;
+  margin: 0;
+}
+#aiLab #pxRoot details,
+#aiLab #pxRoot p {
+  margin: 13px 0 0;
+  color: var(--sub);
+  font-size: 13px;
+}
+#aiLab #pxRoot summary {
+  font-size: 13px;
+  color: var(--sub);
+}
+#pxRoot .pxAsk {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+#pxRoot .pxAsk > div {
+  flex-wrap: wrap;
+  gap: 6px 13px;
+}
+#pxRoot .pxAsk label:first-child {
+  color: var(--fg);
+  font-size: 14px;
+}
+#pxRoot .pxAsk span,
+#pxMsg {
+  color: var(--sub);
+  font-size: 13px;
+}
+#pxMsg {
+  padding-top: 7px;
+}
+#pxRoot .pxPanel {
+  padding: clamp(15px, 3vw, 45px);
+}
+#pxRoot .pxPanel h3 {
+  margin: 6px 0 22px;
+}
+#pxRoot .pxOption {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--rule);
+  padding: 14px 8px;
+}
+#pxRoot .pxOption i {
+  font:
+    20px Consolas,
+    monospace;
+  color: var(--sea);
+}
+#pxRoot .pxOption span {
+  margin-left: auto;
+}
+#pxRoot .pxOption[data-in="false"] b {
+  color: var(--sub);
+  text-decoration: line-through;
+}
+#pxRoot .pxStep {
+  padding: 12px 0;
+  color: var(--sub);
+}
+#pxRoot .pxBench label {
+  margin-top: 15px;
+}
+@media (max-width: 1300px) {
+  #pxValues {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 13px 18px;
+    gap: 4px;
+  }
+  #pxRoot .pxScope {
+    padding: 13px;
+  }
+  #pxRoot .pxFigure {
+    grid-template-columns: 37% 1fr;
+  }
+}
+@media (max-width: 1060px) {
+  #pxRoot :is(.pxLayout, .pxBench) {
+    grid-template-columns: 1fr;
+  }
+  #pxRoot .pxFields {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #pxRoot .pxFrame {
+    min-height: 255px;
+  }
+}
+@media (max-width: 680px) {
+  #pxRoot {
+    padding: 14px 12px 42px;
+  }
+  #pxRoot .pxFigure {
+    grid-template-columns: 1fr;
+  }
+  #pxRoot .pxScope {
+    border: none;
+  }
+  #pxRoot .pxFrame {
+    min-height: 225px;
+  }
+  #pxRoot .pxFields {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #pxRoot .pxTop {
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  #pxRoot .pxTop nav {
+    width: 100%;
+    gap: 0;
+  }
+  #pxRoot nav button {
+    flex: 1;
+  }
+  #aiLab #pxRoot nav button {
+    font-size: 14px;
+  }
+  #pxRoot .pxAsk {
+    grid-template-columns: 1fr;
+  }
+  #pxValues {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #pxRoot #pxValues b {
+    font-size: 17px;
+  }
+  #aiLab #pxRoot :is(input, button, select) {
+    min-height: 44px;
+  }
+  #pxResult {
+    padding: 12px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #aiLab #pxRoot button {
+    transition: none;
+  }
+}

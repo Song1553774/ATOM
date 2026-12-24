@@ -87,6 +87,8 @@ const exported = new WeakSet();
 import { describeTransfer } from "./inquiry-transfer.js";
 import { startResearch } from "./inquiry-view.js";
 import { derivePractice, describeResearch } from "./inquiry-review.js";
+import {startPhysics} from "./physics-view.js";
+function physics(text=""){clear();startPhysics({main,signal:step(),escape,online:online&&useCloud,back:intro},text)}
 let researchLog = [];
 function research(initial) {
   startResearch(
@@ -370,6 +372,7 @@ function intro() {
       (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
       (log.length ? btn("Back", "返回本轮记录") : "") +
       '</section><section class="alExamples">' +
+      btn("Physics","物理诊断室　 /　V12 缸压 · M01 校表　↗")+
       btn("Research", "AI 自主研究　 /　自定条件 · 找反例 · 动态规划　↗") +
       '<div class="dgEntrance mdTop">' +
       tag("自主设计　 /　只测一次") +
@@ -890,9 +893,11 @@ main.addEventListener("click", (e) => {
     if (p) use(p, "复验码");
     else $("Msg").textContent = "实验码无效，请检查类型与缸号。";
   }
+  if(id==="Physics")return physics();
   if (id === "Research") return research();
   if (id === "Plan") {
     const t = $("Input").value.trim();
+ if(/缸压|压缩比|热效率|日差|校表|走时精度|压力曲线/.test(t))return physics(t);
     if (
       /活塞.{0,25}方向.{0,15}冲程|(?:最多|只|四次|两次).{0,18}(?:次|保证).{0,18}(?:走停|失火|确定|保证)|初始储备.{0,30}(?:上链|拨快).{0,28}(?:先|再)|观察.{0,6}走停.{0,20}几圈/.test(
         t,

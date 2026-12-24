@@ -767,6 +767,15 @@ if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
     pause() { running=false; dirty=true; },
+    metrology(clock,minutes,power) {
+      if (!window.frameElement?.hasAttribute("data-physics") || ![clock,minutes,power].every(Number.isFinite) ||
+        clock<0||clock>606000||Math.abs(minutes)>725||power<0||power>600)return;
+      running=false;
+      time=clock;
+      Object.assign(lab.state,{minutes,reserve:power,setting:false,pull:0});
+      cal.tick(time,lab.state);
+      dirty=true;
+    },
     // Only the isolated teaching frame may replay a bounded mechanical trace.
     research(initial, actions) {
       if (!window.frameElement?.hasAttribute("data-inquiry") || !Number.isInteger(initial) || initial<0 || initial>maxReserve ||
