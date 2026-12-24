@@ -10,6 +10,50 @@ import {
 import { modes } from "./measurement.js";
 import { reasons } from "./diagnosis.js";
 
+import archive from "./claim-examples.json";
+function replay(v, escape) {
+  const mode = v ? "slot" : "clock",
+    m = modes[mode],
+    rows = archive.cases.filter((x) => x.evidence.mode === mode);
+  const table = rows
+    .map(({ text, evidence: e, raw, meta }, i) => {
+      const claim = claimRequest(text, e);
+      if (!validInterpretation(claim, raw)) return "";
+      return (
+        (i % 2 === 0 ? "<h3>“" + escape(text) + "”</h3>" : "") +
+        "<p><b>" +
+        e.point +
+        m.unit +
+        "　" +
+        m.states[e.reading] +
+        "</b>　" +
+        verdicts[verifyClaim(raw, e)] +
+        "<br><small>AI 摘录「" +
+        escape(raw.cue) +
+        "」 · " +
+        (raw.affirm ? "主张" : "否定") +
+        " · " +
+        (raw.relation === "active" ? (v ? "有燃烧" : "仍在走") : "足以区分") +
+        " · " +
+        meta.ms +
+        " ms</small></p>"
+      );
+    })
+    .join("");
+  return (
+    '<details id="mdArchive"><summary>同一句换读数 · 4 次真实 AI 回包</summary><p>脚本示例 · ' +
+    (v
+      ? "固定 3 缸失火，候选为 3 缸和 8 缸。"
+      : "固定上链一圈，候选为一圈和两圈。") +
+    "只改测点。模型提取主张，结论在本机重新验证。</p>" +
+    table +
+    '<p class="alNote">' +
+    escape(rows[0].meta.model) +
+    " · " +
+    archive.created.slice(0, 10) +
+    " 历史档案 · 本次未联网，不计入个人成绩。</p></details>"
+  );
+}
 const meanings = {
   ...reasons,
   active: "这个测点有燃烧或手表在走",
@@ -41,7 +85,9 @@ export function mountCoach(r, { signal, online, escape, editable }) {
     other.values.map((x) => m.states[x]).join("、") +
     "。" +
     (other.different ? "可以分辨。" : "此时无法区分。") +
-    '</p><div class="alActions">' +
+    "</p>" +
+    replay(v, escape) +
+    '<div class="alActions">' +
     types
       .map((t) => '<button id="mdClaim' + t + '">' + meanings[t] + "</button>")
       .join("") +

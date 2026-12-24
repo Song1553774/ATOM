@@ -145,6 +145,14 @@ try {
           await p.innerText("#mdFinding"),
           v ? /最大间隔/ : /秒耗尽/,
         );
+        await p.click("#mdArchive summary");
+        const paired = await p.innerText("#mdArchive");
+        assert.match(paired, /当前读数仍不能区分/);
+        assert.match(paired, /模型支持/);
+        assert.match(paired, /观测冲突/);
+        await p.locator("#mdArchive").scrollIntoViewIfNeeded();
+        await shot(k + "-paired");
+        await p.click("#mdArchive summary");
         await p.fill(
           "#mdReason",
           v ? "我不觉得活塞会动就能证明点火" : "小秒针转速相同就能保证相同续航",

@@ -1,0 +1,237 @@
+{
+  "created": "2026-12-24T15:54:10.327Z",
+  "cases": [
+    {
+      "text": "看这个槽就足够定位",
+      "evidence": {
+        "mode": "slot",
+        "pair": [
+          3,
+          8
+        ],
+        "reading": 1,
+        "point": 60
+      },
+      "raw": {
+        "relation": "distinguish",
+        "affirm": true,
+        "cue": "看这个槽就足够定位",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 493,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 280,
+        "completionTokens": 28,
+        "totalTokens": 308
+      }
+    },
+    {
+      "text": "看这个槽就足够定位",
+      "evidence": {
+        "mode": "slot",
+        "pair": [
+          3,
+          8
+        ],
+        "reading": 1,
+        "point": 540
+      },
+      "raw": {
+        "relation": "distinguish",
+        "affirm": true,
+        "cue": "看这个槽就足够定位",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 611,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 280,
+        "completionTokens": 28,
+        "totalTokens": 308
+      }
+    },
+    {
+      "text": "这个时刻不会有燃烧事件",
+      "evidence": {
+        "mode": "slot",
+        "pair": [
+          3,
+          8
+        ],
+        "reading": 0,
+        "point": 240
+      },
+      "raw": {
+        "relation": "active",
+        "affirm": false,
+        "cue": "这个时刻不会有燃烧事件",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 528,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 279,
+        "completionTokens": 26,
+        "totalTokens": 305
+      }
+    },
+    {
+      "text": "这个时刻不会有燃烧事件",
+      "evidence": {
+        "mode": "slot",
+        "pair": [
+          3,
+          8
+        ],
+        "reading": 1,
+        "point": 60
+      },
+      "raw": {
+        "relation": "active",
+        "affirm": false,
+        "cue": "这个时刻不会有燃烧事件",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 705,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 279,
+        "completionTokens": 26,
+        "totalTokens": 305
+      }
+    },
+    {
+      "text": "只在这时看走停就能区分",
+      "evidence": {
+        "mode": "clock",
+        "pair": [
+          1,
+          2
+        ],
+        "reading": 1,
+        "point": 30
+      },
+      "raw": {
+        "relation": "distinguish",
+        "affirm": true,
+        "cue": "只在这时看走停就能区分",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 533,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 282,
+        "completionTokens": 30,
+        "totalTokens": 312
+      }
+    },
+    {
+      "text": "只在这时看走停就能区分",
+      "evidence": {
+        "mode": "clock",
+        "pair": [
+          1,
+          2
+        ],
+        "reading": 0,
+        "point": 90
+      },
+      "raw": {
+        "relation": "distinguish",
+        "affirm": true,
+        "cue": "只在这时看走停就能区分",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 526,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 282,
+        "completionTokens": 30,
+        "totalTokens": 312
+      }
+    },
+    {
+      "text": "现在它已经耗尽了",
+      "evidence": {
+        "mode": "clock",
+        "pair": [
+          1,
+          2
+        ],
+        "reading": 0,
+        "point": 150
+      },
+      "raw": {
+        "relation": "active",
+        "affirm": false,
+        "cue": "现在它已经耗尽了",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 692,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 279,
+        "completionTokens": 26,
+        "totalTokens": 305
+      }
+    },
+    {
+      "text": "现在它已经耗尽了",
+      "evidence": {
+        "mode": "clock",
+        "pair": [
+          1,
+          2
+        ],
+        "reading": 1,
+        "point": 30
+      },
+      "raw": {
+        "relation": "active",
+        "affirm": false,
+        "cue": "现在它已经耗尽了",
+        "evidenceIds": [
+          "reading"
+        ]
+      },
+      "meta": {
+        "status": 200,
+        "ms": 544,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 279,
+        "completionTokens": 26,
+        "totalTokens": 305
+      }
+    }
+  ]
+}

@@ -11,6 +11,29 @@ import {
 import { academyPlan } from "../assistant-server.js";
 import { coachRequest, validCoach, localCoach } from "./diagnostic-coach.js";
 import { trial } from "./diagnosis.js";
+import archive from "./claim-examples.json" with { type: "json" };
+test("both archived interpretations in a pair stay fixed while computed verdict changes", () => {
+  assert.equal(archive.cases.length, 8);
+  for (let i = 0; i < 8; i += 2) {
+    const [a, b] = archive.cases.slice(i, i + 2);
+    assert.equal(a.text, b.text);
+    assert.equal(a.raw.relation, b.raw.relation);
+    assert.equal(a.raw.affirm, b.raw.affirm);
+    for (const x of [a, b]) {
+      assert.ok(validInterpretation(claimRequest(x.text, x.evidence), x.raw));
+      assert.equal(x.meta.status, 200);
+      assert.ok(x.meta.totalTokens > 0);
+      assert.equal(
+        x.evidence.reading,
+        expectedReading(x.evidence, x.evidence.pair[0], x.evidence.point),
+      );
+    }
+    assert.notEqual(
+      verifyClaim(a.raw, a.evidence),
+      verifyClaim(b.raw, b.evidence),
+    );
+  }
+});
 function observation(mode, point) {
   const s = makeSpec(mode);
   return { ...s, point, reading: expectedReading(s, s.pair[0], point) };
