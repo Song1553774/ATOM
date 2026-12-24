@@ -1,5 +1,60 @@
 import test from "node:test";
 
+test("AI interval revision is an untrusted proposal, verified against every initial state and both edges", async () => {
+  const { narrow, modelContext, publicRequest } = await import(
+    "./inquiry-agent.js"
+  );
+  const { searchWitness } = await import("./inquiry-search.js");
+  const q = presets.sequence(),
+    s = searchWitness(q);
+  for (const [range, source] of [
+    [[30, 540], "cloud"],
+    [[31, 539], "cloud"],
+    [[0, 600], "corrected"],
+    [[-1, 20], "fallback"],
+  ]) {
+    const r = await narrow(q, s, async (body) => {
+      assert.equal(publicRequest(body), true);
+      assert.equal(publicRequest({ ...body, answer: [30, 540] }), false);
+      const d = modelContext(body);
+      assert.ok(d.samples.length <= 4);
+      assert.ok(!("bounds" in d));
+      return { range };
+    });
+    assert.equal(r.source, source);
+    assert.equal(r.check.status, "holds");
+    assert.equal(r.check.coverage, range[0] === 31 ? 509 : 511);
+    assert.deepEqual(
+      r.outer.map((x) => x.initial),
+      [29, 541],
+    );
+    assert.ok(r.outer.every((x) => !x.holds && x.applicable));
+  }
+});
+
+test("preserve signed thresholds separately from the scanned starting domain", () => {
+  const text =
+    "M01 初始储备20秒，A先上链1圈再经过30秒，B先经过30秒再上链1圈。最终剩余储备差值在-12到0秒之间吗？";
+  const q = {
+    ...presets.sequence(),
+    range: [20, 20],
+    op: "delta",
+    limits: [-12, 0],
+  };
+  assert.equal(validateProposal(text, q).ok, true);
+  for (const limits of [
+    [-10, 0],
+    [0, 12],
+  ])
+    assert.equal(validateProposal(text, { ...q, limits }).ok, false);
+  const { limits, ...simple } = q;
+  assert.equal(validateProposal(text, { ...simple, op: "eq" }).ok, false);
+  assert.equal(
+    validateProposal(text.split("差值")[0] + "是否一样？", q).ok,
+    false,
+  );
+});
+
 test("control, hypothesis and displacement stay separate in spoken questions", async () => {
   const base = {
     ...presets.phase(),

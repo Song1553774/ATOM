@@ -33,7 +33,15 @@ export const ops = {
   le: "不高于",
   gt: "大于",
   ge: "不低于",
+  sign: "同号（零单列）",
+  delta: "差值 A − B 在区间内",
+  band: "两者都在区间内",
+  before: "A 先达到阈值（按步骤）",
 };
+export const arity = (op) =>
+  op === "before" ? 1 : ["band", "delta"].includes(op) ? 2 : 0;
+export const statement = (q) =>
+  ops[q.op] + (q.limits ? " [" + q.limits.join("，") + "]" : "");
 export const actions = {
   V: { advance: ["转动曲轴", "°", -719, 719], fail: ["失火开关", "", 0, 1] },
   M: {
@@ -130,7 +138,12 @@ export function validateQuestion(q) {
     const v = q.model === "V";
     if (q.goal === "compare") {
       check(
-        keys(q, "model goal range a b same test op" + (v ? " cylinder" : "")),
+        keys(
+          q,
+          "model goal range a b same test op" +
+            (v ? " cylinder" : "") +
+            (arity(q.op) ? " limits" : ""),
+        ),
         "对照字段有遗漏或未开放数据",
       );
       if (v) check(int(q.cylinder, 1, 12), "气缸范围 1 至 12");
@@ -153,6 +166,20 @@ export function validateQuestion(q) {
       check(
         q.test !== "stage" || ["eq", "ne"].includes(q.op),
         "冲程只能比较相同或不同",
+      );
+      if (arity(q.op))
+        check(
+          Array.isArray(q.limits) &&
+            q.limits.length === arity(q.op) &&
+            q.limits.every((n) => Number.isFinite(n) && Math.abs(n) <= 1e6) &&
+            q.limits[0] <= q.limits.at(-1),
+          "请核对阈值，区间下界不能大于上界",
+        );
+      // A fixed implication over at most five equality premises and one typed comparison. No executable expressions.
+      check(
+        !["running", "ignition"].includes(q.test) ||
+          ["eq", "ne"].includes(q.op),
+        "走停和燃烧只接受相同或不同",
       );
     } else {
       check(
@@ -199,7 +226,7 @@ export function assertQuestion(q) {
 export function validateExperiment(q, e) {
   const r = validateQuestion(e);
   if (!r.ok) return r;
-  const diff = Object.keys(q).filter(
+  const diff = [...new Set([...Object.keys(q), ...Object.keys(e)])].filter(
     (k) => JSON.stringify(q[k]) !== JSON.stringify(e[k]),
   );
   return { ok: !diff.length, issues: diff.map((k) => "未经确认变更 " + k) };

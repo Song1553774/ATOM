@@ -4,7 +4,7 @@ import {
   keys,
   probes,
   sensors,
-  ops,
+  statement,
 } from "./inquiry-spec.js";
 import { publicTrace, observe } from "./inquiry-public.js";
 import { searchWitness } from "./inquiry-search.js";
@@ -87,6 +87,7 @@ export function inspectInquiry(r) {
   );
   const q = assertQuestion(r.plan),
     compare = q.goal === "compare";
+  if (compare) check(!q.same.includes(q.test), "前提不得预设结论");
   check(
     [
       "manual",
@@ -145,8 +146,16 @@ export function derivePractice(q) {
       t.range = [inside.lo, inside.hi];
     else if (t.model === "M" && (t.range[0] !== 0 || t.range[1] !== 600))
       t.range = [0, 600];
-    else if (t.model === "V" && t.test !== "intake") t.test = "intake";
-    else t.op = t.op === "eq" ? "ne" : "eq";
+    else if (
+      t.model === "V" &&
+      t.test !== "intake" &&
+      !t.same.includes("intake")
+    )
+      t.test = "intake";
+    else {
+      t.op = t.op === "eq" ? "ne" : "eq";
+      delete t.limits;
+    }
   }
   recalc(t);
   return t;
@@ -159,7 +168,7 @@ export function describeResearch({ inquiry: r, result }) {
     (q.goal === "compare"
       ? sensors[q.model][q.test] +
         "是否" +
-        ops[q.op] +
+        statement(q) +
         " · " +
         r.sample[0] +
         " 个初态"

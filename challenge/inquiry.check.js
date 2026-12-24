@@ -122,6 +122,16 @@ try {
           assert.match(await p.innerText("#irForm"), mock ? /回退/ : /在线 AI/);
           await run();
           assert.match(await result(), /找到反例/);
+          if (key === "sequence" && live) {
+            await c("irRestrict");
+            await p.waitForFunction(() =>
+              document
+                .querySelector("#irRevision")
+                ?.innerText.includes("重新计算"),
+            );
+            console.log("interval", await p.innerText("#irRevision"));
+            assert.match(await result(), /29 是反例.*541 是反例/);
+          }
           await shot("api-" + key);
         }
         if (mock) {
@@ -177,6 +187,9 @@ try {
         assert.match(await result(), /511/);
         assert.match(await result(), /90/);
         await c("irRestrict");
+        await p.waitForFunction(() =>
+          document.querySelector("#irRevision")?.innerText.includes("重新计算"),
+        );
         assert.match(await result(), /重新计算 511/);
         await shot("M");
         await checkScene("M");
@@ -254,6 +267,21 @@ try {
       await c("alStudyNew0");
       await p.waitForSelector("#irRun");
       console.log("PASS research", b.research.length);
+      if (!base) {
+        await c("irPresetsequence");
+        await p.selectOption("#irOp", "delta");
+        await p.fill("#irMin", "-30");
+        await p.fill("#irMax", "0");
+        await run();
+        assert.match(await result(), /限定范围成立/);
+        await c("irPresetsequence");
+        await p.selectOption("#irOp", "before");
+        await p.fill("#irMin", "50");
+        await run();
+        assert.match(await result(), /首次达到阈值/);
+        await shot("threshold");
+        console.log("PASS advanced operators");
+      }
       await c("alExit");
       await p.waitForSelector("#aiLab", { state: "hidden" });
       assert.deepEqual(errors, []);

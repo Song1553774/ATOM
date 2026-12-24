@@ -5,6 +5,7 @@ import {
   int,
   validateQuestion,
 } from "./inquiry-spec.js";
+import { compareAt, checkRevision } from "./inquiry-search.js";
 import { publicTrace, allowed } from "./inquiry-public.js";
 import { chooseNext, partitionCandidates } from "./inquiry-policy.js";
 
@@ -87,6 +88,22 @@ const fields = {
   display: /表盘/,
 };
 const numberList = (s) => (s.match(/\d+/g) || []).map(Number);
+function qualifier(t) {
+  const interval = t.match(
+    /(差值|两者都|都在|均在|都落在|均落在)(?:是否|始终|会不会|落在|在|介于|为|是)*\[?(-?\d+(?:\.\d+)?)(?:至|到|~|,)(-?\d+(?:\.\d+)?)/,
+  );
+  if (interval)
+    return {
+      op: interval[1] === "差值" ? "delta" : "band",
+      limits: [+interval[2], +interval[3]],
+    };
+  const before = t.match(
+    /(?:先达到|先到达|先达|更早达到)(?:阈值)?(-?\d+(?:\.\d+)?)/,
+  );
+  if (before) return { op: "before", limits: [+before[1]] };
+  if (/同号/.test(t)) return { op: "sign" };
+  return null;
+}
 function constraints(text) {
   const t = norm(text),
     rules = {};
@@ -137,7 +154,11 @@ function constraints(text) {
   if (rules.sensor || rules.candidates || rules.budget) rules.goal = "identify";
   const cylinder = t.match(/(\d+)号?(?:气)?缸/);
   if (rules.goal !== "identify" && cylinder) rules.cylinder = +cylinder[1];
-  const domain = t.match(/(\d+)(?:到|至|-|~)(\d+)(?:度|秒|°)/);
+  const domain = (
+    qualifier(t)
+      ? t.split(/差值|两者都|都在|均在|都落在|均落在|先达|更早达到/)[0]
+      : t
+  ).match(/(\d+)(?:到|至|-|~)(\d+)(?:度|秒|°)/);
   const initial = t.match(
     /(?:初始储备|余量|起始储备|储备)(?:为|是|有|取)?(\d+)秒/,
   );
@@ -171,6 +192,16 @@ function semanticIssues(t, q) {
   const v = q.model === "V";
   const allOps = [...q.a, ...q.b];
   if (q.same.includes(q.test)) issues.push("same");
+  const qual = qualifier(t);
+  if (
+    qual
+      ? q.op !== qual.op ||
+        JSON.stringify(q.limits) !== JSON.stringify(qual.limits)
+      : q.limits ||
+        q.op === "sign" ||
+        /差值|先达到|先到达|更早达到|同号/.test(t)
+  )
+    issues.push("op");
   if (v) {
     const drive = (xs) =>
       xs.filter(([k]) => k === "advance").reduce((n, [, x]) => n + x, 0);
@@ -378,6 +409,16 @@ export function requestFor(plan, history) {
 export function publicRequest(b) {
   try {
     if (b?.kind !== "inquiry") return false;
+    if (b.phase === "narrow")
+      return (
+        keys(b, "kind phase plan points") &&
+        validateQuestion(b.plan).ok &&
+        b.plan.goal === "compare" &&
+        Array.isArray(b.points) &&
+        b.points.length >= 2 &&
+        b.points.length <= 4 &&
+        b.points.every((x) => int(x, ...b.plan.range))
+      );
     if (b.phase === "revise") {
       if (
         !keys(b, "kind phase plan history") ||
@@ -425,6 +466,14 @@ export function verifiedReply(body, r) {
 }
 export function validReply(body, r) {
   if (!publicRequest(body)) return false;
+  if (body.phase === "narrow")
+    return (
+      keys(r, "range") &&
+      Array.isArray(r.range) &&
+      r.range.length === 2 &&
+      r.range[0] <= r.range[1] &&
+      r.range.every((x) => int(x, ...body.plan.range))
+    );
   if (body.phase === "revise") {
     const { plan: q, history } = body;
     if (!allowed(q, r, history.at(-1).probe.point)) return false;
@@ -444,7 +493,28 @@ export function validReply(body, r) {
   );
 }
 export function modelContext(b) {
-  if (b.phase !== "revise") return b;
+  if (b.phase === "narrow")
+    return {
+      plan: b.plan,
+      samples: b.points.map((initial) => {
+        const { applicable, values, holds, reached } = compareAt(
+          b.plan,
+          initial,
+        );
+        return { initial, applicable, values, holds, reached };
+      }),
+    };
+  if (b.phase !== "revise") {
+    const extension = qualifier(norm(b.text));
+    if (extension)
+      return {
+        ...b,
+        operatorRules:
+          "比较可加同号 sign；仅 delta(A减B) 和 band(两者均在区间内) 需 limits:[下界,上界]；before(A按步数先达到或超过阈值)需 limits:[阈值]。初始范围与结论区间分开。",
+        requestedComparison: extension,
+      };
+    return b;
+  }
   const { candidates } = chooseNext(b.plan, b.history);
   const thresholds = b.plan.model === "M" ? candidates.map((n) => 60 * n) : [];
   return {
@@ -453,7 +523,68 @@ export function modelContext(b) {
     stopSeconds: thresholds,
   };
 }
+export async function narrow(q, result, send, signal) {
+  const segment = result.bounds
+    .filter((b) => b.state === "same")
+    .sort((a, b) => b.hi - b.lo - (a.hi - a.lo))[0];
+  if (!result.complete || !segment || !result.failed)
+    throw Error("需完成扫描并同时有支持和反例");
+  const { lo, hi } = segment;
+  const body = {
+    kind: "inquiry",
+    phase: "narrow",
+    plan: q,
+    points: [
+      ...new Set([
+        ...q.range,
+        result.witness.initial,
+        Math.floor((lo + hi) / 2),
+      ]),
+    ],
+  };
+  let proposal = null,
+    source = "local",
+    range = [lo, hi],
+    rejected = null;
+  if (send) {
+    source = "fallback";
+    let answer;
+    try {
+      answer = await send(body, signal);
+    } catch {}
+    signal?.throwIfAborted();
+    if (validReply(body, answer)) {
+      proposal = answer.range;
+      const r = checkRevision(q, proposal);
+      if (r.complete && r.support === r.total) {
+        range = proposal;
+        source = "cloud";
+      } else {
+        source = "corrected";
+        rejected =
+          r.witness?.initial ?? r.bounds.find((b) => b.state === "excluded").lo;
+      }
+    }
+  }
+  const outer = [lo - 1, hi + 1]
+    .filter((i) => int(i, ...q.range))
+    .map((i) => compareAt(q, i));
+  const recheck = checkRevision(q, range);
+  if (!recheck.complete || recheck.total !== recheck.support)
+    throw Error("限定范围未通过复算");
+  return {
+    range,
+    proposal,
+    rejected,
+    source,
+    check: recheck,
+    outer,
+    largest: [lo, hi],
+  };
+}
 export function inquirySystem(phase) {
+  if (phase === "narrow")
+    return '根据对照实验原条件和少数实际样本，提出使前提和结论均成立的尽量宽的连续整数初态区间。只返回 JSON {"range":[下界,上界]}。禁止改变操作或结论。V12 周期720度，M01 wind每圈增加60秒上限600，wait允许中途停表，储备下限0，run必须走满。估计两端截断的位置。';
   if (phase === "revise")
     return '你负责在公开测量后选择下一次有区分力的探针。只返回 JSON  {"point":整数,"width":整数}。clock 从空储备每圈60秒，读数1表示仍运行，0表示已停。只针对 remainingFromPublicReadings 剩余候选设计。clock 的 stopSeconds 是剩余假设对应的停止秒数，在偏下中位停止点测量，必须能区分。reset=true允许从同一初态重播，若已停可以选择早于上次的测点。若不能重演必须晚于上次。有 points 则只能从中选。V12 做功顺序 1,7,5,11,3,9,6,12,2,8,4,10 从0度起每隔60度，slot读1表示正常，window读1为区间内有缺口，width不得超限。禁止给答案。';
   return (

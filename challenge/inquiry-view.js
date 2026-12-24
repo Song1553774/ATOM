@@ -6,12 +6,12 @@ import {
   validateExperiment,
 } from "./inquiry-spec.js";
 import { transferFor } from "./inquiry-transfer.js";
-import { scanAsync, compareAt, checkRevision } from "./inquiry-search.js";
+import { scanAsync, compareAt } from "./inquiry-search.js";
 import { planPolicy } from "./inquiry-policy.js";
 import { observe } from "./inquiry-public.js";
-import { planInquiry, refine } from "./inquiry-agent.js";
+import { planInquiry, refine, narrow } from "./inquiry-agent.js";
 import { makeRound, derivePractice, verdict } from "./inquiry-review.js";
-import { editor, readForm, alter } from "./inquiry-editor.js";
+import { editor, readForm, alter, bindLimits } from "./inquiry-editor.js";
 import {
   compareReport,
   policyReport,
@@ -152,6 +152,7 @@ export function startResearch(ui, initial) {
       '<button id="irRun" class="alGo">确认条件，' +
       (q.goal === "compare" ? "搜索反例" : "规划测量") +
       " →</button>";
+    bindLimits();
     for (const t of document.querySelectorAll("[data-template]")) {
       const p = presets[t.dataset.template]();
       t.setAttribute(
@@ -303,20 +304,50 @@ export function startResearch(ui, initial) {
       for (const b of output.querySelectorAll("[data-bound]"))
         b.onclick = () => jump(result.bounds[b.dataset.bound].lo);
       if ($("Restrict"))
-        $("Restrict").onclick = () => {
-          const { lo, hi } = result.bounds.find((b) => b.state === "same");
-          const sub = checkRevision(q, [lo, hi]);
-          $("Revision").textContent =
-            "只取 " +
-            lo +
-            " – " +
-            hi +
-            "，重新计算 " +
-            sub.coverage +
-            " 个初态。" +
-            verdict[sub.status] +
-            "，范围外不能据此推断。";
-          jump(lo);
+        $("Restrict").onclick = async () => {
+          const button = $("Restrict"),
+            line = $("Revision");
+          button.disabled = true;
+          line.textContent = ui.online
+            ? "正在根据实测样本修订范围…"
+            : "正在复核…";
+          try {
+            const { range, proposal, rejected, source, check, outer, largest } =
+              await narrow(q, result, ui.online ? ask : null, s);
+            if (s.aborted || v !== version) return;
+            const edge = outer
+              .map(
+                (r) => r.initial + (r.applicable ? " 是反例" : " 不满足前提"),
+              )
+              .join("，");
+            const status = {
+              cloud: "在线 AI 提议 ",
+              fallback: "在线未采用，本机建议 ",
+              local: "本机建议 ",
+              corrected:
+                "AI 提议 " +
+                proposal?.join(" – ") +
+                "，在 " +
+                rejected +
+                " 不成立。本机改为 ",
+            };
+            line.textContent =
+              status[source] +
+              range.join(" – ") +
+              "，重新计算 " +
+              check.coverage +
+              " 个初态。" +
+              verdict[check.status] +
+              "。最长成立段 " +
+              largest.join(" – ") +
+              "。" +
+              (edge ? "相邻初态 " + edge + "。" : "");
+            jump(range[0]);
+          } catch (err) {
+            if (!s.aborted) reportError(err);
+          } finally {
+            button.disabled = false;
+          }
         };
       $("Scene").onclick = async () => {
         $("Scene").disabled = true;

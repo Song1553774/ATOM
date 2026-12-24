@@ -1,5 +1,6 @@
 import {
   actions,
+  arity,
   sensors,
   probes,
   ops,
@@ -147,12 +148,35 @@ export function editor(q) {
       label("检验的读数", select("Test", fields, q.test)) +
         label("A 相对 B 是否始终", select("Op", ops, q.op)),
     ) +
+    '<div id="irLimits" hidden>' +
+    cols(
+      label("下界或阈值", number("Min", q.limits?.[0] ?? 0)) +
+        '<span id="irUpper">' +
+        label("上界", number("Max", q.limits?.[1] ?? 0)) +
+        "</span>",
+    ) +
+    '<p class="alNote" id="irLimitNote"></p></div>' +
     '<p class="alNote">' +
     (v
       ? "曲轴每次增加 1° 扫描。失火开关用 1 或 0。"
       : "“经过”允许中途停表，“持续走满”会剔除动力不足的初态。") +
     "</p>"
   );
+}
+export function bindLimits() {
+  const choice = by("Op");
+  if (!choice) return;
+  const update = () => {
+    const n = arity(choice.value);
+    by("Limits").hidden = !n;
+    by("Upper").hidden = n !== 2;
+    by("LimitNote").textContent =
+      n === 1
+        ? "按第几步首次达到或超过阈值比较，初态为第 0 步。任一未到达则不满足前提。"
+        : "区间包含端点，单位与读数相同。差值保留正负号。";
+  };
+  choice.onchange = update;
+  update();
 }
 export function readForm(original) {
   const q = structuredClone(original),
@@ -174,6 +198,9 @@ export function readForm(original) {
     );
     q.test = by("Test").value;
     q.op = by("Op").value;
+    delete q.limits;
+    if (arity(q.op))
+      q.limits = [value("Min"), value("Max")].slice(0, arity(q.op));
     if (q.same.includes(q.test))
       throw Error("待验证的读数不能同时作为相等前提，请取消对应的勾选。");
   }

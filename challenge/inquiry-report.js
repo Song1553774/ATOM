@@ -1,7 +1,7 @@
 import {
   sensors,
   probes,
-  ops,
+  statement,
   prettyStep,
   pointName,
   readingName,
@@ -47,7 +47,7 @@ export function synopsis(q) {
       : "") +
     f[q.test] +
     "是否始终" +
-    ops[q.op] +
+    statement(q) +
     "？"
   );
 }
@@ -179,6 +179,20 @@ export function witnessView(q, e) {
       ? "同一缸、相同起始相位条件。冲程标签与燃烧事件分开核对。"
       : "同一初始储备。每圈增加 60 模拟秒，上限 600 秒。表盘读数按 12 小时取余。") +
     '</p><p class="irVerdict">' +
+    (e.reached
+      ? "首次达到阈值，" +
+        e.reached
+          .map(
+            (step, i) =>
+              (i ? "B" : "A") + (step < 0 ? " 未达到" : " 第 " + step + " 步"),
+          )
+          .join("，") +
+        "。"
+      : q.op === "delta"
+        ? "差值 A − B 为 " +
+          showValue("delta", e.values[0] - e.values[1]) +
+          "。"
+        : "") +
     (!e.applicable
       ? "该初态不满足前提。"
       : e.holds
@@ -214,7 +228,7 @@ export function compareReport(q, r) {
         (r.witness ? "反例" : "符合项") +
         "</button>" +
         (r.support && r.failed
-          ? '<button id="irRestrict">仅复核首段成立区间</button>'
+          ? '<button id="irRestrict">修订假设，复核成立区间</button>'
           : "") +
         '</div><div id="irRevision" aria-live="polite"></div>'
       : "") +
