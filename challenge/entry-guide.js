@@ -1,4 +1,5 @@
 import { makeCase, compare, change, readPoint } from "./guided-case.js";
+import { classroom } from "./classroom.js";
 import { generate, witness } from "./case-search.js";
 const seen = new Set();
 import { inspectTrace, tally, makeTrace } from "./learning-trace.js";
@@ -320,7 +321,7 @@ function draw() {
           "　·　数值显示已舍入") +
       "</span><div>" +
       btn("Retry", "重做本题") +
-      '<a id="gdDeep" href="#inquiry">自主研究 ↗</a>' +
+      '<a id="gdData" href="#case-data">课堂读数</a><a id="gdDeep" href="#inquiry">自主研究 ↗</a>' +
       btn("Open", "物理诊断室 ↗") +
       "</div></div>",
     '<a href="#case-' +
@@ -815,7 +816,9 @@ function records() {
       " 轮　·　其中跨机通过 " +
       rows.transfer +
       " 轮</p></div>" +
+      '<div class="gdTools"><a id="gdData" href="#case-data">课堂读数 ↗</a>' +
       btn("Save", "导出本次记录") +
+      "</div>" +
       '</div><div class="gdNotebook"><p>先看建议、跳过首选、未作答和改题复练分别标记。只核验记录一致性，不证明学习效果或来源。</p>' +
       (rows.rows.length
         ? rows.rows
@@ -898,6 +901,17 @@ function records() {
 }
 function route() {
   const key = location.hash.slice(1);
+  if (key === "case-data") {
+    classroom(round?.c.spec.model || "V", {
+      shell,
+      btn,
+      on,
+      $,
+      name,
+      active: () => stage.signal,
+    });
+    return;
+  }
   if (!["case-v", "case-m", "case-archive", "case-learn"].includes(key)) {
     stop();
     if (desk.open) desk.close();

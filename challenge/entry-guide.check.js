@@ -167,6 +167,31 @@ try {
         assert.match(await txt("gdReplayReport"), /本机重新规划/);
         await c("gdVerify");
         assert.match(await txt("gdProof"), /当前通过/);
+        if (!base && (width === 1366 || width === 390)) {
+          await c("gdTeach");
+          await c("gdData");
+          await c("gdData" + start);
+          await c("gdDemo");
+          await c("gdCompute");
+          assert.match(await txt("gdFinding"), /请确认/);
+          await c("gdConfirm");
+          await c("gdCompute");
+          assert.match(await txt("gdFinding"), /教学样例/);
+          await shot("data-" + start);
+          const out = p.waitForEvent("download");
+          await c("gdExportData");
+          const record = await (await out).path();
+          await p.fill(start === "V" ? "#gdY1" : "#gdY2", "132");
+          assert.equal(await p.isDisabled("#gdExportData"), true);
+          await c("gdCompute");
+          assert.match(await txt("gdFinding"), /冲突|都不符合/);
+          await p.setInputFiles("#gdCheckFile", record);
+          await p.waitForFunction(() =>
+            document
+              .querySelector("#gdFinding")
+              .textContent.includes("导入复算"),
+          );
+        }
         await c("gdHome");
         await p.waitForSelector("#caseM");
         assert.deepEqual(errors, []);

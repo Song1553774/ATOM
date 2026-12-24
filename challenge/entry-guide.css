@@ -860,3 +860,68 @@
     transform: none !important;
   }
 }
+.gdClass {
+  align-items: start;
+}
+.gdClass section {
+  display: grid;
+  gap: 14px;
+}
+.gdClass label {
+  display: grid;
+  font-size: 14px;
+  gap: 6px;
+  color: #bfced9;
+  min-width: 0;
+}
+.gdClass .gdCheck {
+  display: flex;
+  align-items: center;
+}
+.gdClass input {
+  accent-color: #89ebda;
+  font-size: 15px;
+  max-width: 100%;
+}
+.gdClass input[type="number"] {
+  background: #11212e;
+  border: 1px solid #516675;
+  color: #fbfbfa;
+  border-radius: 6px;
+  padding: 9px 12px;
+  min-height: 44px;
+  width: 100%;
+  font: 17px Consolas;
+}
+.gdClass .gdPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.gdClass .gdCheck input {
+  width: 20px;
+  height: 20px;
+}
+.gdClass .gdActions {
+  margin: 4px 0;
+}
+.gdClass #gdFinding:not(:empty) {
+  margin-top: 10px;
+  color: #ffb87d;
+}
+.gdClass #gdFinding h3 {
+  color: #f9fcff;
+}
+.gdClass .gdReason p {
+  margin: 8px 0;
+}
+.gdClass .gdReadFile input {
+  margin: 6px 0 3px;
+  display: block;
+}
+@media (max-width: 815px) {
+  .gdClass section {
+    width: 100%;
+    gap: 10px;
+  }
+}
