@@ -79,9 +79,61 @@ function showCoaching(key) {
       "</section>",
   );
 }
+import { startDesign, designSheet } from "./design-view.js";
+import { makeSpec, modes } from "./measurement.js";
+let designs = [];
+function design(spec, parent = null) {
+  if (log.length + diagnoses.length + designs.length >= 100) {
+    screen(
+      '<section class="alPage"><h2>已达到 100 轮</h2>' +
+        btn("Data", "导出记录") +
+        "</section>",
+    );
+    return;
+  }
+  startDesign(spec, {
+    screen,
+    clear,
+    step,
+    btn,
+    tag,
+    parent,
+    attempt: parent ? 1 + designs.filter((x) => x.parent === parent).length : 0,
+    finish(r) {
+      designs.push(r);
+      reportDesign();
+    },
+  });
+}
+function reportDesign() {
+  clear();
+  const r = designs.at(-1),
+    v = modes[r.mode].subject === "V";
+  screen(
+    '<div class="alPage alWide mdResult">' +
+      designSheet(r) +
+      '<div id="mdCoach"></div><div class="alActions">' +
+      btn("NextDesign", "换题复验 →", true) +
+      btn("SwapDesign", v ? "M01 · 选时刻" : "V12 · 选角度") +
+      btn("SceneDesign", "延伸三维对照") +
+      btn("New", "返回实验室") +
+      '</div><div id="mdTools"></div></div>',
+  );
+  $("NextDesign").onclick = () => design(makeSpec(r.mode, true), r.roundId);
+  $("SwapDesign").onclick = () => design(makeSpec(v ? "clock" : "slot"));
+  $("SceneDesign").onclick = () =>
+    use(
+      v
+        ? r.mode === "slot"
+          ? planFor("slot", r.pair.join("缸和") + "缸")
+          : planFor("motion", "7缸")
+        : planFor("dial", ""),
+      "延伸三维对照 · 重新采样",
+    );
+}
 let diagnoses = [];
 function blind(key) {
-  if (log.length + diagnoses.length >= 100) {
+  if (log.length + diagnoses.length + designs.length >= 100) {
     screen(
       '<section class="alPage"><h2>已达到 100 轮</h2>' +
         btn("Data", "先导出记录") +
@@ -260,11 +312,18 @@ function intro() {
       '<details><summary>已有实验码或复练码？</summary><input id="alCode" placeholder="slot.3.8 或 train.M" maxlength="12">' +
       btn("Open", "载入方案") +
       '</details><details><summary>教师复核 · 导入匿名实验记录</summary><p>本机重算，支持最多 30 份 .atom.json 文件，每份最多 2 MB。不上传。</p><input type="file" id="alImport" accept=".json" multiple></details>' +
+      (designs.length ? btn("LastDesign", "返回自主设计记录") : "") +
       (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
       (log.length ? btn("Back", "返回本轮记录") : "") +
       '</section><section class="alExamples">' +
+      '<div class="dgEntrance mdTop">' +
+      tag("自主设计　 /　只测一次") +
+      '<div class="alActions">' +
+      btn("DesignV", "V12 · 选角度 →") +
+      btn("DesignM", "M01 · 选时刻 →") +
+      "</div></div>" +
       '<div class="dgEntrance">' +
-      tag("双模型盲测　 /　找出能排除另一种解释的证据") +
+      tag("自由探索　 /　允许多次补测") +
       '<div class="alActions">' +
       btn("BlindV", "V12 · 哪个缸失火？", true) +
       btn("BlindM", "M01 · 上了几圈链？") +
@@ -511,7 +570,7 @@ async function run(prediction) {
       results.push(result.result);
       samples.push(result.shots);
     }
-    if (log.length + diagnoses.length >= 100)
+    if (log.length + diagnoses.length + designs.length >= 100)
       throw Error("单次最多保存 100 轮。请返回记录，导出后退出。");
     log.push({
       roundId,
@@ -761,6 +820,9 @@ main.addEventListener("click", (e) => {
     return;
   }
   if (id === "BlindV" || id === "BlindM") return blind(id.at(-1));
+  if (id === "DesignV" || id === "DesignM")
+    return design(makeSpec(id === "DesignV" ? "slot" : "clock"));
+  if (id === "LastDesign") return reportDesign();
   if (id === "Open") {
     const variant = practice($("Code").value.trim());
     if (variant) return blind(variant);
@@ -963,6 +1025,7 @@ function route() {
       root.close();
       log = [];
       diagnoses = [];
+      designs = [];
       ask = "";
       user = "";
       task = null;

@@ -522,6 +522,155 @@
     margin: 8px 0;
   }
 }
+#aiLab .mdGrid {
+  min-height: 76vh;
+}
+#aiLab .mdGrid h2 {
+  font-size: clamp(25px, 2.4vw, 40px);
+}
+#aiLab .mdGrid section {
+  min-width: 0;
+}
+#aiLab .mdPair {
+  padding: 15px 18px;
+  margin: 18px 0;
+  background: linear-gradient(115deg, #11353c, #10202f);
+  border-left: 3px solid #8decd9;
+  font-weight: bold;
+}
+#aiLab .mdChoices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 20px;
+}
+#aiLab .mdChoices button {
+  flex: auto;
+  text-align: center;
+  min-width: 0;
+}
+#aiLab .mdChoices button[aria-pressed="true"] {
+  background: #103b3e;
+  border-color: #87f0db;
+  box-shadow: inset 0 0 0 1px #87f0db;
+  color: #adffec;
+}
+#aiLab .mdSlots .mdChoices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#aiLab .mdSlots button {
+  font:
+    600 17px Consolas,
+    sans-serif;
+  padding: 9px 3px;
+}
+#aiLab .mdSlots small {
+  font:
+    13px "Microsoft YaHei",
+    sans-serif;
+  display: block;
+  color: #b9c9d3;
+  margin-top: 4px;
+}
+#aiLab .mdLine {
+  display: flex;
+  justify-content: space-between;
+  border-top: 2px solid #456b71;
+  color: #bcd3de;
+  font: 13px Consolas;
+  margin: 12px 0 24px;
+}
+#aiLab .mdLine span:before {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 8px;
+  background: #73c8b8;
+  margin: auto auto 5px;
+}
+#aiLab #mdTime {
+  display: block;
+  font: 600 26px Consolas;
+  width: 100%;
+  color: #92efde;
+}
+#aiLab .mdWarn {
+  color: #ffbd93;
+}
+#aiLab #mdHint {
+  color: #ffe3b9;
+}
+#aiLab .mdScore {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 16px 0;
+}
+#aiLab .mdScore div {
+  padding: 14px 18px;
+  border: 1px solid #ffffff24;
+  background: #0b1724;
+  border-radius: 10px;
+}
+#aiLab .mdScore small {
+  display: block;
+  color: #b9ccd5;
+}
+#aiLab .mdScore b {
+  font-size: 18px;
+}
+#aiLab .alExamples .mdTop {
+  padding-bottom: 6px;
+  margin-bottom: 14px;
+}
+#aiLab .alExamples .mdTop button {
+  background: #8decd9;
+  color: #082923;
+  font-weight: bold;
+  flex-basis: 130px;
+}
+#aiLab .alExamples .mdTop button:hover {
+  background: #cff9f0;
+}
+#aiLab .alExamples .mdTop .alActions {
+  margin: 8px 0;
+}
+#aiLab .alExamples > button {
+  padding-block: clamp(8px, 1.3vh, 18px);
+}
+#aiLab .alExamples .dgEntrance {
+  margin-bottom: 13px;
+}
+#aiLab .alExamples .dgEntrance .alActions {
+  margin: 8px 0;
+}
+@media (max-width: 760px) {
+  #aiLab .mdGrid .mdChoices {
+    margin: 6px 0 10px;
+    gap: 6px;
+  }
+  #aiLab .mdGrid .mdSlots button {
+    padding: 5px 1px;
+    font-size: 15px;
+  }
+  #aiLab .mdScore div {
+    padding: 8px;
+  }
+  #aiLab .mdScore b {
+    font-size: 14px;
+  }
+  #aiLab .mdPair {
+    padding: 8px 12px;
+    margin: 8px 0;
+  }
+  #aiLab .mdGrid {
+    gap: 12px;
+  }
+  #aiLab .mdGrid h3 {
+    margin: 7px 0;
+  }
+}
 @media print {
   html:has(#alPaper),
   body:has(#alPaper),

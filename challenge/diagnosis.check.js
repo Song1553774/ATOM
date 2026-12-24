@@ -205,7 +205,7 @@ try {
             ? "猜中但依据不足"
             : hint
               ? "提示后定位"
-              : "独立定位";
+              : "未用提示完成";
           assert.ok((await text()).includes(status), await text());
           console.log(width, key, status);
           if (!i || i === 1) await shot(key + "-result");

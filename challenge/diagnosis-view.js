@@ -114,7 +114,7 @@ export function diagnosisSheet(r) {
     " · 种子 " +
     r.seed +
     "</div><h2>" +
-    status +
+    (status === "独立定位" ? "未用提示完成" : status) +
     "　·　" +
     name(t, t.hidden) +
     "</h2><p>初判 " +

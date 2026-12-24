@@ -116,7 +116,7 @@ export function describeGroup(g) {
     g.label +
     "　" +
     g.total +
-    " 轮　独立定位 " +
+    " 轮　未用提示完成 " +
     g.independent +
     "　自行修正 " +
     g.corrected +

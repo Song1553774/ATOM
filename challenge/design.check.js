@@ -1,0 +1,164 @@
+import { chromium } from "playwright-core";
+import { pathToFileURL } from "node:url";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import { mkdtemp, rm, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const browser = await chromium.launch({
+  channel: process.env.ATOM_BROWSER || "msedge",
+});
+const live = process.argv.includes("--live"),
+  mock = process.argv.includes("--mock"),
+  quick = process.argv.includes("--quick");
+let base = "",
+  child,
+  dir;
+try {
+  if (live || mock) {
+    dir = await mkdtemp(join(tmpdir(), "atom-design-"));
+    const s = createServer().listen(0, "127.0.0.1");
+    await once(s, "listening");
+    const port = s.address().port;
+    await new Promise((r) => s.close(r));
+    base = "http://127.0.0.1:" + port;
+    child = spawn(process.execPath, ["assistant-server.js"], {
+      windowsHide: true,
+      env: { ...process.env, ATOM_PORT: String(port), ATOM_DATA_DIR: dir },
+      stdio: ["ignore", "pipe", "inherit"],
+    });
+    await Promise.race([
+      once(child.stdout, "data"),
+      once(child, "exit").then(() => {
+        throw Error("server failed");
+      }),
+    ]);
+  }
+  for (const [width, height] of base || quick
+    ? [[1366, 768]]
+    : [
+        [1366, 768],
+        [1920, 1080],
+        [390, 844],
+      ]) {
+    const p = await browser.newPage({
+      viewport: { width, height },
+      offline: !base,
+      reducedMotion: "reduce",
+    });
+    const errors = [],
+      requests = [];
+    p.setDefaultTimeout(14000);
+    p.on("pageerror", (e) => errors.push(e.message));
+    if (!base)
+      p.on("request", (r) => {
+        if (r.url().startsWith("http")) errors.push("network");
+      });
+    const c = (id) => p.click("#" + id),
+      text = () => p.innerText("#aiLab");
+    const shot = async (id) => {
+      assert.ok(
+        await p
+          .locator(".alMain")
+          .evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+        id,
+      );
+      if (!quick)
+        await p.screenshot({
+          path:
+            "dist/design-" +
+            (live ? "live" : mock ? "mock" : width) +
+            "-" +
+            id +
+            ".jpg",
+          quality: 90,
+        });
+    };
+    try {
+      await p.goto(
+        (base ? base + "/atom" : pathToFileURL("dist/ATOM.html").href) +
+          "#inquiry",
+      );
+      await p.waitForSelector("#alDesignV");
+      await shot("start");
+      async function attempt(key, point, x, y, answers, hint = false) {
+        const v = key === "V";
+        await c("alLockPoint");
+        assert.equal(await p.locator("#mdReading").count(), 0);
+        if (v || key === "option") await c("mdPoint" + point);
+        else await p.fill("#mdTime", String(point));
+        await c("mdP0" + x);
+        await c("mdP1" + y);
+        if (hint) await c("alMethod");
+        await shot(key + "-choose");
+        await c("alLockPoint");
+        const val = await p.innerText("#mdReading");
+        assert.doesNotMatch(
+          await text(),
+          /种子|实际工况|候选还剩|余量为|正确答案/,
+        );
+        assert.equal(
+          await p.locator("#alLockPoint, #mdTime, iframe").count(),
+          0,
+        );
+        await shot(key + "-read");
+        const n = typeof answers === "number" ? answers : answers(val);
+        await c("mdAnswer" + n);
+        await c("alSubmitDesign");
+        await p.waitForSelector("#alNextDesign");
+        await shot(key + "-result");
+      }
+      for (const k of ["V", "M"]) {
+        await c("alDesign" + k);
+        if (k === "V")
+          await attempt(k, 240, 0, 1, (val) => (val === "缺失" ? 0 : 1));
+        else await attempt(k, 90, 0, 1, (val) => (val === "已耗尽" ? 0 : 1));
+        assert.match(await text(), /独立设计成功/);
+        console.log(width, k, "independent");
+        // check claims
+        await c("alNew");
+      }
+      if (!quick && !base) {
+        await c("alDesignV");
+        await attempt("V", 60, 1, 1, 2);
+        assert.match(await text(), /正确保留判断/);
+        await c("alNew");
+        await c("alDesignM");
+        await attempt("M", 60, 0, 1, (val) => (val === "已耗尽" ? 0 : 1), true);
+        assert.match(await text(), /提示后完成/);
+        // check pairing
+        await c("alNew");
+        await c("alDesignM");
+        await p.evaluate(() => {
+          Object.defineProperty(document, "hidden", {
+            value: true,
+            configurable: true,
+          });
+          document.dispatchEvent(new Event("visibilitychange"));
+          delete document.hidden;
+        });
+        assert.match(await text(), /本轮已中断/);
+      }
+      await c("alExit");
+      await p.waitForSelector("#aiLab", { state: "hidden" });
+      assert.deepEqual(errors, []);
+      console.log("PASS", width, requests.length);
+    } catch (e) {
+      console.log(errors, (await text()).slice(-380));
+      await shot("failure");
+      throw e;
+    } finally {
+      await p.close();
+    }
+  }
+} finally {
+  await browser.close();
+  if (child && child.exitCode === null) {
+    const done = once(child, "exit");
+    child.kill();
+    await done;
+  }
+  if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+}
