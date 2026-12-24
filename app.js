@@ -1,6 +1,7 @@
 import { liveStage, renderBudget, holdPreview } from "./live-stage.js";
 import { finishBells, finishSurface, turnedAlloy } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
+import { strokeGuide } from "./stroke-ui.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
 import { installReportButton, downloadCsv } from "./report-dialog.js";
@@ -353,7 +354,9 @@ for (const v of ["reset", "front", "top"])
     if (lab.active && v === "reset") labCamera(!!lab.fault);
     else fit(v);
   };
-host.ondblclick = () => $("reset").click();
+host.ondblclick = () => {
+  if (!walkthrough.active) $("reset").click();
+};
 function orbit(value) {
   controls.autoRotate = value;
   $("orbit").classList.toggle("active", value);
@@ -637,6 +640,7 @@ const buttons = Array.from({ length: 12 }, (_, i) => {
 const ray = new T.Raycaster();
 let start;
 host.onpointerdown = (ev) => {
+  if (walkthrough.active) return;
   start = ev.isPrimary && ev.button === 0 ? [ev.clientX, ev.clientY, ev.pointerId] : null;
 };
 host.onpointermove = (ev) => {
@@ -645,7 +649,7 @@ host.onpointermove = (ev) => {
 };
 host.onpointercancel = () => { start = null; };
 host.onpointerup = (ev) => {
-  if (lab.comparing || ev.target.closest("#marker")) return;
+  if (walkthrough.active || lab.comparing || ev.target.closest("#marker")) return;
   if (inspect.solo) return;
   const down = start;
   start = null;
@@ -890,7 +894,34 @@ function openReport() {
   openSavedReport(archive.view());
 }
 installReportButton($("ask"), openReport);
+const walkthrough = strokeGuide({
+  renderer,
+  scene,
+  move,
+  teachCylinder: lab.teachCylinder,
+  enter(n) {
+    lab.exit();
+    stopFilm();
+    slow = pendingBolt = null;
+    orbit(false);
+    playing = false;
+    selected = n;
+    e = destination = 0;
+    setMode("cut");
+    redraw = true;
+  },
+  redraw(angle) {
+    a = angle;
+    redraw = true;
+  },
+  leave() {
+    playing = false;
+    redraw = true;
+    fit("reset", reducedMotion.matches, 680);
+  },
+});
 const updateAssistant = assistant({
+  guide: walkthrough,
   teachLab: lab.teach,
   current: () => selected,
   snapshot: () => ({
@@ -905,24 +936,6 @@ const updateAssistant = assistant({
     playing = false;
     a = angle;
     redraw = true;
-  },
-  sample(n, stage, fraction, viewOverride) {
-    playing = false;
-    selected = n;
-    a =
-      (order.indexOf(n) * 60 +
-        stages.indexOf(stage) * 180 +
-        fraction * 179.99) %
-      720;
-    if (!fraction)
-      fit(
-        viewOverride ??
-          (stage === "做功"
-            ? "rodDetail"
-            : stage === "压缩"
-              ? "pistonDetail"
-              : "camDetail"),
-      );
   },
   locate(kind, n) {
     stopFilm();
@@ -1131,6 +1144,7 @@ function frame(t) {
     $("auto").textContent = moving ? "暂停" : e === 1 ? "重播" : "继续";
   }
 
+  walkthrough.tick(dt);
   if (lab.demo) lab.advance(dt);
   else if (playing && e === 0)
     a = (a + dt * 6 * parseInt($("speed").value)) % 720;
@@ -1286,7 +1300,9 @@ function frame(t) {
         ? { flow: false, burn: false }
         : lab.settings;
     showFiring(a, lab.fault, overview ? signals : null, camera, move);
-    if (lab.comparing && !journey.active) {
+    if (walkthrough.active) {
+      walkthrough.paint(camera.aspect);
+    } else if (lab.comparing && !journey.active) {
       compareScene ??= createComparison(renderer, scene, move.details);
       compareScene(
         a,

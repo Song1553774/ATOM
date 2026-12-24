@@ -71,18 +71,19 @@ try {
   await p.setViewportSize({ width: 1366, height: 768 });
   await p.fill("#question", "保留草稿");
   await p.click(".motionQuestion");
-  await p.waitForFunction(
-    () =>
-      (document.querySelector("#cut.active") &&
-        document.querySelector("#answer").textContent.includes("冲程")) ||
-      document.querySelector("#answer").textContent.includes(" / "),
-  );
+  await p.locator("#strokeGuide:not([hidden])").waitFor();
+  assert.ok(await p.isVisible("#cut.active"));
+  assert.match(await p.innerText("#sgStage"), /冲程/);
+  assert.ok(await p.isVisible("#sgMarks"));
+  assert.match(await p.innerText("#sgCylinder"), /缸/);
   assert.equal(await p.inputValue("#question"), "保留草稿");
   const angle = await p.inputValue("#angle");
   await p.waitForTimeout(1400);
   assert.notEqual(await p.inputValue("#angle"), angle);
   await p.screenshot({ path: "dist/part-demo.png" });
   await p.getByRole("button", { name: "停止演示" }).click();
+  assert.ok(await p.isVisible("#assistant"));
+  assert.equal(await p.inputValue("#question"), "保留草稿");
   const paused = await p.inputValue("#angle");
   await p.waitForTimeout(450);
   assert.equal(await p.inputValue("#angle"), paused);

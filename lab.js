@@ -533,6 +533,9 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
   }
   return {
     teach: lesson.start,
+    teachCylinder(n) {
+      if (command({ action: "select", n })) lesson.start();
+    },
     settings,
     inspectCylinder,
     exit,

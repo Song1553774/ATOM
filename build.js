@@ -34,7 +34,7 @@ writeFileSync(
 writeFileSync(
   "dist/ATOM-V12.html",
   read("index.html")
-    .replace("CSS_HERE", () => read("style.css")+homeCSS)
+    .replace("CSS_HERE", () => read("style.css")+homeCSS+read("stroke.css"))
     .replace(
       "JS_HERE",
       () =>

@@ -2,6 +2,32 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { state, R, rad } from "./engine.js";
 
+// One source for the experiment pair and the single-cylinder tutorial.
+export function copyCylinder(unit, pair) {
+  const copies = [];
+  pair.forEach((view) => view.parts.clear());
+  for (const part of unit.children) {
+    if (
+      !["piston", "rod", "pin", "circlip", "rodCap"].includes(
+        part.userData.part,
+      )
+    )
+      continue;
+    part.traverse((o) => {
+      if (!o.isMesh || o.material.isMeshBasicMaterial) return;
+      const twins = pair.map((view) => {
+        const mesh = new T.Mesh(o.geometry, o.material);
+        mesh.matrixAutoUpdate = false;
+        view.parts.add(mesh);
+        return mesh;
+      });
+      copies.push({ o, twins, rod: part.userData.part === "rod" });
+    });
+  }
+
+  return copies;
+}
+
 // Both views sample the same assembled mechanism, even when combustion is absent.
 export function createComparison(renderer, studio, details) {
   const scene = new T.Scene(),
@@ -164,26 +190,7 @@ export function createComparison(renderer, studio, details) {
     const unit = details[n].pistonDetail.parent.parent;
     if (source !== unit) {
       source = unit;
-      copies = [];
-      pair.forEach((view) => view.parts.clear());
-      for (const part of unit.children) {
-        if (
-          !["piston", "rod", "pin", "circlip", "rodCap"].includes(
-            part.userData.part,
-          )
-        )
-          continue;
-        part.traverse((o) => {
-          if (!o.isMesh || o.material.isMeshBasicMaterial) return;
-          const twins = pair.map((view) => {
-            const mesh = new T.Mesh(o.geometry, o.material);
-            mesh.matrixAutoUpdate = false;
-            view.parts.add(mesh);
-            return mesh;
-          });
-          copies.push({ o, twins, rod: part.userData.part === "rod" });
-        });
-      }
+      copies = copyCylinder(unit, pair);
     }
     inverse.copy(unit.matrixWorld).invert();
     for (const { o, twins, rod } of copies) {

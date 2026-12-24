@@ -1428,6 +1428,7 @@ export function engine(scene, prepareFinishes) {
           };
         return { cam, valve, coil, locks, retainer, intake: j !== s };
       });
+      details[n].valves = valves;
       motions.push((a, e, cut, selected, fault, overview) => {
         const q = state(a, n);
         unit.visible = section > 0 || e > 0;

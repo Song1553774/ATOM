@@ -1,3 +1,4 @@
+import { cycle } from "./stroke.js";
 import { homeTutor } from "./home-tutor.js";
 import { remember, tutorHeaders, memoryIntent, memoryReply } from "./memory-client.js";
 import { prompts } from "./part-questions.js";
@@ -18,7 +19,7 @@ export function assistant({
   project,
   snapshot,
   locate,
-  sample,
+  guide,
   freeze,
 }) {
   const panel = $("assistant"),
@@ -55,11 +56,22 @@ export function assistant({
       }]];
     },
   });
+  const tour = document.createElement("button");
+  tour.id = "startStrokes";
+  tour.type = "button";
+  tour.innerHTML = "<span>四冲程</span>分步演示";
+  tour.setAttribute("aria-label", "四冲程分步演示");
+  tour.onclick = () => {
+    cancel();
+    clearPair();
+    guide.start(cycle, current());
+  };
+  $("homeTutor").append(tour);
   let inlineReply=false;
   function cancel() {
     if(waiting && inlineReply)strip.reset();
     ticket++;
-    lesson = null;
+    guide.stop();
     if (job) stop();
     if (job || waiting) answer.textContent = "已中止自动操作。";
     waiting = false;
@@ -69,7 +81,13 @@ export function assistant({
     if (panel.hidden) $("ask").click();
   };
   $("ask").onclick = () => {
-    if(panel.hidden && waiting)cancel();
+    if (guide.active) {
+      cancel();
+      if (!panel.hidden) {
+        input.focus();
+        return;
+      }
+    } else if (panel.hidden && waiting) cancel();
     panel.hidden = !panel.hidden;
     $("ask").setAttribute("aria-expanded", !panel.hidden);
     if (!panel.hidden) input.focus();
@@ -85,6 +103,9 @@ export function assistant({
       panel.requestSubmit();
     };
   function interrupt(ev) {
+    if (ev.target.closest?.("#strokeGuide,#sgMarks")) return;
+    // Pointing at the cutaway during a presentation must not dismiss it.
+    if (guide.active && (ev.type !== "click" || !ev.target.closest?.("button:not(#full),a"))) return;
     if (ev.type === "pointerdown" && ev.target.closest?.("#auto")) return;
     if (panel.contains(ev.target) || ev.target.closest?.("#ask")) return;
     // A reset can move the close button. Finish the click before relaying
@@ -109,8 +130,7 @@ export function assistant({
     history = [];
   let topic = null,
     lastQuestion = "",
-    seen = "",
-    lesson = null;
+    seen = "";
   function entry(kind, text) {
     const el = document.createElement("div");
     el.className = kind;
@@ -152,24 +172,13 @@ export function assistant({
       const run = () => {
         cancel();
         clearPair();
-        begin({ action: "cut" });
-        if (!log.querySelector(".lessonText")) {
-          entry("reply lessonText", answer.textContent);
-        }
-        lesson = { list: r.lesson, index: 0, n, elapsed: 0, view: demoView };
-        sample(n, r.lesson[0], 0, demoView);
+        guide.start(r.lesson, n, demoView);
       };
       option(
         "▶ " + (r.lesson.length === 1 ? r.lesson[0] + "冲程" : "分步演示"),
         run,
       );
-      if (demoView) {
-        option("停止演示", () => {
-          cancel();
-          answer.textContent = "演示已停止。可以拖动曲轴转角继续观察。";
-        });
-        run();
-      }
+      if (demoView) run();
     }
     if (r.contrast) {
       const test = experiment(r.contrast, r.a ?? n, r.b);
@@ -265,7 +274,6 @@ export function assistant({
       });
     }
     ctx.history = history.slice(-6);
-    log.querySelector(".lessonText")?.classList.remove("lessonText");
     lastQuestion = text;
     entry("question", text);
     input.value = "";
@@ -445,50 +453,6 @@ export function assistant({
     const context = picked || catalog[topic]?.[0] || "点选模型提问";
     if ($("context").textContent !== context)
       $("context").textContent = context;
-    if (lesson && position === 0) {
-      const l = lesson,
-        stage = l.list[l.index];
-      l.elapsed += dt;
-      const fraction = Math.min(1, l.elapsed / 5);
-      sample(l.n, stage, l.elapsed === dt ? 0 : fraction, l.view);
-      const hints = {
-        进气: "进气门打开，活塞下行吸入新鲜气体。",
-        排气: "排气门打开，活塞上行排出废气。",
-        压缩: "气门关闭，活塞上行压缩混合气。",
-        做功:
-          fraction < 0.3
-            ? "点火后燃气膨胀，推动活塞下行。"
-            : fraction < 0.65
-              ? "观察连杆，它把推力传到曲柄销。"
-              : "曲柄销绕轴心旋转，曲轴输出转矩。",
-      };
-      const line =
-        l.index +
-        1 +
-        " / " +
-        l.list.length +
-        "　" +
-        stage +
-        " · " +
-        (l.view === "camDetail" && ["进气", "排气"].includes(stage)
-          ? stage +
-            "门" +
-            (fraction < 0.5 ? "逐渐开启，弹簧受压。" : "逐渐回位，弹簧伸展。")
-          : hints[stage]) +
-        (l.view ? " · " + l.n + " 缸" : "");
-      if (answer.textContent !== line) {
-        answer.textContent = line;
-        bottom();
-      }
-      if (fraction === 1) {
-        l.elapsed = 0;
-        if (++l.index === l.list.length) {
-          lesson = null;
-          answer.textContent += " 演示结束，可重播。";
-        }
-      }
-    }
-
     if (job && position === job.step && mode === "expand") {
       if (!job.until) {
         if (!focus(job.part, false)) {
