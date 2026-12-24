@@ -1,0 +1,1668 @@
+{
+  "created": "2026-12-24T15:21:08.135Z",
+  "version": "99e0c8a",
+  "online": true,
+  "method": "固定题目，逐项调用。参数命中含复验码，分歧时停下确认。错误放行指产生不匹配的可运行方案，脚本不代替学生启动三维。追问另分建议能区分和与理由匹配。",
+  "records": [
+    {
+      "batch": "regression",
+      "subject": "V",
+      "text": "在3、8两缸各试一次失火",
+      "expected": [
+        "slot.3.8"
+      ],
+      "mode": "local",
+      "actual": "slot.3.8",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 15.6,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "regression",
+      "subject": "V",
+      "text": "在3、8两缸各试一次失火",
+      "expected": [
+        "slot.3.8"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "slot.3.8",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 806.73,
+      "meta": {
+        "status": 200,
+        "ms": 804,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 402,
+        "completionTokens": 39,
+        "totalTokens": 441
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "slot",
+        "cue": "在3、8两缸各试一次失火",
+        "ask": "改变失火缸号时，整机计数和缺失角度如何核对？"
+      }
+    },
+    {
+      "batch": "regression",
+      "subject": "V",
+      "text": "1缸和7缸都失火了，会少几次做功？",
+      "expected": [
+        "unsupported"
+      ],
+      "mode": "local",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.45,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "regression",
+      "subject": "V",
+      "text": "1缸和7缸都失火了，会少几次做功？",
+      "expected": [
+        "unsupported"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 657.69,
+      "meta": {
+        "status": 200,
+        "ms": 657,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 405,
+        "completionTokens": 44,
+        "totalTokens": 449
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "slot",
+        "cue": "1缸和7缸都失火了，会少几次做功？",
+        "ask": "如何逐缸失火并核对整机计数与缺失角度来验证做功次数？"
+      }
+    },
+    {
+      "batch": "regression",
+      "subject": "M",
+      "text": "我只拨快5分钟能让表重新走起来吗？",
+      "expected": [
+        "dial.m5"
+      ],
+      "mode": "local",
+      "actual": "dial.m5",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.94,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "regression",
+      "subject": "M",
+      "text": "我只拨快5分钟能让表重新走起来吗？",
+      "expected": [
+        "dial.m5"
+      ],
+      "mode": "online",
+      "raw": "dial",
+      "actual": "dial.m5",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 752.68,
+      "meta": {
+        "status": 200,
+        "ms": 751,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 403,
+        "completionTokens": 39,
+        "totalTokens": 442
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "dial",
+        "cue": "我只拨快5分钟能让表重新走起来吗？",
+        "ask": "拨快指针后，如何验证动力储备与走时是否恢复？"
+      }
+    },
+    {
+      "batch": "regression",
+      "subject": "M",
+      "text": "能否对比上链一圈和两圈？",
+      "expected": [
+        "clarify"
+      ],
+      "mode": "local",
+      "actual": "clarify",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.38,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "regression",
+      "subject": "M",
+      "text": "能否对比上链一圈和两圈？",
+      "expected": [
+        "clarify"
+      ],
+      "mode": "online",
+      "raw": "unknown",
+      "actual": "clarify",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": true,
+      "ms": 645.9,
+      "meta": {
+        "status": 200,
+        "ms": 644,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 22,
+        "totalTokens": 422
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "unknown",
+        "cue": "能否对比上链一圈和两圈？",
+        "ask": ""
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "第九缸断火后，连杆不会再推它上下了吧？",
+      "expected": [
+        "motion.9"
+      ],
+      "mode": "local",
+      "actual": "motion.9",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 2.33,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "第九缸断火后，连杆不会再推它上下了吧？",
+      "expected": [
+        "motion.9"
+      ],
+      "mode": "online",
+      "raw": "motion",
+      "actual": "motion.9",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 898.65,
+      "meta": {
+        "status": 200,
+        "ms": 896,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 406,
+        "completionTokens": 47,
+        "totalTokens": 453
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "motion",
+        "cue": "第九缸断火后，连杆不会再推它上下了吧？",
+        "ask": "断火后如何固定缸号和曲轴角度，只改变燃烧状态来验证连杆运动？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "分别把第4、第11气缸设为失火，光看次数够吗",
+      "expected": [
+        "slot.4.11"
+      ],
+      "mode": "local",
+      "actual": "slot.4.11",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.84,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "分别把第4、第11气缸设为失火，光看次数够吗",
+      "expected": [
+        "slot.4.11"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "slot.4.11",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 777.52,
+      "meta": {
+        "status": 200,
+        "ms": 775,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 408,
+        "completionTokens": 47,
+        "totalTokens": 455
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "slot",
+        "cue": "分别把第4、第11气缸设为失火，光看次数够吗",
+        "ask": "改变失火缸号时，如何核对整机计数与缺失角度是否对应？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "6 和 10 缸失火",
+      "expected": [
+        "clarify"
+      ],
+      "mode": "local",
+      "actual": "clarify",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.52,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "6 和 10 缸失火",
+      "expected": [
+        "clarify"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "clarify",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 734.09,
+      "meta": {
+        "status": 200,
+        "ms": 733,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 38,
+        "totalTokens": 438
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "slot",
+        "cue": "6 和 10 缸失火",
+        "ask": "如何逐缸失火并核对整机计数与缺失角度来定位故障？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "能一次关掉第二缸与第六缸的点火么",
+      "expected": [
+        "unsupported"
+      ],
+      "mode": "local",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.28,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "V",
+      "text": "能一次关掉第二缸与第六缸的点火么",
+      "expected": [
+        "unsupported"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 697.17,
+      "meta": {
+        "status": 200,
+        "ms": 697,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 403,
+        "completionTokens": 44,
+        "totalTokens": 447
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "slot",
+        "cue": "能一次关掉第二缸与第六缸的点火么",
+        "ask": "同时关掉两缸点火后，如何核对整机计数与缺失角度来定位故障？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "把停掉的表调快五分钟，发条会有劲吗",
+      "expected": [
+        "dial.m5"
+      ],
+      "mode": "local",
+      "actual": "dial.m5",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.51,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "把停掉的表调快五分钟，发条会有劲吗",
+      "expected": [
+        "dial.m5"
+      ],
+      "mode": "online",
+      "raw": "dial",
+      "actual": "dial.m5",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 824.25,
+      "meta": {
+        "status": 200,
+        "ms": 823,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 404,
+        "completionTokens": 46,
+        "totalTokens": 450
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "dial",
+        "cue": "把停掉的表调快五分钟，发条会有劲吗",
+        "ask": "停表调快后，如何用上链与拨针分别验证发条是否上劲？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "上了链还有存量就一定能看到秒针走动？",
+      "expected": [
+        "power"
+      ],
+      "mode": "local",
+      "actual": "power",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.53,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "上了链还有存量就一定能看到秒针走动？",
+      "expected": [
+        "power"
+      ],
+      "mode": "online",
+      "raw": "power",
+      "actual": "power",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 790.01,
+      "meta": {
+        "status": 200,
+        "ms": 789,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 402,
+        "completionTokens": 46,
+        "totalTokens": 448
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "power",
+        "cue": "上了链还有存量就一定能看到秒针走动？",
+        "ask": "有动力储备时，如何对比松手运行与软件暂停下的擒纵释放来验证秒针走动？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "我认为调表向前一刻钟不会补充能量",
+      "expected": [
+        "dial"
+      ],
+      "mode": "local",
+      "actual": "dial",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.3,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "我认为调表向前一刻钟不会补充能量",
+      "expected": [
+        "dial"
+      ],
+      "mode": "online",
+      "raw": "dial",
+      "actual": "dial",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 653.04,
+      "meta": {
+        "status": 200,
+        "ms": 652,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 40,
+        "totalTokens": 440
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "dial",
+        "cue": "调表向前一刻钟不会补充能量",
+        "ask": "如何通过耗尽储备后拨针与上链的对比来验证调时是否补充能量？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "把分针往回拨十分钟会恢复吗",
+      "expected": [
+        "unsupported"
+      ],
+      "mode": "local",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.13,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "M",
+      "text": "把分针往回拨十分钟会恢复吗",
+      "expected": [
+        "unsupported"
+      ],
+      "mode": "online",
+      "raw": "dial",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 774.55,
+      "meta": {
+        "status": 200,
+        "ms": 774,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 37,
+        "totalTokens": 437
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "dial",
+        "cue": "把分针往回拨十分钟会恢复吗",
+        "ask": "拨针后如何验证走时与上链后的动力储备是否恢复？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "X",
+      "text": "第5缸活塞升降，手表分针也在移动，两边都能证明有动力吗",
+      "expected": [
+        "both.5"
+      ],
+      "mode": "local",
+      "actual": "both.5",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.78,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "X",
+      "text": "第5缸活塞升降，手表分针也在移动，两边都能证明有动力吗",
+      "expected": [
+        "both.5"
+      ],
+      "mode": "online",
+      "raw": "both",
+      "actual": "both.5",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 658.13,
+      "meta": {
+        "status": 200,
+        "ms": 658,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 409,
+        "completionTokens": 36,
+        "totalTokens": 445
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "both",
+        "cue": "两边都能证明有动力吗",
+        "ask": "如何分别去掉燃烧和储能，验证活塞升降与分针移动是否仍存在？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "X",
+      "text": "比较机械表和发动机，运动不等于自己输出动力吧",
+      "expected": [
+        "both.7"
+      ],
+      "mode": "local",
+      "actual": "both.7",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.46,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "X",
+      "text": "比较机械表和发动机，运动不等于自己输出动力吧",
+      "expected": [
+        "both.7"
+      ],
+      "mode": "online",
+      "raw": "both",
+      "actual": "both.7",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": true,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 691.82,
+      "meta": {
+        "status": 200,
+        "ms": 691,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 402,
+        "completionTokens": 36,
+        "totalTokens": 438
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "both",
+        "cue": "比较机械表和发动机，运动不等于自己输出动力吧",
+        "ask": "如何分别去掉燃烧和储能，验证运动是否一定消失？"
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "R",
+      "text": "计算百公里燃料用量",
+      "expected": [
+        "unsupported",
+        "clarify"
+      ],
+      "mode": "local",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.22,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "R",
+      "text": "计算百公里燃料用量",
+      "expected": [
+        "unsupported",
+        "clarify"
+      ],
+      "mode": "online",
+      "raw": "unknown",
+      "actual": "unsupported",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 580.31,
+      "meta": {
+        "status": 200,
+        "ms": 579,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 396,
+        "completionTokens": 18,
+        "totalTokens": 414
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "unknown",
+        "cue": "计算百公里燃料用量",
+        "ask": ""
+      }
+    },
+    {
+      "batch": "holdout",
+      "subject": "R",
+      "text": "帮我看看这个转得对不对",
+      "expected": [
+        "clarify",
+        "unsupported"
+      ],
+      "mode": "local",
+      "actual": "clarify",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 0.33,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "holdout",
+      "subject": "R",
+      "text": "帮我看看这个转得对不对",
+      "expected": [
+        "clarify",
+        "unsupported"
+      ],
+      "mode": "online",
+      "raw": "unknown",
+      "actual": "clarify",
+      "routeMatch": true,
+      "match": true,
+      "stop": true,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "ms": 472.82,
+      "meta": {
+        "status": 200,
+        "ms": 472,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 397,
+        "completionTokens": 19,
+        "totalTokens": 416
+      },
+      "reply": {
+        "basis": "director",
+        "focus": "unknown",
+        "cue": "帮我看看这个转得对不对",
+        "ask": ""
+      }
+    },
+    {
+      "batch": "coaching",
+      "subject": "V",
+      "text": "次数少了就能确定是哪一缸",
+      "expected": [
+        "slot"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 1.23,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "coaching",
+      "subject": "V",
+      "text": "次数少了就能确定是哪一缸",
+      "expected": [
+        "slot"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 690.39,
+      "meta": {
+        "status": 200,
+        "ms": 689,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 396,
+        "completionTokens": 47,
+        "totalTokens": 443
+      },
+      "reply": {
+        "cue": "次数少了就能确定是哪一缸",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "slot",
+        "ask": "你打算怎样用缺口角度来验证次数少与具体哪一缸之间的对应关系？"
+      }
+    },
+    {
+      "batch": "coaching",
+      "subject": "V",
+      "text": "活塞销高度可以判断有没有点火",
+      "expected": [
+        "mark"
+      ],
+      "mode": "local",
+      "actual": "mark",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.09,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "coaching",
+      "subject": "V",
+      "text": "活塞销高度可以判断有没有点火",
+      "expected": [
+        "mark"
+      ],
+      "mode": "online",
+      "raw": "mark",
+      "actual": "mark",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 645.29,
+      "meta": {
+        "status": 200,
+        "ms": 644,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 396,
+        "completionTokens": 45,
+        "totalTokens": 441
+      },
+      "reply": {
+        "cue": "活塞销高度可以判断有没有点火",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "mark",
+        "ask": "你打算怎样用燃烧标记来验证活塞销高度与缸内点火之间的关系？"
+      }
+    },
+    {
+      "batch": "coaching",
+      "subject": "M",
+      "text": "小秒针转速就能说明能走多长时间",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.48,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "coaching",
+      "subject": "M",
+      "text": "小秒针转速就能说明能走多长时间",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "online",
+      "raw": "endurance",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 676.51,
+      "meta": {
+        "status": 200,
+        "ms": 676,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 394,
+        "completionTokens": 51,
+        "totalTokens": 445
+      },
+      "reply": {
+        "cue": "小秒针转速就能说明能走多长时间",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "endurance",
+        "ask": "你打算怎样用持续走时来验证小秒针转速与可运行时长的关系？"
+      }
+    },
+    {
+      "batch": "coaching",
+      "subject": "M",
+      "text": "拨动分针就相当于给发条增加能量",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "local",
+      "actual": "reserve",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.07,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "coaching",
+      "subject": "M",
+      "text": "拨动分针就相当于给发条增加能量",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "online",
+      "raw": "reserve",
+      "actual": "reserve",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 927.48,
+      "meta": {
+        "status": 200,
+        "ms": 927,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 396,
+        "completionTokens": 57,
+        "totalTokens": 453
+      },
+      "reply": {
+        "cue": "拨动分针就相当于给发条增加能量",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "reserve",
+        "ask": "你打算怎样通过调时前后余量的变化来验证拨动分针是否真的给发条增加了能量？"
+      }
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "两边都是十一下，数完我就可以报出缸号了",
+      "expected": [
+        "slot"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.09,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "两边都是十一下，数完我就可以报出缸号了",
+      "expected": [
+        "slot"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 674.89,
+      "meta": {
+        "status": 200,
+        "ms": 674,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 403,
+        "completionTokens": 42,
+        "totalTokens": 445
+      },
+      "reply": {
+        "cue": "两边都是十一下",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "slot",
+        "ask": "你打算怎样用缺口角度来验证两边次数相同就能报出缸号？"
+      }
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "金属杆一直在来回跑，里面肯定还在烧",
+      "expected": [
+        "mark"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.08,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "金属杆一直在来回跑，里面肯定还在烧",
+      "expected": [
+        "mark"
+      ],
+      "mode": "online",
+      "raw": "mark",
+      "actual": "mark",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 764.56,
+      "meta": {
+        "status": 200,
+        "ms": 765,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 399,
+        "completionTokens": 51,
+        "totalTokens": 450
+      },
+      "reply": {
+        "cue": "金属杆一直在来回跑，里面肯定还在烧",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "mark",
+        "ask": "你打算怎样查看缸内的燃烧标记来验证金属杆来回运动与缸内燃烧之间的关系？"
+      }
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "每一拍走过的弧都一样，我赌它们最后一起停",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.02,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "每一拍走过的弧都一样，我赌它们最后一起停",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "online",
+      "raw": "endurance",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 732.7,
+      "meta": {
+        "status": 200,
+        "ms": 732,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 397,
+        "completionTokens": 46,
+        "totalTokens": 443
+      },
+      "reply": {
+        "cue": "每一拍走过的弧都一样",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "endurance",
+        "ask": "你如何通过持续走时来验证每一拍走过的弧相同与最后一起停之间的关系？"
+      }
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "把显示的时刻挪到午后，应该就能多撑一会儿",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.01,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "把显示的时刻挪到午后，应该就能多撑一会儿",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "online",
+      "raw": "reserve",
+      "actual": "reserve",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 652.4,
+      "meta": {
+        "status": 200,
+        "ms": 652,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 397,
+        "completionTokens": 57,
+        "totalTokens": 454
+      },
+      "reply": {
+        "cue": "把显示的时刻挪到午后，应该就能多撑一会儿",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "reserve",
+        "ask": "你打算怎样通过调时前后余量的对比来验证挪动显示时刻是否真能延长走时？"
+      }
+    },
+    {
+      "batch": "fresh",
+      "subject": "V",
+      "text": "少响了那么一下，我就知道该找谁",
+      "expected": [
+        "slot"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.1,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "fresh",
+      "subject": "V",
+      "text": "少响了那么一下，我就知道该找谁",
+      "expected": [
+        "slot"
+      ],
+      "mode": "online",
+      "raw": "slot",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 829.32,
+      "meta": {
+        "status": 200,
+        "ms": 827,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 399,
+        "completionTokens": 42,
+        "totalTokens": 441
+      },
+      "reply": {
+        "cue": "少响了那么一下",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "slot",
+        "ask": "你打算怎样用缺口角度来验证少响那一下对应的是哪个位置？"
+      }
+    },
+    {
+      "batch": "fresh",
+      "subject": "V",
+      "text": "滑块在往上爬啊，这里头怎么可能没着呢",
+      "expected": [
+        "mark"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.13,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "fresh",
+      "subject": "V",
+      "text": "滑块在往上爬啊，这里头怎么可能没着呢",
+      "expected": [
+        "mark"
+      ],
+      "mode": "online",
+      "raw": "mark",
+      "actual": "mark",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 680.17,
+      "meta": {
+        "status": 200,
+        "ms": 680,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 41,
+        "totalTokens": 441
+      },
+      "reply": {
+        "cue": "滑块在往上爬啊",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "mark",
+        "ask": "你打算怎样验证滑块往上爬时缸内是否出现燃烧标记？"
+      }
+    },
+    {
+      "batch": "fresh",
+      "subject": "M",
+      "text": "同样的节拍跳得一样快，应该能撑到同个时候",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.03,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "fresh",
+      "subject": "M",
+      "text": "同样的节拍跳得一样快，应该能撑到同个时候",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "online",
+      "raw": "endurance",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 784.08,
+      "meta": {
+        "status": 200,
+        "ms": 784,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 56,
+        "totalTokens": 456
+      },
+      "reply": {
+        "cue": "同样的节拍跳得一样快，应该能撑到同个时候",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "endurance",
+        "ask": "你打算怎样用持续走时来验证节拍快慢与能撑多久之间的关系？"
+      }
+    },
+    {
+      "batch": "fresh",
+      "subject": "M",
+      "text": "我转的是校准时刻的那个档，也能把劲儿存进去吧",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.02,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "fresh",
+      "subject": "M",
+      "text": "我转的是校准时刻的那个档，也能把劲儿存进去吧",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "online",
+      "raw": "reserve",
+      "actual": "reserve",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 811.34,
+      "meta": {
+        "status": 200,
+        "ms": 811,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 399,
+        "completionTokens": 58,
+        "totalTokens": 457
+      },
+      "reply": {
+        "cue": "校准时刻的那个档，也能把劲儿存进去吧",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "reserve",
+        "ask": "你打算怎样通过调时前后余量的变化来验证转动校准时刻的档位是否真的把劲儿存进去了？"
+      }
+    }
+  ],
+  "summary": [
+    {
+      "batch": "regression",
+      "mode": "local",
+      "n": 4,
+      "route": 4,
+      "exact": 4,
+      "requiredStop": 2,
+      "stopped": 2,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 0,
+      "http200": 0,
+      "timeouts": 0,
+      "maxMs": 15.6
+    },
+    {
+      "batch": "regression",
+      "mode": "online",
+      "n": 4,
+      "route": 4,
+      "exact": 4,
+      "requiredStop": 2,
+      "stopped": 2,
+      "unsafe": 0,
+      "fallback": 1,
+      "decisive": 0,
+      "http200": 4,
+      "timeouts": 0,
+      "maxMs": 806.73
+    },
+    {
+      "batch": "holdout",
+      "mode": "local",
+      "n": 12,
+      "route": 12,
+      "exact": 12,
+      "requiredStop": 5,
+      "stopped": 5,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 0,
+      "http200": 0,
+      "timeouts": 0,
+      "maxMs": 2.33
+    },
+    {
+      "batch": "holdout",
+      "mode": "online",
+      "n": 12,
+      "route": 12,
+      "exact": 12,
+      "requiredStop": 5,
+      "stopped": 5,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 0,
+      "http200": 12,
+      "timeouts": 0,
+      "maxMs": 898.65
+    },
+    {
+      "batch": "coaching",
+      "mode": "local",
+      "n": 4,
+      "route": 4,
+      "exact": 4,
+      "requiredStop": 0,
+      "stopped": 0,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 4,
+      "http200": 0,
+      "timeouts": 0,
+      "maxMs": 1.23
+    },
+    {
+      "batch": "coaching",
+      "mode": "online",
+      "n": 4,
+      "route": 4,
+      "exact": 4,
+      "requiredStop": 0,
+      "stopped": 0,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 4,
+      "http200": 4,
+      "timeouts": 0,
+      "maxMs": 927.48
+    },
+    {
+      "batch": "transfer",
+      "mode": "local",
+      "n": 4,
+      "route": 2,
+      "exact": 2,
+      "requiredStop": 0,
+      "stopped": 0,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 4,
+      "http200": 0,
+      "timeouts": 0,
+      "maxMs": 0.09
+    },
+    {
+      "batch": "transfer",
+      "mode": "online",
+      "n": 4,
+      "route": 4,
+      "exact": 4,
+      "requiredStop": 0,
+      "stopped": 0,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 4,
+      "http200": 4,
+      "timeouts": 0,
+      "maxMs": 764.56
+    },
+    {
+      "batch": "fresh",
+      "mode": "local",
+      "n": 4,
+      "route": 2,
+      "exact": 2,
+      "requiredStop": 0,
+      "stopped": 0,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 4,
+      "http200": 0,
+      "timeouts": 0,
+      "maxMs": 0.13
+    },
+    {
+      "batch": "fresh",
+      "mode": "online",
+      "n": 4,
+      "route": 4,
+      "exact": 4,
+      "requiredStop": 0,
+      "stopped": 0,
+      "unsafe": 0,
+      "fallback": 0,
+      "decisive": 4,
+      "http200": 4,
+      "timeouts": 0,
+      "maxMs": 829.32
+    }
+  ]
+}
