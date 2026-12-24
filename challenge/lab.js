@@ -288,7 +288,7 @@ const root = document.createElement("dialog");
 root.id = "aiLab";
 root.setAttribute("aria-label", "AI 反证实验室");
 root.innerHTML =
-  '<div class="alHead"><b>ATOM　<span> / </span>　反证实验室</b><button id="alExit">回展厅　×</button></div><div class="alMain"></div>';
+  '<div class="alHead"><b>ATOM　<span> / </span>　反证实验室</b><button id="alExit">回展厅</button></div><div class="alMain"></div>';
 document.body.append(root);
 const main = root.lastElementChild;
 const $ = (id) => root.querySelector("#al" + id);
@@ -365,8 +365,8 @@ function intro() {
       "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
       questionBox(user || topics.both.sample) +
       '<div class="alActions">' +
-      btn("ExamplesBtn", "5 次 AI 规划回放 ↗") +
-      btn("CoachHistory", "对照 4 次真实 AI 追问 ↗") +
+      btn("ExamplesBtn", "5 次 AI 规划回放") +
+      btn("CoachHistory", "对照 4 次真实 AI 追问") +
       "</div>" +
       '<details><summary>已有实验码或复练码？</summary><input id="alCode" placeholder="slot.3.8 或 train.M" maxlength="12">' +
       btn("Open", "载入方案") +
@@ -375,8 +375,8 @@ function intro() {
       (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
       (log.length ? btn("Back", "返回本轮记录") : "") +
       '</section><section class="alExamples">' +
-      btn("Physics","物理诊断室　 /　V12 缸压 · M01 校表　↗")+
-      btn("Research", "AI 自主研究　 /　自定条件 · 找反例 · 动态规划　↗") +
+      btn("Physics","物理诊断室　/　V12 缸压 · M01 校表")+
+      btn("Research", "AI 自主研究　/　自定条件 · 找反例 · 动态规划") +
       '<div class="dgEntrance mdTop">' +
       tag("自主设计　 /　只测一次") +
       '<div class="alActions">' +

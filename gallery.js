@@ -526,6 +526,10 @@ function mount(key) {
     showGallery(scene, current);
     if (switched && scene === "home" && (key === "experiments" || key === "home" || !key)) {
       if (!reduced.matches) {
+        const lever = byId(lab ? "leaveLab" : "enterLab").querySelector(".lever i");
+        lever.animate((lab ? [0, 104, 100] : [100, -4, 0]).map(x => ({transform: "translateX("+x+"%)"})), {
+          duration: 248, easing: "cubic-bezier(.26,.7,.3,1)",
+        });
         const panel = gallery.querySelector(lab ? ".gdHome" : ".collection");
         panel.animate([{ opacity: 0, translate: "0 7px" }, { opacity: 1, translate: "none" }], {
           duration: 260, easing: "ease-out",

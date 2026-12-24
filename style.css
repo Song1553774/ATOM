@@ -2372,10 +2372,7 @@ header #ask {
 #full {
   order: 2;
 }
-#ask:before {
-  content: "✦";
-  color: var(--fire);
-}
+
 #startHero,
 #askHero,
 .transport button,

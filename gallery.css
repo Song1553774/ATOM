@@ -123,14 +123,6 @@ header .actions svg {
 #replay svg {
   width: 0.8em;
 }
-#gallery #reportCenter {
-  gap:6px; min-height:44px; padding:6px 13px; margin-right:1em;
-  border:1px solid #ffb27465; background:#ff9e5219; color:#ffc296;
-  border-radius:9px; font-weight:600;
-}
-#gallery #reportCenter svg {color:inherit;height:1.25em}
-#gallery #reportCenter:hover {background:#ffab7135}
-#gallery #reportCenter:before {display:none}
 @media(max-width:920px){
   #gallery #replay {font-size:0;gap:0}
   #gallery #replay svg {width:16px}

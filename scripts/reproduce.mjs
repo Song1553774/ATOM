@@ -75,7 +75,7 @@ function copySource(dir = root) {
     if (
       e.isDirectory() &&
       dir === root &&
-      ["watch", "challenge", "assets", "checks", "scripts"].includes(e.name)
+      ["watch", "challenge", "assets", "checks", "scripts", "ui"].includes(e.name)
     )
       copySource(p);
     if (
@@ -212,6 +212,7 @@ try {
     true,
   );
   if (browser) {
+    step("机械拨杆、键盘与两机仪表", node, ["controls.check.js"]);
     step("双机首访与课堂数据", node, ["challenge/entry-guide.check.js", "--quick"]);
     step("双模型无网盲测", node, ["challenge/diagnosis.check.js", "--quick"]);
     step("双模型锁定观测与反例", node, [

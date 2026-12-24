@@ -1180,6 +1180,7 @@ function frame(t) {
     status = Math.floor(a);
     $("angle").value = status;
     $("angle").style.setProperty("--progress", status / 7.2 + "%");
+    $("angle").parentNode.style.setProperty("--sweep", status / 3 + "deg");
     $("deg").textContent = status + "°";
   }
   const overview = lab.active && !lab.comparing;

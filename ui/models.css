@@ -1,0 +1,612 @@
+#action[data-operation="pause"]::before {
+  --glyph: var(--ico-pause);
+}
+#action[data-operation="resume"]::before {
+  --glyph: var(--ico-resume);
+}
+#action[data-operation="restore"]::before {
+  --glyph: var(--ico-history);
+}
+/* Keys stay on their original command nodes, including labels updated per frame. */
+main nav #home::before {
+  --glyph: var(--ico-piston);
+}
+header nav #home::before {
+  --glyph: var(--ico-balance);
+}
+nav #cut::before {
+  --glyph: var(--ico-section);
+}
+nav #expand::before,
+nav #explode::before,
+#action::before {
+  --glyph: var(--ico-layers);
+}
+nav #powerPath::before {
+  --glyph: var(--ico-gear);
+}
+nav #lab::before,
+#startHero::before {
+  --glyph: var(--ico-dial);
+}
+#ask::before,
+#askHero::before,
+#guide::before,
+#labAsk::before,
+#askPart::before,
+#partAsk::before {
+  --glyph: var(--ico-probe);
+}
+#enterCrown::before {
+  --glyph: var(--ico-crown);
+}
+.director #film::before {
+  --glyph: var(--ico-film);
+}
+#openPlot::before {
+  --glyph: var(--ico-plot);
+}
+#restore::before {
+  --glyph: var(--ico-history);
+}
+#help::before {
+  --glyph: var(--ico-book);
+}
+main nav #home::before,
+header nav #home::before,
+nav #cut::before,
+nav #expand::before,
+nav #explode::before,
+#action::before,
+nav #powerPath::before,
+nav #lab::before,
+#startHero::before,
+#ask::before,
+#askHero::before,
+#guide::before,
+#labAsk::before,
+#askPart::before,
+#partAsk::before,
+#enterCrown::before,
+.director #film::before,
+#openPlot::before,
+#restore::before,
+#help::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: 1.26em;
+  block-size: 1.26em;
+  margin-inline-end: 0.46em;
+  vertical-align: -0.23em;
+  background: currentColor;
+  mask: var(--glyph) center/contain no-repeat;
+  pointer-events: none;
+  transition:
+    transform 0.2s var(--detent),
+    color 0.2s ease;
+  forced-color-adjust: none;
+}
+@media (min-width: 1250px) {
+  nav button {
+    white-space: nowrap;
+  }
+  body nav button::before {
+    margin-inline-end: 0.42em;
+    color: #91999f;
+  }
+  body nav button:is(.active, :hover, [aria-pressed="true"])::before {
+    color: var(--signal);
+  }
+  body nav button.active,
+  body nav #lab[aria-pressed="true"] {
+    color: var(--signal);
+    border-bottom-color: var(--copper);
+  }
+  body nav button:hover::before {
+    transform: translateY(-1px);
+  }
+}
+@media (max-width: 1249px) {
+  #help::before,
+  .director #film::before {
+    display: none;
+  }
+}
+#ask::before,
+#guide::before,
+#help::before {
+  color: var(--signal);
+}
+#ask:hover::before,
+#guide:hover::before,
+#askHero:hover::before {
+  transform: scale(1.12);
+}
+body header :is(#ask, #guide) {
+  gap: 0;
+}
+body
+  :is(
+    #startHero,
+    #askHero,
+    #partAsk,
+    #askPart,
+    #action,
+    #film,
+    #enterCrown,
+    #labAsk
+  ) {
+  white-space: nowrap;
+}
+body :is(#askPart, #partAsk) [aria-hidden] {
+  display: none;
+}
+body
+  :is(
+    #tools,
+    .director,
+    footer,
+    #labDock,
+    #lessonBox,
+    #procedure,
+    #assistant,
+    #guidePanel
+  ) {
+  border-radius: 5px;
+  border-color: var(--edge);
+  box-shadow: inset 0 1px #ffffff08;
+}
+body :is(#tools, .director, #labDock, #lessonBox, #guidePanel) {
+  background: var(--panel);
+}
+body
+  :is(
+    #tools,
+    .director,
+    footer,
+    #procedure,
+    #assistant,
+    #guidePanel,
+    #labDock,
+    #lessonBox,
+    #labPanel
+  )
+  :is(select, button:not(#play, #knurl)) {
+  border-radius: 3px;
+}
+body :is(footer, .director) select {
+  background-color: #191d21;
+  border-color: #ffffff38;
+  color: #eeeae1;
+}
+body :is(footer, .director) select:hover {
+  border-color: var(--signal);
+}
+body footer {
+  background: linear-gradient(172deg, #181c20ed, #0e1013f5);
+}
+body :is(#askHero, #enterCrown, #lessonReport, #labQuiz, #labAsk),
+body .director #film,
+body #assistant #prompts button,
+body #guidePanel #examples button {
+  background: var(--case);
+  color: #e7e5df;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  box-shadow: var(--rim);
+}
+body
+  :is(
+    #askHero,
+    #enterCrown,
+    #lessonReport,
+    #labQuiz,
+    #labAsk,
+    #film,
+    #openPlot,
+    #restore,
+    #run
+  ):not(:disabled):hover,
+body
+  :is(#tools, #guidePanel, #assistant, #energyActions, #labDock)
+  button:not(:disabled, [aria-pressed="true"], #send, #sendAI):hover {
+  color: var(--signal);
+  border-color: #ffad726e;
+}
+#labDock #knurl {
+  border-radius: 3px;
+  border-color: #847f79;
+  background:
+    linear-gradient(#0a0c0fb0, transparent 30%, #05070955 66%, #080a0c99),
+    repeating-linear-gradient(
+      90deg,
+      #b2b0a7 0 1px,
+      #777878 1px 3px,
+      #252729 3px 5px,
+      #0c0f12 5px 6px
+    );
+  box-shadow: inset 0 2px 3px #0008;
+}
+#labDock #knurl span {
+  border-inline: 1px solid var(--copper);
+  color: #f2eee7;
+  background: #111419fa;
+}
+#labDock #knurl:active span {
+  color: var(--signal);
+}
+body #labDock button[aria-pressed="true"],
+body #labActions button[aria-pressed="true"] {
+  background: #412b1a;
+  color: var(--signal);
+  border-color: #e38f52;
+  box-shadow: inset 0 -2px var(--copper);
+}
+body #enterCrown::before,
+body #askHero::before,
+body .director #film::before,
+body #labAsk::before {
+  color: var(--signal);
+}
+body aside #film {
+  border: 1px solid var(--edge);
+  background: var(--case);
+  border-radius: 3px;
+  box-shadow: var(--rim);
+  padding: 0.65em 1em;
+  color: var(--ceramic);
+}
+body aside #film svg {
+  color: var(--signal);
+}
+body:is(.inLab, .crowning) header button#openReport {
+  background: none;
+  border-color: transparent;
+  color: var(--steel);
+  border-radius: 2px;
+}
+body:is(.inLab, .crowning) header button#openReport:hover {
+  color: var(--signal);
+  background: #ffab690e;
+}
+body header button#openReport svg {
+  stroke-width: 1.5;
+}
+body #play {
+  background: radial-gradient(circle at 47% 30%, #34383b, #16191d);
+  color: var(--signal);
+  box-shadow:
+    inset 0 0 0 1px #ffffff52,
+    inset 0 0 0 4px #18191c,
+    inset 0 0 0 5px #ec9c5b96,
+    0 2px 4px #0007;
+}
+body #play:hover {
+  color: white;
+  box-shadow:
+    inset 0 0 0 1px #ffffff66,
+    inset 0 0 0 4px #17191c,
+    inset 0 0 0 5px var(--signal);
+}
+body
+  :is(
+    #startHero,
+    #action,
+    #sendAI,
+    #send,
+    #askPart,
+    #partAsk,
+    #lessonReport
+  ):not(:disabled) {
+  background: var(--key);
+  color: #18191b;
+  clip-path: var(--cut);
+  border-radius: 0;
+  border-color: transparent;
+  box-shadow: none;
+  text-shadow: none;
+  font-weight: 650;
+  outline-offset: -4px;
+  outline-color: #993900;
+}
+body
+  :is(
+    #startHero,
+    #action,
+    #sendAI,
+    #send,
+    #askPart,
+    #partAsk,
+    #lessonReport
+  ):not(:disabled):hover {
+  background: #ffb477;
+  color: #0b0d10;
+}
+body
+  :is(
+    #startHero,
+    #action,
+    #sendAI,
+    #send,
+    #askPart,
+    #partAsk,
+    #lessonReport
+  ):active {
+  box-shadow: inset 0 2px 3px #633e29aa;
+}
+body #startHero {
+  padding-inline: 1em;
+}
+body #askHero {
+  padding-inline: 0.85em;
+}
+body #cylinders button {
+  border-radius: 3px;
+  box-shadow: inset 0 1px #fff1;
+}
+body #cylinders button:hover {
+  border-color: var(--signal);
+}
+body #tools button:hover {
+  background: #ffffff0b;
+}
+body #tools button[aria-pressed="true"] {
+  color: var(--signal);
+  box-shadow: inset 2px 0 var(--copper);
+}
+/* The graduated faces share the native range track and keyboard semantics. */
+body input:is(#angle, #progress, #turn, #timeline) {
+  appearance: none;
+  min-width: 0;
+  height: 20px;
+  margin-block: 2px;
+  cursor: ew-resize;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(
+        to right,
+        var(--copper) var(--progress, 0%),
+        #555c61 var(--progress, 0%)
+      )
+      left 50%/100% 3px no-repeat,
+    repeating-linear-gradient(to right, #b5b9bc 0 1px, transparent 1px 10%) left
+      bottom/100% 6px no-repeat,
+    repeating-linear-gradient(to right, #8b949a 0 1px, transparent 1px 2%) left
+      bottom/100% 3px no-repeat;
+}
+body input#angle {
+  background:
+    linear-gradient(
+        to right,
+        var(--copper) var(--progress, 0%),
+        #555c61 var(--progress, 0%)
+      )
+      left 50%/100% 3px no-repeat,
+    repeating-linear-gradient(to right, #d0d2d3 0 1px, transparent 1px 25%) left
+      bottom/100% 6px no-repeat,
+    repeating-linear-gradient(to right, #879099 0 1px, transparent 1px 2.5%)
+      left bottom/100% 3px no-repeat;
+}
+body input:is(#angle, #progress, #turn, #timeline)::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 20px;
+  background:
+    linear-gradient(90deg, transparent 42%, #b74c14 42% 58%, transparent 58%),
+    linear-gradient(#f7f6f1, #bbbcb7 55%, #898e90);
+  border-radius: 2px;
+  box-shadow:
+    0 1px 3px #000a,
+    inset 0 1px #fff8;
+  border: 1px solid #080b0f;
+}
+body input:is(#angle, #progress, #turn, #timeline):hover::-webkit-slider-thumb {
+  border-color: var(--copper);
+}
+body input:is(#angle, #progress, #turn, #timeline)::-moz-range-thumb {
+  width: 12px;
+  height: 18px;
+  background: linear-gradient(90deg, #bbbcb7 42%, #b74c14 42% 58%, #bbbcb7 58%);
+  border: 1px solid #080b0f;
+  border-radius: 2px;
+}
+.readout {
+  display: inline-flex;
+  position: relative;
+  color: #cccac4;
+  pointer-events: none;
+}
+.readout .dial {
+  width: 24px;
+  height: 24px;
+}
+.readout .hand {
+  transform: rotate(calc(var(--sweep, 0deg) - 165deg));
+}
+.range .readout {
+  height: 1em;
+  align-items: center;
+  margin-left: auto;
+  margin-right: 7px;
+}
+.timeline .readout {
+  margin-inline-end: -12px;
+}
+footer #deg,
+footer .timeline output {
+  min-width: 4.2ch;
+  text-align: right;
+  color: var(--signal);
+  font-family: Consolas, monospace;
+}
+@media (max-width: 1050px) {
+  .timeline .readout {
+    margin: 0;
+  }
+  body
+    :is(
+      #action,
+      #enterCrown,
+      #restore,
+      #openPlot,
+      #labAsk,
+      #startHero,
+      #askHero
+    )::before {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .readout {
+    display: none;
+  }
+  body aside #film {
+    padding: 0.36em 0.6em;
+  }
+  body #startHero,
+  body #askHero {
+    padding-inline: 0.7em;
+  }
+}
+@media (max-width: 850px) {
+  #guide::before,
+  #ask::before {
+    display: none;
+  }
+}
+
+/* Controls inside the native lab panels and the assembly transport. */
+body #layers input {
+  border-radius: 3px;
+  background: #121417;
+  box-shadow:
+    inset 0 0 0 1px #747b81,
+    inset 0 2px 4px #0008;
+}
+body #layers input:checked {
+  background: #7a4423;
+  box-shadow: inset 0 0 0 1px var(--signal);
+}
+body #layers input::before,
+body #layers input:checked::before {
+  border-radius: 1px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 30%,
+      #686a69 30% 40%,
+      transparent 40% 60%,
+      #686a69 60% 70%,
+      transparent 70%
+    ),
+    linear-gradient(#f7f5ee, #9b9fa1 60%, #cacbc7);
+  box-shadow: 0 1px 2px #0009;
+}
+body #strap::before {
+  width: 15px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid #fff4;
+  background: linear-gradient(90deg, #afb5bb 44%, #1b2025 45%);
+}
+body #strap[aria-pressed="true"]::before {
+  background: linear-gradient(90deg, #80512d 55%, #f1e6d7 56%);
+  border-color: #f4a25f;
+}
+body #labPanel {
+  background: var(--panel);
+  border-radius: 4px;
+  border-color: var(--edge);
+}
+#labPanel #switchLab,
+#labPanel #startLesson,
+body #transport button:not(:disabled),
+body .transport button:not(:disabled) {
+  background: var(--case);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  color: #e6e3dd;
+  box-shadow: var(--rim);
+}
+body #labPanel :is(#switchLab, #startLesson):hover,
+body .transport button:not(:disabled):hover {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+body #labPanel #conditions :is(#failed, #normal):enabled,
+body #labActions #labQuiz:enabled {
+  background: var(--key);
+  clip-path: var(--cut);
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  color: #1d1c19;
+  font-weight: 650;
+  outline-offset: -4px;
+  outline-color: #923b10;
+}
+body #labPanel #conditions :is(#failed, #normal):enabled:hover,
+body #labActions #labQuiz:enabled:hover {
+  background: #ffb477;
+}
+body #labDock button:not([aria-pressed="true"], #knurl):enabled {
+  background: var(--case);
+  border-color: var(--edge);
+  color: var(--steel);
+  box-shadow: var(--rim);
+}
+body #labDock button:not([aria-pressed="true"], #knurl):enabled:hover {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+body #partCard {
+  border-radius: 4px;
+}
+@media (max-width: 900px) {
+  main nav,
+  main nav button {
+    border-radius: 3px;
+  }
+  main nav button.active,
+  main nav button#lab[aria-pressed="true"] {
+    border-radius: 1px;
+    box-shadow: inset 0 -2px var(--copper);
+    background: #33261d;
+    color: var(--signal);
+  }
+}
+@media (max-width: 365px), (min-width: 851px) and (max-width: 1249px) {
+  body
+    :is(header, main)
+    nav
+    button:is(#home, #cut, #explode, #powerPath, #expand, #lab)::before {
+    display: none;
+  }
+}
+@media (max-width: 389px) {
+  body.inLab header button#openReport svg {
+    display: none;
+  }
+}
+@media (min-width: 1250px) and (max-width: 1320px) {
+  body.inLab header #help::before {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  body header .tools #strap::before,
+  body:is(.inLab, .crowning) header button#openReport svg {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 1000px) {
+  body.crowning header .tools button#openReport {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  body header .tools #guide::before {
+    display: none;
+  }
+}

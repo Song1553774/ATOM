@@ -5,51 +5,6 @@
 .gdHome {
   display: none;
 }
-#gallery .modeLink {
-  min-height: 44px;
-  padding: 0 1.15em;
-  gap: 0.55em;
-  font-weight: 650;
-  font-size: clamp(14px, 1.12cqw, 23px);
-  letter-spacing: 0.05em;
-  border-radius: 10px;
-  border: 1px solid #81dfce8a;
-  background: #102523e6;
-  color: #acfaec;
-}
-#gallery .modeLink:before {
-  display: none;
-}
-.modeLink svg {
-  width: 1.24em;
-  height: 1.24em;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.modeLink span {
-  font:
-    1.25em/1 "Segoe UI",
-    sans-serif;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .modeLink span {
-    transition: translate 180ms ease;
-  }
-  #enterLab:hover span {
-    translate: 3px 0;
-  }
-  #leaveLab:hover span {
-    translate: -3px 0;
-  }
-}
-#gallery .modeLink:hover,
-#gallery .modeLink:focus-visible {
-  color: #09201e;
-  background: #9aebdc;
-}
 @media (min-width: 1101px) {
   #gallery .modeLink {
     position: absolute;
@@ -89,9 +44,6 @@
   }
 }
 @media (max-width: 400px) {
-  #gallery:has(#accountButton) .modeLink span {
-    display: none;
-  }
   #gallery:has(#accountButton)[data-scene="home"] header .actions {
     margin-left: 5px;
   }

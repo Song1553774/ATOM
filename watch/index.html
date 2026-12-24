@@ -14,11 +14,11 @@
 <div id="partsKey" hidden><span>表镜</span><span>中壳</span><span>机芯</span></div>
 <footer>
 <div class="row"><button id="run" title="暂停或继续走时"><b id="beat"></b><span>暂停走时</span></button>
-<button id="enterCrown">表冠调时 <span id="reserveBadge"></span> ↗</button>
+<button id="enterCrown">表冠调时 <span id="reserveBadge"></span></button>
 <div class="choices"><label for="camera">镜头</label><select id="camera">
 <option value="auto">自动运镜</option><option value="front">正面读时</option><option value="side">表冠与壳肩</option><option value="link">链节微距</option><option value="clasp">背面表扣</option><option value="balance">摆轮游丝</option><option value="gear">轮系微距</option><option value="power">动力路径</option><option value="back">机芯背面</option><option value="free" hidden>自由观察</option>
 </select></div><span class="hint">点选零件查看　·　拖动旋转</span></div>
-<div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><output>0%</output><button id="restore">重新装配</button></div>
+<div class="row timeline"><button id="action">开始拆解</button><input type="range" id="progress" min="0" max="1000" value="0" aria-label="拆装进度"><span class="readout">DIAL_SVG</span><output>0%</output><button id="restore">重新装配</button></div>
 </footer><div id="loading">A T O M　 /　准备机芯</div>
 <div id="crownLab" hidden>
   <div id="lessonBox">
@@ -35,7 +35,7 @@
     <div id="labTip" role="status"></div>
     <div class="labRow" id="labActions">
       <button id="labQuiz">一圈挑战</button>
-      <button id="labAsk">问 AI 导师 ↗</button>
+      <button id="labAsk">问 AI 导师</button>
     </div>
     <div id="predictions" hidden>
       <button>15°</button><button>30°</button><button>60°</button>

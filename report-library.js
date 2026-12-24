@@ -1,3 +1,4 @@
+import { notebook } from "./ui/icons.js";
 import { library, persist } from "./report-store.js";
 import {
   brief,
@@ -24,7 +25,7 @@ const svg = (d) =>
 const close = svg("M5 5L19 19M19 5L5 19");
 const bin = svg("M3 6H21M9 6V3H15V6M5 6L6 21H18L19 6M10 10V17M14 10V17");
 const arrow = svg("M9 5L16 12L9 19");
-const stack = svg("M3 6H21V21H3ZM6 3H18M8 11H16M8 15H13");
+const stack = notebook;
 
 function view({ kind, snap, image }, history) {
   const options = { history, online: online() };

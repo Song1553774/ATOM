@@ -182,8 +182,13 @@ function ui() {
   $("#info").textContent =
     hasBand || !num || num > 3 ? note : "表带已隐藏 · 进入表头拆解";
   slider.value = Math.round(progress * 1000);
+  slider.style.setProperty("--progress", progress * 100 + "%");
+  slider.parentNode.style.setProperty("--sweep", progress * 240 + "deg");
   $("output").textContent = Math.round(progress * 100) + "%";
-  $("#action").textContent = direction
+  const action = $("#action");
+  const operation = direction ? "pause" : progress === 1 ? "restore" : paused ? "resume" : "start";
+  if (action.dataset.operation !== operation) action.dataset.operation = operation;
+  action.textContent = direction
     ? "暂停"
     : progress === 1
       ? "装回整表"

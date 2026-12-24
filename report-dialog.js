@@ -1,12 +1,11 @@
+import { notebook, probePath } from "./ui/icons.js";
 import { esc, fmtTime } from "./report-format.js";
 import { tutorHeaders } from "./memory-client.js";
 import { reportStyle, entryStyle } from "./report-style.js";
 
 const icon = (path) =>
   `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
-const sparkle = icon(
-  "M10 3Q10 12 1 12Q10 12 10 21Q10 12 19 12Q10 12 10 3ZM19 1V7M16 4H22",
-);
+const probe = icon(probePath);
 const download = icon("M12 3V15M7 10L12 15L17 10M4 15V20H20V15");
 
 export function installReportButton(before, open) {
@@ -18,7 +17,7 @@ export function installReportButton(before, open) {
   button.id = "openReport";
   button.setAttribute("aria-haspopup", "dialog");
   button.innerHTML =
-    icon("M5 3H14L19 8V21H5ZM14 3V8H19M9 12H15M9 16H13") + "实验报告";
+    notebook + "实验报告";
   button.onclick = open;
   before.before(button);
 }
@@ -70,7 +69,7 @@ function mountTutor(
   notes,
 ) {
   const panel = box.querySelector(".rTutor");
-  panel.innerHTML = `<div class="rLine"><h3>${sparkle} 报告解读</h3><span class="rSource">本地讲解</span></div>
+  panel.innerHTML = `<div class="rLine"><h3>${probe} 报告解读</h3><span class="rSource">本地讲解</span></div>
     <p>${esc(intro)}</p>
     <div class="rThread" role="log" aria-label="报告问答"></div>
     <div class="rActions">${online ? '<button class="rPrimary" id="rExplain">AI 解读本次实验</button>' : ""}
