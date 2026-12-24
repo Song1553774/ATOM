@@ -157,12 +157,19 @@ try {
       "能否对比上链一圈和两圈？",
       "拨快40分钟",
       "3和8缸失火",
+      "把第三缸和第八缸分别断火，比较排气温度",
+      "请让3缸断火，保持曲轴不动，看看活塞还会不会动",
+      "上链一圈能走多久？",
     ]) {
       await page.fill("#alInput", q);
       await click("Plan");
       assert.equal(await page.locator("#alYes,iframe").count(), 0);
       assert.ok(await page.innerText("#alMsg"));
     }
+    await click("Zero");
+    await click("Duration");
+    assert.match(await text(), /60 模拟秒/);
+    await click("Edit");
     await propose("我只拨快5分钟能让表重新走起来吗？", "dial");
     await run("five");
     assert.match(await text(), /调时 \+5 分钟/);

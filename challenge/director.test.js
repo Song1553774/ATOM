@@ -1,3 +1,30 @@
+import review from "../checks/judge-intent.json" with { type: "json" };
+test("unmeasurable or missing conditions cannot turn into a different question", () => {
+  for (const [q, expected] of review.regression) {
+    const r = resolveRequest(q);
+    assert.equal(r.plan ? encode(r.plan) : r.status, expected, q);
+    if (!r.plan)
+      for (const id of Object.keys(topics))
+        assert.equal(resolveRequest(q, id).plan, undefined);
+  }
+});
+test("duration requires explicit zero, supported turns and reproduces exactly", () => {
+  for (const n of [1, 2, 3]) {
+    const r = resolveRequest("从空储备开始上链" + n + "圈可以走多久？");
+    assert.equal(encode(r.plan), "duration." + n);
+    assert.deepEqual(decode(encode(r.plan)), r.plan);
+  }
+  for (const q of [
+    "上链半圈能走多久",
+    "上链十一圈能走多久",
+    "上链两圈加15分钟能走多久",
+    "保持曲轴不动看第三缸",
+    "零储备上链1.5圈能走多久",
+    "比较排气温度",
+    "设为900rpm",
+  ])
+    assert.ok(!resolveRequest(q).plan, q);
+});
 import { test } from "node:test";
 import { resolveRequest } from "./director.js";
 test("only execute explicit feasible comparisons", () => {

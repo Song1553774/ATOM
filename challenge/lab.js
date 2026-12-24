@@ -1,4 +1,5 @@
 import {
+  auditRequest,
   resolveRequest,
   controlFor,
   validAsk,
@@ -138,6 +139,40 @@ function reportBlind() {
       "延伸对照 · 三维复查",
     );
 }
+import { crownState, consume, rotate } from "../watch/crown.js";
+function durationPlan(p, text = "") {
+  clear();
+  screen(
+    '<section class="alPage">' +
+      tag("M01　/　续航推演 · " + encode(p)) +
+      "<h2>从空储备上链 " +
+      p.turns +
+      " 圈能走多久？</h2><blockquote>" +
+      escape(text) +
+      "</blockquote><p>起始余量为零。表冠上链后松手，不调时、不暂停。只验证教学模型从上链到耗尽的模拟时长。</p>" +
+      btn("Duration", "确认条件，开始推演", true) +
+      btn("Edit", "返回修改") +
+      '<div id="alSpent" role="status"></div></section>',
+  );
+  $("Duration").onclick = () => {
+    const s = crownState();
+    consume(s, s.reserve);
+    rotate(s, p.turns);
+    const added = s.reserve;
+    const spent = consume(s, 600);
+    $("Spent").innerHTML =
+      '<div class="alBand"><h2>' +
+      spent +
+      " 模拟秒</h2><p>上链后储备 " +
+      added +
+      " 秒，连续运行 " +
+      spent +
+      " 秒后剩余 " +
+      s.reserve +
+      " 秒。每圈增加 60 模拟秒，不能据此推断实体表的续航。</p></div>";
+    $("Duration").disabled = true;
+  };
+}
 const root = document.createElement("dialog");
 root.id = "aiLab";
 root.setAttribute("aria-label", "AI 反证实验室");
@@ -266,13 +301,18 @@ async function propose() {
   ask = "";
   const signal = step();
   const local = classify(text);
+  const early = auditRequest(text);
+  if (early?.plan?.id === "duration") {
+    user = text;
+    return durationPlan(early.plan, text);
+  }
   const buttons = main.querySelectorAll("button,input,textarea");
   buttons.forEach((b) => (b.disabled = true));
   let id = local.intent;
   source = "本地匹配";
   excerpt = "";
   suggestion = null;
-  if (cloud) {
+  if (cloud && !early) {
     msg.textContent = "正在理解问题，选择要控制的变量…";
     try {
       const stop = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
@@ -323,7 +363,12 @@ async function propose() {
     resolved.status !== "ready" &&
     !(suggestion && resolveRequest(text, suggestion).plan)
   ) {
-    msg.textContent = resolved.message;
+    msg.textContent = "未启动实验 · " + resolved.message;
+    if (resolved.alternative?.startsWith("duration.")) {
+      msg.insertAdjacentHTML("beforeend", btn("Zero", "查看空储备方案"));
+      $("Zero").onclick = () =>
+        durationPlan(decode(resolved.alternative), text);
+    }
     if (resolved.alternative === "blind")
       msg.insertAdjacentHTML("beforeend", btn("BlindM", "进入 M01 续航盲测"));
     if (resolved.alternative === "slot") {
@@ -400,6 +445,12 @@ function proposal() {
       tag(task.targets.map(name).join("　→　")) +
       "<h3>" +
       controlFor(task) +
+      "</h3><p>初态　" +
+      auditRequest("", task).initial +
+      "　·　改变　" +
+      auditRequest("", task).variable +
+      "</p><h3>本次测量　" +
+      t.check +
       "</h3><p>请确认这是你想验证的问题。AI 可提出追问与对照方案，缸号取自输入或默认值，读数由本机生成。</p></div><h3>仅对下列问题作出预测　" +
       t.check +
       '</h3><div class="alActions">' +
@@ -714,6 +765,7 @@ main.addEventListener("click", (e) => {
     const variant = practice($("Code").value.trim());
     if (variant) return blind(variant);
     const p = decode($("Code").value.trim());
+    if (p?.id === "duration") return durationPlan(p);
     if (p) use(p, "复验码");
     else $("Msg").textContent = "实验码无效，请检查类型与缸号。";
   }

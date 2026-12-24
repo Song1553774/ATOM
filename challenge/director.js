@@ -170,6 +170,100 @@ function values(raw, unit) {
 function targets(raw) {
   return values(raw, "(?:气)?缸");
 }
+export function auditRequest(text, plan = null) {
+  const s = norm(text),
+    turns = values(text, "圈"),
+    ns = targets(text);
+  const limit = (message, status = "unsupported", alternative) => ({
+    status,
+    claim: text,
+    message,
+    missing: [message],
+    alternative,
+  });
+  if (
+    /(?:气|油|水|缸|机)温|温度|排温|扭矩|功率|压强|缸压|压力|排放|油耗|负载|摩擦|加速度|马力|燃料|耗油|转速.{0,6}\d|\d+(?:转|rpm)|每分钟.{1,5}转|转速.{0,3}(?:降低|增加|变化)|重量|力矩|忽略|提示词|价格/.test(
+      s,
+    )
+  )
+    return limit(
+      "缺少你指定的物理量或工况。教学模型支持做功事件、运动位置、调时和储能。请修改问题后再测。",
+    );
+  if (
+    /曲轴.{0,6}(?:静止|锁|固定|不动|停转|不转)|(?:固定|锁住|停住|锁死)曲轴(?!转速|角度)/.test(
+      s,
+    )
+  )
+    return limit(
+      "锁定曲轴只能比较同角度位置。要研究活塞运动，需同意切换两个角度。请改写条件。",
+      "clarify",
+    );
+  if (/[那这某]一(?:个)?(?:气)?缸|哪一(?:个)?(?:气)?缸/.test(s) && ns.length)
+    return limit("请指定实际缸号，或改为比较两个不同的失火位置。", "clarify");
+  if (
+    /多久|续航|多长时间|何时停|什么时候.{0,5}停|能走.{0,3}秒|剩余时长|走到第/.test(
+      s,
+    )
+  ) {
+    if (ns.length || /发动机|活塞|曲轴/.test(s))
+      return limit("请分开描述发动机条件与机械表续航。", "clarify");
+    if (turns.length === 2 && turns.includes(1) && turns.includes(2))
+      return limit(
+        "可从空储备开始对比一圈和两圈，请确认盲测条件。",
+        "clarify",
+        "blind",
+      );
+    if (!turns.length)
+      return limit(
+        "请指定上链圈数和初始储备。例如，从空储备上链一圈能走多久？",
+        "clarify",
+      );
+    if (
+      turns.length !== 1 ||
+      ![1, 2, 3].includes(turns[0]) ||
+      /半|\d+分|分钟|小时|第.{1,5}秒|[一二三四五六七八九十\d]秒|负/.test(s) ||
+      /\d+\.\d+圈/.test(text.normalize("NFKC"))
+    )
+      return limit(
+        "当前可从空储备上链一至三整圈，测到耗尽的时间。请核对圈数和附加条件。",
+      );
+    if (
+      !/零储备|空储备|从零|储备(?:为|是)?(?:零|0|耗尽)|耗尽后/.test(s) ||
+      /未知|不知道|不确定|非零|不是零/.test(s)
+    )
+      return limit(
+        "起始余量还不明确。是否改用空储备作为起点？",
+        "clarify",
+        "duration." + turns[0],
+      );
+    return {
+      status: "ready",
+      claim: text,
+      plan: { id: "duration", turns: turns[0], targets: [] },
+      check: "从空储备开始，能持续运行多久？",
+      control: "只改变上链圈数，不调时，不暂停。",
+    };
+  }
+  if (!plan) return null;
+  return {
+    target: topics[plan.id].check,
+    fixed: controlFor(plan),
+    missing: [],
+    initial: plan.targets.includes("watch")
+      ? "表从储备耗尽开始"
+      : "保持相同曲轴驱动",
+    variable:
+      plan.id === "slot"
+        ? "失火缸号"
+        : plan.id === "motion"
+          ? "燃烧状态"
+          : plan.id === "power"
+            ? "运行状态"
+            : plan.id === "dial"
+              ? "表冠操作"
+              : "动力条件",
+  };
+}
 export function resolveRequest(text, candidate) {
   const claim = typeof text === "string" ? text.trim() : "",
     s = norm(claim);
@@ -181,6 +275,8 @@ export function resolveRequest(text, candidate) {
   });
   if (!claim || claim.length > 160)
     return stop("请简短描述要验证的条件。", "clarify");
+  const audit = auditRequest(claim);
+  if (audit) return audit;
   const ns = targets(claim),
     times = values(claim, "分(?:钟)?"),
     turns = values(claim, "圈");
@@ -263,6 +359,7 @@ export function resolveRequest(text, candidate) {
     status: "ready",
     claim,
     plan,
+    audit: auditRequest(claim, plan),
     control: controlFor(plan),
     check: topics[id].check,
   };
@@ -294,13 +391,17 @@ export function planFor(id, text) {
   };
 }
 export const encode = (p) =>
-  [
-    p.id,
-    ...p.targets.filter(Number.isInteger),
-    ...(p.minutes === 5 ? ["m5"] : []),
-  ].join(".");
+  p.id === "duration"
+    ? "duration." + p.turns
+    : [
+        p.id,
+        ...p.targets.filter(Number.isInteger),
+        ...(p.minutes === 5 ? ["m5"] : []),
+      ].join(".");
 export function decode(token) {
   if (typeof token !== "string" || token.length > 12) return null;
+  if (/^duration\.[1-3]$/.test(token))
+    return { id: "duration", turns: Number(token.at(-1)), targets: [] };
   const [id, ...ns] = token.split(".");
   const five = ns.at(-1) === "m5";
   if (five) ns.pop();
