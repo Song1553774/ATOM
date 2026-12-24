@@ -520,7 +520,7 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     window.atomProbe = {
       read,
       pose(n, offset, failed, pair) {
-        if (![1, 7].includes(n) || ![30, 90].includes(offset)) return;
+        if (!order.includes(n) || ![30, 90].includes(offset)) return;
         if (!lab.active) execute({ action: "open" });
         if (read().target !== n) execute({ action: "select", n });
         execute({ action: failed ? "misfire" : "restore" });

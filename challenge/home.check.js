@@ -39,7 +39,13 @@ try {
       }, practice);
       await page.waitForTimeout(200);
       const problem = await page.evaluate(() => {
-        const ids = ["v12Link", "m01Link", "challengeStart", "practiceCard"];
+        const ids = [
+          "v12Link",
+          "m01Link",
+          "challengeStart",
+          "practiceCard",
+          "labStart",
+        ];
         const boxes = ids.map((id) =>
           document.getElementById(id).getBoundingClientRect(),
         );

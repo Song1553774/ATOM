@@ -1,0 +1,548 @@
+import {
+  validAsk,
+  topics,
+  planFor,
+  classify,
+  encode,
+  decode,
+} from "./director.js";
+import { measure } from "./run.js";
+
+const root = document.createElement("dialog");
+root.id = "aiLab";
+root.setAttribute("aria-label", "AI 反证实验室");
+root.innerHTML =
+  '<div class="alHead"><b>ATOM　<span> / </span>　反证实验室</b><button id="alExit">回展厅　×</button></div><div class="alMain"></div>';
+document.body.append(root);
+const main = root.lastElementChild;
+const $ = (id) => root.querySelector("#al" + id);
+const online = pages === null;
+let task,
+  active,
+  log = [],
+  user = "",
+  suggestion,
+  source,
+  excerpt,
+  ask = "",
+  useCloud = true;
+const escape = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const btn = (key, text, primary = false) =>
+  '<button id="al' +
+  key +
+  '" class="' +
+  (primary ? "alGo" : "") +
+  '">' +
+  text +
+  "</button>";
+const tag = (t) => '<div class="alTag">' + t + "</div>";
+const name = (n) => (n === "watch" ? "M01 · 机械表" : "V12 · " + n + " 缸");
+function clear() {
+  active?.abort();
+  main.replaceChildren();
+  main.scrollTop = 0;
+}
+function screen(html) {
+  main.innerHTML = html;
+  main.scrollTop = 0;
+  const title = main.querySelector("h2");
+  if (title) {
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+  }
+}
+function step() {
+  active?.abort();
+  active = new AbortController();
+  return active.signal;
+}
+function questionBox(value, follow = false) {
+  return (
+    '<label for="alInput">' +
+    (follow
+      ? "你怎么解释这个结果？写下理由，再设计一项复验。"
+      : "想验证什么？可以改写问题、换缸号。") +
+    '</label><textarea id="alInput" maxlength="160" rows="2" placeholder="例如，为什么活塞还在动却没有燃烧？">' +
+    escape(value) +
+    '</textarea><div class="alActions">' +
+    btn("Plan", follow ? "按解释设计复验 →" : "生成实验方案 →", true) +
+    '</div><div class="alNote">' +
+    (online
+      ? '<label><input id="alCloud" type="checkbox" ' +
+        (useCloud ? "checked" : "") +
+        "> 在线 AI 规划</label>　只发送输入文字和上一题类型，请勿填写隐私。可取消勾选。"
+      : "离线模式 · 本地文本匹配与规则规划，不上传输入。") +
+    '</div><div id="alMsg" role="status"></div>'
+  );
+}
+function intro() {
+  clear();
+  task = null;
+  screen(
+    '<div class="alGrid"><section>' +
+      tag("01　/　提出假设") +
+      "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
+      questionBox(user || topics.both.sample) +
+      '<details><summary>已有实验码？</summary><input id="alCode" placeholder="如 slot.3.8" maxlength="12">' +
+      btn("Open", "载入方案") +
+      '</details></section><section class="alExamples">' +
+      tag("从一个争议开始") +
+      Object.entries(topics)
+        .map(
+          ([k, t], i) =>
+            '<button data-topic="' +
+            k +
+            '"><span>0' +
+            (i + 1) +
+            "　" +
+            t.title +
+            "</span>" +
+            t.sample +
+            "</button>",
+        )
+        .join("") +
+      "</section></div>",
+  );
+}
+async function propose() {
+  const input = $("Input");
+  const text = input.value.trim(),
+    cloud = $("Cloud")?.checked;
+  const msg = $("Msg");
+  if (!text) {
+    msg.textContent = "先输入一句话，或点选一个例子。";
+    return;
+  }
+  const previous = input.closest(".alReflect") ? log.at(-1)?.task.id : null;
+  useCloud = Boolean(cloud);
+  ask = "";
+  const signal = step();
+  const local = classify(text);
+  const buttons = main.querySelectorAll("button,input,textarea");
+  buttons.forEach((b) => (b.disabled = true));
+  let id = local.intent;
+  source = "本地匹配";
+  excerpt = "";
+  suggestion = null;
+  if (cloud) {
+    msg.textContent = "正在理解问题，选择要控制的变量…";
+    try {
+      const stop = AbortSignal.any([signal, AbortSignal.timeout(7000)]);
+      const res = await fetch("/api/academy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "director",
+          reason: text,
+          ...(previous ? { topic: previous } : {}),
+        }),
+        signal: stop,
+      });
+      if (res.status !== 200) throw Error();
+      const r = await res.json();
+      if (
+        stop.aborted ||
+        r.basis !== "director" ||
+        typeof r.focus !== "string" ||
+        !(Object.hasOwn(topics, r.focus) || r.focus === "unknown") ||
+        typeof r.cue !== "string" ||
+        !r.cue.trim() ||
+        !text.includes(r.cue) ||
+        !validAsk(r.focus, r.ask)
+      )
+        throw Error();
+      id = r.focus;
+      excerpt = r.cue;
+      ask = r.ask;
+      source = "在线 AI 规划";
+      if (local.intent !== id && Object.hasOwn(topics, local.intent))
+        suggestion = local.intent;
+    } catch {
+      source = "在线未返回有效方案 · 本地回退";
+    }
+  }
+  if (signal.aborted) return;
+  buttons.forEach((b) => (b.disabled = false));
+  user = text;
+  if (id === "unknown") {
+    msg.textContent =
+      source +
+      " · 暂时无法确定对照条件。请说明活塞、失火、调时或储备方面的具体问题。";
+    return;
+  }
+  if (suggestion && planFor(suggestion, text)) {
+    const a = planFor(id, text),
+      b = planFor(suggestion, text);
+    screen(
+      '<section class="alPage">' +
+        tag("两种理解　/　请确认") +
+        "<h2>你更想验证哪件事？</h2><blockquote>" +
+        escape(user) +
+        "</blockquote>" +
+        (a
+          ? btn("PickAI", "在线 AI · " + topics[id].title, true)
+          : "<p>在线方案无法满足指定缸号。</p>") +
+        btn("PickLocal", "本地匹配 · " + topics[suggestion].title) +
+        btn("Edit", "修改问题") +
+        "</section>",
+    );
+    if (a)
+      $("PickAI").onclick = () => {
+        task = a;
+        suggestion = null;
+        proposal();
+      };
+    $("PickLocal").onclick = () => {
+      task = b;
+      suggestion = null;
+      excerpt = ask = "";
+      source = "手动选择本地建议";
+      proposal();
+    };
+    return;
+  }
+  task = planFor(id, text);
+  if (!task) {
+    msg.textContent =
+      "请核对方案与缸号。可指定 1–12 缸，定位实验最多比较两个不同气缸。";
+    return;
+  }
+  proposal();
+}
+function proposal() {
+  const t = topics[task.id];
+  screen(
+    '<section class="alPage">' +
+      tag("02　/　选择对照　 · 　" + source) +
+      "<h2>" +
+      t.title +
+      "</h2>" +
+      (user ? "<blockquote>" + escape(user) + "</blockquote>" : "") +
+      (excerpt
+        ? "<p>AI 关注的原话　<b>“" + escape(excerpt) + "”</b></p>"
+        : "") +
+      (ask ? "<p><b>AI 追问</b>　" + escape(ask) + "</p>" : "") +
+      '<div class="alBand">' +
+      tag(task.targets.map(name).join("　→　")) +
+      "<h3>" +
+      t.control +
+      "</h3><p>请确认这是你想验证的问题。AI 可提出追问与对照方案，缸号取自输入或默认值，读数由本机生成。</p></div><h3>先预测一下　" +
+      t.check +
+      '</h3><div class="alActions">' +
+      btn("Yes", "是，开始验证", true) +
+      btn("No", "否，开始验证") +
+      btn("Maybe", "不确定，先观察") +
+      '</div><div class="alActions">' +
+      btn("Edit", "修改问题") +
+      (suggestion && planFor(suggestion, user)
+        ? btn("Alt", "改用本地建议 · " + topics[suggestion].title)
+        : "") +
+      (log.length ? btn("Back", "返回记录") : "") +
+      "</div></section>",
+  );
+}
+async function run(prediction) {
+  const signal = step(),
+    results = [];
+  screen(
+    '<div class="alRun"><div id="alScene"></div><aside>' +
+      tag("03　/　三维模型实测") +
+      "<h2>" +
+      topics[task.id].title +
+      '</h2><div id="alTrail"></div><div class="alBand" role="status"><h3 id="alNow"></h3><p id="alRead"></p></div>' +
+      btn("Cancel", "中止实验") +
+      "</aside></div>",
+  );
+  try {
+    for (const target of task.targets) {
+      $("Trail").innerHTML = task.targets
+        .map(
+          (n, i) =>
+            '<p class="' +
+            (i === results.length ? "alOn" : "") +
+            '">' +
+            (i < results.length ? "✓ " : "0" + (i + 1) + "　") +
+            name(n) +
+            "</p>",
+        )
+        .join("");
+      const update = (action, read) => {
+        if (!signal.aborted) {
+          $("Now").textContent = action;
+          $("Read").textContent = read;
+        }
+      };
+      update("加载 " + name(target), "正在准备三维场景…");
+      const result = await measure(target, $("Scene"), signal, update);
+      if (signal.aborted) return;
+      results.push(result);
+    }
+    log.push({ task, results, user, prediction, source, excerpt, ask });
+    review();
+  } catch (e) {
+    if (signal.aborted) return;
+    screen(
+      '<section class="alPage"><h2>这组数据不能作为证据</h2><p role="alert">' +
+        escape(e.message) +
+        "</p>" +
+        btn("Cancel", "回到方案，重新验证", true) +
+        "</section>",
+    );
+  }
+}
+function evidence(r) {
+  if (r.n) {
+    const strip = Array.from(
+      { length: 12 },
+      (_, i) =>
+        '<span class="' +
+        (i * 60 === r.missing ? "alMiss" : "") +
+        '">' +
+        (i * 60 === r.missing ? "×" : i * 60 + "°") +
+        "</span>",
+    ).join("");
+    return (
+      "<article>" +
+      tag("V12　/　" + r.n + " 缸") +
+      "<h3>" +
+      r.normalCount +
+      " → " +
+      r.count +
+      " 次做功　·　缺口 " +
+      r.missing +
+      '°</h3><div class="alPulse">' +
+      strip +
+      "</div><p>缺口前后 " +
+      r.neighbors.join("° → ") +
+      "°，间隔 " +
+      r.gap +
+      "°。" +
+      (r.missing === 0 ? " 跨越周期零点。" : "") +
+      "</p><table><thead><tr><th>销高</th><th>正常</th><th>失火</th></tr></thead><tbody>" +
+      r.angles
+        .map(
+          (a, i) =>
+            "<tr><td>" +
+            a +
+            "°</td><td>" +
+            r.normal[i].toFixed(4) +
+            "</td><td>" +
+            r.failed[i].toFixed(4) +
+            "</td></tr>",
+        )
+        .join("") +
+      "</tbody></table></article>"
+    );
+  }
+  return (
+    "<article>" +
+    tag("M01　/　松手后") +
+    "<h3>调时 +" +
+    r.minutes +
+    " 分钟　·　储备仍为 " +
+    r.reserve +
+    " 秒</h3><p>上链一圈补充 " +
+    r.added +
+    " 模拟秒。分别采集运行和软件暂停两个窗口。</p><table><thead><tr><th>状态</th><th>观测时长</th><th>余量 / 秒</th><th>释放</th><th>转角</th></tr></thead><tbody>" +
+    [r.moving, r.still]
+      .map(
+        (s, i) =>
+          "<tr><td>" +
+          (i ? "暂停" : "运行") +
+          "</td><td>" +
+          (s.wallMs / 1000).toFixed(2) +
+          " s</td><td>" +
+          s.reserveStart.toFixed(1) +
+          "→" +
+          s.reserveEnd.toFixed(1) +
+          "</td><td>" +
+          s.beats +
+          " 次</td><td>" +
+          s.angle.toFixed(1) +
+          "°</td></tr>",
+      )
+      .join("") +
+    "</tbody></table><p>暂停是软件对照，不代表真实故障。</p></article>"
+  );
+}
+const answers = ["否", "是", "尚不确定"];
+function sheet(x, i) {
+  const t = topics[x.task.id];
+  const status =
+    x.prediction === 2
+      ? "已观察"
+      : x.prediction === Number(t.correct)
+        ? "与观察一致"
+        : "出现反例";
+  return (
+    '<section class="alSheet">' +
+    tag(
+      "实验 " +
+        (i + 1) +
+        "　/　" +
+        x.source +
+        "　 · 　复验码 " +
+        encode(x.task),
+    ) +
+    "<h2>" +
+    t.title +
+    "</h2>" +
+    (x.user ? "<blockquote>" + escape(x.user) + "</blockquote>" : "") +
+    (x.ask ? "<p>AI 追问　" + escape(x.ask) + "</p>" : "") +
+    "<p>" +
+    t.check +
+    "　预测 <b>" +
+    answers[x.prediction] +
+    '</b></p><div class="alCards">' +
+    x.results.map(evidence).join("") +
+    '</div><div class="alVerdict"><b>' +
+    status +
+    "　·　" +
+    (t.correct ? "是" : "否") +
+    "</b>　" +
+    t.why +
+    "</div></section>"
+  );
+}
+function review() {
+  clear();
+  const x = log.at(-1);
+  const next = {
+    both: x.prediction === 1 ? "power" : "slot",
+    motion: "slot",
+    slot: "motion",
+    power: "dial",
+    dial: "power",
+  }[x.task.id];
+  const n = x.results[0].n;
+  const choice =
+    next === "slot"
+      ? planFor(next, n + "缸")
+      : next === "motion"
+        ? planFor(next, x.results[1].n + "缸")
+        : planFor(next, "");
+  const wrong =
+    x.prediction !== 2 && x.prediction !== Number(topics[x.task.id].correct);
+  screen(
+    '<div class="alPage alWide">' +
+      sheet(x, log.length - 1) +
+      '<div class="alActions">' +
+      btn(
+        "Transfer",
+        (wrong ? "换个条件再试" : "继续验证") +
+          " · " +
+          topics[next].title +
+          " →",
+        true,
+      ) +
+      btn("Again", "重跑本题") +
+      btn("Save", "打印 / 存 PDF") +
+      btn("New", "新问题") +
+      '</div><p class="alNote">在实验室输入复验码即可重建条件，重新采样。码中没有原话或历史读数。退出后清空。</p>' +
+      (log.length > 1
+        ? '<details id="alHistory"><summary>查看之前的 ' +
+          (log.length - 1) +
+          " 轮实验</summary>" +
+          log.slice(0, -1).map(sheet).join("") +
+          "</details>"
+        : "") +
+      '<section class="alReflect">' +
+      questionBox("", true) +
+      "</section></div>",
+  );
+  $("Transfer").onclick = () => use(choice, "根据本轮预测推荐");
+}
+function use(p, origin) {
+  task = p;
+  source = origin;
+  ask = "";
+  user = "";
+  excerpt = "";
+  suggestion = null;
+  proposal();
+}
+main.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.topic) {
+    $("Input").value = topics[b.dataset.topic].sample;
+    $("Input").focus();
+    return;
+  }
+  const id = b.id.slice(2);
+  if (id === "Open") {
+    const p = decode($("Code").value.trim());
+    if (p) use(p, "复验码");
+    else $("Msg").textContent = "实验码无效，请检查类型与缸号。";
+  }
+  if (id === "Plan") propose();
+  if (id === "Edit") intro();
+  if (id === "Alt") {
+    const alt = suggestion;
+    task = planFor(alt, user);
+    source = "手动选择本地建议";
+    suggestion = null;
+    excerpt = "";
+    proposal();
+  }
+  if (id === "Cancel") {
+    clear();
+    proposal();
+  }
+  if (id === "Back") review();
+  if (["Yes", "No", "Maybe"].includes(id)) run({ Yes: 1, No: 0, Maybe: 2 }[id]);
+  if (id === "Again") use(log.at(-1).task, "重跑实验");
+  if (id === "New") {
+    user = "";
+    intro();
+  }
+  if (id === "Save") {
+    const paper = document.createElement("div");
+    paper.id = "alPaper";
+    paper.innerHTML = log
+      .map(
+        (x, i) =>
+          "<div>" +
+          tag("ATOM　 /　 反证实验室　·　教学模拟") +
+          sheet(x, i) +
+          "<p>复验方法　打开反证实验室，输入上方复验码。各轮重新运行，不保存个人信息。</p></div>",
+      )
+      .join("");
+    root.append(paper);
+    try {
+      window.print();
+    } finally {
+      paper.remove();
+    }
+  }
+});
+function route() {
+  if (location.hash !== "#inquiry") {
+    if (root.open) {
+      clear();
+      root.close();
+      log = [];
+      user = "";
+      task = null;
+      suggestion = null;
+      excerpt = "";
+    }
+  } else if (!root.open) {
+    root.showModal();
+    intro();
+  }
+}
+$("Exit").onclick = () => {
+  location.hash = "home";
+};
+root.oncancel = (e) => {
+  e.preventDefault();
+  $("Exit").click();
+};
+window.addEventListener("hashchange", route);
+route();

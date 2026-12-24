@@ -1,0 +1,425 @@
+#gallery .stage .copy {
+  gap: 10px;
+  align-items: center;
+}
+#labStart {
+  pointer-events: auto;
+  border-radius: 32px;
+  background: #8eecdc;
+  color: #08221f;
+  border: 1px solid #b9fff4;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 11px 17px;
+  white-space: nowrap;
+  box-shadow: 0 4px 28px #5bdfc525;
+}
+#labStart:hover {
+  background: #c2fff1;
+}
+#labStart small {
+  font-weight: 500;
+}
+#labStart strong {
+  font: 900 16px Arial;
+}
+@media (max-width: 1100px), (max-height: 680px) {
+  #gallery #labStart {
+    font-size: 13px;
+    padding: 8px 12px;
+    gap: 5px;
+  }
+  #labStart small {
+    display: none;
+  }
+}
+@media (max-width: 840px) {
+  #gallery .stage #challengeStart small {
+    display: none;
+  }
+  #gallery .stage .copy {
+    gap: 6px;
+  }
+  #gallery .stage .copy #practiceCard {
+    max-width: 34vw;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-width: 620px) and (min-height: 490px) {
+  #gallery .stage .copy:has(#practiceCard:not([hidden])) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  #gallery .stage .copy #practiceCard {
+    max-width: 90%;
+    order: 3;
+  }
+}
+@media (max-width: 460px) {
+  #gallery #labStart,
+  #gallery #challengeStart {
+    font-size: 12px;
+    padding: 7px 9px;
+    gap: 4px;
+    letter-spacing: 0;
+  }
+  #labStart strong {
+    font-size: 13px;
+  }
+  #gallery #challengeStart span {
+    display: none;
+  }
+}
+#aiLab {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  border: none;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  background:
+    radial-gradient(ellipse at 24% 20%, #162b35, transparent 58%), #090f17;
+  color: #eff7fb;
+  font:
+    15px/1.65 "Microsoft YaHei",
+    sans-serif;
+  text-align: left;
+  --mint: #8decd9;
+  overflow: hidden;
+}
+#aiLab[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+#aiLab::backdrop {
+  background: #080d14;
+}
+#aiLab .alHead,
+#aiLab .alActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#aiLab .alHead {
+  padding: 10px 4vw;
+  border-bottom: 1px solid #ffffff22;
+  letter-spacing: 1px;
+}
+#aiLab .alActions {
+  justify-content: start;
+  margin: 14px 0;
+}
+#aiLab .alMain {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#aiLab .alPage,
+#aiLab .alGrid {
+  max-width: 860px;
+  margin: auto;
+  padding: clamp(20px, 5vh, 70px) 4vw;
+  box-sizing: content-box;
+}
+#aiLab .alGrid,
+#aiLab .alRun,
+#aiLab .alCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4vw;
+}
+#aiLab .alGrid {
+  max-width: 1120px;
+  align-items: center;
+  min-height: 72vh;
+}
+#aiLab .alTag,
+#aiLab .alHead span,
+#aiLab .alOn,
+#aiLab .alVerdict b {
+  color: var(--mint);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+#aiLab .alTag {
+  font-size: 13px;
+}
+#aiLab h2,
+#aiLab h3,
+#aiLab p {
+  all: revert;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+  color: inherit;
+}
+#aiLab h2 {
+  font-size: clamp(25px, 2.6vw, 42px);
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: 0;
+  margin: 12px 0;
+  outline: none;
+}
+#aiLab .alGrid h2 {
+  font-size: clamp(34px, 3.65vw, 60px);
+}
+#aiLab h3 {
+  font-size: clamp(16px, 1.25vw, 21px);
+  margin: 12px 0;
+  line-height: 1.5;
+}
+#aiLab p,
+#aiLab blockquote,
+#aiLab .alNote {
+  color: #b7c5d0;
+  line-height: 1.75;
+  margin: 9px 0 15px;
+  overflow-wrap: anywhere;
+}
+#aiLab .alNote {
+  font-size: 13px;
+}
+#aiLab blockquote {
+  border-left: 2px solid #ffb072;
+  padding-left: 14px;
+}
+#aiLab button,
+#aiLab input,
+#aiLab textarea {
+  font: inherit;
+  line-height: 1.5;
+  color: inherit;
+  display: inline-block;
+  text-align: left;
+  cursor: pointer;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #ffffff36;
+  background: #162331;
+  letter-spacing: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#aiLab button:hover {
+  border-color: var(--mint);
+  color: #fff;
+  background: #1c3c40;
+}
+#aiLab button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+#aiLab button.alGo {
+  background: var(--mint);
+  color: #082523;
+  font-weight: 700;
+}
+#aiLab button.alGo:hover {
+  background: #befff5;
+}
+#aiLab :is(textarea, input) {
+  cursor: text;
+  margin: 8px 0;
+  background: #050c14;
+}
+#aiLab input[type="checkbox"] {
+  accent-color: var(--mint);
+  cursor: pointer;
+  vertical-align: middle;
+}
+#aiLab textarea {
+  resize: vertical;
+  width: 100%;
+  min-height: 86px;
+  font-size: 16px;
+  display: block;
+}
+#aiLab :is(input, button, textarea, summary):focus-visible {
+  outline: 2px solid #ffb072;
+  outline-offset: 2px;
+}
+#aiLab summary {
+  cursor: pointer;
+  color: #bad4e3;
+}
+#aiLab #alMsg {
+  color: #ffc38f;
+}
+#aiLab .alExamples button {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #ffffff20;
+  border-radius: 0;
+  background: none;
+  padding: clamp(12px, 2.15vh, 28px) 4px;
+  font-size: clamp(15px, 1.18vw, 20px);
+}
+#aiLab .alExamples button:hover {
+  color: var(--mint);
+  background: #123039;
+}
+#aiLab .alExamples span {
+  display: block;
+  color: #a2b5c3;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+#aiLab .alBand,
+#aiLab article,
+#aiLab .alReflect {
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid #ffffff25;
+  background: #0c1723;
+  margin: 18px 0;
+}
+#aiLab .alRun {
+  grid-template-columns: 1.8fr 1fr;
+  height: 100%;
+  gap: 0;
+}
+#aiLab .alRun aside {
+  overflow: auto;
+  padding: 4vh 3vw;
+}
+#alScene {
+  min-height: 0;
+  position: relative;
+  background: radial-gradient(#22313f, #040a0f);
+}
+#alScene iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+#aiLab .alWide {
+  max-width: 1060px;
+  padding-top: 3vh;
+}
+#aiLab .alCards {
+  grid-template-columns: repeat(auto-fit, minmax(min(375px, 100%), 1fr));
+  gap: 14px;
+}
+#aiLab article {
+  margin: 0;
+  min-width: 0;
+}
+#aiLab article p {
+  font-size: 14px;
+}
+#aiLab .alPulse {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 3px;
+}
+#aiLab .alPulse span {
+  font: 12px/2 Arial;
+  background: #21504b;
+  text-align: center;
+  color: #c2fbf5;
+  border-top: 3px solid var(--mint);
+}
+#aiLab .alPulse .alMiss {
+  background: #612e23;
+  color: #ffc595;
+  border-color: #ff8848;
+}
+#aiLab table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#aiLab :is(td, th) {
+  padding: 6px 1px;
+  border-bottom: 1px solid #ffffff22;
+}
+#aiLab .alVerdict {
+  padding: 14px 16px;
+  background: #13322f;
+  margin-top: 14px;
+  border-left: 3px solid var(--mint);
+}
+#alPaper {
+  display: none;
+}
+@media (max-width: 760px) {
+  #aiLab .alGrid {
+    grid-template-columns: 1fr;
+  }
+  #aiLab .alRun {
+    grid-template-columns: 1fr;
+    grid-template-rows: 47% 53%;
+  }
+  #aiLab .alRun aside {
+    padding: 14px;
+  }
+  #aiLab .alHead {
+    font-size: 13px;
+  }
+  #aiLab button {
+    padding: 9px 11px;
+    font-size: 14px;
+  }
+  #aiLab article {
+    padding: 12px;
+  }
+  #aiLab table,
+  #aiLab .alPulse span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 440px) {
+  #aiLab .alPulse {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  #aiLab .alGrid h2 br {
+    display: none;
+  }
+  #aiLab .alGrid h2 {
+    font-size: 26px;
+  }
+}
+@media print {
+  html:has(#alPaper),
+  body:has(#alPaper),
+  #aiLab:has(#alPaper),
+  #aiLab #alPaper {
+    display: block !important;
+    background: white !important;
+    color: #16202c !important;
+    overflow: visible !important;
+    height: auto !important;
+    position: static !important;
+    width: auto !important;
+    margin: 0 !important;
+    max-height: none !important;
+    padding: 0 !important;
+  }
+  body:has(#alPaper) > :not(#aiLab),
+  #aiLab:has(#alPaper) > :not(#alPaper) {
+    display: none !important;
+  }
+  #aiLab #alPaper * {
+    color: #16202c !important;
+    background: white !important;
+    border-color: #a7b9be !important;
+  }
+  #aiLab #alPaper .alCards {
+    display: block;
+  }
+  #aiLab #alPaper article {
+    margin: 12px 0;
+  }
+  #alPaper > div + div {
+    break-before: page;
+  }
+}
