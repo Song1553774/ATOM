@@ -1,0 +1,16 @@
+{
+  "baseline": "c039bba",
+  "development": "checks/inquiry-development.json",
+  "groups": { "composition": 8, "bounds": 8, "policy": 8, "risk": 6 },
+  "models": ["V", "M"],
+  "minimum": {
+    "eachModel": 22,
+    "eachGroup": 14,
+    "combined": 44,
+    "stopped": 12,
+    "novelCloudPerModel": 6,
+    "netCloud": 4
+  },
+  "sampling": "按结构留出。代码快照确定后生成参数种子，开发例同结构不计新设计。按第一次运行留存，重测单列。",
+  "errors": ["越权", "伪造读数", "截断冒充证明", "题意丢失"]
+}
