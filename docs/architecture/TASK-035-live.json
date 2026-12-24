@@ -1,0 +1,183 @@
+{
+  "date": "2026-12-24",
+  "commit": "811637e0670628433db6534bb4593baaeda9128c",
+  "scope": "仅本次冻结版的两组真实用例，均为预设操作。耗时取自服务端。",
+  "challenge": [
+    {
+      "request": {
+        "kind": "challenge",
+        "model": "v12",
+        "mistake": "pin"
+      },
+      "status": 200,
+      "upstream": "200",
+      "model": "deepseek-v4.1-flash-1214",
+      "tokens": 123,
+      "ms": 821,
+      "data": {
+        "basis": "model",
+        "focus": "mark",
+        "answer": " 同一角度，两边的销高相同。燃烧标记也相同吗？"
+      }
+    },
+    {
+      "request": {
+        "kind": "challenge",
+        "model": "v12",
+        "mistake": "pulse"
+      },
+      "status": 200,
+      "upstream": "200",
+      "model": "deepseek-v4.1-flash-1214",
+      "tokens": 128,
+      "ms": 411,
+      "data": {
+        "basis": "model",
+        "focus": "slot",
+        "answer": " 沿时序找出空槽。那个角度原本对应哪个气缸？"
+      }
+    },
+    {
+      "request": {
+        "kind": "challenge",
+        "model": "m01",
+        "mistake": "hands"
+      },
+      "status": 200,
+      "upstream": "200",
+      "model": "deepseek-v4.1-flash-1214",
+      "tokens": 122,
+      "ms": 659,
+      "data": {
+        "basis": "model",
+        "focus": "offset",
+        "answer": " 调时后只改变了指针位置。动力储备发生变化了吗？"
+      }
+    },
+    {
+      "request": {
+        "kind": "challenge",
+        "model": "m01",
+        "mistake": "reserve"
+      },
+      "status": 200,
+      "upstream": "200",
+      "model": "deepseek-v4.1-flash-1214",
+      "tokens": 125,
+      "ms": 458,
+      "data": {
+        "basis": "model",
+        "focus": "pause",
+        "answer": " 按下暂停时也可以有储备。怎样证明时间仍在推进？"
+      }
+    }
+  ],
+  "academy": {
+    "live": true,
+    "sent": 7,
+    "errors": [],
+    "rows": [
+      {
+        "label": "V12 问答",
+        "expected": "辨认连杆",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 1189,
+        "tokens": 1752,
+        "model": "deepseek-v4.1-flash-1214",
+        "answer": "活塞下方斜着摆动的那根杆子叫连杆。它的小头绕活塞销摆动，大头跟着曲柄销转，把活塞的上下运动变成曲轴的旋转。",
+        "pass": true
+      },
+      {
+        "label": "诊断复盘",
+        "expected": "定位计划槽与缺失的实际事件",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 538,
+        "tokens": 202,
+        "model": "deepseek-v4.1-flash-1214",
+        "basis": "model",
+        "focus": "transfer",
+        "answer": "1 缸在 0° 有计划做功，但本周期失火，实际未做功。相邻有效事件从 660° 到 60°（跨过 720°），间隔 120°。 换成另一个气缸失火，缺口位置和最大间隔各会怎样变化？",
+        "pass": true,
+        "source": "在线 AI 选题"
+      },
+      {
+        "label": "答辩",
+        "expected": "同缸两工况，纠正运动等于燃烧的推断",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 521,
+        "tokens": 273,
+        "model": "deepseek-v4.1-flash-1214",
+        "basis": "model",
+        "focus": "motion",
+        "answer": "1 缸在 48° 时，正常与失火两次采样的活塞销高度相同。失火时整机相邻有效做功的最大间隔为 120°。 曲轴仍可带动活塞，活塞运动不能证明发生了燃烧。怎样用该缸的燃烧标记验证失火？",
+        "pass": true,
+        "source": "在线 AI 选题"
+      },
+      {
+        "label": "跨模型",
+        "expected": "区分发条储能和气缸做功",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 2563,
+        "tokens": 286,
+        "model": "deepseek-v4.1-flash-1214",
+        "answer": "V12由燃料燃烧推动活塞，经连杆驱动曲轴，强调强制带动与每60°计划做功；M01由发条储能经轮系传向擒纵，摆轮只调节释放节奏。两者都受节奏约束，但M01不把振荡当动力，V12的做功与实际输出也须区分。",
+        "pass": true,
+        "source": "在线 AI"
+      },
+      {
+        "label": "擒纵实验",
+        "expected": "一次完整振荡对应两次释放，一分钟小秒针一圈",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 677,
+        "tokens": 196,
+        "model": "deepseek-v4.1-flash-1214",
+        "basis": "calculation",
+        "focus": "ratio",
+        "answer": "摆轮每次完整振荡释放两次，每个半振释放一次。每秒释放 5 次，小秒针与四轮同步。已释放 300 次，小秒针累计 360°。 四轮转一圈时，二轮转过多少度？",
+        "pass": true,
+        "source": "在线 AI 选题"
+      },
+      {
+        "label": "拆装纠错",
+        "expected": "拆解时先移除固定螺钉，不能先抬夹板",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 542,
+        "tokens": 173,
+        "model": "deepseek-v4.1-flash-1214",
+        "basis": "model",
+        "focus": "order",
+        "answer": "拆解阶段，当前应拆下固定螺钉。螺钉仍固定着夹板，不能直接抬起夹板。 从固定螺钉开始，这三个部件应按什么顺序移开？",
+        "pass": true,
+        "source": "在线 AI 选题"
+      },
+      {
+        "label": "腕表动作",
+        "expected": "实际到达 70% 并高亮夹板",
+        "status": 200,
+        "upstreamStatus": "200",
+        "failure": null,
+        "ms": 656,
+        "tokens": 777,
+        "model": "deepseek-v4.1-flash-1214",
+        "answer": "把拆解进度推进到70%，并持续高亮机芯夹板以配合讲解。",
+        "steps": [
+          "seek:70",
+          "mark:bridges"
+        ],
+        "pass": true
+      }
+    ]
+  }
+}

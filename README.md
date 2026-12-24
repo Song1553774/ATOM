@@ -1,18 +1,36 @@
 # ATOM · 万物解构 | V12 与 M01
 
+**活塞还在动，就一定燃烧了吗？** 在虚拟实验中比较同角度下正常与失火的气缸，再用机械表区分调时、储能与自主走时。适合机械原理入门课的演示和自主练习。
+
+## 10 分钟内从源码打开
+
+使用 Node.js 24、npm 和支持 WebGL 2 的 Edge 或 Chrome。安装依赖时需要网络或完整 npm 缓存。在仓库根目录执行以下两条命令。
+
+```sh
+npm ci
+npm run build
+```
+
+双击 **`dist/ATOM.html`**。可跳过片头，点击展厅下方“活塞还在动，就一定燃烧了吗？”开始约 3 分钟的双模型挑战。若已取得这份离线文件，可直接打开，不需要 Node、账号或模型密钥。源码模板 `index.html` 不能直接运行。
+
+可选服务版用 `npm run assistant`，访问 [本机展厅](http://127.0.0.1:4173/atom#home)。启用在线功能前阅读[配置与数据边界](#9-可选在线配置)，可复制 [配置模板](config.example.env) 为本机 `.env`。若 4173 已被占用，可在 PowerShell 先运行 `$env:ATOM_PORT='4186'` 并改用 4186。
+
+[复现实测与排障](docs/competition/REPRODUCTION.md) · [三条协同开发记录索引](docs/competition/PROMPT_CHAINS.md) · [教学模型边界](#10-模型简化与局限)
+
 ## 统一入口
 
 ### 三分钟双模型探究挑战
 
-打开 `dist/ATOM.html`，在展厅下方选「双模型探究挑战」，或在启动服务后进入[本机挑战](http://127.0.0.1:4173/atom#challenge)。这是独立的匿名体验，无需登录。直接打开 V12 或 M01 单机页仍可使用原有课堂。
+打开 `dist/ATOM.html`，在展厅下方点燃烧问题进入「双模型探究挑战」，或在启动服务后进入[本机挑战](http://127.0.0.1:4173/atom#challenge)。这是独立的匿名体验，无需登录。直接打开 V12 或 M01 单机页仍可使用原有课堂。
 
 1. 先判断活塞运动能否证明燃烧。依次比较 7 缸正常和失火在 90°、150° 的位置，选择能定位失火缸的证据。加试可改为 1 缸，观察跨零间隔。
 2. 进入 M01，耗尽动力后把分针拨快 15 分钟。可拖动滑块再点「应用手动调时」，或直接拨到目标值。推回表冠上链一圈，观察松手后的走时。暂停加试验证有储备时也可能停表。每圈 60 秒为教学模拟值。
-3. 复盘中可查看两题首次判断、读数、提示和重试次数，选择下一步验证方法，复制记录或重做。退出和刷新后本轮记录清空，需留存请先复制。
+3. 点击「开始独立判断」。选择一组松手后的实测数据和一条依据。两组均有动力储备，顺序在每轮采样后确定。若页面切到后台、数据不完整或储备耗尽，可补测或跳过。软件暂停用作对照，不能据此诊断真实故障。
+4. 复盘同时保留首答和复答，区分提示与暂停加试。展开详细读数，复制记录或打印为 PDF。重做腕表题会重采两组数据。退出或刷新后清空本轮记录，挑战不写入个人档案和报告历史。
 
-离线原理提示与判定不联网。服务版在证据选错后可主动点「在线 AI · 换个角度提示」，只发送任务类型、模型编号和错误类别。由模型从允许的提示中选题。服务不可用或 4 秒超时保留本地提示。挑战不写个人学习档案。
+离线原理提示与判定不联网。服务版在证据选错后可主动点「在线 AI · 换个角度提示」，只发送任务类型、模型编号和错误类别。由模型从允许的提示中选题。点「回看对应证据」可复查同角销高、时序空槽、调时前后储备或松手后的释放次数。服务不可用或 4 秒超时保留本地提示，可点「重试在线提示」，或直接继续。系统不会自动重发。挑战不写个人学习档案。
 
-本地回归用 `npm run challenge:check`、`node challenge/journey.check.js --mobile`、`node challenge/journey.check.js --correct`、`node challenge/home.check.js` 与 `node challenge/fallback.check.js`。有当次授权时用 `node challenge/journey.check.js --live` 启动隔离服务并检查四种误区，最多四次模型请求。详见[实测](docs/handoff/TASK-034.md)与[彩排清单](docs/competition/P2_REHEARSAL.md)。
+本地回归用 `npm run challenge:check`、`node challenge/journey.check.js --mobile`、`node challenge/journey.check.js --correct`、`node challenge/home.check.js` 与 `node challenge/fallback.check.js`。有当次授权时用 `node challenge/journey.check.js --live` 启动隔离服务并检查四种误区，最多四次模型请求。详见[本版交付与实测](docs/handoff/TASK-035.md)与[彩排清单](docs/competition/P2_REHEARSAL.md)。
 
 ### 查看历史报告和对比实验
 
@@ -100,7 +118,7 @@ R4 逐帧审查可打开 `dist/ATOM-Review.html`。左右方向键逐帧查看�
 
 展厅沿用片头的三维机位、材质与反射。详情页右上角的型号可双向切换，首轮每个方向各播放约 2.6 秒，再次约 1.2 秒。点击「跳过转场」或按 Esc 可立即抵达目标。详情页用「返回展厅」或 Esc 回到双模型选择。系统开启减少动态效果时直接切换。可通过 `#show-v12` 和 `#show-m01` 直达详情。
 
-首页可全屏。点击模型进入，左上角「模型库」返回首页，旁边的型号用于直接切换。切换或离开会卸载当前场景，未导出的实验记录、对话和拆装进度会重置。需要保留 V12 实验结果时，请先导出。可直接打开 [V12](http://127.0.0.1:4173/atom#v12) 或 [M01](http://127.0.0.1:4173/atom#m01)。
+首页可全屏。点击模型进入，左上角「模型库」返回首页，旁边的型号用于直接切换。切换或离开会卸载当前场景，实时读数、对话和拆装进度会重置。已自动保存的单机实验可从「实验报告」查阅。匿名挑战退出即清空，请事先复制或打印。可直接打开 [V12](http://127.0.0.1:4173/atom#v12) 或 [M01](http://127.0.0.1:4173/atom#m01)。
 
 `npm run gallery:check` 验证断网单文件。有本地服务时运行 `node gallery-check.js --server` 检查同源网页，两项均无需向模型服务发请求。运行 `node gallery-motion.check.js` 检查双向动画、返回、跳过、实验及演示入口。若模型形态变化，用 Edge 和带 libx264 的 FFmpeg 执行 `npm run gallery:render` 重新生成两张 4K WebP 与两段 1080p MP4，再执行构建。以下独立展示入口仍可用。
 
@@ -134,29 +152,21 @@ ATOM 的做法是把这三件事变成可操作对象：**可以停、可以换�
 | 单缸失火实验（只取消燃烧，保留机构运动） | 已实现，离线可运行 |
 | 同缸正常/失火并排对照、整机十二缸燃烧可视化 | 已实现，离线可运行 |
 | V12 与 M01 网页实验报告、PDF 和 CSV | 本机留存、查看和对比，同类报告可请求 AI 分析，离线可查看计算结果 |
-| 普通 AI 助手（自然语言 → 受限指令 → 三维演示） | 离线规则已实现；真实模型路径有代码、**未验收** |
+| 普通 AI 助手（自然语言 → 受限指令 → 三维演示） | 支持离线规则。在线实测范围见[评估记录](docs/architecture/AI_EVALUATION.md) |
 | 零件问题推荐（按零件、本缸相位、拆解工序变化） | 已实现，本地题库 |
 | 实验导师（预测 → 设计 → 观察 → 分析 → 验证 → 复盘） | 离线规则与 v2 教学决策协议已实现；**假上游已验证，历史真实接入有记录，新版教学效果待验**，默认关闭 |
 
-**没有做的事**：真实燃烧/缸压/扭矩/转速求解、碰撞与流体仿真、多人协作、账号系统。
+**没有做的事**：真实燃烧/缸压/扭矩/转速求解、碰撞与流体仿真、多人协作、跨设备账号同步。服务版支持本机账号。
 
-## 3. 10 分钟快速复现
+## 3. 快速验证
 
-```powershell
-npm ci          # 按 package-lock.json 安装，不新增依赖
-npm test        # 47 项 Node 单元测试，约 1–2 秒
-npm run build   # 生成 dist/ATOM-V12.html（约 4.17 MB 单文件）
-npm run check   # 可选：Edge 离线验收，需本机安装 Microsoft Edge
-```
+在文首构建完成后执行 `npm test`。有本机 Edge 时执行 `npm run challenge:check` 跑通两个模型，再用 `node challenge/material.check.js` 检查腕表上链画面。没有 Edge 时可用 Chrome 手动操作。单机页是 `dist/ATOM-V12.html` 和 `dist/ATOM-M01.html`，双模型挑战使用 `dist/ATOM.html`。
 
-任选其一运行产品：
+## 4. 双模型演示与 V12 专项
 
-- **只有构建产物**：双击 `dist/ATOM-V12.html`（需 Edge / Chrome 且支持 WebGL 2），无网络、无密钥。
-- **从源码构建**：先 `npm run build`，再双击产物。`index.html` 是模板，直接打开它不会工作。
+国赛主线建议先演示 V12 同角失火，再演示 M01 调时与上链，完成独立判断后查看复盘。开发对话、原始约束和提交差异单独展示。分镜见[七分钟彩排](docs/competition/P2_REHEARSAL.md)。
 
-完整的环境要求、逐条命令、耗时实测与常见失败原因见 [docs/competition/REPRODUCTION.md](docs/competition/REPRODUCTION.md)。
-
-## 4. 推荐演示流程（约 6 分钟）
+### V12 单独演示（约 6 分钟）
 
 1. **整机**：拖动旋转、滚轮缩放，右侧环绕按钮自动旋转。点缸号追踪进气口。
 2. **剖视**：点击剖视，等外部组件分批移开后暂停。切回整机会沿原路径回装，切到拆解会先归位再开始 16 步演示。观察气缸时，选 01 缸拖到 0°。点单步进入下一缸做功起点；橙=做功、紫=排气、青=进气、蓝=压缩。
@@ -168,29 +178,19 @@ npm run check   # 可选：Edge 离线验收，需本机安装 Microsoft Edge
 
 ## 5. AI 在开发过程中的作用
 
-这个项目由人 + 两个 AI 角色协作完成，分工是明确的：
-
-| 角色 | 负责 | 不负责 |
-| --- | --- | --- |
-| 用户（产品负责人 / 参赛选手） | 需求、否决、验收判断、比赛材料 | 逐行编码 |
-| Codex（总指挥） | 方向、架构契约、任务拆分、验收结论 | 大批量编码 |
-| DeepSeek（执行智能体） | 代码、测试、文档、提交、交接报告 | 改变产品方向 |
-
-人工主导体现在可核查的地方：需求边界（不做真实燃烧求解）、技术栈冻结（不迁移框架）、验收标准（只认真实测试输出）、返工（验收不过就重做）。协作规则与任务/交接流程写在 [`docs/agents/`](docs/agents/EXECUTOR.md) 与 [`docs/tasks/`](docs/tasks/BOARD.md)。
-
-**关于原始对话**：本仓库不含完整的 AI 对话导出。评委要求的「至少 3 个核心功能迭代的 Prompt 链」需由用户提供原始记录，收集清单见 [docs/competition/ARCHIVE_CHECKLIST.md](docs/competition/ARCHIVE_CHECKLIST.md)。Git 历史可以证明代码怎么变，但**不能**替代对话内容。
+选手确定学习问题与设计取舍，根据可运行结果要求返工。AI 编程工具参与机械建模、交互、测试和文档。各阶段分工以原始记录及 Git 历史为准。三组开发记录包含 V12 建模与镜头、可逆拆装、失火与自适应引导。[对照索引](docs/competition/PROMPT_CHAINS.md)可定位原始编号、对应改动和测试。逐条导出作为独立过程附件，未把私密会话放入源码。
 
 ## 6. AI 在产品中的作用与实际边界
 
-产品里有两个**互不相同**的 AI 能力，容易被混为一谈：
+以下比较 V12 普通助手和实验导师。双模型挑战单独使用四类误判的受限选题。报告解读和学习记忆的数据范围见前文。
 
 | | 普通助手 | 实验导师 |
 | --- | --- | --- |
 | 输入 | 自然语言提问、推荐问题、点选零件 | 教学阶段的回答与选择 |
 | 模型输出 | 教学回答 + 可选受限动作 | v2 教学设计：目标、学生假设、观察顺序、教学动作、追问方向、缸号 |
-| 谁保证事实 | 本地 `engine.js` / `experiment.js` 计算读数 | 同左，模型不接触读数，也不能指定命令 |
+| 谁保证事实 | 本地 `engine.js` / `experiment.js` 计算读数 | 同左，模型可见受限摘要，不能改写读数或指定任意命令 |
 | 离线时 | 本地规则 + 本地题库 | 本地规则生成同结构设计 |
-| 真实模型 | 服务端代码存在，**未验收** | [历史真实联调](docs/architecture/AI_EVALUATION.md)有接入记录，**新版教学效果待验**，默认关闭 |
+| 真实模型 | 已联调指定场景，见右侧记录 | [历史真实联调](docs/architecture/AI_EVALUATION.md)有接入记录，**新版教学效果待验**，默认关闭 |
 
 三条硬边界：
 
@@ -271,7 +271,7 @@ engine.js ── 运动学事实源（点火顺序、相位、销高、气门升
    └─ commands.js ── 动作白名单
          └─ tutor.js / assistant.js ── 本地课程与联网助手
 app.js ── 唯一接线层：渲染循环、相机、模式切换、面板挂载
-build.js ── esbuild 打包为单文件 dist/ATOM-V12.html
+build.js ── esbuild 打包单机页面并生成统一入口 dist/ATOM.html
 ```
 
 | 想改什么 | 从这里开始 |
@@ -290,7 +290,7 @@ build.js ── esbuild 打包为单文件 dist/ATOM-V12.html
 
 | 命令 | 覆盖 | 依赖 |
 | --- | --- | --- |
-| `npm test` | 运动学、拆装、失火、教学决策（v1 + v2）、相邻事件、判分、服务端适配、指令白名单（47 项） | 无 |
+| `npm test` | 运动学、拆装、失火、教学决策（v1 + v2）、相邻事件、判分、服务端适配、指令白名单、双模型挑战、腕表与报告 | 无 |
 | `npm run build` | 单文件打包 | esbuild |
 | `npm run check` | 页面加载、十二缸切换、单步、视角、分层、控制台错误、截图 | Edge |
 | `node lab.check.js` | 实验入口、失火/恢复、慢放回绕、缺口定位、对照、移动视口 | Edge + 构建产物 |
@@ -299,7 +299,7 @@ build.js ── esbuild 打包为单文件 dist/ATOM-V12.html
 | `node questions.check.js` | 推荐题随相位/零件变化、草稿保留、移动布局、演示中止 | Edge + 构建产物 |
 | `npm run bench` | 开场/整机/剖视/微距帧率与像素回读 | Edge |
 
-浏览器类检查都先生成 `dist/ATOM-V12.html`，截图写入 `dist/`（已被 Git 忽略）。
+浏览器类检查前先运行 `npm run build` 生成统一入口和单机页，截图写入 `dist/`（已被 Git 忽略）。
 
 ## 9. 可选在线配置
 
@@ -360,6 +360,10 @@ ATOM_LESSON_ONLINE=1
 
 | 项目 | 用途 | 许可 |
 | --- | --- | --- |
+| better-auth 1.7.31、undici 7.30.2 | 本机账号与模型请求 | MIT |
+| uPlot 1.6.32 | 实验曲线 | MIT |
+| idb-keyval 6.3.0 | 浏览器本机报告历史 | Apache-2.0 |
+| 展厅片头与转场 | 项目模型渲染，原片头音效来自 Sound | [制作与来源](docs/handoff/TASK-028.md) |
 | three.js 0.180.0 | 三维渲染 | MIT，构建时内联许可 |
 | OrbitControls、RoomEnvironment、RoundedBoxGeometry | 相机、环境、圆角几何 | 随 three.js，MIT |
 | esbuild 0.25.12 | 打包 | MIT（仅开发期） |
@@ -456,7 +460,7 @@ npm run build
 | 复现指南 | [docs/competition/REPRODUCTION.md](docs/competition/REPRODUCTION.md) |
 | 评分标准与项目映射 | [docs/competition/SCORING.md](docs/competition/SCORING.md) |
 | 开发证据与提交索引 | [docs/competition/EVIDENCE.md](docs/competition/EVIDENCE.md) |
-| 待补原始对话清单 | [docs/competition/ARCHIVE_CHECKLIST.md](docs/competition/ARCHIVE_CHECKLIST.md) |
+| 原始对话收集与复核清单 | [docs/competition/ARCHIVE_CHECKLIST.md](docs/competition/ARCHIVE_CHECKLIST.md) |
 | 交付清单 | [docs/competition/DELIVERY.md](docs/competition/DELIVERY.md) |
 | 任务看板与交接报告 | [docs/tasks/BOARD.md](docs/tasks/BOARD.md)、[docs/handoff/](docs/handoff/README.md) |
 
