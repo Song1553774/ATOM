@@ -174,6 +174,8 @@ export function readForm(original) {
     );
     q.test = by("Test").value;
     q.op = by("Op").value;
+    if (q.same.includes(q.test))
+      throw Error("待验证的读数不能同时作为相等前提，请取消对应的勾选。");
   }
   return assertQuestion(q);
 }

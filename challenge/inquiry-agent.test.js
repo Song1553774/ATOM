@@ -1,5 +1,84 @@
 import test from "node:test";
 
+test("control, hypothesis and displacement stay separate in spoken questions", async () => {
+  const base = {
+    ...presets.phase(),
+    cylinder: 6,
+    same: [],
+    test: "pin",
+    b: [["fail", 1]],
+  };
+  const question = "第六缸只改点火开关，活塞销的位置会变么？";
+  const circular = { ...base, same: ["pin"] };
+  assert.equal(validateProposal(question, circular).ok, false);
+  assert.equal(validateProposal(question, base).ok, true);
+  assert.equal(
+    validateProposal(question, {
+      ...base,
+      b: [
+        ["advance", 45],
+        ["fail", 1],
+      ],
+    }).ok,
+    false,
+  );
+  const prompt =
+    "曲轴再转半圈，第八缸的排气门开度是否和刚才一样，能扫完整周期吗？";
+  const q = { ...base, cylinder: 8, test: "exhaust", b: [["advance", 180]] };
+  assert.equal(validateProposal(prompt, q).ok, true);
+  for (const bad of [
+    { test: "intake" },
+    { b: [["advance", 360]] },
+    { same: ["pin"] },
+  ])
+    assert.equal(validateProposal(prompt, { ...q, ...bad }).ok, false);
+  const msg = "活塞在同一个高度就代表进气门开度也相同吗？";
+  assert.ok(
+    !validateProposal(msg, {
+      ...presets.phase(),
+      test: "intake",
+      same: ["pin"],
+      b: [],
+    }).ok,
+  );
+  assert.deepEqual((await planInquiry(prompt)).plan, q);
+  assert.equal(
+    validateProposal(msg, { ...presets.phase(), test: "intake", same: [] }).ok,
+    false,
+  );
+});
+test("respect fixed window, replay prohibition, unknown initial conditions and unsupported signals", async () => {
+  const q = {
+    ...presets.slots(),
+    sensor: "window",
+    width: 3,
+    budget: 2,
+    points: [0],
+  };
+  const s = "只能看从0度开始的连续3个做功槽的缺口，2次内找到失火缸";
+  assert.ok(validateProposal(s, q).ok);
+  for (const change of [
+    { points: [] },
+    { width: 4 },
+    { sensor: "slot", width: 1 },
+  ])
+    assert.ok(!validateProposal(s, { ...q, ...change }).ok);
+  assert.equal(
+    validateProposal("空表上了1至4圈，不许倒回，2次看走停", presets.clock()).ok,
+    false,
+  );
+  for (const msg of [
+    "油气混合比例是多少",
+    "没告诉你起点，先问我",
+    "手表的真实走时误差",
+  ]) {
+    const r = await planInquiry(msg, async () => {
+      throw Error("guard");
+    });
+    assert.equal(r.source, "guard");
+  }
+});
+
 test("a long exact citation can be shortened only after validating its entire source", async () => {
   const input =
     "从同一状态出发，".repeat(12) + "请判断两次观察能否保证区分上链圈数";
