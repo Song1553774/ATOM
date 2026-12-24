@@ -41,6 +41,7 @@
 | TASK-034 | 双模型探究挑战与赛前验证 | P2 | Codex | REVIEW | 59f9be1 | challenge、展厅、实验与导师服务 | [任务书](review/TASK-034.md) · [验收](../handoff/TASK-034.md) |
 | TASK-036 | 上传评审与 AI 反证实验室 | P0 | Codex | REVIEW | a9758b3 | 双模型、规划服务、匿名复核 | [任务书](review/TASK-036.md) · [交接](../handoff/TASK-036.md) |
 | TASK-037 | 双模型盲测与独立复验 | P0 | Codex | REVIEW | cd7dc4b | AI 实验室、模型服务、教师复核、重建脚本 | [任务书](review/TASK-037.md) · [交接](../handoff/TASK-037.md) |
+| TASK-038 | 双机自主实验、反例与教师精准复练 | P0 | Codex | REVIEW | 6b95d65 | challenge、assistant-server、scripts、checks | [任务书](review/TASK-038.md) · [交接](../handoff/TASK-038.md) |
 | TASK-035 | 国赛双模型开发验收 | P0 | Codex | REVIEW | 2f6d728 | 腕表材质、挑战、回归与交件说明 | [任务书](review/TASK-035.md) · [交接](../handoff/TASK-035.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
