@@ -1,0 +1,92 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  classify,
+  planFor,
+  guideFor,
+  topics,
+  decode,
+  encode,
+  accept,
+} from "./director.js";
+import { collect, collectWatch } from "./fixtures.js";
+const cases = {
+  motion: [
+    "第十二缸活塞还在动怎么会失火",
+    "曲轴带动往复就能说明燃烧了吗",
+    "五缸熄火时连杆会停吗",
+  ],
+  slot: [
+    "只知道整机做功11次，能定位吗",
+    "比较3缸与8缸失火时的缺口",
+    "为什么第1缸失火会跨零",
+  ],
+  dial: [
+    "停表后拨快分针还能自己走吗",
+    "只调时间能给表补充能量吗",
+    "调时和上链有何分别",
+  ],
+  power: [
+    "发条有动力就代表小秒针在走吗",
+    "有储备却暂停了会怎样",
+    "松开表冠以后如何确认在走时",
+  ],
+  both: [
+    "活塞和指针都在动，就是有动力吗",
+    "对比发动机和手表的动力来源",
+    "机械表和气缸的运动能说明什么",
+  ],
+  unknown: [
+    "今天会下雨吗",
+    "写一首诗",
+    "火星有水吗",
+    "constructor",
+    "怎么换轮胎",
+    "发动机多少钱",
+    "如何修理机械表",
+  ],
+};
+for (const [id, qs] of Object.entries(cases))
+  test("offline intent " + id, () => {
+    for (const q of qs) assert.equal(classify(q).intent, id, q);
+  });
+test("targets come from text, including Chinese numerals, invalid identifiers require correction", () => {
+  assert.deepEqual(planFor("slot", "对比第十二缸和第六缸").targets, [12, 6]);
+  assert.deepEqual(planFor("slot", "比较3缸与8缸失火").targets, [3, 8]);
+  assert.deepEqual(planFor("motion", "测试1号缸").targets, [1]);
+  for (const q of ["13缸", "第零缸", "0号气缸", "-3缸", "1缸、2缸、3缸"])
+    assert.equal(planFor("motion", q), null, q);
+  assert.equal(planFor("slot", "1缸和1缸"), null);
+  assert.equal(planFor("motion", "3缸和8缸"), null);
+  assert.equal(planFor("toString", ""), null);
+});
+test("recipes round trip without text or untrusted actions", () => {
+  for (const id of Object.keys(topics)) {
+    const p = planFor(id, "");
+    assert.deepEqual(decode(encode(p)), p);
+  }
+  for (const bad of [
+    "slot.3.3",
+    "power.3",
+    "motion.0",
+    "constructor",
+    "motion.3.9",
+    "motion.13",
+    "slot.1.7.foo",
+    "slot.1e0.7",
+  ])
+    assert.equal(decode(bad), null);
+});
+test("request must be a short anonymous question", () => {
+  for (const x of ["", null, [], "x".repeat(161), "  "])
+    assert.equal(guideFor(x), null);
+  assert.equal(guideFor("比较销高").basis, "director");
+});
+test("mismatched V12 evidence cannot be used in a case", () => {
+  let shots = collect(7);
+  assert.equal(accept(7, shots).missing, 60);
+  assert.throws(() => accept(1, shots));
+  shots[2].pin += 1;
+  assert.throws(() => accept(7, shots));
+  assert.throws(() => accept("watch", collectWatch()));
+});
