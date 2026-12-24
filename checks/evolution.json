@@ -49,46 +49,44 @@
     "expect": "同一初判换理由，应选择时序、燃烧标记、续航或储备。",
     "actual": "离线重算引文与观测区分能力。实网须另行授权和评测。"
   },
-  [
-    {
-      "id": "REQUEST-BOUNDARY",
-      "source": "6b95d65 的九个复现问题，修复前锁定于 checks/judge-intent.json。",
-      "before": "把3缸和8缸失火后的排气温度转成了时序对照，上链一圈能走多久被转成动力观察。",
-      "change": "先确认目标与控制条件，未知储备询问，明确从空储备出发才计算时长。",
-      "commits": ["449e951", "b9d06c1"],
-      "check": "boundary",
-      "expect": "无法建模则停止。已知条件的复验码应保持原值。",
-      "actual": "九题复核和十二条新增问法由 evaluate-claims.mjs 计数。"
-    },
-    {
-      "id": "ONE-READING",
-      "source": "上一版盲测允许反复补测。首次未实现接口的失败见第二轮验收记录 red2。",
-      "before": "未用提示与独立设计混在一起，猜中工况不能证明会设计实验。",
-      "change": "锁定一个探测位置和双预测，只有有效测点、正确预测、推断且无提示才计独立成功。",
-      "commits": ["3e3b4e0"],
-      "check": "measurement",
-      "expect": "枚举66对缸和两组时钟观察窗口，复核猜中、保留判断与提示。",
-      "actual": "规则单测与双机浏览器路径分开核对。"
-    },
-    {
-      "id": "CLAIM-REPLAY",
-      "source": "checks/claim-pairs.json 与首轮实网评测，原始失败见审批包 judge-before.json。",
-      "before": "首轮模型把三条明确关系标为未知，方向题仅五条正确。",
-      "change": "分开识别主张和否定，再用本机读数和对照检验，丢弃无法校验的引用。",
-      "commits": ["449e951", "efff3ba", "c7bec0a"],
-      "check": "claim",
-      "expect": "同一句解释换观察结果，应改变相应反馈。主张与否定应区分。",
-      "actual": "本地运行成对用例与模拟协议。在线评测另行授权，修复重测不能称为新盲测。"
-    },
-    {
-      "id": "FIRST-RETEST",
-      "source": "旧版仅有 train.V、train.M。单测先行日志 red4 保存缺失接口。",
-      "before": "只按机器发题，同模型的不同错误没有不同任务，无法追溯首次复练。",
-      "change": "四类练习，按本地原轮和连续序号配对，冲突与无法配对分列。",
-      "commits": ["e829f4f"],
-      "check": "practice",
-      "expect": "旧文件不升级，重复、缺失和跨题错配不得提高首次通过数。",
-      "actual": "同一批文件可用页面和 verify.js 复核。"
-    }
-  ]
+  {
+    "id": "REQUEST-BOUNDARY",
+    "source": "6b95d65 的九个复现问题，修复前锁定于 checks/judge-intent.json。",
+    "before": "把3缸和8缸失火后的排气温度转成了时序对照，上链一圈能走多久被转成动力观察。",
+    "change": "先确认目标与控制条件，未知储备询问，明确从空储备出发才计算时长。",
+    "commits": ["449e951", "b9d06c1"],
+    "check": "boundary",
+    "expect": "无法建模则停止。已知条件的复验码应保持原值。",
+    "actual": "九题复核和十二条新增问法由 evaluate-claims.mjs 计数。"
+  },
+  {
+    "id": "ONE-READING",
+    "source": "上一版盲测允许反复补测。首次未实现接口的失败见第二轮验收记录 red2。",
+    "before": "未用提示与独立设计混在一起，猜中工况不能证明会设计实验。",
+    "change": "锁定一个探测位置和双预测，只有有效测点、正确预测、推断且无提示才计独立成功。",
+    "commits": ["3e3b4e0"],
+    "check": "measurement",
+    "expect": "枚举66对缸和两组时钟观察窗口，复核猜中、保留判断与提示。",
+    "actual": "规则单测与双机浏览器路径分开核对。"
+  },
+  {
+    "id": "CLAIM-REPLAY",
+    "source": "checks/claim-pairs.json 与首轮实网评测，原始失败见审批包 judge-before.json。",
+    "before": "首轮模型把三条明确关系标为未知，方向题仅五条正确。",
+    "change": "分开识别主张和否定，再用本机读数和对照检验，丢弃无法校验的引用。",
+    "commits": ["449e951", "efff3ba", "c7bec0a"],
+    "check": "claim",
+    "expect": "同一句解释换观察结果，应改变相应反馈。主张与否定应区分。",
+    "actual": "本地运行成对用例与模拟协议。在线评测另行授权，修复重测不能称为新盲测。"
+  },
+  {
+    "id": "FIRST-RETEST",
+    "source": "旧版仅有 train.V、train.M。单测先行日志 red4 保存缺失接口。",
+    "before": "只按机器发题，同模型的不同错误没有不同任务，无法追溯首次复练。",
+    "change": "四类练习，按本地原轮和连续序号配对，冲突与无法配对分列。",
+    "commits": ["e829f4f"],
+    "check": "practice",
+    "expect": "旧文件不升级，重复、缺失和跨题错配不得提高首次通过数。",
+    "actual": "同一批文件可用页面和 verify.js 复核。"
+  }
 ]
