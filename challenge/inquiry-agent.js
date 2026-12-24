@@ -557,8 +557,12 @@ export async function narrow(q, result, send, signal) {
       proposal = answer.range;
       const r = checkRevision(q, proposal);
       if (r.complete && r.support === r.total) {
-        range = proposal;
-        source = "cloud";
+        if (proposal[0] === lo && proposal[1] === hi) source = "cloud";
+        else if (proposal[0] >= lo && proposal[1] <= hi) source = "expanded";
+        else {
+          range = proposal;
+          source = "cloud";
+        }
       } else {
         source = "corrected";
         rejected =
@@ -584,7 +588,7 @@ export async function narrow(q, result, send, signal) {
 }
 export function inquirySystem(phase) {
   if (phase === "narrow")
-    return '根据对照实验原条件和少数实际样本，提出使前提和结论均成立的尽量宽的连续整数初态区间。只返回 JSON {"range":[下界,上界]}。禁止改变操作或结论。V12 周期720度，M01 wind每圈增加60秒上限600，wait允许中途停表，储备下限0，run必须走满。估计两端截断的位置。';
+    return '根据对照实验原条件和少数实际样本，提出使前提和结论均成立的尽量宽的连续整数初态区间。不要只返回样本点。M01 顺序交换时，根据等待时长和上链增加量推算下限和上限。只返回 JSON {"range":[下界,上界]}。禁止改变操作或结论。V12 周期720度，M01 wind每圈增加60秒上限600，wait允许中途停表，储备下限0，run必须走满。估计两端截断的位置。';
   if (phase === "revise")
     return '你负责在公开测量后选择下一次有区分力的探针。只返回 JSON  {"point":整数,"width":整数}。clock 从空储备每圈60秒，读数1表示仍运行，0表示已停。只针对 remainingFromPublicReadings 剩余候选设计。clock 的 stopSeconds 是剩余假设对应的停止秒数，在偏下中位停止点测量，必须能区分。reset=true允许从同一初态重播，若已停可以选择早于上次的测点。若不能重演必须晚于上次。有 points 则只能从中选。V12 做功顺序 1,7,5,11,3,9,6,12,2,8,4,10 从0度起每隔60度，slot读1表示正常，window读1为区间内有缺口，width不得超限。禁止给答案。';
   return (

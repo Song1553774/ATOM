@@ -9,7 +9,8 @@ test("AI interval revision is an untrusted proposal, verified against every init
     s = searchWitness(q);
   for (const [range, source] of [
     [[30, 540], "cloud"],
-    [[31, 539], "cloud"],
+    [[31, 539], "expanded"],
+    [[285, 285], "expanded"],
     [[0, 600], "corrected"],
     [[-1, 20], "fallback"],
   ]) {
@@ -23,7 +24,7 @@ test("AI interval revision is an untrusted proposal, verified against every init
     });
     assert.equal(r.source, source);
     assert.equal(r.check.status, "holds");
-    assert.equal(r.check.coverage, range[0] === 31 ? 509 : 511);
+    assert.equal(r.check.coverage, 511);
     assert.deepEqual(
       r.outer.map((x) => x.initial),
       [29, 541],

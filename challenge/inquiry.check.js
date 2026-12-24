@@ -130,7 +130,7 @@ try {
                 ?.innerText.includes("重新计算"),
             );
             console.log("interval", await p.innerText("#irRevision"));
-            assert.match(await result(), /29 是反例.*541 是反例/);
+            assert.match(await result(), /重新计算 511.*29 是反例.*541 是反例/);
           }
           await shot("api-" + key);
         }
@@ -215,7 +215,14 @@ try {
       await p.waitForSelector("#irPractice");
       assert.match(await result(), /预算不足/);
       if (base) {
-        assert.equal(requests.length, mock ? 4 : 3);
+        if (mock) assert.equal(requests.length, 4);
+        else {
+          assert.deepEqual(
+            requests.filter((x) => x.phase !== "repair").map((x) => x.phase),
+            ["draft", "draft", "narrow", "revise"],
+          );
+          assert.ok(requests.filter((x) => x.phase === "repair").length <= 2);
+        }
         for (const q of requests) {
           assert.equal(q.kind, "inquiry");
           assert.doesNotMatch(JSON.stringify(q), /hidden|secret/);

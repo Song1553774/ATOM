@@ -322,6 +322,10 @@ export function startResearch(ui, initial) {
               .join("，");
             const status = {
               cloud: "在线 AI 提议 ",
+              expanded:
+                "在线 AI 提议 " +
+                proposal?.join(" – ") +
+                "，核对通过。本机向两侧扩展并复算至 ",
               fallback: "在线未采用，本机建议 ",
               local: "本机建议 ",
               corrected:
