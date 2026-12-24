@@ -73,6 +73,16 @@ try {
     const [x, y, z] = await p.evaluate(() => window.eye);
     return Math.hypot(x - 1, y - 4, z - 3.5);
   };
+  // At 1× the first operation spans 3.6 s. Sample actual slider travel
+  // between rendered frames, independently of the selected option.
+  const firstStepRate = () =>
+    p.locator("#timeline").evaluate(async (slider) => {
+      const frame = () => new Promise(requestAnimationFrame);
+      const start = await frame(), from = +slider.value;
+      let end;
+      do end = await frame(); while (end - start < 600);
+      return (3600 * (+slider.value - from)) / (end - start);
+    });
 
   await p.waitForSelector("body.screening");
   await select("cut");
@@ -85,6 +95,8 @@ try {
   await waitSection(0);
   await select("expand");
   const start = await loomDistanceAt(0.02);
+  const rate = await firstStepRate();
+  assert.ok(Math.abs(rate - 1.5) < 0.15, "默认拆解应为 1.5×，实测 " + rate);
   const loom = await loomDistanceAt(0.55);
   assert.ok(loom < start * 0.75, "拆解应从整机推近点火线束");
   const intake = await loomDistanceAt(1.8);
@@ -98,10 +110,26 @@ try {
   await waitSection(0);
   await loomDistanceAt(0.1);
   await p.setViewportSize({ width: 390, height: 844 });
+  const speed = p.getByRole("combobox", { name: "拆装速度" });
+  await speed.selectOption("0.5");
+  assert.ok(Math.abs((await firstStepRate()) - 0.5) < 0.1, "途中切换慢放");
   const phone = await loomDistanceAt(0.55);
   assert.ok(phone > loom && phone < start, "窄屏应适配线束特写并保持跟拍");
   await p.setViewportSize({ width: 1366, height: 768 });
+  await p.click("#auto");
+  await speed.selectOption("2");
+  assert.equal(await firstStepRate(), 0, "暂停时切速不应自动播放");
+  await p.click("#auto");
   assert.ok(Math.abs((await loomDistanceAt(0.8)) - loom) < 0.5, "恢复原取景");
+  for (const [width, height] of [[360, 667], [820, 415]]) {
+    await p.setViewportSize({ width, height });
+    const box = await speed.boundingBox();
+    assert.ok(
+      box && box.x + box.width <= width && box.y + box.height <= height,
+      width + "×" + height + " 拆装速度应在首屏可见",
+    );
+  }
+  await p.setViewportSize({ width: 1366, height: 768 });
   await select("home");
   await waitSection(0);
 

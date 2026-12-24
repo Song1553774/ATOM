@@ -359,6 +359,14 @@
       <div class="transport">
         <button id="back">上一步</button><button id="auto">暂停</button
         ><button id="next">下一步</button><button id="reverse">组装</button>
+        <label>速度
+          <select id="assemblyRate" aria-label="拆装速度">
+            <option value="0.5">0.5× 慢放</option>
+            <option value="1">1× 原速</option>
+            <option value="1.5" selected>1.5× 默认</option>
+            <option value="2">2× 快放</option>
+          </select>
+        </label>
       </div>
     </div>
     <footer>
@@ -410,7 +418,7 @@
         → 2 → 8 → 4 → 10。暂停旁的单步键跳到下次点火。
       </p>
       <p>
-        点击步骤名称可跳转。第 8
+        拆装默认以 1.5 倍速播放。用底部速度菜单可切到 0.5 倍慢放、原速或 2 倍快放。点击步骤名称可跳转。第 8
         步起可切换装配引导线，点击内部零件后选择「悬浮特写」单独观察，按 Esc
         返回。选择「螺栓特写」可慢速旋出或回装，拖动小滑杆可微调同一工序。模拟扭矩是相对教学值。进入拆解后可暂停、拖动进度或逐步回装。模型按教学依赖顺序分解，后半段依次分离配气机构与曲柄连杆机构。材质为设计设定。采用理想配气与教学慢放，外部轮系和燃烧光效仅示意。
       </p>

@@ -659,6 +659,16 @@ dialog::backdrop {
 .transport button:disabled {
   opacity: 0.4;
 }
+.transport label {
+  gap: 8px;
+}
+#assemblyRate {
+  border: 1px solid #405062;
+  border-radius: 5px;
+  padding-inline: 10px;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
 #auto {
   background: #ff622b;
   color: #fff;
@@ -669,6 +679,7 @@ dialog::backdrop {
 @media (max-width: 900px) {
   body:has(#procedure:not([hidden])) {
     grid-template-rows: 60px 1fr 132px;
+    min-height: 600px;
   }
   #procedure {
     display: block;
@@ -689,9 +700,34 @@ dialog::backdrop {
     justify-content: center;
   }
   .transport button {
-    padding: 6px 12px;
+    padding: 6px clamp(4px, 5vw - 12px, 12px);
     font-size: 12px;
   }
+  .transport label {
+    gap: 0;
+  }
+  #assemblyRate {
+    font-size: 12px;
+    padding: 6px 4px;
+  }
+}
+/* Keep the timeline and playback rate in view on a short landscape screen. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 600px) {
+  body.disassembling:has(#assistant[hidden]) {
+    min-height: 0;
+    grid-template-rows: 60px 1fr 110px;
+  }
+  .disassembling section:has(#assistant[hidden]) { display: none }
+  body.disassembling:not(.inLab) main:has(#assistant[hidden]) #stage { inset: 42px 0 0 }
+  .disassembling main:has(#assistant[hidden]) nav { top: 3px; left: 0; transform: none }
+  .disassembling main:has(#assistant[hidden]) .director { inset: 3px 0 auto auto; transform: none }
+  .disassembling main:has(#assistant[hidden]) #tools {
+    right: 0;
+    bottom: 4px;
+    translate: none;
+    flex-direction: column;
+  }
+  .disassembling #timeline { margin-block: 7px }
 }
 
 #macro {

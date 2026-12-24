@@ -382,6 +382,7 @@ function orbit(value) {
 $("orbit").onclick = () => orbit(!controls.autoRotate);
 
 $("timeline").max = lastStep;
+const assemblyRate = $("assemblyRate");
 const stageShots = [
   [
     [0, 1.4, 0],
@@ -477,6 +478,9 @@ function guide(stage, remaining = 0) {
       (destination < e * lastStep ? -1 : 1) *
       (stage === 12 ? 1.16 : stage === 16 ? -0.75 : 0);
   } else glide(pos, target, stage === 1 || stage === 5 ? 1300 : 1550);
+  // Only moving operations drive the camera clock. Direct jumps and
+  // inspection shots keep their regular transition time.
+  if (remaining > 0) goal.assemblyMs = 0;
 }
 const guides = assemblyGuides(scene, move.paths);
 let linesOn = true;
@@ -1188,7 +1192,8 @@ function frame(t) {
       ),
     );
   }
-  const speed = open ? dt / (durations[stage] || 3) : (dt * lastStep) / 1.65;
+  const assemblyDt = open ? dt * Number(assemblyRate.value) : 0;
+  const speed = open ? assemblyDt / (durations[stage] || 3) : (dt * lastStep) / 1.65;
   e =
     (Math.abs(delta) <= speed
       ? target
@@ -1289,7 +1294,9 @@ function frame(t) {
     }
   }
   if (goal) {
-    const progress = Math.min(1, (t - goal.time) / goal.duration);
+    if (goal.assemblyMs !== undefined) goal.assemblyMs += assemblyDt * 1000;
+    const elapsed = goal.assemblyMs ?? (t - goal.time);
+    const progress = Math.min(1, elapsed / goal.duration);
     const smooth = T.MathUtils.smootherstep(progress, 0, goal.arrival ?? 1);
     controls.target.lerpVectors(goal.start, goal.target, smooth);
     const path = new T.Spherical(
