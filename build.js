@@ -58,7 +58,7 @@ const archive = await build({
   entryPoints: ["report-gallery.js"], bundle: true, minify: true, write: false,
 });
 const gallery = read("gallery.html")
-  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css") + "\n" + read("challenge/lab.css") + "\n" + read("challenge/physics.css"))
+  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css") + "\n" + read("challenge/lab.css") + "\n" + read("challenge/physics.css") + "\n" + read("challenge/entry-guide.css"))
   .replace("/*GALLERY_SCRIPT*/", () => [read("gallery.js"), challenge.outputFiles[0].text, archive.outputFiles[0].text]
     .join("\n;").replace(/<\/script/gi, "<\\/script") + storeLicense)
   .replace("FILM_HERE", () => clip("twelve"))

@@ -24,6 +24,7 @@ import {
   earliest,
   probe,
 } from "./physics-policy.js";
+import { routeIntent } from "./intent-route.js";
 import { linkScene } from "./physics-scene.js";
 import { num, sign, plot, horizon } from "./physics-plot.js";
 const $ = (k) => document.getElementById("px" + k);
@@ -640,6 +641,7 @@ export function startPhysics(ui, text = "") {
     }
     const paint = () => {
       const d = decision(spec, s.history);
+      const finished = !s.record && d.probe===null;
       precision();
       if (d.probe === null) bridge();
       else $("Bridge").replaceChildren();
@@ -694,6 +696,7 @@ export function startPhysics(ui, text = "") {
         $("Measure").disabled =
         $("Point").disabled =
           d.probe == null;
+      if(finished)requestAnimationFrame(()=>{if(session!==s||signal.aborted||!$("Outcome"))return;const el=$("Outcome");el.tabIndex=-1;el.focus({preventScroll:true});el.scrollIntoView({block:"center",behavior:"instant"});});
       return d;
     };
     if (!v) $("DriftA").oninput = $("DriftB").oninput = precision;
@@ -828,6 +831,12 @@ export function startPhysics(ui, text = "") {
     $("Text").value = example(q.model);
     blind(ui.practice);
     msg("教师变式 · 已换测点和测量误差，请重新选择。");
-  } else explore();
-  if (text) msg("请核对问题，点击设计实验。实物性能无法从教学设置推出。");
+  } else if(text){
+    const route=routeIntent(text,"physics");
+    if(route.kind==="physics"){
+       q=route.plan.q;
+       sync();
+       $("Go").click();
+    }else{explore();msg("未应用条件，请确认机型、单位和数值。下方为教学默认值。")}
+  }else explore();
 }

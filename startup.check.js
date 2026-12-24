@@ -92,6 +92,7 @@ for (const mode of process.argv.length > 3
       },
     );
     if (mode === "intro") {
+      await p.waitForSelector("#caseV");assert.equal(await p.isVisible("#intro"),false);await p.click("#replay");
       await p.waitForFunction(() => window.stats?.playing);
       assert.deepEqual(
         await p

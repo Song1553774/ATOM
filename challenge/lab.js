@@ -87,6 +87,7 @@ const exported = new WeakSet();
 import { describeTransfer } from "./inquiry-transfer.js";
 import { startResearch } from "./inquiry-view.js";
 import { derivePractice, describeResearch } from "./inquiry-review.js";
+import {routeIntent} from "./intent-route.js";
 import {startPhysics} from "./physics-view.js";
 import {describePhysics,practiceSpecPhysics} from "./physics-review.js";
 let physicsLog=[];
@@ -900,7 +901,16 @@ main.addEventListener("click", (e) => {
   if (id === "Research") return research();
   if (id === "Plan") {
     const t = $("Input").value.trim();
- if(/缸压|压缩比|热效率|日差|校表|走时精度|压力曲线/.test(t))return physics(t);
+ const intent=routeIntent(t);
+ if(intent.kind==="case"){location.hash="case-m";return}
+ if(intent.kind==="clarify"){
+   $("Msg").innerHTML='要隐藏故障做盲测，还是观察已知失火？<button id="pickSim">观察失火</button><button id="pickTest">隐藏工况</button>';
+   $("Msg").querySelector("#pickSim").onclick=()=>physics("V12 第"+intent.cylinder+"缸，失火，计算缸压");
+   $("Msg").querySelector("#pickTest").onclick=()=>physics(t);
+   return;
+ }
+ if(intent.kind==="guard"){$("Msg").textContent="未启动实验 · 请核对机型、数值和单位。实物数据或冲突条件无法推断。";return}
+ if(intent.kind==="physics")return physics(t);
     if (
       /活塞.{0,25}方向.{0,15}冲程|(?:最多|只|四次|两次).{0,18}(?:次|保证).{0,18}(?:走停|失火|确定|保证)|初始储备.{0,30}(?:上链|拨快).{0,28}(?:先|再)|观察.{0,6}走停.{0,20}几圈/.test(
         t,
@@ -1192,7 +1202,9 @@ function route() {
     }
   } else if (!root.open) {
     root.showModal();
-    intro();
+    const incoming=window.atomPhysicalDraft;
+    delete window.atomPhysicalDraft;
+    if(incoming)physics(incoming);else intro();
   }
 }
 $("Exit").onclick = () => {

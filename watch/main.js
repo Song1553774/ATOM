@@ -763,6 +763,7 @@ function captureReport(snap,explicit) {
   return {snap,image};
 }
 installReportButton($("#guide"), () => openSavedReport(crownArchive.view()));
+window.atomPublicClock=()=>({minutes:Math.trunc(lab.state.minutes),power:Math.floor(lab.state.reserve)});
 if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),

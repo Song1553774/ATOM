@@ -278,6 +278,13 @@ function wireNavigation(doc, key) {
     "返回模型库",
   );
   control("show-" + key, "详情", "", "回到模型详情");
+  control("case-"+key[0],"诊断","","带入公开条件做诊断");
+  const goCase=bar.lastElementChild;
+  goCase.id="modelCase";
+  goCase.onclick=()=>{const f=doc.defaultView;
+   window.dispatchEvent(new CustomEvent("atomCase",{detail:key==="v12"?{model:"V",cylinder:f.ATOMLab?.read()?.target||1}:{model:"M",...f.atomPublicClock?.()}}));
+   location.hash="case-"+key[0];
+  };
   control(
     other,
     other.toUpperCase() + " →",
@@ -318,7 +325,7 @@ async function showIntro(manual) {
   const request = ++playRequest;
   intro.showModal();
   if (!reduced.matches) gallery.classList.add("opening");
-  audioMode(!manual);
+  audioMode(true);
   try {
     await parsed;
     if (request !== playRequest) return;
@@ -631,4 +638,4 @@ function mount(key) {
 }
 window.addEventListener("hashchange", route);
 route();
-if (!location.hash && !reduced.matches) showIntro(false);
+for(const [id,name]of [["caseV","engine"],["caseM","watch"]])byId(id).querySelector(".gdArt").append(gallery.querySelector("."+name+" img").cloneNode());
