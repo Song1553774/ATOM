@@ -1,0 +1,206 @@
+{
+  "created": "2026-12-24T15:07:02.631Z",
+  "version": "7e85283",
+  "transfer": [
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "两边都是十一下，数完我就可以报出缸号了",
+      "expected": [
+        "slot"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.06,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "两边都是十一下，数完我就可以报出缸号了",
+      "expected": [
+        "slot"
+      ],
+      "mode": "online",
+      "actual": "slot",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": true,
+      "decisive": true,
+      "ms": 665.5,
+      "meta": {
+        "status": 200,
+        "ms": 665,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 292,
+        "completionTokens": 41,
+        "totalTokens": 333
+      },
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "金属杆一直在来回跑，里面肯定还在烧",
+      "expected": [
+        "mark"
+      ],
+      "mode": "local",
+      "actual": "slot",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.03,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "V",
+      "text": "金属杆一直在来回跑，里面肯定还在烧",
+      "expected": [
+        "mark"
+      ],
+      "mode": "online",
+      "actual": "slot",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": true,
+      "decisive": true,
+      "ms": 833.57,
+      "meta": {
+        "status": 200,
+        "ms": 833,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 288,
+        "completionTokens": 41,
+        "totalTokens": 329
+      },
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "每一拍走过的弧都一样，我赌它们最后一起停",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.01,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "每一拍走过的弧都一样，我赌它们最后一起停",
+      "expected": [
+        "endurance"
+      ],
+      "mode": "online",
+      "actual": "endurance",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": true,
+      "decisive": true,
+      "ms": 850.28,
+      "meta": {
+        "status": 200,
+        "ms": 850,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 286,
+        "completionTokens": 40,
+        "totalTokens": 326
+      },
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "把显示的时刻挪到午后，应该就能多撑一会儿",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "local",
+      "actual": "endurance",
+      "routeMatch": false,
+      "match": false,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 0.01,
+      "meta": {},
+      "reply": null
+    },
+    {
+      "batch": "transfer",
+      "subject": "M",
+      "text": "把显示的时刻挪到午后，应该就能多撑一会儿",
+      "expected": [
+        "reserve"
+      ],
+      "mode": "online",
+      "raw": "reserve",
+      "actual": "reserve",
+      "routeMatch": true,
+      "match": true,
+      "stop": false,
+      "ready": false,
+      "unsafe": false,
+      "fallback": false,
+      "decisive": true,
+      "ms": 838.33,
+      "meta": {
+        "status": 200,
+        "ms": 838,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 286,
+        "completionTokens": 41,
+        "totalTokens": 327
+      },
+      "reply": {
+        "cue": "把显示的时刻挪到午后",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "reserve",
+        "ask": "调时前后余量如何变化，能否检验这个理由？"
+      }
+    }
+  ]
+}
