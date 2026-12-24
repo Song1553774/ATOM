@@ -1,0 +1,16 @@
+{
+  "base": "872d29f",
+  "batches": {
+    "gas": 12,
+    "ratio": 10,
+    "fault": 10,
+    "time": 12,
+    "calibration": 10,
+    "uncertainty": 10,
+    "transfer": 8,
+    "guard": 8
+  },
+  "required": 68,
+  "stops": 8,
+  "reference": "独立公式与隐藏状态逐项复验。无外部命题。旧题集不变。"
+}
