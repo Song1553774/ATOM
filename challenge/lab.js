@@ -7,6 +7,7 @@ import {
   decode,
 } from "./director.js";
 import { pack, inspect, summary } from "./audit.js";
+import examples from "./examples.json";
 import { measure } from "./run.js";
 
 const root = document.createElement("dialog");
@@ -89,6 +90,7 @@ function intro() {
       tag("01　/　提出假设") +
       "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
       questionBox(user || topics.both.sample) +
+      btn("ExamplesBtn", "查看 5 次真实 AI 规划 · 离线可复验 ↗") +
       '<details><summary>已有实验码？</summary><input id="alCode" placeholder="如 slot.3.8" maxlength="12">' +
       btn("Open", "载入方案") +
       '</details><details><summary>教师复核 · 导入匿名实验记录</summary><p>本机重算，支持最多 30 份 .atom.json 文件，每份最多 2 MB。不上传。</p><input type="file" id="alImport" accept=".json" multiple></details>' +
@@ -172,6 +174,12 @@ async function propose() {
   if (signal.aborted) return;
   buttons.forEach((b) => (b.disabled = false));
   user = text;
+  if (id === "unknown" && suggestion) {
+    id = suggestion;
+    suggestion = null;
+    excerpt = ask = "";
+    source = "在线未识别 · 本地建议，请核对";
+  }
   if (id === "unknown") {
     msg.textContent =
       source +
@@ -492,6 +500,47 @@ main.addEventListener("click", (e) => {
     return;
   }
   const id = b.id.slice(2);
+  if (id === "ExamplesBtn") {
+    screen(
+      '<section class="alPage">' +
+        tag("AI 规划档案　/　2026.12.24") +
+        "<h2>同一句话，机器会怎么验证？</h2><p>下列追问来自五次真实接口测试。选择一条载入历史方案。系统不会重新请求模型，三维场景会在你的设备上重新采样。</p>" +
+        btn("Edit", "返回输入") +
+        examples
+          .map(
+            ({ request, data, model, ms, tokens }, i) =>
+              "<article>" +
+              tag("0" + (i + 1) + "　/　" + topics[data.focus].title) +
+              "<h3>" +
+              escape(request.reason) +
+              "</h3><p>AI 追问　" +
+              escape(data.ask) +
+              '</p><p class="alNote">' +
+              escape(model) +
+              "　 · 　" +
+              ms +
+              " ms　 · 　" +
+              tokens +
+              " tokens</p>" +
+              btn("Example" + i, "复验这组条件 →", true) +
+              "</article>",
+          )
+          .join("") +
+        "</section>",
+    );
+    examples.forEach(({ request, data }, i) => {
+      $("Example" + i).onclick = () => {
+        task = planFor(data.focus, request.reason);
+        source = "历史 AI 规划 · 2026.12.24 / 本次重新采样";
+        user = request.reason;
+        excerpt = data.cue;
+        ask = data.ask;
+        suggestion = null;
+        proposal();
+      };
+    });
+    return;
+  }
   if (id === "Open") {
     const p = decode($("Code").value.trim());
     if (p) use(p, "复验码");

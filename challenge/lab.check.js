@@ -59,6 +59,19 @@ try {
           errors.push("unexpected request");
           return r.abort();
         }
+        if (mock && sent === 3)
+          return r.fulfill({
+            json: { basis: "director", focus: "unknown", cue: "分针", ask: "" },
+          });
+        if (mock && sent === 2)
+          return r.fulfill({
+            json: {
+              basis: "director",
+              focus: "slot",
+              cue: "第7缸",
+              ask: "如何用时序检查失火缸？",
+            },
+          });
         if (mock)
           return r.fulfill({
             json: { basis: "director", focus: "motion", cue: "forged" },
@@ -136,6 +149,19 @@ try {
     await shot("result-" + id);
     console.log((await text()).slice(0, 115));
   }
+  if (!live && !mock && !mobile) {
+    await page.locator("#alExamplesBtn").click({ timeout: 2000 });
+    await page.waitForSelector("#alExample0");
+    await shot("cases");
+    await click("Example4");
+    assert.match(await text(), /历史 AI 规划/);
+    await run("replay", "No");
+    assert.match(await text(), /历史 AI 规划/);
+    await click("Exit");
+    await page.waitForSelector("#aiLab", { state: "hidden" });
+    await page.click("#labStart");
+    await page.waitForSelector("#alInput");
+  }
   if (mock) {
     await propose("七缸失火活塞会停吗", "motion");
     assert.match(await text(), /本地回退/);
@@ -144,9 +170,20 @@ try {
     await click("Cancel");
     assert.equal(await page.locator("iframe").count(), 0);
     await click("Edit");
+    await page.fill("#alInput", "第7缸失火活塞还在动");
+    await click("Plan");
+    await page.waitForSelector("#alPickLocal", { timeout: 5000 });
+    await click("PickLocal");
+    assert.match(await text(), /手动选择本地建议/);
+    await click("Edit");
+    await page.fill("#alInput", "拨快分针能恢复走时吗");
+    await click("Plan");
+    await page.waitForSelector("#alYes", { timeout: 3500 });
+    assert.match(await text(), /在线未识别.*本地建议/);
+    await click("Edit");
     await page.uncheck("#alCloud");
     await propose("第7缸失火活塞还在动", "motion");
-    assert.equal(sent, 1);
+    assert.equal(sent, 3);
   } else if (mobile) {
     await propose("上链后有储备就能证明在走时吗", "power");
     await run("power", "No");

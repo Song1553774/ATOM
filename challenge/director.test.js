@@ -10,6 +10,22 @@ import {
   accept,
 } from "./director.js";
 import { collect, collectWatch } from "./fixtures.js";
+import examples from "./examples.json" with { type: "json" };
+import { validAsk } from "./director.js";
+test("archive only contains real successful plans and can be recomputed offline", () => {
+  assert.equal(new Set(examples.map((x) => x.data.focus)).size, 5);
+  for (const r of examples) {
+    assert.equal(r.status, 200);
+    assert.equal(r.upstream, "200");
+    assert.ok(r.tokens > 0 && r.ms > 0 && r.model);
+    assert.ok(r.request.reason.includes(r.data.cue));
+    assert.ok(validAsk(r.data.focus, r.data.ask));
+    assert.ok(planFor(r.data.focus, r.request.reason));
+  }
+});
+test("omitted unit between two cylinder numbers", () => {
+  assert.deepEqual(planFor("slot", "比较3和8缸").targets, [3, 8]);
+});
 const cases = {
   motion: [
     "第十二缸活塞还在动怎么会失火",
