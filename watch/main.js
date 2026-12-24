@@ -186,7 +186,10 @@ function ui() {
     hasBand || !num || num > 3 ? note : "表带已隐藏 · 进入表头拆解";
   slider.value = Math.round(progress * 1000);
   slider.style.setProperty('--played', progress * 100 + '%');
-  $("output").textContent = Math.round(progress * 100) + "%";
+  const atlas=$("#guidePanel").open;
+  $("output").textContent = (atlas?"拆解 ":"")+Math.round(progress * 100) + "%";
+  $("#restore").textContent=atlas&&reverse&&progress?"继续回装":"重新装配";
+  $("#enterCrown").firstChild.textContent=atlas?"动力储备 ":"表冠调时 ";
   $("#action").textContent = direction
     ? "暂停"
     : progress === 1
@@ -196,7 +199,7 @@ function ui() {
         : "开始拆解";
   $("#restore").disabled = progress === 0 && !direction;
   $("#run span").textContent =
-    progress > 0 ? "停表拆装" : !lab.state.reserve ? "停表 · 上链" : running ? "暂停走时" : "继续走时";
+    progress > 0 ? atlas?(reverse?"回装 · "+returning[num]:"拆解 · "+entry[1]):"停表拆装" : !lab.state.reserve ? "停表 · 上链" : running ? "暂停走时" : "继续走时";
   $("#run").disabled = progress > 0;
   $("#run").setAttribute("aria-pressed", running && progress === 0 && lab.state.reserve>0);
   $("#strap").setAttribute("aria-pressed", hasBand);
@@ -616,6 +619,7 @@ function frame(now) {
   budget.sample(now);
   journey.before();
   const renderCam = guideCamera();
+  if(guidePanel.open)inspector.label(renderCam,guidePanel.getBoundingClientRect().left);
   const distance = cam.position.distanceTo(controls.target) * 0.1;
   const gleam =
     mode === "auto" && hasBand && !manual && progress === 0 && !lab.active;
@@ -696,14 +700,27 @@ const openGuide = installGuide(
     dirty=true;
     if(mode!=="balance" && slowBalance)focus("balance",true,true);
   },
+  {
+    getPart(id){
+      const sources=picking.sources.get(id);
+      if(!sources?.length)return null;
+      const root=inspector.id===id?inspector.root:picking.owners.get(sources[0]).root;
+      return {root,meshes:sources.filter(s=>picking.owners.get(s).root===root)};
+    },
+    canZoom:()=>inspector.active,
+    highlight:on=>demo.emphasize(on),
+    zoom:()=>$("#partZoom").click(),
+    start:key=>tutorial.start(key),
+  }
 );
 function releaseBalance(){
   slowBalance=false;
   if(autoBalance && mode==="balance")focus("auto");
   autoBalance=false;
 }
-const picking = installPicking(canvas, cam, world, body, cal, (hit) => {
+const picking = installPicking(canvas, guideCamera, world, body, cal, (hit) => {
   if(lab.active){
+    if(guidePanel.open)return;
     if(!hit)go(0);
     return;
   }
@@ -714,6 +731,11 @@ const picking = installPicking(canvas, cam, world, body, cal, (hit) => {
   detailMove = null;
   if(hit && hit.id !== inspector.id)slowBalance=false;
   inspector.pick(hit);
+  if(guidePanel.open){
+    if(hit)$("#partAsk").click();
+    else guidePanel.close();
+    return;
+  }
   if (hit && ["bal","spring"].includes(hit.id) && !progress && !demo.active && openGuide.tutor.docked && mode!=="balance")
     focus("balance",true,true);
 });
@@ -873,17 +895,24 @@ new MutationObserver(() => { dirty = true; }).observe(guidePanel, {
 function guideCamera() {
   if (!guidePanel.open) return cam;
   const rect = guidePanel.getBoundingClientRect();
-  const side = innerWidth > 850 && innerHeight >= 550;
+  const side = rect.left > 1;
   const scale = side ? 1 - rect.width / innerWidth : rect.top / innerHeight;
   guideView.copy(cam);
   const e = guideView.projectionMatrix.elements;
-  e[0] *= scale;
-  e[5] *= scale;
-  e[8] = e[8] * scale + (side ? 1 - scale : 0);
-  e[9] = e[9] * scale - (side ? 0 : 1 - scale);
+  const centered=side && !lab.active && (mode==="auto"&&progress<.16 || manual || mode==="balance");
+  const zoom=centered ? Math.min(1 + .17 * Math.min(1,progress / .05),scale*cam.aspect*1.18) : scale;
+  e[0] *= zoom;
+  e[5] *= zoom;
+  e[8] = centered ? 1-scale+.088 : e[8] * scale + (side ? 1 - scale : 0);
+  e[9] = centered ? (innerHeight<580 ? .11 : -.032) : e[9] * scale - (side ? 0 : 1 - scale);
   guideView.projectionMatrixInverse.copy(guideView.projectionMatrix).invert();
   return guideView;
 }
+// External controls resume the full-size workspace before running their command.
+document.addEventListener("click",event=>{
+  if(guidePanel.open && event.target.closest("header,footer,#director") && !event.target.closest("#guide"))guidePanel.close();
+},true);
+slider.addEventListener("input",()=>{if(guidePanel.open)guidePanel.close()},true);
 for (const id of [
   "home",
   "cut",

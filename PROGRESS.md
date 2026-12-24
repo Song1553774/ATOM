@@ -1,5 +1,13 @@
 # 当前进度与交接
 
+## 2026-12-25 · M01 与 V12 完整导师侧栏待体验确认
+
+从 `ad6255d` 继续，保留 V12 拆装倍速。两款模型共享 `tutor-atlas.js`、`tutor-atlas.css` 与 `part-preview.js`。可先在 M01 回装到 5% 时点表冠，再打开「AI 导师」，或在 V12 剖视下点活塞。右侧可旋转零件、定位、演示、追问。右上角「···」保留原快捷操作。底部讲解来源可查看读数依据及原场景说明。
+
+通过 `npm test` 255 项、`npm run build`、`npm run check`。Edge 离线验证 `atlas.check.js`、`layout.check.js`、`questions.check.js`、`inspection.check.js`、`stroke.check.js`、`demo.check.js`、`academy.check.js` 和腕表 guide、context、energy、director 检查。首页导师、表冠和复练另测模拟上游。响应式检查原来始终寻找 M01 旧介绍栏，已改为按实际断点检查桌面首页导师和窄屏介绍栏。未调用真实模型，移动端使用模拟视口，未测实体设备。
+
+本地 `dist/ATOM-Atlas.html`、`dist/ATOM-Fast.html`、`dist/ATOM-Tours.html` 与 `dist/ATOM.html` 文件校验一致，旧入口已备份至 `dist/ATOM-before-Atlas.html`。打开 `dist/ATOM-Atlas-Shots/index.html` 可在 M01 两个状态下拖动对照效果图与实测截图，另有 V12 和手机截图。生成物仅留在本地。
+
 ## 2026-12-25 · V12 普通拆装倍速待体验确认
 
 从 `1b7300f` 继续。进入 V12 自由探索，点顶栏「拆解」。底栏可在 0.5×、1×、1.5× 和 2× 间切换，默认 1.5×。拆装与工序镜头按同一段时间推进，切速保留进度，暂停时可先选速度再继续。分步讲解、螺栓微调和曲轴转速独立。

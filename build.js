@@ -1,7 +1,7 @@
 import { build } from "esbuild";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
-const homeCSS=read("home-tutor.css")+read("demo.css");
+const homeCSS=read("home-tutor.css")+read("demo.css")+read("tutor-atlas.css");
 const storeLicense = "\n/* idb-keyval\n"+read("node_modules/idb-keyval/LICENCE")+"\n*/\n";
 const result = await build({
   entryPoints: ["app.js"],

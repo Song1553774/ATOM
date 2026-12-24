@@ -595,8 +595,9 @@ export function mountAcademy(model, tools) {
     pages[key]();
     if (!box.open) box.showModal();
   }
-  el(watch ? "commandHint" : "context").insertAdjacentHTML(
-    "beforebegin",
+  const study = document.querySelector(".atStudy");
+  (study || el(watch ? "commandHint" : "context")).insertAdjacentHTML(
+    study ? "beforeend" : "beforebegin",
     '<div class="acEntry">' +
       btn(
         "academyOpen",
@@ -606,6 +607,8 @@ export function mountAcademy(model, tools) {
       ) +
       "</div>",
   );
+  el("academyOpen").title=el("academyOpen").textContent;
+  el("academyOpen").textContent="探究课堂 ↗";
   click("academyOpen", () => open(tabs[0]));
   if (!watch) {
     el("startLesson").insertAdjacentHTML("afterend", btn("academyLab", "答辩"));

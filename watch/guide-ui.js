@@ -1,4 +1,6 @@
 import {homeTutor} from "../home-tutor.js";
+import {tutorAtlas} from "../tutor-atlas.js";
+import {courses} from "../demo-course.js";
 import {
   remember,
   tutorHeaders,
@@ -10,7 +12,7 @@ import { crownCommand } from "./crown.js";
 import { describe, parts } from "./context.js";
 import { topics, validGuide, localAnswer, suggestions } from "./guide.js";
 
-export function installGuide(snapshot, onObserve, execute, operate, slow) {
+export function installGuide(snapshot, onObserve, execute, operate, slow, model) {
   const el = (id) => document.getElementById(id);
   const online = document.documentElement.hasAttribute("data-watch-online");
   const panel = el("guidePanel"),
@@ -38,7 +40,6 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
       thread.append(entry);
     }
     thread.scrollTop = thread.scrollHeight;
-    input.placeholder = history.length ? "继续追问…" : "输入问题或演示指令";
   }
   function resetResult() {
     basis.textContent = "";
@@ -72,22 +73,38 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
     },
   });
   open.tutor = tutor;
+  const atlas=tutorAtlas({watch:true,...model});
+  panel.addEventListener("close",()=>{if(!panel.open)atlas.clear()});
   function open(part = null) {
+    const draft=panel.open&&!request ? input.value : "";
     cancel();
     tutor.reset();
     scene = snapshot(part);
+    part=scene.part;
     const ctx = describe(scene);
-    el("guideTitle").textContent = scene.crown ? "表冠实验" : part ? parts[part][0] : "腕表问答";
+    const crown=scene.crown || part==="crown";
+    const route=crown?"crown":!part||["barrel","centre","third","fourth","escape","fork","bal","spring","mainspring","small"].includes(part)?"power":"watch";
+    atlas.configure({
+      id:crown?"crown":part||"barrel",
+      name:scene.crown?"表冠实验":part?parts[part][0]:"腕表问答",
+      copy:crown?"柄轴把表冠的转动传给机芯。\n按入后正转上链，拉出一档调时。":ctx.fact||"发条盒把储存的能量传给轮系。\n跟着齿轮，看看动力怎样传到指针。",
+      demo:crown?"演示上链与调时":route==="power"?"演示动力传递":"演示腕表拆装",
+      count:courses[route].rows.length,canZoom:!!part&&!scene.crown&&model.canZoom(),
+      placeholder:part&&!scene.crown?null:"输入问题或演示指令",
+      action:()=>{panel.close();model.start(route);}
+    });
+    atlas.menu.replaceChildren();
     el("sceneNote").textContent = ctx.summary;
     el("examples").replaceChildren();
     el("commandHint").textContent = scene.crown ? "试试「观察发条」「把动力耗尽」「重新上链」或「调到下午三点半」。" : part
       ? "选择带演示的问题，导师会切换镜头并高亮相关零件。"
       : "直接输入操作指令会执行演示，提问只讲解。";
-    for (const item of scene.crown ? [] : suggestions(part)) {
+    for (const [i,item] of (scene.crown ? [] : suggestions(part)).entries()) {
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.demo = part;
       button.textContent = item.question;
+      if(i===0)button.className="atExtra";
       button.setAttribute("aria-label", item.question + " 播放模型演示");
       button.onclick = () => {
         if (request) return;
@@ -101,41 +118,60 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
       el("examples").append(button);
     }
     const energyQuestions=scene.energy?.reserve===0?["为什么停表了？","重新上链"]:["还能走多久？","观察发条","把动力耗尽"];
-    for (const q of scene.crown ? [...energyQuestions,"现在调了多少分钟？","为什么调时不停秒？","展示离合轮","调到下午三点半","开始表冠实验"] : part
-      ? ["现在是哪一步？", "高亮它并讲解"]
+    const energy=scene.t>0&&scene.energy?.reserve>0?"还有动力，为什么停表了？":energyQuestions[0];
+    for (const [i,q] of (scene.crown ? [...energyQuestions,"现在调了多少分钟？","为什么调时不停秒？","展示离合轮","调到下午三点半","开始表冠实验"] : part
+      ? [energy,"现在是哪一步？", "高亮它并讲解"]
       : [
           "动力从哪里来？",
           "现在是哪一步？",
-          part ? "高亮它并讲解" : "拆到70%并高亮夹板",
+          "拆到70%并高亮夹板",
           "切到摆轮微距并高亮摆轮",
           "播放完整拆装演示",
           "开始表冠实验",
           ...energyQuestions,
-        ]) {
+        ]).entries()) {
       const button = document.createElement("button");
       button.textContent = q;
       button.onclick = () => {
         if (request) return;
+        const draft=input.value;
         input.value = q;
         form.requestSubmit();
+        if(draft)input.value=draft;
       };
-      el("examples").append(button);
+      (i<(part&&!scene.crown?1:2)?el("examples"):atlas.menu).append(button);
+    }
+    // Keep the original one-part camera demonstration in the actions menu.
+    const extra=el("examples").querySelector(".atExtra");
+    if(extra){
+      const shortcut=document.createElement("button");
+      shortcut.textContent=extra.textContent+" · 演示";
+      shortcut.onclick=()=>extra.click();
+      atlas.menu.prepend(shortcut);
     }
     resetResult();
-    panel.showModal();
+    input.value=draft;
+    atlas.reset();
+    if(!panel.open)panel.show();
     renderHistory();
-    if (matchMedia("(pointer:fine)").matches) input.focus();
-    else el("dismiss").focus();
+    atlas.archive();
+    el("dismiss").focus({preventScroll:true});
   }
   el("clearChat").onclick = () => {
     cancel();
     history.length = 0;
     resetResult();
     renderHistory();
+    atlas.reset();
     input.focus();
   };
   el("dismiss").onclick = () => panel.close();
-  panel.onclose = cancel;
+  panel.onclose = ()=>{if(!panel.open)cancel()};
+  document.addEventListener("keydown",ev=>{
+    if(panel.open&&ev.key==="Escape"&&!ev.defaultPrevented&&!ev.isComposing&&!document.querySelector("dialog:modal")){
+      ev.preventDefault();panel.close();el("guide").focus();
+    }
+  });
   form.onsubmit = async (event) => {
     event.preventDefault();
     const text = input.value.trim();
@@ -158,7 +194,8 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
     el("send").disabled = true;
     input.readOnly = true;
     renderHistory();
-    el("asked").textContent = "";
+    if(!inline){atlas.archive();atlas.respond();}
+    el("asked").textContent = text;
     el("answer").textContent = "";
     el("observe").hidden = true;
     el("source").textContent = "正在查阅机芯资料…";
@@ -207,7 +244,7 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
       : online
         ? "在线服务不可用 · 已切换到离线讲解"
         : notice;
-    const { answer, action } =
+    const { answer, action, lead, body, after } =
       reply ||
       (demo
         ? { answer: demo.answer, action: "none" }
@@ -248,19 +285,34 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
     remember({ op: "question", model: "M01", text });
     el("asked").textContent = text;
     el("answer").textContent = answer;
+    if(!inline){
+      const ctx=describe(scene);
+      if(lead){
+        const heading=document.createElement("strong");
+        heading.textContent=lead;
+        el("answer").replaceChildren(heading,body);
+      }
+      atlas.respond(facts?[["提问时的动力储备",facts.动力储备],
+        [scene.t>0?(scene.reverse?"回装步骤":"拆解步骤"):"提问时的状态",scene.t>0?ctx.stage:facts.状态]]:[], after);
+      if(lead){
+        el("observe").hidden=false;
+        el("observe").textContent="怎么给这枚表上链？";
+        el("observe").onclick=()=>{input.value="怎么给这枚表上链？";form.requestSubmit()};
+      }
+    }
     requestAnimationFrame(() => {
       panel.scrollTop = panel.scrollHeight;
     });
     if(energyQuestion && !scene.t && !facts.手动暂停){
       const empty=!scene.energy.reserve;
-      el("observe").textContent=empty?"重新上链一圈　→":"观察发条收放　→";
+      el("observe").textContent=empty?"重新上链一圈":"观察发条收放";
       el("observe").hidden=false;
       el("observe").onclick=()=>{
         panel.close();
         operate({op:empty?"wind":"barrel"});
       };
     } else if (action !== "none") {
-      el("observe").textContent = "观察" + topics[action][0] + "　→";
+      el("observe").textContent = "观察" + topics[action][0];
       el("observe").hidden = false;
       el("observe").onclick = () => {
         panel.close();

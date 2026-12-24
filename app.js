@@ -946,6 +946,9 @@ const walkthrough = strokeGuide({
   },
 });
 const updateAssistant = assistant({
+  getPart: () => inspect.getPart(move.details[selected].pistonDetail.parent),
+  highlight: inspect.emphasize,
+  canZoom: () => !inspect.solo,
   guide: walkthrough,
   assembly:()=>tutorial.start("engine"),
   teachLab: lab.teach,

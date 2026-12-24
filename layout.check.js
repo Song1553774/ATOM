@@ -126,14 +126,16 @@ try {
     [1100, 580],
     [1366, 768],
   ]) {
+    // The desktop home tutor takes the place of the compact watch intro.
+    const intro = width >= 901 && height >= 580 ? "#homeTutor" : "aside";
     await check(
       width,
       height,
       [
         ["#modelNav", "nav"],
         ["nav", ".tools"],
-        ["#modelNav", "aside"],
-        ["nav", "aside"],
+        ["#modelNav", intro],
+        ["nav", intro],
       ],
       ["header"],
     );

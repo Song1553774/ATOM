@@ -35,7 +35,7 @@ const forwardNotes = [
 function highlighter(scene, { sources, owners, band, bandMeshes }, redraw) {
   const group = new T.Group();
   scene.add(group);
-  const { tint, rim, show, resize } = selectionFinish(redraw);
+  const { tint, rim, show, resize, emphasize } = selectionFinish(redraw);
   const copies = [];
   let part = null;
   // A selection temporarily overrides the director's mark.
@@ -57,6 +57,7 @@ function highlighter(scene, { sources, owners, band, bandMeshes }, redraw) {
     }
   }
   return {
+    emphasize,
     set(id) {
       part = id;
       $("unmark").hidden = !part;
@@ -264,6 +265,7 @@ export function director(scene, picking, api) {
   };
   $("nextAction").onclick = () => (paused ? resume() : pause());
   return {
+    emphasize: glow.emphasize,
     preview(id, root) {
       glow.preview(id, root);
       api.redraw();

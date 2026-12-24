@@ -1,5 +1,6 @@
 import { cycle } from "./stroke.js";
 import { homeTutor } from "./home-tutor.js";
+import { tutorAtlas } from "./tutor-atlas.js";
 import { remember, tutorHeaders, memoryIntent, memoryReply } from "./memory-client.js";
 import { prompts } from "./part-questions.js";
 import { experimentQuery } from "./lesson.js";
@@ -11,6 +12,9 @@ import { order, state, stages, R, L } from "./engine.js";
 import { steps } from "./assembly.js";
 const $ = (id) => document.getElementById(id);
 export function assistant({
+  getPart,
+  highlight,
+  canZoom,
   teachLab,
   current,
   begin,
@@ -91,8 +95,14 @@ export function assistant({
     } else if (panel.hidden && waiting) cancel();
     panel.hidden = !panel.hidden;
     $("ask").setAttribute("aria-expanded", !panel.hidden);
-    if (!panel.hidden) input.focus();
-    else cancel();
+    if (!panel.hidden) {
+      updateTopic();
+      $("hideAI").focus({preventScroll:true});
+    } else {
+      cancel();
+      atlas.clear();
+      showing = "";
+    }
   };
   $("hideAI").onclick = () => {
     $("ask").click();
@@ -103,6 +113,31 @@ export function assistant({
       input.value = b.dataset.query;
       panel.requestSubmit();
     };
+  const atlas = tutorAtlas({getPart, highlight, zoom: () => $("partZoom").click()});
+  let showing = "", lastSelection = "";
+  function updateTopic() {
+    if (panel.hidden) return;
+    const picked = !$("inspection").hidden;
+    const id = picked ? $("inspection").dataset.part : "cycle";
+    const expanded = snapshot().mode === "expand";
+    const name = picked ? $("name").textContent : expanded ? "发动机拆装" : "四冲程循环";
+    const key = [name, expanded, canZoom()].join();
+    if (showing === key) return;
+    const reading = atlas.reading && (!picked || job || pair || name === lastSelection);
+    lastSelection = name;
+    showing = key;
+    atlas.configure({
+      id, name, canZoom: picked && canZoom(),
+      copy: picked ? $("role").textContent + "\n材质 · " + $("material").textContent
+        : expanded ? "按顺序拆下外围部件，观察活塞、连杆与曲轴之间的连接。"
+        : "曲轴转两圈，活塞完成四个冲程。\n观察进气、压缩、做功和排气。",
+      demo: expanded ? "演示发动机拆装" : picked ? "" : "演示四冲程",
+      count: expanded ? steps.length - 1 : 4,
+      action: expanded ? assembly : () => tour.click(),
+      placeholder: picked ? "询问这个零件，或输入指令" : "询问发动机原理，或输入指令",
+    });
+    if (reading) atlas.showReply(true);
+  }
   function interrupt(ev) {
     if (ev.target.closest?.("#strokeGuide,#sgMarks,#dtPanel")) return;
     // Pointing at the cutaway during a presentation must not dismiss it.
@@ -210,6 +245,7 @@ export function assistant({
     history.length = 0;
     choices.replaceChildren();
     log.replaceChildren(answer);
+    atlas.reset();
     answer.textContent = "可以点选零件，也可以直接问原理。";
     input.value = "";
     input.focus();
@@ -277,6 +313,10 @@ export function assistant({
     ctx.history = history.slice(-6);
     lastQuestion = text;
     entry("question", text);
+    atlas.archive();
+    atlas.respond(snap.mode === "expand"
+      ? [["提问时的步骤", ctx.stageName], ["拆解进度", Math.round(snap.step / (steps.length - 1) * 100) + "%"]]
+      : [["提问时的曲轴转角", Math.round(snap.angle) + "°"], [n + " 缸冲程", stages[state(snap.angle,n).stage]]]);
     input.value = "";
     choices.replaceChildren();
     basis.textContent = "";
@@ -399,6 +439,7 @@ export function assistant({
   let seenPhase = "";
   return (t, a, position, mode, dt) => {
     const picked = $("inspection").hidden ? "" : $("name").textContent;
+    updateTopic();
     const linked = picked && mode!=="expand" ? $("inspection").dataset.part : null;
     if(picked!==seen || linked!==strip.part) {
       if(linked && document.body.classList.contains("monitoring")) $("monitor").click();
@@ -422,7 +463,6 @@ export function assistant({
       const box = $("partQuestions");
       box.replaceChildren();
       box.hidden = !picked;
-      input.placeholder = picked ? "也可以自己输入问题…" : "想弄明白什么？";
       if (picked) {
         topic = $("inspection").dataset.part;
         if (changed) choices.replaceChildren();
@@ -434,7 +474,7 @@ export function assistant({
           b.type = "button";
           b.textContent = text;
           if (demo) {
-            b.classList.add("motionQuestion");
+            atlas.motion(b,demo.list.length);
             b.setAttribute("aria-label", "演示 · " + text);
           }
           b.onclick = () => {
@@ -451,9 +491,6 @@ export function assistant({
         }
       }
     }
-    const context = picked || catalog[topic]?.[0] || "点选模型提问";
-    if ($("context").textContent !== context)
-      $("context").textContent = context;
     if (job && position === job.step && mode === "expand") {
       if (!job.until) {
         if (!focus(job.part, false)) {

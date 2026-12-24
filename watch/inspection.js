@@ -1,4 +1,5 @@
 import {partLeader} from "../home-tutor.js";
+import {atlasLeader} from "../tutor-atlas.js";
 import { Box3, Matrix4, Vector3 } from "three";
 import { parts } from "./context.js";
 
@@ -33,9 +34,11 @@ export function inspection(camera, picking, demo, openGuide, zoom, release) {
   let selected, pin, placement;
   const line = layer.querySelector("svg");
   const point = new Vector3();
+  const leader=atlasLeader();
   const tutor = openGuide.tutor, label = partLeader(line);
 
   function clear() {
+    leader(null);
     if (!selected) return;
     selected = null;
     tutor.select(null);
@@ -63,7 +66,7 @@ export function inspection(camera, picking, demo, openGuide, zoom, release) {
   el("partClose").onclick = clear;
   el("partZoom").onclick = () => zoom(anchor().clone());
   el("partAsk").onclick = ask;
-  el("guide").onclick = () => selected ? ask() : openGuide();
+  el("guide").onclick = () => panel.open ? panel.close() : selected ? ask() : openGuide();
   panel.addEventListener("close", () => {
     if (!panel.open) clear();
   });
@@ -144,5 +147,12 @@ export function inspection(camera, picking, demo, openGuide, zoom, release) {
     dot.setAttribute("cx", pin.x);
     dot.setAttribute("cy", pin.y);
   }
-  return { pick, clear, update, get active() { return !!selected; }, get id(){return selected?.id} };
+  return { pick, clear, update, get active() { return !!selected; }, get id(){return selected?.id},
+    get root(){return selected?.root},
+    label(cam,right){
+      if(!selected||!right)return leader(null);
+      const pos=selected.id==="crown"?point.set(24.5,0,0).applyMatrix4(selected.root.matrixWorld):anchor();
+      leader(pos.project(cam),{left:0,top:0,width:innerWidth,height:innerHeight},parts[selected.id][0],right);
+    }
+  };
 }

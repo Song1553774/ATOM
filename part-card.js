@@ -1,4 +1,5 @@
 import {partLeader} from "./home-tutor.js";
+import {atlasLeader} from "./tutor-atlas.js";
 import { Box3, Matrix4, Vector3 } from "three";
 
 // All card coordinates are relative to main. The WebGL viewport shifts when
@@ -8,6 +9,7 @@ export function partCard(panel, host, camera, batches) {
   const leader = document.getElementById("selectionLine");
   const line = leader.querySelector("path"), dot = leader.querySelector("circle");
   const label=partLeader(leader);
+  const atlasPin=atlasLeader();
   const tutor = document.getElementById("assistant");
   const socket = document.getElementById("socket");
   const zoom = document.getElementById("partZoom");
@@ -34,6 +36,7 @@ export function partCard(panel, host, camera, batches) {
     return true;
   }
   function reset() {
+    atlasPin(null);
     layout = null;
     leader.toggleAttribute("hidden", true);
     panel.className = "";
@@ -41,10 +44,13 @@ export function partCard(panel, host, camera, batches) {
   }
   function place(point, macro, solo) {
     if (!tutor.hidden) {
+      if(!solo) atlasPin(pin.copy(point).project(camera),host.getBoundingClientRect(),document.getElementById("name").textContent);
+      else atlasPin(null);
       leader.toggleAttribute("hidden", true);
       layout = null;
       return;
     }
+    atlasPin(null);
     const phone = innerWidth <= 900;
     const tools = !socket.hidden;
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);

@@ -30,13 +30,13 @@ export function selectionFinish(redraw) {
        gl_Position.xy += d / max(length(d), .1) * pixel * gl_Position.w;`,
     );
   };
-  let fade;
+  let fade, emphasis = false;
   function reveal() {
     const start = performance.now();
     function step(now) {
       const t = Math.min(1, Math.max(12, now - start) / 180);
       const strength = 1 - (1 - t) ** 3;
-      tint.opacity = 0.105 * strength;
+      tint.opacity = (emphasis ? 0.25 : 0.105) * strength;
       rim.opacity = 0.93 * strength;
       redraw();
       if (t < 1) fade = requestAnimationFrame(step);
@@ -45,6 +45,12 @@ export function selectionFinish(redraw) {
   }
   return {
     tint, rim,
+    emphasize(on) {
+      if (emphasis === on) return;
+      emphasis = on;
+      tint.opacity = on ? 0.25 : 0.105;
+      redraw();
+    },
     resize(width, height) {
       pixel.set(4.2 / width, 4.2 / height);
     },

@@ -61,6 +61,12 @@ export const topics = {
 export function localAnswer(text, scene, history = []) {
   const context = scene && describe(scene);
   const power=context?.energy;
+  if(power && scene.t>0 && scene.energy.reserve>0 && /还有动力.*停表/.test(text)){
+    const lead="拆装时，M01 会自动停表。";
+    const body=(context.stage==="合拢表扣"?"合拢表扣是回装的最后一步。":"当前步骤为「"+context.stage+"」。")+"此时指针停住，动力储备也保持不变。";
+    const after="回装完成后，腕表会恢复原来的走时状态。";
+    return {answer:lead+body+after,action:"none",lead,body,after};
+  }
   if(power && /动力储备|还剩|能走多久|还能走|剩余|多少动力|动力.*多少|续航|发条.*(紧|松|展开|储能)|上满|为什么.*停|停了|停表|不走|不动|没动|没电|耗尽|重启|重新启动|重新走|恢复走时|怎么上链|怎么启动|为什么.*(上链|上弦)|上链.*(多少动力|增加|没反应)/.test(text)){
     const fact="动力储备 "+power.动力储备+"，模拟剩余 "+power.模拟剩余+"（分:秒）。";
     let detail="上链时金色发条向轴心收紧，释放时逐渐展开。按入表冠正转一圈增加 60 秒，满链 10 分钟，仅为教学参数。";
@@ -184,7 +190,7 @@ const related = {
   clutch: ["yoke","哪个零件推动离合轮换档？"],
   yoke: ["clutch","拨叉摆动会带动什么？"],
   body: ["crown", "表冠从哪一侧穿过中壳？"],
-  crown: ["body", "退出柄轴时，哪个部件保持定位？"],
+  crown: ["body", "退出柄轴时，中壳会跟着动吗？"],
   bezel: ["glass", "表圈和表镜怎样分离？"],
   glass: ["hands", "移开表镜后为什么还要拔出指针？"],
   back: ["base", "透过底盖能看到什么支承结构？"],

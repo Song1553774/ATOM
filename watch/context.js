@@ -215,6 +215,7 @@ export function describe(ctx) {
       : "下一阶段为" + stages[!band && i < 4 ? 4 : i + 1][1] + "。";
   return {
     summary,
+    stage,
     ...(ctx.energy ? {energy:describeEnergy(ctx)} : {}),
     ...(ctx.crown ? {crown:describeCrown(ctx.crown)} : {}),
     selectedState: status[selected?.[2]],

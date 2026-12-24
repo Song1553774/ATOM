@@ -51,9 +51,9 @@ export function installPicking(canvas, camera, world, body, cal, open) {
         (2 * (x - rect.left)) / rect.width - 1,
         1 - (2 * (y - rect.top)) / rect.height,
       ),
-      camera,
+      camera(),
     );
-    ray.near = camera.near;
+    ray.near = ray.camera.near;
     const meshes = band.visible ? assembled : unstrapped;
     let windowPart = null;
     for (const { object, point } of ray.intersectObjects(meshes, false)) {

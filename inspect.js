@@ -4,9 +4,9 @@ import { selectionFinish } from "./selection-finish.js";
 import { partCard } from "./part-card.js";
 
 export function inspector(scene, camera, host, redraw) {
-  const { tint, rim, resize, show } = selectionFinish(redraw);
+  const { tint, rim, resize, show, emphasize } = selectionFinish(redraw);
   const at = new T.Vector3(), local = new T.Vector3();
-  let anchor = null;
+  let anchor = null, selectedPart;
 
   const outline = new T.Group();
   scene.add(outline);
@@ -28,6 +28,7 @@ export function inspector(scene, camera, host, redraw) {
       solo = false;
     }
     anchor = null;
+    selectedPart=null;
     show(false);
     card.reset();
     canFloat = false;
@@ -48,6 +49,7 @@ export function inspector(scene, camera, host, redraw) {
       if (!part && catalog[p.userData.part]) part = p;
     }
     if (!part) return;
+    selectedPart=part;
     canFloat = [
       "cam",
       "camCap",
@@ -117,6 +119,19 @@ export function inspector(scene, camera, host, redraw) {
   }
   return {
     position,
+    emphasize,
+    getPart(defaultPart){
+      const root=selectedPart || defaultPart;
+      if(!root)return null;
+      const meshes=[];
+      function collect(node){
+        if(node!==root && node.userData.part)return;
+        if(node.isMesh && (!selectedPart||node.visible))meshes.push(node);
+        node.children.forEach(collect);
+      }
+      collect(root);
+      return {root,meshes};
+    },
     layout(macro) {
       if (!anchor) return;
       card.place(position(), macro, solo);
