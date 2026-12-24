@@ -109,6 +109,7 @@ export function inspectBatch(files) {
     count,
     groups: [...groups.values()],
     designs: summarizePractice(rows),
+    research: rows.filter((x) => x.inquiry),
     experiments: summary(rows.filter((r) => r.task)),
   };
 }

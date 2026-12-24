@@ -13,7 +13,7 @@ import { openSavedReport } from "../report-library.js";
 import { recorder } from "../report-store.js";
 import { crownReport, trainReport } from "./report.js";
 import { markLayers, crownView } from "./crown-view.js";
-import { clockSeconds } from "./crown.js";
+import { clockSeconds, crownState as freshCrown, rotate as spinCrown, consume as spendReserve, capacity as maxReserve, secondsPerTurn as windingTime } from "./crown.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio, m, useCrystalReflection } from "./studio.js";
@@ -767,6 +767,29 @@ if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
     pause() { running=false; dirty=true; },
+    // Only the isolated teaching frame may replay a bounded mechanical trace.
+    research(initial, actions) {
+      if (!window.frameElement?.hasAttribute("data-inquiry") || !Number.isInteger(initial) || initial<0 || initial>maxReserve ||
+          !Array.isArray(actions) || actions.length>12) return;
+      const s=freshCrown();
+      spendReserve(s,s.reserve);
+      spinCrown(s,maxReserve/windingTime);
+      spendReserve(s,maxReserve-initial);
+      let clock=0;
+      for(const [op,n] of actions){
+        if(!Number.isFinite(n))return;
+        if((op==="run"||op==="wait")&&n>=1&&n<=600)clock+=spendReserve(s,n);
+        else if(op==="wind"&&n>0&&n<=10||op==="dial"&&Math.abs(n)<=720){
+          s.setting=op==="dial";
+          spinCrown(s,s.setting?n/60:n);
+        }else return;
+      }
+      running=false;
+      time=clock;
+      Object.assign(lab.state,s,{pull:Number(s.setting)});
+      cal.tick(time,lab.state);
+      dirty=true;
+    },
     turn(op, minutes) {
       if (["drain","pull","push","wind"].includes(op)) lab.command({op});
       if (op === "turn" && Number.isFinite(minutes) && Math.abs(minutes)<=15)

@@ -82,15 +82,34 @@ function showCoaching(key) {
 import { startDesign, designSheet } from "./design-view.js";
 import { makeSpec, modes } from "./measurement.js";
 import { mountCoach } from "./claim-view.js";
-import {
-  practiceSpec,
-  codeFor,
-  describeDesign,
-} from "./practice-design.js";
+import { practiceSpec, codeFor, describeDesign } from "./practice-design.js";
 const exported = new WeakSet();
+import { startResearch } from "./inquiry-view.js";
+import { derivePractice, describeResearch } from "./inquiry-review.js";
+let researchLog = [];
+function research(initial) {
+  startResearch(
+    {
+      clear,
+      step,
+      screen,
+      btn,
+      escape,
+      online: online && useCloud,
+      room: () =>
+        researchLog.length + designs.length + diagnoses.length + log.length <
+        100,
+      save: (r) => researchLog.push(r),
+    },
+    initial,
+  );
+}
 let designs = [];
 function design(spec, parent = null) {
-  if (log.length + diagnoses.length + designs.length >= 100) {
+  if (
+    log.length + diagnoses.length + designs.length + researchLog.length >=
+    100
+  ) {
     screen(
       '<section class="alPage"><h2>已达到 100 轮</h2>' +
         btn("Data", "导出记录") +
@@ -164,7 +183,10 @@ function reportDesign() {
 }
 let diagnoses = [];
 function blind(key) {
-  if (log.length + diagnoses.length + designs.length >= 100) {
+  if (
+    log.length + diagnoses.length + designs.length + researchLog.length >=
+    100
+  ) {
     screen(
       '<section class="alPage"><h2>已达到 100 轮</h2>' +
         btn("Data", "先导出记录") +
@@ -347,6 +369,7 @@ function intro() {
       (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
       (log.length ? btn("Back", "返回本轮记录") : "") +
       '</section><section class="alExamples">' +
+      btn("Research", "AI 自主研究　 /　自定条件 · 找反例 · 动态规划　↗") +
       '<div class="dgEntrance mdTop">' +
       tag("自主设计　 /　只测一次") +
       '<div class="alActions">' +
@@ -600,7 +623,10 @@ async function run(prediction) {
       results.push(result.result);
       samples.push(result.shots);
     }
-    if (log.length + diagnoses.length + designs.length >= 100)
+    if (
+      log.length + diagnoses.length + designs.length + researchLog.length >=
+      100
+    )
       throw Error("单次最多保存 100 轮。请返回记录，导出后退出。");
     log.push({
       roundId,
@@ -863,7 +889,17 @@ main.addEventListener("click", (e) => {
     if (p) use(p, "复验码");
     else $("Msg").textContent = "实验码无效，请检查类型与缸号。";
   }
-  if (id === "Plan") propose();
+  if (id === "Research") return research();
+  if (id === "Plan") {
+    const t = $("Input").value.trim();
+    if (
+      /活塞.{0,25}方向.{0,15}冲程|(?:最多|只|四次|两次).{0,18}(?:次|保证).{0,18}(?:走停|失火|确定|保证)|初始储备.{0,30}(?:上链|拨快).{0,28}(?:先|再)|观察.{0,6}走停.{0,20}几圈/.test(
+        t,
+      )
+    )
+      return research({ text: t });
+    propose();
+  }
   if (id === "Edit") intro();
   if (id === "Alt") {
     const alt = suggestion;
@@ -886,7 +922,7 @@ main.addEventListener("click", (e) => {
     intro();
   }
   if (id === "Data") {
-    const data = pack(log, diagnoses, designs);
+    const data = pack(log, diagnoses, designs, researchLog);
     try {
       inspect(data);
     } catch {
@@ -897,11 +933,13 @@ main.addEventListener("click", (e) => {
     const a = document.createElement("a");
     a.download =
       "ATOM-" +
-      (designs.length
-        ? "design"
-        : diagnoses.length
-          ? "diagnosis"
-          : encode(log.at(-1).task)) +
+      (researchLog.length
+        ? "research"
+        : designs.length
+          ? "design"
+          : diagnoses.length
+            ? "diagnosis"
+            : encode(log.at(-1).task)) +
       ".atom.json";
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(data)], { type: "application/json" }),
@@ -954,6 +992,7 @@ main.addEventListener("change", async (e) => {
   const {
     stats,
     designs: practiceGroups,
+    research: studies,
     groups,
     bad,
     experiments: rows,
@@ -967,6 +1006,20 @@ main.addEventListener("change", async (e) => {
       "</p>" +
       (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
       '<p class="alNote">按轮次统计。旧版没有轮次编号，等值记录先计首份，余项待确认。同一编号有不同记录时全部隔离。只核验内部一致性，不能证明来源、人数或学习效果。</p>' +
+      (studies.length
+        ? "<h3>开放实验　·　学生预测和研究观摩分开核对</h3>"
+        : "") +
+      studies
+        .map(
+          (x, i) =>
+            "<article><p>" +
+            describeResearch(x) +
+            "</p>" +
+            btn("Study" + i, "载入条件") +
+            btn("StudyNew" + i, "布置变式") +
+            "</article>",
+        )
+        .join("") +
       (practiceGroups.length
         ? "<h3>自主设计 · 首次复练</h3><p>逐轮重算。独立输入短码仅布置题目，原题和后续练习需在同次会话内关联。缺失、重复序号或不匹配的复练单列。</p>"
         : "") +
@@ -1042,6 +1095,11 @@ main.addEventListener("change", async (e) => {
       btn("New", "返回实验室") +
       "</section>",
   );
+  studies.forEach(({ inquiry: r }, i) => {
+    $("Study" + i).onclick = () => research({ plan: r.plan, source: "edited" });
+    $("StudyNew" + i).onclick = () =>
+      research({ plan: derivePractice(r.plan), source: "practice" });
+  });
   practiceGroups.forEach((g, i) => {
     $("Practice" + i).onclick = () => design(practiceSpec(g.code));
     $("Issue" + i).onclick = async (event) => {
@@ -1111,6 +1169,7 @@ function route() {
       log = [];
       diagnoses = [];
       designs = [];
+      researchLog = [];
       ask = "";
       user = "";
       task = null;

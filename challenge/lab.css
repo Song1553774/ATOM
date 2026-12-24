@@ -694,6 +694,311 @@
 #aiLab .mdCritique button {
   white-space: normal;
 }
+#aiLab .irPage {
+  width: min(1220px, 93%);
+  margin: 22px auto 70px;
+}
+#aiLab .irBar,
+#aiLab .irTabs,
+#aiLab .irActions,
+#aiLab .irRanges,
+#aiLab .irChecks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+#aiLab .irBar {
+  justify-content: space-between;
+}
+#aiLab .irPage button,
+#aiLab #alResearch {
+  font-size: 14px;
+  padding: 8px 13px;
+  line-height: 1.45;
+  white-space: normal;
+}
+#aiLab #alResearch {
+  background: linear-gradient(105deg, #165249, #122a34);
+  border: 1px solid #78ddc1;
+  color: #baffec;
+  display: block;
+  width: 100%;
+  padding: 14px 18px;
+  margin: 0 0 14px;
+  font-weight: bold;
+  font-size: 16px;
+}
+#aiLab .irTabs button[aria-pressed="true"] {
+  color: #0c282c;
+  background: #88e3d3;
+}
+#aiLab .irLayout {
+  display: grid;
+  grid-template-columns: minmax(320px, 0.8fr) minmax(0, 1.2fr);
+  gap: 24px;
+  align-items: start;
+}
+#aiLab .irSetup,
+#aiLab .irOutput {
+  padding: 20px 24px;
+  border: 1px solid #7bc4c633;
+  background: #0d1923eb;
+  border-radius: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#aiLab .irOutput {
+  background: linear-gradient(155deg, #142b35, #0b151f 62%);
+  border-top: 2px solid #7bdac6;
+}
+#aiLab .irPage small {
+  display: block;
+  color: #adbfcc;
+  font-size: 12px;
+  line-height: 1.65;
+}
+#aiLab .irPage input:not([type="checkbox"]),
+#aiLab .irPage select {
+  width: 100%;
+  margin: 4px 0 9px;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px;
+  color: #eff7fb;
+  border: 1px solid #405260;
+  border-radius: 8px;
+  background: #0b141f;
+}
+#aiLab .irPage input[type="range"] {
+  padding: 0;
+  accent-color: #8decd9;
+  cursor: pointer;
+}
+#aiLab .irPage label {
+  font-size: 14px;
+  min-width: 0;
+  display: block;
+}
+#aiLab .irPage select:focus-visible {
+  outline: 2px solid #ffb072;
+}
+#aiLab .irPage #irReplay {
+  width: auto;
+  max-width: 58%;
+  margin: 0;
+}
+#aiLab .irPage textarea {
+  min-height: 60px;
+  padding: 10px;
+  font-size: 14px;
+}
+#aiLab .irFields,
+#aiLab .irAppend {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#aiLab .irFields label,
+#aiLab .irAppend label {
+  flex: 1;
+}
+#aiLab .irAppend label:first-child {
+  flex: 1.6;
+}
+#aiLab .irAppend button {
+  margin-top: 13px;
+}
+#aiLab .irTrack,
+#aiLab .irTools,
+#aiLab .irLive {
+  border-top: 1px solid #344550;
+  margin: 12px 0;
+  padding-top: 12px;
+}
+#aiLab .irTrack button {
+  font-size: 13px;
+  padding: 5px 8px;
+  margin: 3px 0;
+}
+#aiLab .irChecks label {
+  font-size: 13px;
+}
+#aiLab #irForm,
+#aiLab .irPage details {
+  margin-top: 14px;
+}
+#aiLab #irForm > h3 {
+  margin: 6px 0 12px;
+}
+#aiLab #irMsg,
+#aiLab #irProgress,
+#aiLab #irRevision {
+  color: #ffd29b;
+  line-height: 1.7;
+  font-size: 14px;
+}
+#aiLab #irRun {
+  width: 100%;
+  text-align: center;
+  font-size: 16px;
+  margin-top: 8px;
+}
+#aiLab .irHow {
+  display: grid;
+  gap: 6px;
+  color: #aabeca;
+  margin-top: 24px;
+  font-size: 14px;
+}
+#aiLab .irHow b {
+  color: #ddf9f0;
+  border-top: 1px solid #38515d;
+  padding-top: 17px;
+  margin-top: 12px;
+  font-size: 17px;
+}
+#aiLab .irMetrics,
+#aiLab .irTwin {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+#aiLab .irMetrics strong {
+  font-size: clamp(18px, 1.7vw, 26px);
+  color: #edf9fb;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#aiLab .irTwin {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#aiLab .irTwin > div {
+  background: #091620cc;
+  padding: 12px;
+  border-radius: 10px;
+  color: #8decd9;
+}
+#aiLab .irTwin > div + div {
+  color: #ffbf83;
+}
+#aiLab .irTwin ol {
+  padding: 0;
+  list-style: none;
+  color: #d2e1e8;
+  font-size: 13px;
+  margin: 5px 0;
+}
+#aiLab .irTwin svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#aiLab .irBand {
+  display: flex;
+  gap: 1px;
+  overflow: hidden;
+  height: 17px;
+  border-radius: 6px;
+}
+#aiLab .irsame {
+  background: #83decd;
+}
+#aiLab .irconflict {
+  background: #ffad70;
+}
+#aiLab .irexcluded {
+  background: #65778d;
+}
+#aiLab .irRanges {
+  max-height: 125px;
+  overflow: auto;
+}
+#aiLab .irRanges button {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+#aiLab .irRanges i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+#aiLab .irOutput .irVerdict {
+  background: #21504755;
+  color: #d2f5ed;
+  border-left: 3px solid var(--mint);
+  padding: 10px;
+  margin: 12px 0;
+}
+#aiLab .irPage table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+#aiLab .irPage :is(td, th) {
+  border-bottom: 1px solid #354852;
+  padding: 6px 4px;
+  text-align: left;
+}
+#aiLab .irFocus {
+  background: #11413f;
+  color: #b3f8e4;
+}
+#aiLab .irTree {
+  max-height: 350px;
+  overflow: auto;
+  font-size: 13px;
+}
+#aiLab .irTree ul {
+  padding-left: 14px;
+  min-width: 190px;
+  border-left: 1px solid #53767d;
+}
+#aiLab #irFrame iframe {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  border: none;
+  display: block;
+}
+@media (max-width: 850px) {
+  #aiLab .irLayout {
+    grid-template-columns: 1fr;
+  }
+  #aiLab .irSetup,
+  #aiLab .irOutput {
+    padding: 16px;
+  }
+  #aiLab .irMetrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #aiLab .irTabs button {
+    flex: 1 0 45%;
+    text-align: center;
+  }
+  #aiLab .irPage #irReplay {
+    max-width: 51%;
+  }
+  #aiLab .irTwin > div {
+    padding: 8px;
+  }
+  #aiLab .irAppend {
+    gap: 5px;
+  }
+  #aiLab .irPage button {
+    padding: 8px 9px;
+  }
+  #aiLab .irPage {
+    margin-top: 12px;
+  }
+}
+
 @media print {
   html:has(#alPaper),
   body:has(#alPaper),

@@ -1,0 +1,463 @@
+import {
+  presets,
+  assertQuestion,
+  pointName,
+  readingName,
+  validateExperiment,
+} from "./inquiry-spec.js";
+import { scanAsync, compareAt, checkRevision } from "./inquiry-search.js";
+import { planPolicy } from "./inquiry-policy.js";
+import { observe } from "./inquiry-public.js";
+import { planInquiry, refine } from "./inquiry-agent.js";
+import { makeRound, derivePractice, verdict } from "./inquiry-review.js";
+import { editor, readForm, alter } from "./inquiry-editor.js";
+import {
+  compareReport,
+  policyReport,
+  witnessView,
+  synopsis,
+  nameOf,
+} from "./inquiry-report.js";
+import { replayTrace } from "./inquiry-replay.js";
+import archive from "./inquiry-history.json";
+const $ = (id) => document.getElementById("ir" + id);
+const names = {
+  manual: "自主设计",
+  practice: "换题复练",
+  transfer: "跨机迁移",
+  archive: "历史 AI 草案 · 本机重算",
+  cloud: "在线 AI 草案",
+  repair: "在线 AI 修正",
+  fallback: "在线未采用 · 本机回退",
+  edited: "手动修改过的草案",
+  local: "本机解析",
+};
+const titles = {
+  phase: "V12 · 同高同向",
+  slots: "V12 · 失火定位",
+  sequence: "M01 · 交换顺序",
+  clock: "M01 · 辨认圈数",
+};
+const ask = async (body, signal) => {
+  const stop = AbortSignal.any([signal, AbortSignal.timeout(8900)]);
+  const r = await fetch("/api/academy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal: stop,
+  });
+  if (!r.ok) throw Error("服务暂不可用");
+  const reply = await r.json();
+  stop.throwIfAborted();
+  return reply;
+};
+export function startResearch(ui, initial) {
+  ui.clear();
+  const signal = ui.step();
+  const { escape, btn } = ui;
+  let q = initial?.plan ?? presets.phase(),
+    source = initial?.source ?? "manual",
+    parent = initial?.parent ?? null,
+    controller,
+    version = 0,
+    prior = "",
+    note = "",
+    explanation = "";
+  const typed = initial?.text ?? archive[0].body.text;
+  const intro = () =>
+    '<h2>让假设接受检验</h2><p>改写左侧条件，再运行一次。你可以交换操作顺序，或限定可见的传感器。</p><div class="irHow"><b>01　固定条件</b>让两个副本从同一状态出发。<b>02　寻找差异</b>扫描多个初态，或为剩余候选选择测点。<b>03　用证据修正</b>试着加一条限制，再看结论是否改变。</div>';
+  ui.screen(
+    '<section class="irPage"><div class="irBar"><div class="alTag">ATOM　 /　 AI 自主研究</div>' +
+      btn("New", "返回实验室") +
+      '</div><div class="irTabs">' +
+      Object.keys(titles)
+        .map(
+          (k) =>
+            '<button id="irPreset' +
+            k +
+            '" data-template="' +
+            k +
+            '">' +
+            titles[k] +
+            "</button>",
+        )
+        .join("") +
+      '</div><div class="irLayout"><div class="irSetup"><label for="irText">提出一个机械问题</label><textarea maxlength="240" rows="2" id="irText">' +
+      escape(typed) +
+      '</textarea><div class="irActions"><button id="irDraft">' +
+      (ui.online ? "AI 设计实验" : "本机解析问题") +
+      '</button><select id="irReplay" aria-label="真实研究档案"><option value="">真实 AI 档案</option>' +
+      Object.values(titles)
+        .map((t, i) => '<option value="' + i + '">' + t + "</option>")
+        .join("") +
+      "</select></div><small>" +
+      (ui.online
+        ? "点击 AI 设计会发送本句，运行策略时可发送方案和公开读数。请勿输入隐私。"
+        : "离线可编辑全部条件。自由文字仅本机匹配。档案为历史回包。") +
+      '</small><div role="status" id="irMsg"></div><div id="irForm"></div></div><div class="irOutput" id="irOut">' +
+      intro() +
+      "</div></div></section>",
+  );
+  function cancel() {
+    version++;
+    controller?.abort();
+    $("Draft").disabled = false;
+  }
+  function fresh() {
+    cancel();
+    controller = new AbortController();
+    return AbortSignal.any([signal, controller.signal]);
+  }
+  const msg = (t) => ($("Msg").textContent = t);
+  function baseInfo() {
+    return (
+      '<div class="irBar"><b>' +
+      nameOf(q) +
+      " · " +
+      (q.goal === "compare" ? "对照检验" : "动态规划") +
+      "</b><small>" +
+      names[source] +
+      "</small></div>" +
+      (explanation ? '<p class="alNote">' + escape(explanation) + "</p>" : "")
+    );
+  }
+  function form() {
+    const can = ["manual", "practice", "transfer"].includes(source);
+    $("Form").innerHTML =
+      baseInfo() +
+      "<h3>" +
+      synopsis(q) +
+      "</h3>" +
+      editor(q) +
+      (can
+        ? '<label>提交前先预测 <select id="irGuess"><option value="">只研究，不计成绩</option>' +
+          (q.goal === "compare"
+            ? ["counterexample", "holds", "empty"]
+            : ["possible", "over", "ambiguous"]
+          )
+            .map((k) => '<option value="' + k + '">' + verdict[k] + "</option>")
+            .join("") +
+          "</select></label>"
+        : "") +
+      '<button id="irRun" class="alGo">确认条件，' +
+      (q.goal === "compare" ? "搜索反例" : "规划测量") +
+      " →</button>";
+    for (const t of document.querySelectorAll("[data-template]")) {
+      const p = presets[t.dataset.template]();
+      t.setAttribute(
+        "aria-pressed",
+        String(p.model === q.model && p.goal === q.goal),
+      );
+    }
+  }
+  function load(plan, src, why = "", pid = null) {
+    cancel();
+    q = assertQuestion(plan);
+    source = src;
+    parent = pid;
+    explanation = why;
+    msg("");
+    form();
+    $("Out").innerHTML = intro();
+  }
+  async function draft() {
+    const s = fresh(),
+      text = $("Text").value.trim();
+    msg("正在核对问题、约束和观测权限…");
+    $("Draft").disabled = true;
+    $("Run").disabled = true;
+    const r = await planInquiry(text, ui.online ? ask : null, s);
+    if (s.aborted) return;
+    $("Draft").disabled = false;
+    if (!r.plan) {
+      msg(r.reason + " 下方旧方案未启动。请修改条件或切换任务。");
+      $("Out").innerHTML = intro();
+      return;
+    }
+    const why =
+      (r.quote ? "原句「" + r.quote + "」　" : "") +
+      (r.source === "repair"
+        ? "第一次方案违反 " + r.events[0].issues.join("、") + " 。已重新规划。"
+        : "") +
+      "请确认初态、测量权限、假设与原意一致。";
+    load(r.plan, r.source, why);
+  }
+  async function run() {
+    const next = readForm(q),
+      changed = !validateExperiment(q, next).ok;
+    if (changed && !["manual", "practice", "transfer"].includes(source))
+      source = "edited";
+    if (changed && parent) {
+      parent = null;
+      source = "manual";
+    }
+    q = next;
+    const prediction = $("Guess")?.value || null;
+    if (!ui.room()) throw Error("已达 100 轮，请先导出。");
+    const s = fresh(),
+      v = version,
+      comp = q.goal === "compare";
+    msg("正在独立推演…");
+    $("Run").disabled = true;
+    const result = comp ? await scanAsync(q, s) : planPolicy(q);
+    if (s.aborted) return;
+    const r = makeRound(q, { source, prediction, parent });
+    ui.save(r);
+    const old = prior;
+    prior =
+      nameOf(q) +
+      " · " +
+      synopsis(q) +
+      "　" +
+      verdict[result.status] +
+      (comp
+        ? " · " + result.failed + " 个反例"
+        : " · 最坏 " + (result.cost ?? "不可辨识"));
+    msg("");
+    form();
+    $("Out").innerHTML =
+      '<div class="alTag">' +
+      names[source] +
+      "　/　" +
+      (prediction
+        ? prediction === result.status
+          ? "预测吻合"
+          : "预测需修正"
+        : "观摩，不计分") +
+      "</div>" +
+      (old ? '<p class="alNote">上次　' + old + "</p>" : "") +
+      (comp ? compareReport(q, result) : policyReport(q, result)) +
+      '<div class="irTools"><div class="irActions"><button id="irPractice">生成变式复练</button>' +
+      btn("Data", "导出匿名记录") +
+      "</div><small>复练先核对可解性。导出只含结构化动作与读数。学生预测和 AI 草案分开记录。</small></div>";
+    const output = $("Out");
+    if (innerWidth < 850) output.scrollIntoView({ block: "start" });
+    else output.closest(".alMain").scrollTop = 0;
+    $("Practice").onclick = () => {
+      const t = derivePractice(q);
+      load(t, "practice", "换一个限制，再独立预测一次。", r.roundId);
+      $("Form").scrollIntoView({ block: "start" });
+    };
+    if (comp) {
+      let localController;
+      const update = () => {
+        localController?.abort();
+        $("Frame").replaceChildren();
+        $("Scene").disabled = false;
+        $("Progress").textContent = "";
+        const n = +$("Cursor").value;
+        $("At").textContent = n + (q.model === "V" ? "°" : " 秒");
+        $("Evidence").innerHTML = witnessView(q, compareAt(q, n));
+      };
+      update();
+      $("Cursor").oninput = update;
+      const jump = (x) => {
+        $("Cursor").value = String(x);
+        update();
+      };
+      if ($("Initial"))
+        $("Initial").onclick = () =>
+          jump((result.witness || result.example).initial);
+      for (const b of output.querySelectorAll("[data-bound]"))
+        b.onclick = () => jump(result.bounds[b.dataset.bound].lo);
+      if ($("Restrict"))
+        $("Restrict").onclick = () => {
+          const { lo, hi } = result.bounds.find((b) => b.state === "same");
+          const sub = checkRevision(q, [lo, hi]);
+          $("Revision").textContent =
+            "只取 " +
+            lo +
+            " – " +
+            hi +
+            "，重新计算 " +
+            sub.coverage +
+            " 个初态。" +
+            verdict[sub.status] +
+            "，范围外不能据此推断。";
+          jump(lo);
+        };
+      $("Scene").onclick = async () => {
+        $("Scene").disabled = true;
+        localController = new AbortController();
+        const stop = AbortSignal.any([s, localController.signal]);
+        const line = $("Progress");
+        line.textContent = "正在加载隔离的三维副本…";
+        try {
+          const out = await replayTrace(
+            q,
+            compareAt(q, +$("Cursor").value),
+            $("Frame"),
+            stop,
+            (t) => (line.textContent = t),
+          );
+          if (stop.aborted) return;
+          line.textContent = out.mismatch.length
+            ? "场景读数不一致，已停止。" + out.mismatch[0].k
+            : "已核对 " +
+              out.verified.length +
+              " 项场景读数。" +
+              (q.model === "V"
+                ? "核对相位、销高、冲程、气门和燃烧记录。"
+                : "核对储备、手拨分钟及累计走时。") +
+              "其余项目仅为模型推演。";
+          line.dataset.pass = String(!out.mismatch.length);
+        } catch (e) {
+          if (!stop.aborted) line.textContent = "未能核对场景。" + e.message;
+        } finally {
+          if (!stop.aborted) $("Scene").disabled = false;
+        }
+      };
+    } else {
+      if ($("Relax"))
+        $("Relax").onclick = () => {
+          const t = {
+            ...q,
+            ...(q.model === "M"
+              ? { reset: !q.reset }
+              : { sensor: "window", width: 6 }),
+          };
+          load(t, "edited", "已主动更改观测权限。");
+          run().catch(reportError);
+        };
+      const hidden =
+          q.candidates[
+            crypto.getRandomValues(new Uint8Array(1))[0] % q.candidates.length
+          ],
+        history = [];
+      let node = result.tree,
+        used = false;
+      const step = $("Step"),
+        path = $("Path");
+      step.disabled = !node.probe;
+      step.onclick = async () => {
+        if (s.aborted || step.disabled || !node.probe) return;
+        step.disabled = true;
+        const probe = node.probe,
+          reading = observe(q, hidden, probe);
+        const restart =
+          history.length &&
+          probe.point < history.at(-1).probe.point &&
+          q.model === "M";
+        history.push({ probe, reading });
+        const next = node.children[reading];
+        path.insertAdjacentHTML(
+          "beforeend",
+          "<p>" +
+            (restart ? "同初态重演 · " : "") +
+            pointName(q, probe) +
+            "　" +
+            readingName(q, reading) +
+            "　→　剩 " +
+            next.candidates.join("、") +
+            "</p>",
+        );
+        const done =
+          next.candidates.length === 1 ||
+          !next.probe ||
+          history.length >= q.budget;
+        if (done) {
+          path.insertAdjacentHTML(
+            "beforeend",
+            "<b>" +
+              (next.candidates.length === 1
+                ? "本条路径定位完成"
+                : "仍有多种解释，停止判断") +
+              "</b>",
+          );
+          if (ui.room())
+            ui.save(
+              makeRound(q, {
+                source: "edited",
+                history,
+                hidden,
+                parent: r.roundId,
+              }),
+            );
+          return;
+        }
+        if (!used && ui.online) {
+          used = true;
+          const revision = await refine(q, history, ask, s).catch(() => null);
+          if (s.aborted || v !== version) return;
+          node = revision?.probe ? revision : next;
+          path.insertAdjacentHTML(
+            "beforeend",
+            "<p>" +
+              (revision?.source === "cloud"
+                ? "在线 AI 提议，本机通过"
+                : revision?.source === "corrected"
+                  ? "AI 方案成本较高，本机调整"
+                  : "未采用在线结果，本机规划") +
+              "</p>",
+          );
+        } else node = next;
+        step.textContent = "下一测　" + pointName(q, node.probe);
+        step.disabled = false;
+      };
+    }
+  }
+  function reportError(e) {
+    if (!signal.aborted && e.name !== "AbortError") {
+      msg(e.message);
+      if ($("Run")) $("Run").disabled = false;
+      $("Draft").disabled = false;
+    }
+  }
+  const page = $("Out").closest(".irPage");
+  page.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.disabled) return;
+      try {
+        if (b.dataset.template) {
+          const k = b.dataset.template;
+          load(presets[k](), "manual");
+          $("Text").value = archive[Object.keys(titles).indexOf(k)].body.text;
+        } else if (b.id === "irDraft") draft().catch(reportError);
+        else if (b.id === "irRun") run().catch(reportError);
+        else if (b.dataset.remove || b.id.startsWith("irAdd")) {
+          const t = alter(q, b);
+          load(t, source === "manual" ? "manual" : "edited");
+        }
+      } catch (err) {
+        reportError(err);
+      }
+    },
+    { signal },
+  );
+  $("Replay").onchange = () => {
+    const key = $("Replay").value;
+    if (key === "") return;
+    const { body, reply, meta } = archive[+key];
+    $("Text").value = body.text;
+    load(
+      reply.plan,
+      "archive",
+      "历史调用 · " +
+        meta.model +
+        " · " +
+        meta.ms +
+        " ms。可编辑，运行时重新计算。",
+    );
+    $("Replay").value = "";
+  };
+  page.addEventListener(
+    "input",
+    (e) => {
+      if (e.target.id === "irText" || $("Form").contains(e.target)) {
+        cancel();
+        $("Run").disabled = e.target.id === "irText";
+        msg(
+          e.target.id === "irText"
+            ? "问题已改，请重新生成实验或直接调整条件。"
+            : "条件已更改。重新确认后执行。",
+        );
+        if ($("Out").querySelector(".irTools")) $("Out").innerHTML = intro();
+      }
+    },
+    { signal },
+  );
+  form();
+  if (initial?.text) draft().catch(reportError);
+}

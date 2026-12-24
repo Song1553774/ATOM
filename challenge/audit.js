@@ -1,4 +1,5 @@
 import { accept, encode, decode, topics } from "./director.js";
+import { inspectInquiry } from "./inquiry-review.js";
 import { grade } from "./diagnosis.js";
 import { validateRound } from "./practice-design.js";
 const designKeys =
@@ -55,17 +56,20 @@ function validateFrame(s, k) {
     else check(Number.isFinite(val) && Math.abs(val) < 1e9);
   }
 }
-export function pack(log, diagnoses = [], designs = []) {
+export function pack(log, diagnoses = [], designs = [], research = []) {
   const modern =
+    research.length > 0 ||
     designs.length > 0 ||
     diagnoses.length > 0 ||
     log.some((r) => r.roundId !== undefined);
   return {
-    schema: designs.length
-      ? "ATOM.evidence.3"
-      : modern
-        ? "ATOM.evidence.2"
-        : "ATOM.evidence.1",
+    schema: research.length
+      ? "ATOM.evidence.4"
+      : designs.length
+        ? "ATOM.evidence.3"
+        : modern
+          ? "ATOM.evidence.2"
+          : "ATOM.evidence.1",
     rounds: [
       ...log.map(({ task, samples, prediction, roundId }) => ({
         ...(modern ? { roundId } : {}),
@@ -75,6 +79,7 @@ export function pack(log, diagnoses = [], designs = []) {
           ss.map((s) => pick(s, task.targets[i] === "watch" ? "watch" : "v12")),
         ),
       })),
+      ...research,
       ...designs.map((r) =>
         Object.fromEntries(designKeys.map((k) => [k, r[k]])),
       ),
@@ -87,9 +92,12 @@ export function pack(log, diagnoses = [], designs = []) {
 export function inspect(data) {
   shape(data, ["schema", "rounds"]);
   check(
-    ["ATOM.evidence.1", "ATOM.evidence.2", "ATOM.evidence.3"].includes(
-      data.schema,
-    ) &&
+    [
+      "ATOM.evidence.1",
+      "ATOM.evidence.2",
+      "ATOM.evidence.3",
+      "ATOM.evidence.4",
+    ].includes(data.schema) &&
       Array.isArray(data.rounds) &&
       data.rounds.length > 0 &&
       data.rounds.length <= 100,
@@ -104,7 +112,12 @@ export function inspect(data) {
             r.roundId,
           ),
       );
-      if (data.schema === "ATOM.evidence.3" && Object.hasOwn(r, "mode")) {
+      if (data.schema === "ATOM.evidence.4" && Object.hasOwn(r, "plan"))
+        return { roundId: r.roundId, inquiry: r, result: inspectInquiry(r) };
+      if (
+        ["ATOM.evidence.3", "ATOM.evidence.4"].includes(data.schema) &&
+        Object.hasOwn(r, "mode")
+      ) {
         shape(r, designKeys);
         return { roundId: r.roundId, design: r, result: validateRound(r) };
       }
