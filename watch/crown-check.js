@@ -38,7 +38,11 @@ try {
   await click("run");
   await wait('#run[aria-pressed="false"]');
   const frozen = await p.getAttribute("#view", "data-time");
-  await p.mouse.click(874, 362);
+  // The studio camera puts the crown to the right of the dial at 1280 × 720.
+  // Confirm the model hover target before relying on a fixed pointer location.
+  await p.mouse.move(977, 343);
+  assert.equal(await p.getAttribute("#view", "data-hover"), "crown");
+  await p.mouse.click(977, 343);
   await wait('#crownLab[data-mode="winding"]');
   assert.ok(await p.isVisible("#labClock"));
   await click("wholeTurn");

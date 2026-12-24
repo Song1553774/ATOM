@@ -1,6 +1,7 @@
 import { liveStage, renderBudget, holdPreview } from "./live-stage.js";
 import { finishBells, finishSurface, turnedAlloy } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
+import { engineDemo } from "./engine-demo.js";
 import { strokeGuide } from "./stroke-ui.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
@@ -325,6 +326,7 @@ new ResizeObserver(() => {
   budget.resize(w,h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  if (tutorial.active) return;
   if (filmActive) {
     fit("reset", true);
     buildRail();
@@ -922,6 +924,7 @@ const walkthrough = strokeGuide({
 });
 const updateAssistant = assistant({
   guide: walkthrough,
+  assembly:()=>tutorial.start("engine"),
   teachLab: lab.teach,
   current: () => selected,
   snapshot: () => ({
@@ -1073,12 +1076,60 @@ const updateAssistant = assistant({
   },
 });
 
+const tutorial = engineDemo({
+  move,
+  shots: stageShots,
+  camera,
+  controls,
+  angle: () => a,
+  selected: () => selected,
+  entryStep: () => Math.max(0, Math.ceil(e * lastStep) - 1),
+  endStrokes: () => walkthrough.stop(),
+  enter() {
+    stopFilm();
+    orbit(false);
+    if (!lab.active) inspect.clear();
+    goal = tracking = null;
+    redraw = true;
+  },
+  redraw() {
+    redraw = true;
+  },
+  leave() {
+    lastGeometry = "";
+    floor.position(e);
+    redraw = true;
+  },
+  practice(key, n) {
+    if (key === "fault") lab.teachCylinder(n);
+    else $("expand").click();
+  },
+});
+function drawDemo(angle, progress, n, fault) {
+  if (fault) {
+    compareScene ??= createComparison(renderer, scene, move.details);
+    compareScene(angle, n, true, camera.aspect, true);
+    return;
+  }
+  guides(progress * lastStep, false);
+  showFiring(angle, 0, null, camera, move);
+  floor.position(progress);
+  floor.light(last, angle, "demo" + progress, budget.level);
+  expose(camera.position.distanceTo(controls.target), 0, false, budget.level);
+}
+
 function frame(t) {
   const dt = Math.max(0, Math.min((t - last) / 1000, 0.15));
   last = t;
   journey.tick(t);
   if (journey.active) redraw = true;
   floor.tick(t, journey.lab ? journey.progress : undefined);
+  if (tutorial.active) {
+    tutorial.tick(dt,drawDemo,redraw);
+    redraw=false;
+    requestAnimationFrame(frame);
+    return;
+  }
   const open = mode === "expand";
   if (slow && (!open || slow.joint !== inspect.joint)) slow = null;
   if (slow) {

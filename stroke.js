@@ -48,9 +48,7 @@ export function lessonPose(n, name, fraction) {
   return { ...state(angle, n), angle, power: name === "做功" };
 }
 
-export function createSteps(count) {
-  const motion = 7.2,
-    rest = 1.35;
+export function createSteps(count, motion = 7.2, rest = 1.35) {
   let elapsed = 0;
   return {
     index: 0,

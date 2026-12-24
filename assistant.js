@@ -20,6 +20,7 @@ export function assistant({
   snapshot,
   locate,
   guide,
+  assembly,
   freeze,
 }) {
   const panel = $("assistant"),
@@ -42,7 +43,7 @@ export function assistant({
   const strip=homeTutor({
     form:panel, input, online:connected, cancel,
     clear:()=>$("fresh").click(),
-    demo:()=>$("expand").click(),
+    demo:()=>assembly(),
     suggestions(key){
       if(!key)return [
         ["失火了，活塞还会动吗？"],
@@ -103,7 +104,7 @@ export function assistant({
       panel.requestSubmit();
     };
   function interrupt(ev) {
-    if (ev.target.closest?.("#strokeGuide,#sgMarks")) return;
+    if (ev.target.closest?.("#strokeGuide,#sgMarks,#dtPanel")) return;
     // Pointing at the cutaway during a presentation must not dismiss it.
     if (guide.active && (ev.type !== "click" || !ev.target.closest?.("button:not(#full),a"))) return;
     if (ev.type === "pointerdown" && ev.target.closest?.("#auto")) return;

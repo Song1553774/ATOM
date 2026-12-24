@@ -1544,6 +1544,7 @@ export function engine(scene, prepareFinishes) {
     lastCut = cut;
     return anchor;
   };
+  move.root = root;
   move.joints = joints;
   move.paths = paths;
   move.details = details;

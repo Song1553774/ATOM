@@ -57,11 +57,11 @@ export function installGuide(snapshot, onObserve, execute, operate, slow) {
   const tutor = homeTutor({
     watch: true, online, form, input, cancel,
     clear: () => el("clearChat").click(),
-    demo: () => el("film").click(),
+    demo: () => execute(["film"]),
     suggestions(part) {
       if (!part) return [
         ["动力从哪里来？"], ["摆轮为什么会振动？"],
-        ["带我拆解这枚腕表", () => el("explode").click()],
+        ["带我拆解这枚腕表", () => execute(["film"])],
       ];
       if (part === "bal" || part === "spring")
         return [

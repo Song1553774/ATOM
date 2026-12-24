@@ -529,6 +529,7 @@ export function installCrown({
     get busy() { return !!auto || !!drag || state.pull !== Number(state.setting); },
     energy,
     elapse,
+    get displayLayer() {return barrel ? "barrel" : xray ? (state.setting ? "set" : "wind") : null;},
     get barrel() {
       return barrel;
     },

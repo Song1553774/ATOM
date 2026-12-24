@@ -2,6 +2,7 @@ import { liveStage, renderBudget, holdPreview } from "../live-stage.js";
 import { lens } from "../lens.js";
 import { encodeReflectance } from "../lighting.js";
 import { mountAcademy } from "../academy-ui.js";
+import { watchDemo } from "./demo.js";
 import { director } from "./director.js";
 import { stages, returning } from "./context.js";
 import { inspection } from "./inspection.js";
@@ -91,14 +92,14 @@ const closeups = {
   gear: ["轮系微距", "发条盒与传动轮系"],
   back: ["背透机芯", "上链轮系与夹板"],
 };
-function layout() {
+function layout(state=lab.state) {
   const p = pose(progress);
   if (journey.lab) {
     const unfasten = pose(0.29 * ease(journey.progress, 0.11, 0.68));
     band(unfasten, unfasten.detach < 1);
   } else band(p, hasBand && progress < 0.29);
-  body.crown.position.x = 16 * p.crown + 1.55 * lab.state.pull;
-  body.crown.rotation.x = -2 * Math.PI * lab.state.turns;
+  body.crown.position.x = 16 * p.crown + 1.55 * (state.pull??0);
+  body.crown.rotation.x = -2 * Math.PI * state.turns;
   body.crown.position.y = -24 * p.plates;
   body.bezel.position.z = 65 * p.bezel;
   body.glass.position.z = 88 * p.glass;
@@ -418,10 +419,7 @@ $("#reset").onclick = () => {
   focus("auto");
   paused = false;
 };
-$("#powerPath").onclick = () => {
-  select.value = "power";
-  select.onchange();
-};
+$("#powerPath").onclick = () => tutorial.start("power");
 $("#screen").hidden = !document.fullscreenEnabled;
 $("#screen").onclick = () => document.fullscreenElement
   ? document.exitFullscreen()
@@ -523,6 +521,7 @@ function frame(now) {
     return;
   requestAnimationFrame(frame);
   journey.tick(now);
+  if(tutorial.active){tutorial.tick(dt);return;}
   if (journey.active) dirty = true;
   if (detailMove) advanceDetail(dt);
   demo.advance(dt);
@@ -671,6 +670,7 @@ const openGuide = installGuide(
   },
   (action) => {
     demo.stop();
+    if (action==="power"&&!lab.active)return tutorial.start("power");
     if (["home", "cut", "explode"].includes(action)) {
       $("#" + action).click();
     } else {
@@ -679,6 +679,7 @@ const openGuide = installGuide(
     }
   },
   (...args) => {
+    if(args[0].length===1 && args[0][0]==="film"&&!lab.active)return tutorial.start("watch");
     if(lab.active)go(0);
     demo.start(...args);
   },
@@ -743,6 +744,7 @@ const inspector = inspection(cam, picking, demo, openGuide, zoomPart, releaseBal
 let crownCue = false;
 const crownPoint = V();
 const crownArchive = recorder("crown", explicit => captureReport(crownReport(lab.report()),explicit));
+const tintLayers=crownView(head);
 const lab = installCrown({
   archive:crownArchive,
   canvas,
@@ -775,8 +777,69 @@ const lab = installCrown({
   setRunning:value=>{running=value;dirty=true;},
   reduced:()=>reduce.matches,
   ask:()=>openGuide("crown"),
-  tint:crownView(head),
+  tint:tintLayers,
 });
+let beforeDemo;
+const tutorial = watchDemo({
+  camera: cam,
+  controls,
+  anchors,
+  picking,
+  director: demo,
+  enter() {
+    demo.stop();
+    inspector.clear();
+    beforeDemo = {
+      progress,
+      mode,
+      film,
+      manual,
+      hasBand,
+      from,
+      tween,
+      outro,
+      roll: world.rotation.z,
+    };
+    manual = false;
+    from = null;
+    tween = 1;
+    outro = 0;
+  },
+  prepare(key, row, sample, state) {
+    film = key === "watch";
+    hasBand = film;
+    mode = key === "power" ? "power" : film ? "auto" : "front";
+    progress = sample.progress ?? (key === "power" ? 0.64 : 0);
+    for (const id of ["home", "cut", "explode", "powerPath"])
+      $("#" + id).classList.toggle(
+        "active",
+        id === (key === "watch" ? "explode" : key === "power" ? "powerPath" : "home"),
+      );
+    select.value = mode;
+    tintLayers(key === "crown" && row.i === 1 ? (state.setting ? "set" : "wind") : null);
+    layout(state);
+    cal.tick(sample.time ?? (key === "watch" ? time : 0), key === "watch" ? lab.state : state);
+    sync(true);
+    return film ? framing() : null;
+  },
+  draw(distance, key) {
+    expose(distance * 0.1, 0, key !== "crown", budget.level, 0, cam);
+  },
+  restore() {
+    ({ progress, mode, film, manual, hasBand, from, tween, outro } = beforeDemo);
+    world.rotation.z = beforeDemo.roll;
+    tintLayers(lab.displayLayer);
+    dirty = true;
+    lastTick = -1;
+    ui();
+  },
+  practice(key) {
+    if (key === "watch") go(1);
+    else if (key === "power") focus("balance");
+    else $("#enterCrown").click();
+  },
+});
+
 function captureReport(snap,explicit) {
   let image = null;
   try {

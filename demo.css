@@ -1,0 +1,904 @@
+/* A single inspection stage. Neither model is rasterised into the interface. */
+#dtPanel[hidden],
+#dtPanel [hidden],
+#dtQuick {
+  display: none !important;
+}
+body.dtMode {
+  --dtH: var(--barH, 62px);
+  --dtBottom: clamp(116px, 15vh, 144px);
+  --dtLeft: 40vw;
+  --dtInset: var(--dtH);
+  --dtInk: #ff9b59;
+  --dtLight: 255 155 89;
+  overflow: hidden !important;
+  min-height: 0 !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  background: #06090d !important;
+}
+body.watchStudio.dtMode {
+  --dtInk: #f1bd80;
+  --dtLight: 241 189 128;
+}
+body.dtMode:before {
+  content: "";
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 48% 62% at 70% 47%,
+    #253442 0%,
+    #101922 45%,
+    #06090d 97%
+  ) !important;
+}
+body.watchStudio.dtMode:before {
+  background: radial-gradient(ellipse 48% 62% at 70% 47%, #422f24, #1c1716 49%, #08090c 98%) !important;
+}
+body.dtMode:after {
+  display: none !important;
+}
+body.dtMode header {
+  z-index: 8 !important;
+  position: fixed !important;
+  inset: 0 0 auto !important;
+  height: var(--dtH) !important;
+  pointer-events: auto;
+}
+body.dtMode
+  :is(
+    #homeTutor,
+    footer,
+    aside,
+    #director,
+    #status,
+    #partsKey,
+    #inspection,
+    #selectionLine,
+    #hint,
+    #procedure,
+    #pulsePanel,
+    #crownLab,
+    #tools,
+    #marker,
+    #comparisonLabels,
+    #pins,
+    main > section,
+    main > .director,
+    #strap,
+    #reset,
+    #lessonReport,
+    #exitCrown
+  ) {
+  display: none !important;
+}
+body.dtMode main #stage,
+#dtField {
+  position: fixed !important;
+  inset: var(--dtInset) 0 var(--dtBottom) var(--dtLeft) !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  mask-image: none !important;
+  pointer-events: none !important;
+}
+body.dtMode main #stage {
+  z-index: 2 !important;
+}
+body.dtMode #stage canvas,
+body.dtMode #view {
+  mask-image: none !important;
+  pointer-events: none !important;
+  filter: none !important;
+}
+body.dtMode #view {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 1;
+  clip-path: inset(var(--dtInset) 0 var(--dtBottom) var(--dtLeft));
+}
+#dtPanel {
+  position: fixed !important;
+  inset: var(--dtH) 0 0 !important;
+  z-index: 6;
+  color: #f4f6f7;
+  font:
+    400 clamp(15px, min(1.23vw, 2.06vh), 22px) / 1.65 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  --muted: #b5bfc9;
+  --rule: rgba(197, 218, 238, 0.17);
+  text-align: left;
+  background: transparent !important;
+  display: block !important;
+  max-width: none !important;
+  width: auto !important;
+  max-height: none !important;
+  height: auto !important;
+  padding: 0 !important;
+}
+#dtPanel :is(button, select) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.52em;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  min-height: 0;
+  min-width: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+  box-shadow: none;
+  padding: 0.45em 0.82em;
+  border-radius: 0.6em;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.22s cubic-bezier(0.3, 0.9, 0.3, 1);
+}
+#dtPanel button:hover:not(:disabled) {
+  background: #ffffff0e;
+  color: white;
+}
+#dtPanel button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+#dtPanel button:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+#dtPanel :is(button, input, select):focus-visible {
+  outline: 2px solid var(--dtInk);
+  outline-offset: 2px;
+}
+#dtPanel svg {
+  width: 1.23em;
+  height: 1.23em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#dtBar {
+  position: absolute;
+  z-index: 1;
+  inset: 2.3vh 3.4vw auto 5.7vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9em;
+  color: #e2e7ec;
+  pointer-events: none;
+}
+#dtBar > * {
+  pointer-events: auto;
+}
+.dtChooser {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+}
+.dtChooser b {
+  font:
+    600 1em Consolas,
+    monospace;
+  letter-spacing: 0.18em;
+  color: var(--dtInk);
+}
+.dtChooser i {
+  height: 0.83em;
+  width: 1px;
+  background: #eef3ff55;
+}
+#dtBar select {
+  appearance: none;
+  line-height: 1.5;
+  padding: 0.32em 1.7em 0.32em 0.15em;
+  border-radius: 0;
+  color-scheme: dark;
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8'%3E%3Cpath d='m1 1 6 6 6-6' stroke='%23efb584' fill='none'/%3E%3C/svg%3E")
+    right 0.18em center/.78em auto no-repeat;
+}
+#dtBar select:disabled {
+  background: none;
+  opacity: 1;
+  cursor: default;
+}
+#dtBar select option {
+  background: #101316;
+}
+#dtBar #dtExit {
+  background: #0c1016c9;
+  border: 1px solid #c0ced839;
+  border-radius: 100px;
+  padding: 0.38em 0.93em 0.38em 0.62em;
+  font-size: 0.98em;
+}
+#dtPane {
+  position: absolute;
+  inset: 10vh auto calc(var(--dtBottom) + 3vh) 5.7vw;
+  width: 31.8vw;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff38 transparent;
+}
+#dtText,
+#dtReview {
+  margin-block: auto;
+  padding: 0.3em 0;
+}
+#dtMeta,
+.dtOverline {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  font-size: 0.9em;
+  letter-spacing: 0.09em;
+  color: var(--dtInk);
+}
+#dtMeta span {
+  font:
+    600 1.04em Consolas,
+    monospace;
+}
+#dtMeta b {
+  font-weight: 500;
+}
+#dtMeta i {
+  width: 2.1em;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+#dtPane h2 {
+  white-space: normal;
+  font:
+    650 clamp(26px, min(3.2vw, 5.55vh), 60px) / 1.24 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: -0.046em;
+  margin: 0.35em 0 0.45em;
+  text-wrap: balance;
+  color: #f9fbfe;
+}
+#dtPane p {
+  font-size: 1.015em;
+  line-height: 1.82;
+  color: #c8cfd6;
+  letter-spacing: 0.015em;
+  margin: 0;
+}
+#dtPane #dtHint {
+  width: 100%;
+  margin: 3.5vh 0 2.3vh;
+  display: block;
+  white-space: normal;
+  text-align: left;
+  position: relative;
+  border-radius: 0;
+  padding: 2.1vh 0 0;
+  border-top: 1px solid var(--rule);
+}
+#dtHint:before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 3.2em;
+  height: 1px;
+  background: var(--dtInk);
+}
+#dtHint span {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--dtInk);
+}
+#dtHint b {
+  font-weight: 600;
+}
+#dtHint em {
+  display: block;
+  font-style: normal;
+  color: #e2e6ea;
+  font-size: 0.96em;
+  margin-top: 0.6em;
+  line-height: 1.65;
+}
+#dtDetail {
+  font-size: 0.86em;
+  letter-spacing: 0.08em;
+  display: block;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#dtPanel #dtField #dtDot {
+  padding: 0;
+  pointer-events: auto;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  position: absolute;
+  background: var(--dtInk);
+  border: 2px solid #211811;
+  box-shadow:
+    0 0 0 1px #ffe9c2cb,
+    0 0 0 7px rgb(var(--dtLight) / 0.24),
+    0 0 20px #ff9d3960;
+}
+#dtDot:after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border: 1px solid #ffe2ba92;
+  border-radius: 100%;
+}
+#dtPair {
+  position: absolute;
+  inset: 3.8% 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+  letter-spacing: 0.04em;
+  color: #ffb66c;
+}
+#dtPair b + b {
+  color: #95ceff;
+}
+#dtDock {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--dtBottom);
+  background: linear-gradient(180deg, #0c1117e3, #070a0ef5);
+  border-top: 1px solid var(--rule);
+  padding: 0 4.4vw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  font-size: 0.94em;
+}
+#dtChapters,
+#dtTools {
+  display: flex;
+  align-items: center;
+  gap: 1.15vw;
+}
+#dtDock #dtChapters button {
+  flex: 1;
+  padding: 0.33em 0 0.6em;
+  border-radius: 0;
+  color: var(--muted);
+  border-bottom: 2px solid var(--rule);
+  font-weight: 500;
+}
+#dtChapters button span {
+  font:
+    500 0.9em Consolas,
+    monospace;
+  letter-spacing: 0.05em;
+}
+#dtDock #dtChapters [aria-pressed="true"] {
+  border-color: var(--dtInk);
+  color: var(--dtInk);
+  background: linear-gradient(transparent, rgb(var(--dtLight) / 0.065));
+}
+#dtTools #dtPlay {
+  min-width: 6.1em;
+  background: var(--dtInk);
+  color: #120f0d;
+  border-radius: 99px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #fff6;
+}
+#dtTools #dtPlay:hover {
+  filter: brightness(1.08);
+}
+#dtTools button[aria-pressed="true"] {
+  color: var(--dtInk);
+  background: rgb(var(--dtLight) / 0.09);
+}
+#dtTools {
+  gap: 0.46vw;
+}
+#dtTools #dtReverse {
+  color: var(--dtInk);
+}
+#dtSeek {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 0.95em;
+  padding-inline: 1.3vw;
+}
+#dtSeek input {
+  appearance: none;
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  height: 30px;
+  background: linear-gradient(90deg, var(--dtInk) var(--done), #47515c var(--done)) center/100% 3px
+    no-repeat;
+  cursor: pointer;
+}
+#dtSeek input::-webkit-slider-thumb {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--dtInk);
+  border: none;
+}
+#dtSeek output {
+  min-width: 4ch;
+  text-align: right;
+  font:
+    500 1em Consolas,
+    monospace;
+  color: var(--muted);
+}
+#dtReview #dtAnswers {
+  display: flex;
+  gap: 0.65em;
+  margin: 1.3em 0;
+}
+#dtAnswers button {
+  flex: 1;
+  border: 1px solid #ccd6ea47;
+  background: #10151b;
+  box-shadow: inset 0 1px 0 #fff1;
+  white-space: normal;
+  font-size: 0.96em;
+}
+#dtAnswers button[aria-pressed="true"] {
+  color: var(--dtInk);
+  border-color: currentColor;
+}
+#dtActions {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 1.3em;
+  gap: 1em;
+}
+#dtActions button {
+  padding: 0.25em 0;
+  color: var(--dtInk);
+}
+#dtPanel.review #dtTools > :not(#dtPlay, #dtReverse) {
+  display: none;
+}
+#dtPanel.review #dtTools {
+  justify-content: center;
+  gap: 1.5em;
+}
+#dtPanel.review:not([data-route="fault"]) #dtDot {
+  display: none;
+}
+@media (max-width: 1000px), (max-height: 610px) {
+  body.dtMode {
+    --dtH: 55px;
+    --dtBottom: 105px;
+  }
+  #dtBar {
+    left: 3.5vw;
+  }
+  #dtPanel {
+    font-size: 14px;
+  }
+  #dtPane {
+    left: 3.5vw;
+    width: 35vw;
+  }
+  #dtDock {
+    padding: 0 2vw;
+  }
+  #dtTools button {
+    padding: 0.47em 0.55em;
+  }
+  #dtSeek output {
+    display: none;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body.dtMode {
+    --dtLeft: 0px;
+    --dtInset: calc(var(--dtH) + clamp(224px, 31vh, 280px));
+    --dtBottom: 139px;
+  }
+  body.dtMode:has(#dtPanel.review) {
+    --dtBottom: 100px;
+    --dtInset: calc(var(--dtH) + clamp(248px, 34vh, 331px));
+  }
+  #dtBar {
+    inset: 1.3vh 4vw auto;
+    font-size: 13px;
+  }
+  #dtPane {
+    inset: 47px 4vw auto;
+    width: auto;
+    height: calc(var(--dtInset) - var(--dtH) - 48px);
+  }
+  #dtText,
+  #dtReview {
+    margin: 0;
+    padding: 0;
+  }
+  #dtPane h2 {
+    font-size: 21px;
+    margin: 0.22em 0;
+  }
+  #dtPane p,
+  #dtHint em {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  #dtPane #dtHint {
+    margin: 0.65em 0 0;
+    padding-top: 0.5em;
+  }
+  #dtHint span {
+    display: none;
+  }
+  #dtHint em {
+    margin: 0;
+    color: var(--dtInk);
+  }
+  #dtDetail {
+    position: absolute;
+    top: 0;
+    right: 0;
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  #dtMeta {
+    font-size: 12px;
+    gap: 0.4em;
+  }
+  #dtMeta i {
+    width: 0.8em;
+  }
+  #dtDock {
+    font-size: 13px;
+  }
+  #dtTools {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  #dtPanel:not([data-route="watch"], [data-route="engine"]) #dtTools {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #dtDock #dtChapters button {
+    font-size: 12px;
+    gap: 0.3em;
+  }
+  #dtSeek {
+    grid-column: 1/-1;
+    grid-row: 1;
+  }
+  #dtDock #dtTools button {
+    font-size: 13px;
+    padding: 0.41em 0.1em;
+  }
+  #dtTools #dtPlay {
+    min-width: 0;
+  }
+  #dtPanel:is([data-route="watch"], [data-route="engine"]) #dtTools {
+    grid-template-columns: repeat(12, 1fr);
+  }
+  #dtPanel:is([data-route="watch"], [data-route="engine"]) #dtTools button {
+    grid-column: span 3;
+  }
+  #dtPanel:is([data-route="watch"], [data-route="engine"]) #dtTools :is(#dtPrev, #dtNext, #dtPlay) {
+    grid-column: span 4;
+  }
+  #dtPanel.review #dtTools {
+    display: flex;
+  }
+  #dtPanel.review #dtTools #dtPlay {
+    padding-inline: 1em;
+  }
+  #dtReview #dtAnswers {
+    margin: 0.5em 0;
+  }
+  #dtActions {
+    margin-top: 0.4em;
+  }
+  #dtPair {
+    top: 0;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  body.dtMode {
+    --dtH: 44px;
+    --dtBottom: 82px;
+    --dtLeft: 42vw;
+  }
+  #dtPanel {
+    font-size: 12px;
+  }
+  #dtBar {
+    top: 1vh;
+  }
+  #dtPane {
+    top: 38px;
+    bottom: calc(var(--dtBottom) + 1vh);
+    width: 37vw;
+  }
+  #dtPane h2 {
+    font-size: 20px;
+  }
+  #dtPane #dtHint {
+    margin: 1.5vh 0;
+  }
+  #dtHint em {
+    margin-top: 0.15em;
+  }
+  #dtTools button {
+    padding: 0.35em;
+  }
+  #dtSeek {
+    padding: 0;
+  }
+  #dtTools {
+    gap: 0.12em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dtPanel * {
+    transition: none !important;
+  }
+}
+
+#dtLead {
+  color: #b5bfc9;
+  font-size: 0.94em;
+  line-height: 1.6;
+  margin-top: 1.8vh;
+}
+#dtPanel #dtCopy h2 {
+  margin-top: 0.18em;
+}
+#dtPanel #dtHint:hover {
+  background: none;
+}
+#dtPanel.reading #dtHint b:after {
+  content: "　▶";
+}
+#dtPanel.reading #dtHint em {
+  color: var(--dtInk);
+}
+#dtField {
+  overflow: hidden;
+}
+body.dtMode #dtField {
+  z-index: 0;
+}
+#dtFault,
+#dtFaultQuick {
+  font-size: 13px;
+  color: #ffb474;
+  white-space: nowrap;
+  padding: 3px 8px;
+  background: #ff9d4c0c;
+  border: 1px solid #ffb27650;
+  border-radius: 6px;
+}
+#dtFault {
+  display: none;
+}
+.comparing:not(.teaching) #dtFault {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+}
+#dtFaultQuick {
+  margin-inline: 4px;
+}
+#dtCrown {
+  color: var(--warm);
+}
+@media (min-width: 901px) and (min-height: 580px) {
+  #homeTutor:has(.htDemo:not([hidden])) #dtQuick {
+    display: flex !important;
+    position: absolute;
+    right: 0;
+    bottom: 1vh;
+    gap: 0;
+    font-size: 0.94em;
+    color: #f1bd80;
+  }
+  #dtQuick:before {
+    content: "▷";
+    margin-right: 0.5em;
+  }
+}
+@media (max-width: 900px) and (min-height: 640px) {
+  #homeTutor:has(.htExchange[hidden]) #dtQuick {
+    position: absolute;
+    display: flex !important;
+    top: 0;
+    right: 0;
+    height: 38px;
+    width: 88px;
+    border: 1px solid #e1b88b66;
+    border-radius: 8px;
+    background: #17120ef5;
+    color: #f1bd80;
+    align-items: center;
+    justify-content: center;
+  }
+  #homeTutor:has(#dtQuick):has(.htExchange[hidden]) .htAsk {
+    width: calc(100% - 96px);
+  }
+  #dtQuick span {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 620px) {
+  #dtLead {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  body.dtMode main > nav {
+    display: none !important;
+  }
+  body.dtMode header {
+    padding-inline: 3vw;
+  }
+  #dtFaultQuick {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .inLab #pulsePanel:has(#dtFaultQuick) .pulseHint {
+    display: none;
+  }
+}
+
+body.engineStudio.dtMode header {
+  margin: 0 !important;
+  padding: 0 3.35vw !important;
+}
+body.dtMode #view {
+  mask-image: linear-gradient(
+    90deg,
+    transparent var(--dtLeft),
+    #000 calc(var(--dtLeft) + 7vw)
+  ) !important;
+}
+body.dtMode[data-demo="engine"] main #stage {
+  mask-image: linear-gradient(90deg, transparent, #000 12%) !important;
+}
+@media (min-width: 901px) and (min-height: 581px) {
+  body.engineStudio.dtMode:not(.inLab) main > nav {
+    position: fixed;
+    inset: 0 auto auto 50%;
+    transform: translateX(-50%);
+    height: var(--dtH);
+    z-index: 9;
+  }
+}
+@media (max-width: 900px), (max-height: 580px) {
+  body.dtMode header nav,
+  body.dtMode main > nav {
+    display: none !important;
+  }
+  body.dtMode header {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    align-items: center !important;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  body.dtMode {
+    --dtInset: calc(var(--dtH) + clamp(207px, 26vh, 245px));
+  }
+  body.dtMode #view,
+  body.dtMode[data-demo="engine"] main #stage {
+    mask-image: linear-gradient(transparent, #000 10%, #000 95%, transparent) !important;
+  }
+  body.dtMode #view {
+    mask-image: linear-gradient(
+      transparent var(--dtInset),
+      #000 calc(var(--dtInset) + 4vh),
+      #000 calc(100% - var(--dtBottom) - 3vh),
+      transparent calc(100% - var(--dtBottom))
+    ) !important;
+  }
+  body.dtMode #dtDetail {
+    letter-spacing: 0;
+    font-size: 11px;
+  }
+}
+
+#dtPanel #dtField #dtDot:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 14px rgb(var(--dtLight) / 0.3);
+}
+#dtHint span:after {
+  content: "查看作用　↗";
+  margin-left: auto;
+  font-size: 0.82em;
+  color: var(--muted);
+}
+#dtPanel.reading #dtHint span:after {
+  content: "";
+}
+body.dtMode #stage,
+body.dtMode #view {
+  transition: none !important;
+}
+#director #dtPartGuide,
+.study #dtEngine {
+  color: #ffb572;
+  border-color: #efa55766;
+  white-space: nowrap;
+}
+#director #dtPartGuide {
+  font-size: 13px;
+}
+#director .row {
+  flex-wrap: wrap;
+}
+.processCard .study:has(#dtEngine) {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #dtPanel #dtField #dtDot {
+    width: 11px;
+    height: 11px;
+  }
+  #dtPane #dtHint {
+    padding-bottom: 0.2em;
+  }
+}
+
+#dtRoutes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 0.5em;
+  cursor: pointer;
+}
+#dtRoutes:after {
+  content: "";
+  width: 0.46em;
+  height: 0.46em;
+  transform: rotate(45deg);
+  border-right: 1px solid #e3ae7e;
+  border-bottom: 1px solid #e3ae7e;
+  margin-top: -0.27em;
+}
+#dtRoutes:focus-within {
+  outline: 1px solid #efbb8d;
+  outline-offset: 3px;
+}
+#dtRoutes select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  color-scheme: dark;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
+}
+@media (max-width: 420px) {
+  #dtRoutes {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+}

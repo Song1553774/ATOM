@@ -602,12 +602,7 @@ function mount(key) {
         if (topic) frame.contentWindow.atomStudy(topic);
         if (action === "lab")
           doc.getElementById(key === "v12" ? "lab" : "enterCrown").click();
-        if (action === "demo")
-          doc
-            .getElementById(
-              key === "v12" ? "expand" : reduced.matches ? "explode" : "film",
-            )
-            .click();
+        if (action === "demo") doc.querySelector("#homeTutor .htDemo").click();
         if (exercise) {
           const { route, cylinder } = exercise;
           if (["motion", "rhythm", "repeat"].includes(route)) {
