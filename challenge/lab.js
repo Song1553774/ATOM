@@ -84,6 +84,7 @@ import { makeSpec, modes } from "./measurement.js";
 import { mountCoach } from "./claim-view.js";
 import { practiceSpec, codeFor, describeDesign } from "./practice-design.js";
 const exported = new WeakSet();
+import { describeTransfer } from "./inquiry-transfer.js";
 import { startResearch } from "./inquiry-view.js";
 import { derivePractice, describeResearch } from "./inquiry-review.js";
 let researchLog = [];
@@ -993,6 +994,7 @@ main.addEventListener("change", async (e) => {
     stats,
     designs: practiceGroups,
     research: studies,
+    transfer,
     groups,
     bad,
     experiments: rows,
@@ -1007,7 +1009,9 @@ main.addEventListener("change", async (e) => {
       (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
       '<p class="alNote">按轮次统计。旧版没有轮次编号，等值记录先计首份，余项待确认。同一编号有不同记录时全部隔离。只核验内部一致性，不能证明来源、人数或学习效果。</p>' +
       (studies.length
-        ? "<h3>开放实验　·　学生预测和研究观摩分开核对</h3>"
+        ? "<h3>开放实验　·　学生预测和研究观摩分开核对</h3><p>" +
+          describeTransfer(transfer) +
+          "</p>"
         : "") +
       studies
         .map(

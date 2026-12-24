@@ -5,6 +5,7 @@ import {
   readingName,
   validateExperiment,
 } from "./inquiry-spec.js";
+import { transferFor } from "./inquiry-transfer.js";
 import { scanAsync, compareAt, checkRevision } from "./inquiry-search.js";
 import { planPolicy } from "./inquiry-policy.js";
 import { observe } from "./inquiry-public.js";
@@ -61,7 +62,7 @@ export function startResearch(ui, initial) {
     controller,
     version = 0,
     prior = "",
-    note = "",
+    bridge = "",
     explanation = "";
   const typed = initial?.text ?? archive[0].body.text;
   const intro = () =>
@@ -153,6 +154,7 @@ export function startResearch(ui, initial) {
   function load(plan, src, why = "", pid = null) {
     cancel();
     q = assertQuestion(plan);
+    bridge = "";
     source = src;
     parent = pid;
     explanation = why;
@@ -193,6 +195,9 @@ export function startResearch(ui, initial) {
     }
     q = next;
     const prediction = $("Guess")?.value || null;
+    if (parent && source === "transfer" && !changed && prediction === null) {
+      msg("本轮只观摩，不计入迁移预测。");
+    }
     if (!ui.room()) throw Error("已达 100 轮，请先导出。");
     const s = fresh(),
       v = version,
@@ -225,14 +230,42 @@ export function startResearch(ui, initial) {
           : "预测需修正"
         : "观摩，不计分") +
       "</div>" +
+      (source === "transfer" && bridge
+        ? '<p class="irVerdict">' + escape(bridge) + "</p>"
+        : "") +
       (old ? '<p class="alNote">上次　' + old + "</p>" : "") +
       (comp ? compareReport(q, result) : policyReport(q, result)) +
-      '<div class="irTools"><div class="irActions"><button id="irPractice">生成变式复练</button>' +
+      '<div class="irTools"><div class="irActions"><button id="irTransfer" class="alGo">换到 ' +
+      (q.model === "V" ? "M01" : "V12") +
+      ' 验证同一思路 →</button><button id="irPractice">生成变式复练</button>' +
       btn("Data", "导出匿名记录") +
       "</div><small>复练先核对可解性。导出只含结构化动作与读数。学生预测和 AI 草案分开记录。</small></div>";
     const output = $("Out");
+    if (source === "transfer" || source === "practice") {
+      parent = null;
+      source = "edited";
+      form();
+    }
     if (innerWidth < 850) output.scrollIntoView({ block: "start" });
     else output.closest(".alMain").scrollTop = 0;
+    $("Transfer").onclick = () => {
+      const t = transferFor(q);
+      load(t.plan, "transfer", t.prompt, r.roundId);
+      bridge = t.bridge;
+      $("Text").value = t.prompt;
+      $("Out").innerHTML =
+        '<div class="alTag">跨机迁移　/　先预测，再验证</div><h2>换台机器，推理还成立吗？</h2><p>' +
+        escape(bridge) +
+        '</p><div class="irHow"><b>上一轮　' +
+        nameOf(r.plan) +
+        "</b>" +
+        escape(prior) +
+        "<b>新问题</b>" +
+        escape(t.prompt) +
+        '</div><p class="alNote">保持本题条件，提交预测后独立重算。改动条件会另起一题。</p>';
+      if (innerWidth < 850) $("Form").scrollIntoView({ block: "start" });
+      else output.closest(".alMain").scrollTop = 0;
+    };
     $("Practice").onclick = () => {
       const t = derivePractice(q);
       load(t, "practice", "换一个限制，再独立预测一次。", r.roundId);

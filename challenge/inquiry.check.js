@@ -208,10 +208,27 @@ try {
           assert.doesNotMatch(JSON.stringify(q), /hidden|secret/);
         }
       }
+      if (!base) {
+        for (const [source, target] of [
+          ["phase", "M01"],
+          ["sequence", "V12"],
+        ]) {
+          await c("irPreset" + source);
+          await run();
+          await c("irTransfer");
+          assert.match(await result(), /跨机迁移/);
+          assert.ok((await p.innerText("#irForm")).includes(target));
+          await shot("transfer-" + target);
+          await p.selectOption("#irGuess", "counterexample");
+          await run();
+          assert.match(await result(), /预测吻合/);
+        }
+      }
       const [d] = await Promise.all([p.waitForEvent("download"), c("alData")]);
       const data = await readFile(await d.path(), "utf8"),
         b = inspectBatch([data, data]);
       assert.equal(b.bad.length, 0);
+      if (!base) assert.equal(b.transfer.correct, 2);
       assert.equal(b.duplicates, b.research.length);
       assert.ok(b.research.length >= 4);
       const path =

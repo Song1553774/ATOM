@@ -1,3 +1,4 @@
+import { transferSummary } from "./inquiry-transfer.js";
 import { inspect, summary } from "./audit.js";
 import { practiceFor, summarizePractice } from "./practice-design.js";
 function canonical(o) {
@@ -109,6 +110,7 @@ export function inspectBatch(files) {
     count,
     groups: [...groups.values()],
     designs: summarizePractice(rows),
+    transfer: transferSummary(rows),
     research: rows.filter((x) => x.inquiry),
     experiments: summary(rows.filter((r) => r.task)),
   };
