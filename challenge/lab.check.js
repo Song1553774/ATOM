@@ -12,7 +12,9 @@ const live = process.argv.includes("--live"),
   mobile = process.argv.includes("--phone"),
   mock = process.argv.includes("--mock");
 const mode = live ? "live" : mock ? "mock" : mobile ? "phone" : "local";
-const browser = await chromium.launch({ channel: "msedge" });
+const browser = await chromium.launch({
+  channel: process.env.ATOM_BROWSER || "msedge",
+});
 const page = await browser.newPage({
   viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 768 },
   reducedMotion: "reduce",

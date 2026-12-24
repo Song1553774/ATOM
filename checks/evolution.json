@@ -1,0 +1,68 @@
+[
+  {
+    "id": "V12-C14",
+    "source": "对话原件 C07、C14，见 docs/competition/PROMPT_CHAINS.md。原件单独保管。",
+    "before": "C14 选手反馈节选「但是回到V12整机剖面还是看不出来失火的影响」。这是原始观察，未留当时自动化日志。",
+    "change": "对照正常与失火的同角度销高，再把十二个计划槽和实际事件对应起来。",
+    "commits": [
+      "5a2d000",
+      "526c769",
+      "d4b402f"
+    ],
+    "check": "v12",
+    "expect": "十二缸各做四帧同角度对照。失火后销高相同，事件减少一个，缺口跟随目标缸。",
+    "actual": "本版重跑十二缸断言，另在三维实测 3、8 缸。历史主观意见未量化。"
+  },
+  {
+    "id": "M01-PIXELS",
+    "source": "docs/handoff/TASK-035.md，固定机位像素工程记录，无开发对话原件。",
+    "before": "松手等待帧，1366×768 和 1920×1080 的检测区曾分别有 24126、53878 个近黑像素。",
+    "change": "上链时保留机械件切线，逐帧检查近黑占比、铜色与绿色区域。",
+    "commits": [
+      "5c4dbc2"
+    ],
+    "check": "material",
+    "expect": "调时、上链、等待各两张，近黑占比低于 1%，保留金属和绿色区域。",
+    "actual": "TASK-035 曾记录六帧近黑像素为零。本次以脚本输出的实际值为准。"
+  },
+  {
+    "id": "AI-CONTEXT",
+    "source": "docs/architecture/AI_EVALUATION.md 与 challenge/examples.json，历史 HTTP 200 误选有工程摘要，无失败原始报文。",
+    "before": "上一题为失火定位，下一题问第十二缸活塞运动与燃烧，却沿用 slot。",
+    "change": "当新问题有明确对象时只发送当前候选。分歧由学生选择，参数由本机校验。",
+    "commits": [
+      "ef2db6c",
+      "aa19b8f"
+    ],
+    "check": "context",
+    "expect": "上下文从 slot 换到 motion.12，学生原话与实际条件一致。",
+    "actual": "当前回归用已存提问检查请求字段与选题。真实云端数据单列。"
+  },
+  {
+    "id": "INTENT-4",
+    "source": "cd7dc4b 现场重跑，见 checks/intent-cases.json 的 regression。",
+    "before": "3、8 两缸被识别为 motion.2，同时失火被改为分别失火。拨快五分钟仍执行十五分钟，一圈与两圈被改为暂停实验。",
+    "change": "先绑定单位与数值，澄清或拒绝冲突。采样和复验码共同使用拨针参数。",
+    "commits": [
+      "e861267",
+      "aa19b8f"
+    ],
+    "check": "intent",
+    "expect": "slot.3.8、unsupported、dial.m5、clarify。",
+    "actual": "首轮冻结四例通过，后续重跑见当前输出。"
+  },
+  {
+    "id": "AI-TRANSFER",
+    "source": "checks/transfer-baseline.json 是第一次固定口语输入的回包校验结果，未保存无效上游原文。",
+    "before": "四条口语理由本地匹配两条，在线增强三条，其中三次本地回退。",
+    "change": "把判断因果关系、选择测量和引用读数分开，保留校验。补测题先提交后改协议。",
+    "commits": [
+      "7e85283",
+      "5998b27",
+      "bcd3a72"
+    ],
+    "check": "coach",
+    "expect": "同一初判换理由，应选择时序、燃烧标记、续航或储备。",
+    "actual": "离线重算引文与观测区分能力。实网须另行授权和评测。"
+  }
+]

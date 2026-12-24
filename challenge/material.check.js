@@ -2,7 +2,9 @@
 import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "msedge" });
+const browser = await chromium.launch({
+  channel: process.env.ATOM_BROWSER || "msedge",
+});
 const problems = [];
 try {
   for (const [width, height] of [
