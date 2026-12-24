@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { inspect } from "./audit.js";
+import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 const live = process.argv.includes("--live"),
@@ -176,6 +177,19 @@ try {
     );
     await run("both");
     assert.equal(await page.locator(".alWide > .alSheet article").count(), 2);
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 4000 }),
+      click("Data"),
+    ]);
+    const saved = "dist/d36-" + mode + ".atom.json";
+    await download.saveAs(saved);
+    const txt = await readFile(saved, "utf8"),
+      data = JSON.parse(txt);
+    assert.equal(inspect(data).length, live ? 5 : 3);
+    assert.doesNotMatch(
+      txt,
+      /learner|失火|cue|reason|source|question|user|model|email/i,
+    );
     await page.evaluate(() => {
       window.print = () => {
         window.samplePaper = document.getElementById("alPaper").cloneNode(true);
@@ -193,7 +207,32 @@ try {
     });
     await page.evaluate(() => document.getElementById("alPaper").remove());
     await click("New");
-    await page.click("#aiLab details summary");
+    await page.locator("#aiLab details summary").last().click();
+    data.rounds.at(-1).samples.at(-1)[5].reserve += 1;
+    await page.setInputFiles("#alImport", [
+      {
+        name: "a.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(txt),
+      },
+      {
+        name: "duplicate.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(txt),
+      },
+      {
+        name: "broken.json",
+        mimeType: "application/json",
+        buffer: Buffer.from(JSON.stringify(data)),
+      },
+    ]);
+    await page.waitForSelector("#alStats");
+    assert.match(await text(), /计入 1 份.*重复 1 份.*未通过 1 份/);
+    await shot("review");
+    await click("Repeatslot");
+    assert.match(await text(), /教师复核/);
+    await click("Edit");
+    await page.locator("#aiLab details summary").first().click();
     await page.fill("#alCode", "slot.3.8");
     await click("Open");
     assert.match(await text(), /复验码/);

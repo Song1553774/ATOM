@@ -104,5 +104,5 @@ export async function measure(target, host, signal, describe) {
     await dwell(900);
     snap();
   }
-  return accept(target, shots);
+  return { result: accept(target, shots), shots };
 }

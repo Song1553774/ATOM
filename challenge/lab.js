@@ -6,6 +6,7 @@ import {
   encode,
   decode,
 } from "./director.js";
+import { pack, inspect, summary } from "./audit.js";
 import { measure } from "./run.js";
 
 const root = document.createElement("dialog");
@@ -90,7 +91,9 @@ function intro() {
       questionBox(user || topics.both.sample) +
       '<details><summary>已有实验码？</summary><input id="alCode" placeholder="如 slot.3.8" maxlength="12">' +
       btn("Open", "载入方案") +
-      '</details></section><section class="alExamples">' +
+      '</details><details><summary>教师复核 · 导入匿名实验记录</summary><p>本机重算，支持最多 30 份 .atom.json 文件，每份最多 2 MB。不上传。</p><input type="file" id="alImport" accept=".json" multiple></details>' +
+      (log.length ? btn("Back", "返回本轮记录") : "") +
+      '</section><section class="alExamples">' +
       tag("从一个争议开始") +
       Object.entries(topics)
         .map(
@@ -248,7 +251,8 @@ function proposal() {
 }
 async function run(prediction) {
   const signal = step(),
-    results = [];
+    results = [],
+    samples = [];
   screen(
     '<div class="alRun"><div id="alScene"></div><aside>' +
       tag("03　/　三维模型实测") +
@@ -280,9 +284,21 @@ async function run(prediction) {
       update("加载 " + name(target), "正在准备三维场景…");
       const result = await measure(target, $("Scene"), signal, update);
       if (signal.aborted) return;
-      results.push(result);
+      results.push(result.result);
+      samples.push(result.shots);
     }
-    log.push({ task, results, user, prediction, source, excerpt, ask });
+    if (log.length >= 100)
+      throw Error("单次最多保存 100 轮。请返回记录，导出后退出。");
+    log.push({
+      task,
+      results,
+      samples,
+      user,
+      prediction,
+      source,
+      excerpt,
+      ask,
+    });
     review();
   } catch (e) {
     if (signal.aborted) return;
@@ -442,8 +458,9 @@ function review() {
       ) +
       btn("Again", "重跑本题") +
       btn("Save", "打印 / 存 PDF") +
+      btn("Data", "导出匿名证据") +
       btn("New", "新问题") +
-      '</div><p class="alNote">在实验室输入复验码即可重建条件，重新采样。码中没有原话或历史读数。退出后清空。</p>' +
+      '</div><p class="alNote">在实验室输入复验码即可重建条件，重新采样。复验码不含读数。匿名证据含本次各轮读数与预测，PDF 包含输入原话。退出后清空。</p>' +
       (log.length > 1
         ? '<details id="alHistory"><summary>查看之前的 ' +
           (log.length - 1) +
@@ -501,6 +518,23 @@ main.addEventListener("click", (e) => {
     user = "";
     intro();
   }
+  if (id === "Data") {
+    const data = pack(log);
+    try {
+      inspect(data);
+    } catch {
+      const m = main.querySelector(".alNote");
+      m.textContent = "记录校验失败，请重新采样。";
+      return;
+    }
+    const a = document.createElement("a");
+    a.download = "ATOM-" + encode(log.at(-1).task) + ".atom.json";
+    a.href = URL.createObjectURL(
+      new Blob([JSON.stringify(data)], { type: "application/json" }),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
   if (id === "Save") {
     const paper = document.createElement("div");
     paper.id = "alPaper";
@@ -520,6 +554,75 @@ main.addEventListener("click", (e) => {
       paper.remove();
     }
   }
+});
+main.addEventListener("change", async (e) => {
+  if (e.target.id === "alCloud") useCloud = e.target.checked;
+  if (e.target.id !== "alImport") return;
+  const files = [...e.target.files];
+  if (!files.length) return;
+  if (files.length > 30) {
+    $("Msg").textContent = "一次最多导入 30 份。";
+    return;
+  }
+  const signal = step(),
+    rounds = [],
+    bad = [];
+  const seen = new Set();
+  let duplicate = 0;
+  for (const [i, f] of files.entries()) {
+    try {
+      if (f.size > 2e6) throw Error();
+      const data = JSON.parse(await f.text());
+      if (signal.aborted || !e.target.isConnected) return;
+      const rows = inspect(data);
+      const raw = JSON.stringify(data);
+      if (seen.has(raw)) {
+        duplicate++;
+        continue;
+      }
+      seen.add(raw);
+      rounds.push(...rows);
+    } catch {
+      bad.push(i + 1);
+    }
+  }
+  if (signal.aborted || !e.target.isConnected) return;
+  const rows = summary(rounds);
+  screen(
+    '<section class="alPage">' +
+      tag("教师复核　/　仅本机重算") +
+      '<h2>哪些判断值得再做一次？</h2><p id="alStats">计入 ' +
+      seen.size +
+      " 份 · " +
+      rounds.length +
+      " 轮　重复 " +
+      duplicate +
+      " 份　未通过 " +
+      bad.length +
+      " 份</p>" +
+      (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
+      rows
+        .map(
+          (r) =>
+            "<article><h3>" +
+            r.title +
+            "</h3><p>预测一致 " +
+            r.consistent +
+            "　出现反例 " +
+            r.different +
+            "　先观察 " +
+            r.observed +
+            "</p>" +
+            btn("Repeat" + r.id, "载入对照 · " + r.code) +
+            "</article>",
+        )
+        .join("") +
+      '<p class="alNote">按反例轮数排序。相同内容只计一次。这里只检查模型内部的一致性，不能证明来源或人数，不能推断教学成效。载入对照将重新采样。</p>' +
+      btn("New", "返回实验室") +
+      "</section>",
+  );
+  for (const r of rows)
+    $("Repeat" + r.id).onclick = () => use(decode(r.code), "教师复核");
 });
 function route() {
   if (location.hash !== "#inquiry") {
