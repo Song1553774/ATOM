@@ -53,7 +53,7 @@ function guard(text) {
     return "模型未提供该物理量或工况。可观察气门、活塞、燃烧、储备或走停。";
   if (
     /不知道|未知|不清楚/.test(t) &&
-    /余量|储备/.test(t) &&
+    /余量|储备|表里还|动力/.test(t) &&
     !/扫描|范围|遍历/.test(t)
   )
     return "请先确定初始储备，或明确扫描范围。";
@@ -339,6 +339,23 @@ export function publicRequest(b) {
     return false;
   }
 }
+export function verifiedReply(body, r) {
+  // Validate the complete citation before shortening the display excerpt.
+  if (
+    body.phase !== "revise" &&
+    typeof r?.quote === "string" &&
+    r.quote.length > 60 &&
+    r.quote.length <= 240 &&
+    body.text.includes(r.quote)
+  ) {
+    const excerpt = r.quote
+      .trim()
+      .slice(0, 60)
+      .replace(/[\uD800-\uDBFF]$/, "");
+    r = { ...r, quote: excerpt };
+  }
+  return validReply(body, r) ? r : null;
+}
 export function validReply(body, r) {
   if (!publicRequest(body)) return false;
   if (body.phase === "revise") {
@@ -354,7 +371,7 @@ export function validReply(body, r) {
     keys(r, "quote plan") &&
     typeof r.quote === "string" &&
     !!r.quote.trim() &&
-    r.quote.length <= 80 &&
+    r.quote.length <= 60 &&
     body.text.includes(r.quote) &&
     (r.plan === null || validateQuestion(r.plan).ok)
   );

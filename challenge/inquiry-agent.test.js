@@ -1,5 +1,29 @@
 import test from "node:test";
 
+test("a long exact citation can be shortened only after validating its entire source", async () => {
+  const input =
+    "从同一状态出发，".repeat(12) + "请判断两次观察能否保证区分上链圈数";
+  const body = { kind: "inquiry", phase: "draft", text: input };
+  async function submit(quote) {
+    return academyPlan(body, async () =>
+      Response.json({
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({ quote, plan: presets.clock() }),
+            },
+          },
+        ],
+      }),
+    );
+  }
+  const valid = await submit(input);
+  assert.ok(valid?.quote.length <= 60);
+  assert.ok(input.includes(valid.quote));
+  assert.equal(await submit(input + "不属于输入"), null);
+});
+
 test("veto partial premise and silently changed action values", () => {
   for (const [text, q] of [
     [

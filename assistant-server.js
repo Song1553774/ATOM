@@ -2,7 +2,7 @@ import {commandsPrompt,isCommand,localSteps} from "./watch/directives.js";
 import {describe,validThread} from "./watch/context.js";
 import { topics as watchTopics, validGuide, suggestions } from "./watch/guide.js";
 import "./env.js";
-import { publicRequest as inquiryRequest, validReply as inquiryReply, inquirySystem, modelContext } from "./challenge/inquiry-agent.js";
+import { publicRequest as inquiryRequest, verifiedReply as inquiryReply, inquirySystem, modelContext } from "./challenge/inquiry-agent.js";
 import { publicClaim, validInterpretation, claimSystem } from "./challenge/claim.js";
 import { coachSystem, publicRequest, validCoach } from "./challenge/diagnostic-coach.js";
 import { guideFor, topics as probes, validAsk, classify } from "./challenge/director.js";
@@ -148,7 +148,7 @@ export async function academyPlan(body, send = fetch, onMeta = () => {}) {
   try {
     const payload = JSON.parse(json?.choices?.[0]?.message?.content);
     if (guided) {
-      if (kind === "inquiry") return inquiryReply(body,payload)?payload:null;
+      if (kind === "inquiry") return inquiryReply(body,payload);
       if (kind === "claim") return validInterpretation(body,payload) ? payload : null;
       if (kind === 'diagnose') return validCoach(body,payload) ? payload : null;
       const { focus } = payload;
