@@ -21,7 +21,7 @@ export const actionLabel = {
   calibrate: "校准与复测",
   diagnose: "盲测诊断",
 };
-function extract(text) {
+export function extract(text) {
   if (typeof text !== "string" || !text.trim() || text.length > 240)
     return null;
   const t = normalize(text);

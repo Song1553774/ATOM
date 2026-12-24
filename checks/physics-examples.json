@@ -1,0 +1,196 @@
+{
+  "seed": 408525,
+  "commit": "703f97cab5a6449bb281ccb640a3d73b4dd4bbce",
+  "examples": [
+    {
+      "model": "V",
+      "id": 63,
+      "text": "V12 缸压诊断，传感器误差±1.5bar，最多2次测量。",
+      "calls": [
+        {
+          "request": {
+            "kind": "physics",
+            "phase": "draft",
+            "text": "V12 缸压诊断，传感器误差±1.5bar，最多2次测量。"
+          },
+          "reply": {
+            "model": "V",
+            "action": "diagnose",
+            "set": {
+              "budget": 2,
+              "epsilon": 1.5
+            }
+          },
+          "model": "deepseek-v4.1-flash-1214",
+          "ms": 594,
+          "status": 200
+        },
+        {
+          "request": {
+            "kind": "physics",
+            "phase": "invent",
+            "spec": {
+              "model": "V",
+              "budget": 2,
+              "epsilon": 1.5,
+              "points": [
+                -150,
+                -90,
+                -30,
+                -10,
+                10,
+                30,
+                60,
+                90,
+                120,
+                150
+              ],
+              "cylinder": 1,
+              "pressure": 1,
+              "temp": 300,
+              "rise": 1200,
+              "ratio": 10
+            }
+          },
+          "reply": {
+            "points": [
+              -18,
+              12,
+              47
+            ]
+          },
+          "model": "deepseek-v4.1-flash-1214",
+          "ms": 513,
+          "status": 200
+        },
+        {
+          "request": {
+            "kind": "physics",
+            "phase": "next",
+            "spec": {
+              "model": "V",
+              "budget": 2,
+              "epsilon": 1.5,
+              "points": [
+                -18,
+                12,
+                47
+              ],
+              "cylinder": 1,
+              "pressure": 1,
+              "temp": 300,
+              "rise": 1200,
+              "ratio": 10
+            },
+            "history": []
+          },
+          "reply": {
+            "point": 12,
+            "pair": [
+              "normal",
+              "miss"
+            ]
+          },
+          "model": "deepseek-v4.1-flash-1214",
+          "ms": 466,
+          "status": 200
+        }
+      ],
+      "history": [
+        {
+          "point": 12,
+          "value": 53.323813
+        }
+      ]
+    },
+    {
+      "model": "M",
+      "id": 64,
+      "text": "M01 走时诊断，传感器误差±1.5秒，最多2次测量。",
+      "calls": [
+        {
+          "request": {
+            "kind": "physics",
+            "phase": "draft",
+            "text": "M01 走时诊断，传感器误差±1.5秒，最多2次测量。"
+          },
+          "reply": {
+            "model": "M",
+            "action": "diagnose",
+            "set": {
+              "budget": 2,
+              "epsilon": 1.5
+            }
+          },
+          "model": "deepseek-v4.1-flash-1214",
+          "ms": 549,
+          "status": 200
+        },
+        {
+          "request": {
+            "kind": "physics",
+            "phase": "invent",
+            "spec": {
+              "model": "M",
+              "budget": 2,
+              "epsilon": 1.5,
+              "points": [
+                0,
+                3,
+                6,
+                12,
+                18,
+                24,
+                36,
+                48
+              ]
+            }
+          },
+          "reply": {
+            "points": [
+              24,
+              72,
+              144
+            ]
+          },
+          "model": "deepseek-v4.1-flash-1214",
+          "ms": 509,
+          "status": 200
+        },
+        {
+          "request": {
+            "kind": "physics",
+            "phase": "next",
+            "spec": {
+              "model": "M",
+              "budget": 2,
+              "epsilon": 1.5,
+              "points": [
+                24,
+                72,
+                144
+              ]
+            },
+            "history": []
+          },
+          "reply": {
+            "point": 72,
+            "pair": [
+              "fast",
+              "steady"
+            ]
+          },
+          "model": "deepseek-v4.1-flash-1214",
+          "ms": 554,
+          "status": 200
+        }
+      ],
+      "history": [
+        {
+          "point": 72,
+          "value": -28.5
+        }
+      ]
+    }
+  ]
+}
