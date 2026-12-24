@@ -5,6 +5,7 @@ test("distinguish idioms from numeric claims or disclosed answers", () => {
   for (const ask of [
     "怎样用缺口角度判断是哪一缸？",
     "两边的缺口角度一样吗？",
+    "怎样用每一次的缺口角度观察位置？",
     "用缺口角度怎样检验少响一下的影响？",
   ])
     assert.ok(validCoach(b, { ...hint, ask }), ask);
