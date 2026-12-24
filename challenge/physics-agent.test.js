@@ -1,4 +1,44 @@
 import test from "node:test";
+test("an invalid pair of proposed points triggers one constrained revision without changing the measurement budget", async () => {
+  const { invent, physicsContext } = await import("./physics-agent.js");
+  const q = { ...recipe("M"), epsilon: 1.5, budget: 2 },
+    phases = [];
+  const result = await invent(q, async (body) => {
+    phases.push(body.phase);
+    assert.ok(publicPhysics(body));
+    assert.equal(physicsContext(body).requiredCount, 3);
+    return { points: body.phase === "revise" ? [21, 30, 54] : [21, 54] };
+  });
+  assert.deepEqual(phases, ["invent", "revise"]);
+  assert.equal(result.source, "cloud");
+  assert.ok(result.revised);
+  assert.equal(result.spec.budget, 2);
+  let count = 0;
+  assert.equal(
+    (
+      await invent(q, async () => {
+        count++;
+        return { points: [12] };
+      })
+    ).source,
+    "fallback",
+  );
+  assert.equal(count, 2);
+  count = 0;
+  await invent(q, async () => {
+    count++;
+    throw Error("offline");
+  });
+  assert.equal(count, 1);
+  assert.ok(
+    !publicPhysics({
+      kind: "physics",
+      phase: "revise",
+      spec: q,
+      hidden: "ahead",
+    }),
+  );
+});
 test("the design context recomputes useful angle and time intervals from public conditions", async () => {
   const { physicsContext } = await import("./physics-agent.js");
   const ctx = (m, e) =>

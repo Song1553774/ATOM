@@ -222,7 +222,7 @@ if (
     latency = calls.map((x) => x.meta.ms).sort((a, b) => a - b),
     sources = (key) =>
       Object.fromEntries(
-        ["draft", "invent", "next"].map((phase) => [
+        ["draft", "invent", "revise", "next"].map((phase) => [
           phase,
           calls.filter((x) => x.request.phase === phase && key(x)).length,
         ]),
@@ -240,6 +240,13 @@ if (
     allCloud: main.filter(
       (r) =>
         r.success && r.calls.length && r.calls.every((x) => x.reply != null),
+    ).length,
+    completedWithAI: main.filter(
+      (r) =>
+        r.success &&
+        r.entry === "cloud" &&
+        r.design?.source !== "fallback" &&
+        (r.steps || []).every((x) => x.source === "cloud"),
     ).length,
     tokens: calls.reduce((n, x) => n + (x.meta.totalTokens || 0), 0),
     medianMs: latency[Math.floor(calls.length / 2)],

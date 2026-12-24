@@ -70,6 +70,7 @@ const api = async (body, signal) => {
     body: JSON.stringify(body),
     signal: AbortSignal.any([signal, AbortSignal.timeout(9200)]),
   });
+  if (r.status === 502 && !r.headers.has("X-ATOM-Failure")) return null;
   if (!r.ok) throw Error("服务暂不可用");
   return r.json();
 };
@@ -734,6 +735,7 @@ export function startPhysics(ui, text = "") {
           spec = design.spec;
           msg(
             src[design.source] +
+              (design.revised ? " · 已请求一次修订" : "") +
               " · 候选测点 " +
               spec.points.join("、") +
               units,
