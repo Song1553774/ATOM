@@ -45,6 +45,7 @@
 | TASK-039 | 双机自主研究、反例边界与跨机迁移 | P0 + P1 | Codex | REVIEW | c039bba | challenge、模型服务、评测与重建 | [任务书](review/TASK-039.md) · [交接](../handoff/TASK-039.md) |
 | TASK-040 | 双机物理诊断、选点、误差与教师复算 | P0 + P1 | Codex | REVIEW | 872d29f | challenge、模型服务、双机三维、评测和重建 | [任务书](review/TASK-040.md) · [交接](../handoff/TASK-040.md) |
 | TASK-041 | 双机首访、可质疑的选点与课堂复练 | P0 + P1 | Codex | REVIEW | eb3c84d | 展厅、引导实验、记录、评测与复现 | [任务书](review/TASK-041.md) · [交接](../handoff/TASK-041.md) |
+| TASK-042 | 双机、展厅和实验室机械控件 | P0 | Codex | REVIEW | c7eef76 | ui、展厅、双机、报告与离线复现 | [任务书](review/TASK-042.md) · [交接](../handoff/TASK-042.md) |
 | TASK-035 | 国赛双模型开发验收 | P0 | Codex | REVIEW | 2f6d728 | 腕表材质、挑战、回归与交件说明 | [任务书](review/TASK-035.md) · [交接](../handoff/TASK-035.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
