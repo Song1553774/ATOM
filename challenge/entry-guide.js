@@ -70,7 +70,7 @@ function shell(title, contents, nav = "") {
   stop();
   if (!desk.open) desk.showModal();
   desk.innerHTML =
-    '<div class="gdNav"><a class="gdWord" href="#home">ATOM</a><span>' +
+    '<div class="gdNav"><a class="gdWord" id="gdLobby" href="#experiments">‹ 实验室</a><span>' +
     title +
     "</span><div>" +
     (nav ||
@@ -964,7 +964,7 @@ function route() {
 }
 desk.oncancel = (e) => {
   e.preventDefault();
-  location.hash = "home";
+  location.hash = "experiments";
 };
 window.addEventListener("atomCase", (e) => {
   ctx = e.detail;

@@ -26,6 +26,7 @@ try {
       for (const m of ["V", "M"]) {
         const v = m === "V";
         if (width === 1366) {
+          await c("enterLab");
           await c("case" + m);
           await c(v ? "gdPick1" : "gdPick0");
           await c("gdRead");

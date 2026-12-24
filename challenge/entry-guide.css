@@ -1,12 +1,138 @@
-#gallery .collection,
+/* The original gallery keeps its own model animations and sizing. */
+#gallery:not([data-lab]) :is(#gdRecords, #gdTeacher, #leaveLab),
+#gallery[data-lab] :is(#enterLab, .collection),
+#gallery:not([data-scene="home"]) .modeLink,
 .gdHome {
   display: none;
 }
-#gallery[data-scene="home"] .piece {
+#gallery .modeLink {
+  min-height: 44px;
+  padding: 0 1.15em;
+  gap: 0.55em;
+  font-weight: 650;
+  font-size: clamp(14px, 1.12cqw, 23px);
+  letter-spacing: 0.05em;
+  border-radius: 10px;
+  border: 1px solid #81dfce8a;
+  background: #102523e6;
+  color: #acfaec;
+}
+#gallery .modeLink:before {
+  display: none;
+}
+.modeLink svg {
+  width: 1.24em;
+  height: 1.24em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.modeLink span {
+  font:
+    1.25em/1 "Segoe UI",
+    sans-serif;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .modeLink span {
+    transition: translate 180ms ease;
+  }
+  #enterLab:hover span {
+    translate: 3px 0;
+  }
+  #leaveLab:hover span {
+    translate: -3px 0;
+  }
+}
+#gallery .modeLink:hover,
+#gallery .modeLink:focus-visible {
+  color: #09201e;
+  background: #9aebdc;
+}
+@media (min-width: 1101px) {
+  #gallery .modeLink {
+    position: absolute;
+    left: 49.68%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 1100px) {
+  #gallery .modeLink {
+    margin-left: auto;
+    padding: 0 0.85em;
+  }
+  #gallery[data-scene="home"] header .actions {
+    margin-left: 1em;
+  }
+}
+@media (max-width: 740px) {
+  #gallery[data-scene="home"] header h1 span {
+    display: none;
+  }
+  #gallery .modeLink {
+    padding: 0 0.68em;
+    gap: 0.36em;
+    font-size: 13px;
+  }
+  #gallery[data-scene="home"] header .actions {
+    margin-left: 8px;
+  }
+}
+@media (max-width: 560px) {
+  #gallery .modeLink svg,
+  #gallery[data-scene="home"] header h1 b {
+    display: none;
+  }
+  #gallery[data-scene="home"] header h1 svg {
+    margin: 0;
+  }
+}
+@media (max-width: 400px) {
+  #gallery:has(#accountButton) .modeLink span {
+    display: none;
+  }
+  #gallery:has(#accountButton)[data-scene="home"] header .actions {
+    margin-left: 5px;
+  }
+  #gallery:has(#accountButton)[data-scene="home"] #full {
+    padding-left: 5px;
+    margin-left: 5px;
+  }
+}
+#intro #introLab {
+  color: #a7f8e9;
+  border-color: #88e2d276;
+  background: #0e2423df;
+}
+#intro #introLab:is(:hover, :focus-visible) {
+  background: #94efdf;
+  color: #061d18;
+}
+@media (max-width: 540px) {
+  #intro .actions {
+    left: 2%;
+    right: 2%;
+    gap: 6px;
+    justify-content: center;
+  }
+  #intro .actions button {
+    font-size: 13px;
+    padding: 10px 3vw;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 390px) {
+  #caseDesk #gdLobby {
+    font-size: 13px;
+  }
+}
+#gallery[data-lab][data-scene="home"] .piece {
   visibility: hidden;
   transition: none;
 }
-#gallery[data-scene="home"] .gdHome {
+#gallery[data-lab][data-scene="home"] .gdHome {
   display: grid;
   position: absolute;
   inset: 12% 3% 12%;
@@ -14,7 +140,7 @@
   text-align: center;
   z-index: 1;
 }
-#gallery[data-scene="home"] .gdHome h2 {
+#gallery[data-lab][data-scene="home"] .gdHome h2 {
   display: block;
   font-weight: 650;
   font-size: clamp(24px, min(3.15cqw, 5.25cqh), 64px);
@@ -110,7 +236,7 @@
   font: 600 0.83em Consolas;
   margin-right: 0.45em;
 }
-#gallery[data-scene="home"] .stage .copy {
+#gallery[data-lab][data-scene="home"] .stage .copy {
   position: absolute;
   z-index: 2;
   inset: auto 4% 1.6%;
@@ -126,7 +252,8 @@
   flex-wrap: nowrap;
   border-top: 1px solid #26323e;
 }
-#gallery[data-scene="home"] .stage .copy a {
+#gallery[data-lab][data-scene="home"] .stage .copy a {
+  pointer-events: auto;
   white-space: nowrap;
   justify-content: center;
   display: flex;
@@ -142,22 +269,22 @@
   letter-spacing: 0;
   line-height: 1.25;
 }
-#gallery[data-scene="home"] .stage .copy a:hover {
+#gallery[data-lab][data-scene="home"] .stage .copy a:hover {
   color: #87e9d8;
 }
-#gallery[data-scene="home"] .copy #challengeStart b {
+#gallery[data-lab][data-scene="home"] .copy #challengeStart b {
   font-weight: 500;
 }
-#gallery[data-scene="home"] .copy #challengeStart small,
-#gallery[data-scene="home"] .copy #challengeStart span {
+#gallery[data-lab][data-scene="home"] .copy #challengeStart small,
+#gallery[data-lab][data-scene="home"] .copy #challengeStart span {
   display: none;
 }
-#gallery[data-scene="home"] .copy #labStart strong {
+#gallery[data-lab][data-scene="home"] .copy #labStart strong {
   color: #8aebd9;
   background: none;
   font: 600 1.04em Consolas;
 }
-#gallery[data-scene="home"] .copy #practiceCard:not([hidden]) {
+#gallery[data-lab][data-scene="home"] .copy #practiceCard:not([hidden]) {
   position: relative;
   inset: auto;
   transform: none;
@@ -168,21 +295,21 @@
   padding: 4px 8px;
   overflow: hidden;
 }
-#gallery[data-scene="home"] #practiceCard #practiceHint,
-#gallery[data-scene="home"] #practiceCard #practiceReason {
+#gallery[data-lab][data-scene="home"] #practiceCard #practiceHint,
+#gallery[data-lab][data-scene="home"] #practiceCard #practiceReason {
   display: none;
 }
-#gallery[data-scene="home"] header {
+#gallery[data-lab][data-scene="home"] header {
   height: max(52px, 10.6cqh);
 }
-#gallery[data-scene="home"] #reportCenter {
+#gallery[data-lab][data-scene="home"] #reportCenter {
   color: #d1dae4;
   box-shadow: none;
   background: none;
   border: none;
 }
 @media (max-width: 970px) {
-  #gallery[data-scene="home"] .copy #labStart small {
+  #gallery[data-lab][data-scene="home"] .copy #labStart small {
     display: none;
   }
   .gdQuestion {
@@ -190,10 +317,10 @@
   }
 }
 @media (max-width: 700px) and (orientation: portrait) {
-  #gallery[data-scene="home"] .gdHome {
-    inset: max(59px, 9%) 4% max(98px, 14.5%);
+  #gallery[data-lab][data-scene="home"] .gdHome {
+    inset: max(59px, 9%) 4% max(118px, 17.5%);
   }
-  #gallery[data-scene="home"] .gdHome h2 {
+  #gallery[data-lab][data-scene="home"] .gdHome h2 {
     font-size: clamp(19px, 5.3cqw, 30px);
     max-width: 100%;
     margin: auto;
@@ -258,45 +385,48 @@
     padding: 0 8px;
     font-size: 14px;
   }
-  #gallery[data-scene="home"] .stage .copy {
+  #gallery[data-lab][data-scene="home"] .stage .copy {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0;
     bottom: 1%;
     height: max(90px, 12%);
   }
-  #gallery[data-scene="home"] .stage .copy a {
+  #gallery[data-lab][data-scene="home"] .stage .copy a {
     font-size: 13px;
   }
-  #gallery[data-scene="home"]
+  #gallery[data-lab][data-scene="home"]
     .stage
     .copy:has(#practiceCard:not([hidden]))
     #gdRecords {
     display: none;
   }
-  #gallery[data-scene="home"] .stage .copy #practiceCard:not([hidden]) {
+  #gallery[data-lab][data-scene="home"]
+    .stage
+    .copy
+    #practiceCard:not([hidden]) {
     max-width: 100%;
     font-size: 12px;
   }
-  #gallery[data-scene="home"] header {
+  #gallery[data-lab][data-scene="home"] header {
     height: 54px;
   }
 }
 @media (max-height: 520px) {
-  #gallery[data-scene="home"] .gdHome {
+  #gallery[data-lab][data-scene="home"] .gdHome {
     inset: 47px 2% 59px;
   }
-  #gallery[data-scene="home"] .stage .copy {
+  #gallery[data-lab][data-scene="home"] .stage .copy {
     bottom: 0;
     height: 45px;
   }
-  #gallery[data-scene="home"] header {
+  #gallery[data-lab][data-scene="home"] header {
     height: 46px;
   }
   .gdHomeTitle p {
     display: none;
   }
-  #gallery[data-scene="home"] .gdHome h2 {
+  #gallery[data-lab][data-scene="home"] .gdHome h2 {
     font-size: 20px;
   }
   .gdDuo a:first-child {

@@ -96,6 +96,8 @@ try {
       try {
         const t = Date.now();
         await p.goto(url);
+        await p.waitForSelector("#enterLab");
+        await c("enterLab");
         await p.waitForSelector("#caseV");
         times.push(Date.now() - t);
         assert.equal(await p.isVisible("#intro"), false);
@@ -193,7 +195,7 @@ try {
           );
         }
         await c("gdHome");
-        await p.waitForSelector("#caseM");
+        await p.waitForSelector("#m01Link");
         assert.deepEqual(errors, []);
       } catch (e) {
         console.log(
