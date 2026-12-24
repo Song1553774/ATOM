@@ -60,10 +60,28 @@ async function hint(focus) {
   await card.waitFor();
   assert.equal(await card.getAttribute("data-focus"), focus);
   if (!live) return;
-  const [res] = await Promise.all([
-    p.waitForResponse((r) => r.url() === base + "/api/academy"),
+  const [req] = await Promise.all([
+    p.waitForRequest((r) => r.url() === base + "/api/academy"),
     click("coach"),
   ]);
+  await p.waitForFunction(() =>
+    /^(在线 AI 选题|本地回退)/.test(
+      document.querySelector("#prTip")?.textContent || "",
+    ),
+  );
+  const res = await req.response();
+  if (!res || (await p.innerText("#prTip")).startsWith("本地回退")) {
+    log.push({
+      request: req.postDataJSON(),
+      status: res?.status() ?? null,
+      basis: "fallback",
+    });
+    throw new Error(
+      "Local fallback shown for " +
+        focus +
+        ". Online selection was not verified.",
+    );
+  }
   const data = await res.json().catch(() => null);
   const row = {
     request: res.request().postDataJSON(),

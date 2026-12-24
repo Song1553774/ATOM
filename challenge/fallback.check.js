@@ -54,8 +54,12 @@ try {
       document.querySelector("#prTip")?.textContent.startsWith("本地回退"),
     );
     assert.doesNotMatch(await p.innerText("#prPanel"), /越权内容/);
+    assert.equal(
+      await p.locator("#pr-coach:enabled").count(),
+      1,
+      "manual retry after local fallback",
+    );
   }
-  await click("pin");
   await Promise.all([p.waitForRequest("**/api/academy"), click("coach")]);
   await click("burn");
   release();
@@ -80,7 +84,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "PASS no key, bad focus, four-second timeout, stale hint, optional 1-cylinder transfer, no writes",
+    "PASS no key, bad focus, four-second timeout, manual retry, stale hint, optional 1-cylinder transfer, no writes",
   );
 } finally {
   await browser.close();

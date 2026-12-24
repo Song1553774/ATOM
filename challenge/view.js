@@ -598,7 +598,11 @@ panel.onclick = async (event) => {
       tip.textContent = hint
         ? "在线 AI 选题 · " + hint
         : "本地回退 · " + tips[nextObservation(s).actionId];
-      btn.remove();
+      if (hint) btn.remove();
+      else {
+        btn.disabled = false;
+        btn.firstChild.textContent = "重试在线提示";
+      }
     }
     return;
   }
