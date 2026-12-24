@@ -75,6 +75,14 @@ export const reportStyle = `
 #labReport .rMeta {margin-top:3px}
 #labReport #rClose {padding:8px;margin-left:6px;border-color:transparent;background:transparent}
 #labReport #rClose:hover {background:#ffffff14}
+#labReport #rHistory {color:#ffc294;border-color:#926447;background:#35281f}
+#labReport .rBar button {flex:none}
+@media(max-width:735px) {
+  #labReport .rBar {display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:12px 14px;position:relative}
+  #labReport .rBar:has(#rHistory) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #labReport .rBar>div {grid-column:1/-1;margin-right:34px}
+  #labReport #rClose {position:absolute;right:5px;top:8px}
+}
 #labReport .rScroll {display:grid;grid-template-columns:minmax(0,1.6fr) minmax(315px,1fr);
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#546578 transparent}
 #labReport .rScroll>div {min-width:0;padding:24px 26px}
@@ -160,6 +168,8 @@ export const reportStyle = `
   #labReport .rBar>div {grid-column:1/-1}
   #labReport h2 {font-size:18px}
   #labReport .rBar button {font-size:14px;padding:6px;white-space:nowrap}
+  #labReport .rBar:has(#rHistory) {gap:5px;padding-inline:10px}
+  #labReport .rBar:has(#rHistory) button:not(#rClose) {font-size:13px;padding-inline:2px}
   #labReport #rClose {position:absolute;right:10px;top:12px;margin:0;padding:6px}
   #labReport .rMeta {font-size:12px}
   #labReport .rStats {font-size:12px;grid-template-columns:.9fr 1fr 1.15fr;margin-bottom:17px}
@@ -178,6 +188,9 @@ export const reportStyle = `
   #labReport[data-model=m01] img {height:190px}
   #labReport[data-model=m01] .rStats em {font-size:14px}
   #labReport[data-model=m01] .rStats>div+div {padding-left:8%}
+}
+@media(max-width:425px) {
+  #labReport .rBar:has(#rHistory) button:not(#rClose) svg {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
   #labReport button {transition:none;transform:none}

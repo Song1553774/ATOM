@@ -323,7 +323,7 @@ export function mountAcademy(model, tools) {
         (source, text) => {
           if (
             defense(tools.records.current(), tools.read().target)?.key === d.key
-          )
+          ) {
             tools.records.meta({
               defense: {
                 key: d.key,
@@ -333,6 +333,8 @@ export function mountAcademy(model, tools) {
                 source,
               },
             });
+            tools.archive.complete();
+          }
         },
       );
       el("acNext").innerHTML = btn("acPrint", "查看含答辩的报告", true);
@@ -376,12 +378,14 @@ export function mountAcademy(model, tools) {
     }
     dispose = () => {
       stop();
+      tools.archive.end();
       clock.end();
     };
     function render(value) {
       t = Math.min(60, value);
       const r = watchReading(t);
       clock.set(t);
+      if(t>0) tools.track(t,prediction);
       el("acReadout").innerHTML =
         t.toFixed(2) +
         " s　/　已释放 " +
@@ -423,6 +427,7 @@ export function mountAcademy(model, tools) {
       click(id, () => {
         stop();
         resetEvidence();
+        if (value===0) tools.archive.end();
         render(value ?? Math.round((t + 0.2) * 1e9) / 1e9);
       });
     click("acBalance", () => tools.view("balance"));
@@ -433,6 +438,7 @@ export function mountAcademy(model, tools) {
         if (!answered) {
           answered=true;
           prediction = {acOne:1, acTwo:2, acFive:5}[id];
+          tools.track(t,prediction);
           remember({op:"grade",attempts:[{skill:"beat",choice:({acOne:"1",acTwo:"2",acFive:"5"})[id],outcome:id!=="acTwo"?"retry":t>0?"help":"solo"}]});
         }
         result(

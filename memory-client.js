@@ -1,9 +1,10 @@
 // Only server-rendered, signed-in model pages receive a session marker.
 const session = document.documentElement.dataset.atomSession;
 export function tutorHeaders() {
+  const marker = session || window.atomReportAccount?.()?.session;
   return {
     "Content-Type": "application/json",
-    ...(session ? { "X-Atom-Session": session } : {}),
+    ...(marker ? { "X-Atom-Session": marker } : {}),
   };
 }
 if (

@@ -29,6 +29,7 @@ export function installCrown({
   highlight,
   running,
   setRunning,
+  archive,
 }) {
   const state = crownState(),
     panel = el("crownLab"),
@@ -93,6 +94,7 @@ export function installCrown({
     );
     if (!state.reserve) {
       speed = 1;
+      if(active) archive.change();
       if (!quiz)
         tip("动力耗尽，摆轮和小秒针已停。按入表冠，正向上链使它重新走时。");
       redraw();
@@ -100,6 +102,7 @@ export function installCrown({
     return used;
   }
   function accelerate() {
+    archive.change();
     if (speed > 1) {
       speed = 1;
       hint();
@@ -197,6 +200,7 @@ export function installCrown({
   }
   function leave() {
     if (!active) return;
+    archive.end();
     active = xray = macro = barrel = state.setting = false;
     speed = 1;
     state.pull = 0;
@@ -228,6 +232,7 @@ export function installCrown({
     }
     const wasEmpty = state.reserve === 0;
     rotate(state, turns);
+    if(turns)archive.change();
     if (quiz) {
       const d = state.minutes - origin;
       if (Math.abs(d - 60) < 0.001) {
@@ -239,6 +244,7 @@ export function installCrown({
             "分针转 360°，时针转 30°。两针转角比为 12∶1。",
         );
         endQuiz();
+        archive.complete();
       } else
         tip(
           "还需" +
@@ -383,6 +389,7 @@ export function installCrown({
   el("energyPause").onclick = () => {
     speed = 1;
     setRunning(!running());
+    archive.change();
     if (!quiz) hint();
     meter();
   };

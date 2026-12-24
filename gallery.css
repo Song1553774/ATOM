@@ -123,6 +123,28 @@ header .actions svg {
 #replay svg {
   width: 0.8em;
 }
+#gallery #reportCenter {
+  gap:6px; min-height:44px; padding:6px 13px; margin-right:1em;
+  border:1px solid #ffb27465; background:#ff9e5219; color:#ffc296;
+  border-radius:9px; font-weight:600;
+}
+#gallery #reportCenter svg {color:inherit;height:1.25em}
+#gallery #reportCenter:hover {background:#ffab7135}
+#gallery #reportCenter:before {display:none}
+@media(max-width:920px){
+  #gallery #replay {font-size:0;gap:0}
+  #gallery #replay svg {width:16px}
+  #gallery #reportCenter {font-size:14px;margin-right:10px;padding-inline:9px}
+}
+@media(max-width:620px){
+  #gallery #reportCenter {font-size:13px;min-height:44px;padding-inline:7px;margin-right:8px;gap:3px}
+  #gallery header h1 span,#gallery #switch span {display:none}
+}
+@media(max-width:470px){
+  #gallery header h1 b,#gallery #reportCenter svg {display:none}
+  #gallery header h1 svg {margin:0}
+  #gallery #return {margin-left:6px;padding-left:6px}
+}
 header :is(a, button) {
   position: relative;
   white-space: nowrap;

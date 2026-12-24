@@ -7,6 +7,7 @@ import { createRecords } from "./records.js";
 import { order } from "./engine.js";
 import { crownReport, trainReport, watchReportRequest, watchCsv, watchPrint } from "./watch/report.js";
 import { validThread } from "./watch/context.js";
+import { summary, comparison, comparisonRequest } from "./report-compare.js";
 import {
   freezeSnapshot,
   buildCsv,
@@ -50,6 +51,34 @@ test("M01 transmission records completed releases, limits chat history and escap
   const html = watchPrint(data, null, [note]);
   assert.match(html, /&lt;img&gt;/);
   assert.doesNotMatch(html, /<script>/);
+});
+
+test("报告对比只发送两次读数，区分正常与失火，不混合实验类型", () => {
+  const engine = failed => freezeSnapshot({ read: () => makeRead({failed}), lesson:lessonSnap() });
+  const latest = engine(true);
+  const a = summary({id:"a",kind:"engine",snap:engine(false)});
+  const b = summary({id:"b",kind:"engine",snap:latest});
+  assert.deepEqual(comparison(a,b).rows[3], ["最大间隔","60°","120°","+60°"]);
+  assert.equal(comparison(b,a).rows[2][3], "+1次");
+  const {url,body}=comparisonRequest(a,b,latest);
+  assert.equal(url,"/api/plan");
+  assert.match(body.text,/A：.*正常.*B：.*失火/);
+  assert.ok(body.text.length<=200);
+  assert.doesNotMatch(JSON.stringify(body),/它肯定会停|data:image/);
+  assert.throws(()=>comparison(a,a));
+  assert.throws(()=>comparison(a,{...b,kind:"train"}));
+});
+
+test("传动报告对比沿用冻结的释放次数和角度，AI 请求符合腕表接口",()=>{
+  const latest=trainReport(60,2,false);
+  const a=summary({id:"a",kind:"train",snap:trainReport(0.4,1,true)});
+  const b=summary({id:"b",kind:"train",snap:latest});
+  assert.equal(comparison(a,b).rows[2][3],"+357.6°");
+  const {url,body}=comparisonRequest(a,b,latest);
+  assert.equal(url,"/api/watch");
+  assert.ok(validThread(body.scene,body.history));
+  assert.match(body.text,/释放2次.*释放300次/);
+  assert.ok(body.text.length<=180);
 });
 
 function makeRead({ n = 7, angle = 120, failed = false } = {}) {

@@ -42,7 +42,10 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     snapshot: read,
     seek(angle) {
       demo = observing = false;
-      if (lab.active) lesson.change("angle");
+      if (lab.active) {
+        lesson.change("angle");
+        exportApi.archive.change();
+      }
       last = -1;
       update(read().target, angle, false);
     },
@@ -56,8 +59,12 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     $("chartsFold").scrollIntoView({ block: "nearest" });
   };
   function command(cmd) {
+    if(lab.active && (cmd?.action==="exit" || (cmd?.action==="select" && order.includes(cmd.n) && cmd.n!==read().target)))
+      exportApi.archive.end();
     const ok = execute(cmd);
     if (ok) lesson.change(cmd.action);
+    if(ok && ["misfire","restore","sample","still","replay","observe","locate","select"].includes(cmd.action))
+      exportApi.archive.change();
     return ok;
   }
   function execute(cmd) {
@@ -189,7 +196,10 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
   for (const id of ["angle", "step", "play"])
     $(id).addEventListener(id === "angle" ? "input" : "click", () => {
       demo = observing = false;
-      if (lab.active) lesson.change(id);
+      if (lab.active) {
+        lesson.change(id);
+        exportApi.archive.change();
+      }
       last = -1;
     });
 
@@ -502,6 +512,7 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
       draw();
     },
     report: () => exportApi.report(),
+    archive: exportApi.archive,
   });
   window.ATOMLab = Object.freeze({ read, command, records });
   // The gallery creates a fresh, anonymous frame. Keep its samples out of the lesson.

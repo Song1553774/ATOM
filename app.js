@@ -3,8 +3,9 @@ import { finishBells, finishSurface } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
-import { installReportButton, downloadCsv, printReport } from "./report-dialog.js";
-import { showReport } from "./report-ui.js";
+import { installReportButton, downloadCsv } from "./report-dialog.js";
+import { openSavedReport } from "./report-library.js";
+import { recorder } from "./report-store.js";
 import { assistant } from "./assistant.js";
 import { parts } from "./commands.js";
 import {
@@ -25,7 +26,6 @@ import { state, colors, stages, order } from "./engine.js";
 import {
   freezeSnapshot,
   buildCsv,
-  buildReportHtml,
   csvFileName,
 } from "./report.js";
 const $ = (id) => document.getElementById(id),
@@ -844,7 +844,8 @@ function labCamera(focus, instant = false) {
   );
 }
 
-const exportApi = { report: openReport, csv: () => exportCsv(atomSnapshot()) };
+const archive = recorder("engine", captureExperiment);
+const exportApi = { archive, report: openReport, csv: () => exportCsv(atomSnapshot()) };
 const lab = mountLab({
   export: exportApi,
   focus: labCamera,
@@ -879,19 +880,19 @@ function atomSnapshot() {
 function exportCsv(snap) {
   downloadCsv(buildCsv(snap), csvFileName(snap));
 }
-function openReport() {
+function captureExperiment(explicit) {
   const snap = atomSnapshot();
   let frameImage = null;
   try {
     renderer.render(scene, camera);
-    frameImage = renderer.domElement.toDataURL("image/png");
+    frameImage = explicit ? renderer.domElement.toDataURL("image/png") : renderer.domElement.toDataURL("image/jpeg",0.74);
   } catch {
     frameImage = null;
   }
-  showReport(snap, frameImage, {
-    csv: () => exportCsv(snap),
-    print: (notes) => printReport(buildReportHtml(snap, { frameImage, notes })),
-  });
+  return {snap, image: frameImage};
+}
+function openReport() {
+  openSavedReport(archive.view());
 }
 installReportButton($("ask"), openReport);
 const updateAssistant = assistant({

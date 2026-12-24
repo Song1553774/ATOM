@@ -9,7 +9,8 @@ import { installPicking } from "./pick.js";
 import { installGuide } from "./guide-ui.js";
 import { installCrown } from "./crown-ui.js";
 import { installReportButton } from "../report-dialog.js";
-import { showWatchReport } from "./report-ui.js";
+import { openSavedReport } from "../report-library.js";
+import { recorder } from "../report-store.js";
 import { crownReport, trainReport } from "./report.js";
 import { markLayers, crownView } from "./crown-view.js";
 import { clockSeconds } from "./crown.js";
@@ -714,7 +715,9 @@ const demo = director(scene, picking, {
 const inspector = inspection(cam, picking, demo, openGuide, zoomPart);
 let crownCue = false;
 const crownPoint = V();
+const crownArchive = recorder("crown", explicit => captureReport(crownReport(lab.report()),explicit));
 const lab = installCrown({
+  archive:crownArchive,
   canvas,
   ready:()=>progress===0&&!direction&&!film&&!demo.active,
   highlight:on=>{
@@ -747,17 +750,19 @@ const lab = installCrown({
   ask:()=>openGuide("crown"),
   tint:crownView(head),
 });
-function openWatchReport(report) {
+function captureReport(snap,explicit) {
   let image = null;
   try {
+    // A completed turn or a 60 s jump can be recorded before the next frame.
+    cal.tick(time, lab.state);
     r.render(scene, cam);
-    image = canvas.toDataURL("image/png");
+    image = explicit ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg",0.74);
   } catch {
     // Numeric results remain available if WebGL readback is unavailable.
   }
-  showWatchReport(report, image);
+  return {snap,image};
 }
-installReportButton($("#guide"), () => openWatchReport(crownReport(lab.report())));
+installReportButton($("#guide"), () => openSavedReport(crownArchive.view()));
 if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
@@ -812,9 +817,20 @@ function studyView(key) {
   select.value = key;
   select.onchange();
 }
+let observedTime=0, firstPrediction;
+const trainArchive=recorder("train",explicit=>captureReport(trainReport(observedTime,firstPrediction,hasBand),explicit));
 mountAcademy("m01", {
+  archive:trainArchive,
+  track(seconds,prediction) {
+    observedTime=seconds;
+    firstPrediction=prediction;
+    trainArchive.change();
+    if(seconds===60)trainArchive.complete();
+  },
   report(seconds, prediction) {
-    openWatchReport(trainReport(seconds, prediction, hasBand));
+    observedTime=seconds;
+    firstPrediction=prediction;
+    openSavedReport(trainArchive.view());
   },
   prepare() {
     if(lab.active)go(0);

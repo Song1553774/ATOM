@@ -25,6 +25,7 @@
   "type": "module",
   "dependencies": {
     "better-auth": "1.7.31",
+    "idb-keyval": "^6.3.0",
     "three": "0.180.0",
     "undici": "7.30.2",
     "uplot": "^1.6.32"

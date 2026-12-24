@@ -10,6 +10,9 @@
     signup = false,
     editing,
     busy = false;
+  window.atomReportAccount = () => current && {
+    session: current.session, user: current.user, canPlan: current.canPlan,
+  };
   const channel =
     typeof BroadcastChannel === "function"
       ? new BroadcastChannel("atom-login")

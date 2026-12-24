@@ -1083,6 +1083,7 @@ export function mountLesson({ read, command, records, export: exportApi = {} }) 
         ["导出 CSV", () => exportApi.csv?.()],
       ],
     );
+    exportApi.archive.complete();
   }
   function takeOver(manual = false) {
     cancel();

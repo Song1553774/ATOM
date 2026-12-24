@@ -7,7 +7,7 @@ import { esc, fileStamp } from "../report-format.js";
 import { validGuide } from "./guide.js";
 import { watchReportRequest, watchCsv, watchPrint } from "./report.js";
 
-export function showWatchReport(report, image) {
+export function showWatchReport(report, image, {history, online}) {
   const {
     time,
     label,
@@ -21,12 +21,13 @@ export function showWatchReport(report, image) {
     topics,
   } = report;
   showReportDialog({
+    history,
     model: "m01",
     title: "M01 实验报告",
     label,
     time,
     tutor: {
-      online: document.documentElement.hasAttribute("data-watch-online"),
+      online,
       intro,
       topics,
       url: "/api/watch",

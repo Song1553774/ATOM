@@ -162,6 +162,7 @@ export function showReportDialog({
   tutor,
   actions,
   model,
+  history,
 }) {
   const notes = [];
   const box = document.createElement("dialog");
@@ -170,7 +171,8 @@ export function showReportDialog({
   box.setAttribute("aria-labelledby", "rTitle");
   box.innerHTML = `<style>${reportStyle}</style>
     <div class="rBar"><div><h2 id="rTitle">${esc(title)}</h2>
-      <div class="rMeta">${esc(label)}<span>　·　</span><time>${fmtTime(time)}</time></div></div>
+      <div class="rMeta">${esc(label)} · <time>${fmtTime(time)}</time> · <span role="status">${history?"保存中…":"历史记录"}</span></div></div>
+      ${history?'<button id="rHistory">'+icon("M3 4V10H9M3 10A9 9 0 1 1 5 18M12 7V12L16 15")+'历史报告</button>':""}
       <button id="rCsv">${download} 导出 CSV</button>
       <button id="rPrint" title="在打印窗口选择另存为 PDF">${icon("M6 9V3H18V9M6 17H3V9H21V17H18M6 14H18V21H6Z")} 保存 PDF</button>
       <button id="rClose" autofocus aria-label="关闭报告">${icon("M5 5L19 19M19 5L5 19")}</button>
@@ -185,6 +187,13 @@ export function showReportDialog({
       </div>
     </div>`;
   mountTutor(box, tutor, notes);
+  if(history){
+    history.saved.then(status=>box.querySelector(".rMeta span").textContent=status);
+    box.querySelector("#rHistory").onclick=()=>{
+      box.close();
+      history.open();
+    };
+  }
   box.querySelector("#rClose").onclick = () => box.close();
   box.querySelector("#rPrint").onclick = () => actions.print(notes);
   box.querySelector("#rCsv").onclick = actions.csv;

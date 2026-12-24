@@ -99,7 +99,7 @@ function localTopics(snap, data) {
   ];
 }
 
-export function showReport(snap, image, actions) {
+export function showReport(snap, image, actions, {history, online}) {
   const data = reportData(snap);
   const frame = snap.currentFrame;
   const evidence = data.pair
@@ -111,8 +111,9 @@ export function showReport(snap, image, actions) {
     label: snap.exp,
     time: snap.time,
     actions,
+    history,
     tutor: {
-      online: document.documentElement.hasAttribute("data-deepseek"),
+      online,
       intro: `${snap.failed ? "这次失火改变了做功节奏，活塞仍由曲轴带动。" : "本周期做功节奏均匀，可作为失火对照的基准。"}${evidence}`,
       topics: localTopics(snap, data),
       url: "/api/plan",
