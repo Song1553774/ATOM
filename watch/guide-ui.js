@@ -1,3 +1,4 @@
+import {homeTutor} from "../home-tutor.js";
 import {
   remember,
   tutorHeaders,
@@ -9,7 +10,7 @@ import { crownCommand } from "./crown.js";
 import { describe, parts } from "./context.js";
 import { topics, validGuide, localAnswer, suggestions } from "./guide.js";
 
-export function installGuide(snapshot, onObserve, execute, operate) {
+export function installGuide(snapshot, onObserve, execute, operate, slow) {
   const el = (id) => document.getElementById(id);
   const online = document.documentElement.hasAttribute("data-watch-online");
   const panel = el("guidePanel"),
@@ -53,7 +54,27 @@ export function installGuide(snapshot, onObserve, execute, operate) {
     request?.abort();
     request = null;
   }
+  const tutor = homeTutor({
+    watch: true, online, form, input, cancel,
+    clear: () => el("clearChat").click(),
+    demo: () => el("film").click(),
+    suggestions(part) {
+      if (!part) return [
+        ["动力从哪里来？"], ["摆轮为什么会振动？"],
+        ["带我拆解这枚腕表", () => el("explode").click()],
+      ];
+      if (part === "bal" || part === "spring")
+        return [
+          [part==="bal"?"游丝有什么作用？":"摆轮为什么会振动？"],
+          [slow()?"恢复正常走时":"慢放观察摆轮", (btn)=>slow(btn), true],
+        ];
+      return [[suggestions(part)[1]?.question || "它有什么用？"]];
+    },
+  });
+  open.tutor = tutor;
   function open(part = null) {
+    cancel();
+    tutor.reset();
     scene = snapshot(part);
     const ctx = describe(scene);
     el("guideTitle").textContent = scene.crown ? "表冠实验" : part ? parts[part][0] : "腕表问答";
@@ -119,7 +140,8 @@ export function installGuide(snapshot, onObserve, execute, operate) {
     event.preventDefault();
     const text = input.value.trim();
     if (!text || request) return;
-    scene=snapshot(scene.part);
+    const inline = tutor.inline;
+    scene=snapshot(inline ? tutor.part : scene.part);
     el("sceneNote").textContent=describe(scene).summary;
     const command=crownCommand(text);
     if(command){
@@ -131,6 +153,7 @@ export function installGuide(snapshot, onObserve, execute, operate) {
     }
     const demo = selectedDemo;
     const current = (request = new AbortController());
+    if (inline) tutor.begin(text);
     basis.textContent = "";
     el("send").disabled = true;
     input.readOnly = true;
@@ -150,6 +173,7 @@ export function installGuide(snapshot, onObserve, execute, operate) {
       el("source").textContent = "本机档案";
       el("asked").textContent = text;
       el("answer").textContent = reply;
+      if (inline) tutor.reply(reply, [], "本机档案");
       return;
     }
     let reply;
@@ -211,6 +235,7 @@ export function installGuide(snapshot, onObserve, execute, operate) {
     input.value = "";
     input.placeholder = "继续追问…";
     if (steps.length) {
+      if (inline) tutor.reset();
       panel.close();
       execute(steps, reply?.steps?.length ? "在线 AI" : "本地指令");
       return;
@@ -241,6 +266,12 @@ export function installGuide(snapshot, onObserve, execute, operate) {
         panel.close();
         onObserve(action);
       };
+    }
+    if (inline) {
+      const observe=el("observe");
+      const label=action==="power"&&!energyQuestion ? "查看动力传递过程" : observe.textContent.replace(/\s*→$/, "");
+      tutor.reply(answer,observe.hidden?[]:[[label,()=>observe.click()]],
+        reply?"在线 AI":online?"离线回退":"离线讲解");
     }
   };
   return open;

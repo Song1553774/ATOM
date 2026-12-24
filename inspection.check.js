@@ -32,16 +32,16 @@ try {
     }, angle);
     await p.waitForFunction((a) => document.querySelector("#deg").textContent === a + "°", angle);
   };
-  await pick(810, 352);
+  await pick(848, 243);
   await line.waitFor();
   assert.equal(await card.getAttribute("data-part"), "cover");
   const first = await point();
   const angle = await p.inputValue("#angle");
   await p.waitForFunction((a) => document.querySelector("#angle").value !== a, angle);
   assert.deepEqual(await point(), first, "a static hit must not trigger a camera move");
-  await p.mouse.move(810, 352);
+  await p.mouse.move(848, 243);
   await p.mouse.down();
-  await p.mouse.move(870, 360, { steps: 5 });
+  await p.mouse.move(908, 251, { steps: 5 });
   await p.mouse.up();
   assert.notDeepEqual(await point(), first);
   await p.keyboard.press("Escape");
@@ -50,7 +50,7 @@ try {
   await p.waitForSelector('#stage[data-section="1"]');
   await seek(66);
   await p.waitForTimeout(1500);
-  await pick(755, 352);
+  await pick(870, 352);
   await line.waitFor();
   assert.equal(await card.getAttribute("data-part"), "piston");
   const start = await point();

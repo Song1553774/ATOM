@@ -32,6 +32,11 @@ export const topics = {
     "三排链节沿连接销转动。先收回生耳、移开表带，才能腾出表头两侧的拆装空间。",
     /生耳|表带|链节|钢带/,
   ],
+  back: [
+    "透视底盖",
+    "透视底盖保护机芯，透过底盖可以观察主夹板、摆轮支承和上链轮系。",
+    /透视底盖|底盖|主夹板/,
+  ],
   side: [
     "表冠与壳肩",
     "三点位置的表冠与柄轴相连。按入正转上链，反转空转。拉出一档调时，表冠转一圈对应调时一小时，分针转360°，时针转30°。本教学机芯不设停秒。",
@@ -128,6 +133,14 @@ export function localAnswer(text, scene, history = []) {
       action: selected[1],
       answer: selected[0] + " · " + selected[3] + " " + context.summary,
     };
+  }
+  if (/游丝有什么作用/.test(text))
+    return {action:"balance", answer:parts.spring[3]};
+  if (/摆轮为什么会振动/.test(text))
+    return {action:"balance", answer:"游丝提供回复力，摆轮靠惯性越过平衡位置。擒纵机构定期补充能量，让它持续往复振荡。"};
+  if(scene?.part) {
+    const followup=suggestions(scene.part).find(item=>item.question===text);
+    if(followup) return {action:parts[scene.part][1],answer:followup.answer};
   }
   const action = /装回|复位|回装|还原/.test(text)
     ? "home"

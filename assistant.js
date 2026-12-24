@@ -1,3 +1,4 @@
+import { homeTutor } from "./home-tutor.js";
 import { remember, tutorHeaders, memoryIntent, memoryReply } from "./memory-client.js";
 import { prompts } from "./part-questions.js";
 import { experimentQuery } from "./lesson.js";
@@ -37,7 +38,26 @@ export function assistant({
     job,
     pair,
     waiting = false;
+  const strip=homeTutor({
+    form:panel, input, online:connected, cancel,
+    clear:()=>$("fresh").click(),
+    demo:()=>$("expand").click(),
+    suggestions(key){
+      if(!key)return [
+        ["失火了，活塞还会动吗？"],
+        ["四冲程是怎么工作的？"],
+        ["带我看看曲轴",()=>locate("crank",current())],
+      ];
+      const item=prompts(key,{...snapshot(),n:current()})[1];
+      return [[item[0],()=>{
+        suggested=item;
+        try{strip.send(item[0])}finally{suggested=null}
+      }]];
+    },
+  });
+  let inlineReply=false;
   function cancel() {
+    if(waiting && inlineReply)strip.reset();
     ticket++;
     lesson = null;
     if (job) stop();
@@ -49,6 +69,7 @@ export function assistant({
     if (panel.hidden) $("ask").click();
   };
   $("ask").onclick = () => {
+    if(panel.hidden && waiting)cancel();
     panel.hidden = !panel.hidden;
     $("ask").setAttribute("aria-expanded", !panel.hidden);
     if (!panel.hidden) input.focus();
@@ -66,6 +87,10 @@ export function assistant({
   function interrupt(ev) {
     if (ev.type === "pointerdown" && ev.target.closest?.("#auto")) return;
     if (panel.contains(ev.target) || ev.target.closest?.("#ask")) return;
+    // A reset can move the close button. Finish the click before relaying
+    // part actions, and don't interrupt an answer on scroll or text selection.
+    if (ev.target.closest?.("#homeTutor") &&
+        !(ev.type === "click" && ev.target.closest(".htSlot button,.htDemo"))) return;
     if (ev.type === "click" && ev.target.closest?.("#auto") && job) {
       job = null;
       answer.textContent = "已切换为手动控制。";
@@ -164,7 +189,7 @@ export function assistant({
         );
       }
     }
-    if (r.next) option(r.next, () => ask(r.next));
+    if (r.next) option(r.next, () => panel.hidden ? strip.send(r.next) : ask(r.next));
   }
   $("fresh").onclick = () => {
     cancel();
@@ -184,16 +209,23 @@ export function assistant({
     ev.preventDefault();
     const text = input.value.trim();
     if (!text) return;
+    const inline=strip.inline;
     const intent = memoryIntent(text);
     if (!intent && experimentQuery.test(text)) {
       cancel();
       clearPair();
       input.value = "";
-      teachLab(text);
+      if (inline) {
+        strip.begin(text);
+        strip.reply("失火时，这一缸没有正常燃烧。把正常和失火画面停在相同的曲轴转角，对比活塞位置，就能验证你的判断。",
+          [["进入失火对照实验",()=>teachLab(text)]],"本地实验");
+      } else teachLab(text);
       return;
     }
     const wasGuiding = !!job;
     cancel();
+    inlineReply=inline;
+    if(inline) strip.begin(text);
     const id = ticket,
       n = current(),
       snap = snapshot(),
@@ -250,6 +282,7 @@ export function assistant({
       $("source").textContent = "本机档案";
       $("sourceMeta").textContent = "";
       answer.textContent = reply;
+      if(inline) strip.reply(reply,[],"本机档案");
       bottom();
       return;
     }
@@ -310,6 +343,16 @@ export function assistant({
       }
     }
     teach(r, n, recommendation?.[2]?.view);
+    if(inline) {
+      if(pair || job){
+        strip.reset();
+        if(panel.hidden)$("ask").click();
+      }else{
+        const links=Array.from(choices.children).slice(0,2).map(button=>
+          [button.textContent.replace(/^▶\s*/,""),()=>button.click()]);
+        strip.reply(answer.textContent,links,$("source").textContent==="DeepSeek"?"在线 AI":connected?$("source").textContent:"离线讲解");
+      }
+    }
     bottom();
   };
   function apply(p) {
@@ -347,6 +390,12 @@ export function assistant({
   let seenPhase = "";
   return (t, a, position, mode, dt) => {
     const picked = $("inspection").hidden ? "" : $("name").textContent;
+    const linked = picked && mode!=="expand" ? $("inspection").dataset.part : null;
+    if(picked!==seen || linked!==strip.part) {
+      if(linked && document.body.classList.contains("monitoring")) $("monitor").click();
+      strip.select(linked);
+      if (!picked && seen)topic=null;
+    }
     const localPhase = picked ? state(a, current()).phase : 0;
     const phaseKey = picked
       ? [

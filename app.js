@@ -190,6 +190,7 @@ function fit(v, instant = false, duration = 1050) {
   pickedPoint = null;
   view = v;
   const open = mode === "expand";
+  const studioView = !open && mode==="home" && v==="reset" && !filmActive && innerWidth>900 && innerHeight>=580 && $("assistant").hidden;
   const spread =
     open && e * lastStep > 9
       ? 1.48
@@ -199,8 +200,8 @@ function fit(v, instant = false, duration = 1050) {
   const d =
     (spread *
       Math.max(
-        open ? 18.4 : v === "top" ? 12.8 : 12.5,
-        (open ? 25 : 15.7) / camera.aspect,
+        open ? 18.4 : v === "top" ? 12.8 : studioView ? 10.8 : 12.5,
+        (open ? 25 : studioView ? 14.9 : 15.7) / camera.aspect,
       )) /
     0.554;
   controls.minDistance = 4;
@@ -280,7 +281,7 @@ function fit(v, instant = false, duration = 1050) {
   if (close) target.set(...close.target);
   const pos = new T.Vector3(
     ...(close?.direction ??
-      { reset: [0.96, 0.47, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v]),
+      { reset: studioView ? [0.75,0.465,1] : [0.96, 0.47, 1], front: [1, 0, 0], top: [0, 1, 0.001] }[v]),
   )
     .setLength(close ? close.distance * Math.max(1, 0.85 / camera.aspect) : d)
     .add(target);
@@ -546,7 +547,9 @@ let section = 0;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 function setMode(next, animate = false) {
   if (next !== "cut") lab.exit();
+  if (next === 'expand' && document.body.classList.contains('monitoring')) $('monitor').click();
   mode = next;
+  document.body.classList.toggle("disassembling",next==="expand");
   document.body.classList.toggle("sectioned", next === "cut");
   floor.section(next === "cut");
   const open = mode === "expand";
@@ -1364,4 +1367,10 @@ document.addEventListener("click", (ev) => {
   $(hit.id === "startHero" ? "lab" : "ask").click();
 });
 
+$("monitor").onclick=()=>{
+  const active = document.body.classList.toggle("monitoring");
+  if (active && !$("inspection").hidden) $("dismiss").click();
+  $("monitor").setAttribute("aria-expanded",active);
+};
+$("runLab").onclick=()=>$("lab").click();
 $("advanceStep").onclick = () => $("next").click();

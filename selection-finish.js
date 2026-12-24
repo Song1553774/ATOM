@@ -3,9 +3,9 @@ import * as T from "three";
 // Shared by the engine and the watch. Keep the underlying metal visible.
 export function selectionFinish(redraw) {
   const tint = new T.MeshBasicMaterial({
-    color: 0x39ffe0,
+    color: 0xff881f,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.105,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
@@ -17,7 +17,8 @@ export function selectionFinish(redraw) {
   const rim = tint.clone();
   rim.side = T.BackSide;
   rim.polygonOffset = false;
-  rim.color.setHex(0x65ffe1);
+  // Keep the contour bright after the studio tone curve.
+  rim.color.setRGB(2.4, 0.59, 0.045);
   const pixel = new T.Vector2();
   rim.onBeforeCompile = (shader) => {
     shader.uniforms.pixel = { value: pixel };
@@ -35,7 +36,7 @@ export function selectionFinish(redraw) {
     function step(now) {
       const t = Math.min(1, Math.max(12, now - start) / 180);
       const strength = 1 - (1 - t) ** 3;
-      tint.opacity = 0.22 * strength;
+      tint.opacity = 0.105 * strength;
       rim.opacity = 0.93 * strength;
       redraw();
       if (t < 1) fade = requestAnimationFrame(step);
@@ -45,7 +46,7 @@ export function selectionFinish(redraw) {
   return {
     tint, rim,
     resize(width, height) {
-      pixel.set(3.6 / width, 3.6 / height);
+      pixel.set(4.2 / width, 4.2 / height);
     },
     show(on) {
       cancelAnimationFrame(fade);

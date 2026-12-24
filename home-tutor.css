@@ -1,0 +1,911 @@
+/* In-scene tutor. The same short column serves both live models. */
+#homeTutor,
+#runLab,
+#monitor {
+  display: none;
+}
+body {
+  --accent: #ff893d;
+  --barH: clamp(54px, 6.65vh, 76px);
+  --baseH: clamp(78px, 11.45vh, 116px);
+  --reading: clamp(14px, min(1.29vw, 2.26vh), 21px);
+}
+#homeTutor {
+  color: #f6f6f6;
+  font:
+    400 var(--reading) / 1.45 "Segoe UI",
+    "Microsoft YaHei",
+    sans-serif;
+  position: fixed;
+  z-index: 3;
+  flex-direction: column;
+  align-items: stretch;
+  left: 5.9vw;
+  width: clamp(285px, 27.8vw, 514px);
+  /* Keep the title and AI heading still when an answer replaces the list. */
+  --column-top: max(calc(var(--barH) + 10px), 14.6vh);
+  top: var(--column-top);
+  max-height: calc(100dvh - var(--column-top) - var(--baseH) - 10px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff30 transparent;
+  pointer-events: auto;
+  text-align: left;
+  --rule: 1px solid #d7ddea48;
+}
+#homeTutor > * {
+  flex-shrink: 0;
+}
+#homeTutor :is(button, input, .htExchange, .htSlot) {
+  pointer-events: auto;
+}
+#homeTutor [hidden] {
+  display: none !important;
+}
+#homeTutor :is(button, input) {
+  font: inherit;
+  color: inherit;
+}
+#homeTutor button {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  letter-spacing: normal;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  box-shadow: none;
+  border-radius: 0;
+  transition: color 0.16s;
+}
+#homeTutor button:hover {
+  color: var(--accent);
+}
+#homeTutor button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+#homeTutor svg {
+  width: 1.4em;
+  height: 1.4em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  flex-shrink: 0;
+}
+.htHeading {
+  padding-bottom: 2.55vh;
+  border-bottom: var(--rule);
+}
+.htCode {
+  font:
+    600 0.83em/1.35 "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+#homeTutor h1 {
+  font:
+    700 clamp(46px, min(4.35vw, 7.8vh), 86px) / 1 Arial,
+    sans-serif;
+  letter-spacing: -0.055em;
+  margin: 1.45vh 0 1.15vh;
+  color: white;
+}
+#homeTutor h2 {
+  font:
+    500 1.35em/1.42 "Microsoft YaHei",
+    sans-serif;
+  margin: 0;
+  letter-spacing: 0.025em;
+}
+.htSpec {
+  font-size: 0.91em;
+  color: #c0c3c8;
+  word-spacing: 0.1em;
+  margin-top: 0.78vh;
+  white-space: nowrap;
+}
+.htBar,
+.htBar strong {
+  display: flex;
+  align-items: center;
+}
+.htBar {
+  margin: 2.25vh 0 1.9vh;
+  justify-content: space-between;
+}
+.htBar strong {
+  font-size: 1.23em;
+  gap: 0.48em;
+}
+#homeTutor .htBar svg {
+  color: var(--accent);
+  width: 1.06em;
+  height: 1.06em;
+  fill: currentColor;
+  stroke: none;
+}
+.htBar span {
+  font-size: 0.82em;
+  color: #b1b3b6;
+}
+#homeTutor .htAsk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.38em 0.56em 0.38em 0.85em;
+  border: 1px solid #ddbf9b99;
+  background: linear-gradient(125deg, #ffffff0b, #ffffff03);
+  border-radius: 0.55em;
+  height: clamp(40px, 5.7vh, 60px);
+  pointer-events: auto;
+}
+#homeTutor .htAsk:focus-within {
+  border-color: var(--accent);
+  background: #191715;
+}
+#homeTutor .htAsk input {
+  background: none;
+  outline: none;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  padding: 0;
+  font-size: 0.95em;
+}
+#homeTutor input::placeholder {
+  color: #b6b7ba;
+}
+#homeTutor .htAsk button {
+  background: var(--accent);
+  width: 1.72em;
+  height: 1.72em;
+  justify-content: center;
+  border-radius: 0.35em;
+  color: #14110d;
+}
+#homeTutor .htAsk button:hover {
+  background: #ffb16f;
+}
+#homeTutor .htAsk button:disabled {
+  opacity: 0.58;
+}
+#homeTutor .htAsk svg {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 1.9;
+}
+.htList {
+  margin-top: 0.9vh;
+}
+#homeTutor .htList button {
+  width: 100%;
+  gap: 0.75em;
+  min-height: 5.5vh;
+  border-bottom: 1px solid #d7ddea36;
+  font-size: 0.97em;
+  padding: 0.22em 0;
+}
+#homeTutor .htList button:not(:has(svg))::after {
+  content: "↗";
+  margin-left: auto;
+  font:
+    1.19em "Segoe UI Symbol",
+    sans-serif;
+}
+#homeTutor .htDemo {
+  gap: 1em;
+  align-self: flex-start;
+  margin-top: 3.9vh;
+  color: #fff0dc;
+  font-size: 0.95em;
+}
+.htExchange {
+  pointer-events: auto;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  max-height: 24vh;
+  margin-bottom: 2.5vh;
+}
+.htQuestion {
+  font-size: 1.2em;
+  line-height: 1.45;
+}
+.htAnswer {
+  font-size: 0.98em;
+  line-height: 1.6;
+  color: #dedbd6;
+  white-space: pre-wrap;
+  margin: 1.1vh 0 0;
+}
+#homeTutor .htNext button {
+  font-weight: 500;
+  gap: 0.7em;
+  color: var(--accent);
+  margin-top: 1.9vh;
+}
+#homeTutor .htNext button:hover {
+  color: #ffbf8d;
+}
+#homeTutor .htFresh {
+  align-self: flex-start;
+  color: #c4c6ce;
+  font-size: 0.88em;
+  margin-top: 1.9vh;
+}
+#homeTutor .htSlot:empty {
+  display: none;
+}
+#homeTutor .htSlot :is(#partCard, #inspection) {
+  display: flex;
+  position: relative;
+  inset: auto !important;
+  transform: none;
+  flex-direction: column;
+  gap: 0.35em;
+  padding: 0;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  box-shadow: none;
+  background: none;
+  border: none;
+  backdrop-filter: none;
+  font-size: 1em;
+  animation: none;
+}
+#homeTutor .htSlot :is(#name, #partName) {
+  display: flex;
+  align-items: center;
+  color: white;
+  gap: 0.68em;
+  font:
+    600 1.32em/1.48 "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: 0;
+  padding-right: 2em;
+  white-space: normal;
+  overflow: visible;
+}
+#homeTutor .htSlot :is(#partName, #name)::before {
+  content: "●　已选中";
+  font-size: 0.67em;
+  color: var(--accent);
+  white-space: nowrap;
+  box-shadow: none;
+  background: none;
+  width: auto;
+  height: auto;
+  flex: none;
+  font-weight: 400;
+}
+#homeTutor .htSlot :is(#role, #partFact) {
+  color: #cccdd2;
+  margin: 0.35em 0;
+  font-size: 0.94em;
+  line-height: 1.55;
+  display: block;
+  max-height: 10vh;
+  overflow: auto;
+  white-space: normal;
+}
+#homeTutor .htSlot #material {
+  color: #d2b290;
+  font-size: 0.8em;
+}
+#homeTutor .htSlot :is(#dismiss, #partClose) {
+  position: absolute;
+  right: 0;
+  top: 0;
+  justify-content: center;
+  width: 1.8em;
+  height: 1.8em;
+  color: #eee;
+}
+#homeTutor .partActions {
+  display: flex;
+  gap: 1em;
+  font-size: 0.82em;
+  margin: 0;
+}
+#homeTutor .partActions button {
+  gap: 0.36em;
+  color: #ffb074;
+  padding: 0;
+  height: 2em;
+  width: auto;
+}
+#homeTutor .partActions button:hover {
+  color: white;
+}
+#homeTutor .partActions svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+.tutorPicked .htList {
+  order: 1;
+  margin: 1vh 0 2vh;
+  border-top: var(--rule);
+}
+.tutorPicked .htAsk {
+  order: 2;
+}
+.tutorPicked .htFresh {
+  order: 3;
+}
+.tutorPicked .htExchange {
+  margin-top: 1.6vh;
+}
+.tutorPicked #homeTutor .htList svg {
+  color: var(--accent);
+}
+#inspection > svg,
+#selectionLine {
+  stroke: #ff943f;
+  /* A viewport-sized blur stalls the first pick. Labels have a local stroke instead. */
+  filter: none;
+  pointer-events: none;
+}
+#inspection > svg circle,
+#selectionLine circle {
+  fill: #ff8a36;
+  stroke: #ffca92;
+  stroke-width: 2;
+}
+#inspection > svg text,
+#selectionLine text {
+  fill: white;
+  font:
+    500 15px "Microsoft YaHei",
+    sans-serif;
+  stroke: #100b07;
+  stroke-width: 3;
+  paint-order: stroke;
+  letter-spacing: 1px;
+}
+body[data-travel] #homeTutor {
+  opacity: var(--panels, 0);
+  will-change: opacity;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .htExchange:not([hidden]),
+  .htSlot:not(:empty),
+  .htList:not([hidden]) {
+    animation: ht-enter 0.23s ease-out;
+  }
+  @keyframes ht-enter {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}
+@media (min-width: 901px) and (min-height: 580px) {
+  .watchStudio:not(.crowning, .directing):is(:not(.detail), .tutorPicked, .turned):not(
+      :has(#guidePanel[open])
+    )
+    #homeTutor,
+  .engineStudio:not(.inLab, .screening, .disassembling):has(#assistant[hidden]) #homeTutor {
+    display: flex;
+  }
+  .watchStudio aside,
+  .watchStudio.tutorPicked #status,
+  .watchStudio.turned #status {
+    display: none;
+  }
+  .watchStudio:before {
+    background:
+      radial-gradient(ellipse 18% 2.3% at 67% 83%, #ee954445, transparent),
+      radial-gradient(ellipse 26% 6% at 69% 82%, #964c2530, transparent),
+      radial-gradient(ellipse 42% 62% at 68% 45%, #492e21 0%, #211713 48%, #06080b 93%);
+  }
+  .watchStudio.tutorPicked:not(.directing):after {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(90deg, #06070a 10%, #06070af5 29%, transparent 47%);
+  }
+  .watchStudio header,
+  .engineStudio:not(.inLab, .disassembling) header {
+    height: var(--barH);
+    border-bottom: 1px solid #ffffff2a;
+    background: #06080bf5;
+    z-index: 5;
+  }
+  .watchStudio nav,
+  .engineStudio:not(.inLab, .disassembling) nav {
+    height: var(--barH);
+    gap: 1.55vw;
+  }
+  .watchStudio nav button,
+  .engineStudio:not(.inLab, .disassembling) nav button {
+    font-size: clamp(14px, 1.22vw, 20px);
+    letter-spacing: 0.02em;
+  }
+  .watchStudio header .tools {
+    gap: 1.25vw;
+  }
+  .watchStudio #strap,
+  .watchStudio #guide,
+  .engineStudio header #ask,
+  .engineStudio #help {
+    font-size: 0;
+    width: 24px;
+    padding: 0;
+    justify-content: center;
+    min-width: 0;
+  }
+  .watchStudio #guide:before,
+  .engineStudio header #ask:before {
+    content: "✦";
+    font: 20px/1 Arial;
+    color: #ff8b41;
+    margin: 0;
+  }
+  .engineStudio header #help:before {
+    content: "?";
+    font: 600 14px/19px Arial;
+    text-align: center;
+    width: 19px;
+    height: 19px;
+    display: inline-block;
+    border: 1.5px solid;
+    border-radius: 50%;
+  }
+  .watchStudio #strap:before {
+    content: "";
+    height: 17px;
+    width: 14px;
+    border: 1.5px solid;
+    border-radius: 6px;
+    display: block;
+    background: none;
+    color: inherit;
+    box-shadow:
+      0 5px 0 -3px,
+      0 -5px 0 -3px;
+    margin: 0;
+  }
+  .watchStudio #strap[aria-pressed="false"] {
+    opacity: 0.52;
+  }
+  .watchStudio:not(.crowning) footer,
+  .engineStudio:not(.inLab) footer:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 1.3vw;
+    box-sizing: border-box;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin: 0;
+    height: var(--baseH);
+    min-height: 0;
+    background: #06080bef;
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid #ffffff2b;
+    padding: 0 3.35vw 3.6vh;
+    font-size: clamp(14px, 1.16vw, 20px);
+    z-index: 4;
+    pointer-events: none;
+  }
+  footer :is(input, select, button, label) {
+    pointer-events: auto;
+  }
+  .watchStudio footer .row,
+  .watchStudio footer .timeline {
+    display: contents;
+  }
+  .watchStudio footer :is(.hint, .choices label) {
+    display: none;
+  }
+  .watchStudio #run {
+    font: inherit;
+  }
+  .watchStudio #beat {
+    width: 11px;
+    height: 15px;
+    border-radius: 0;
+    background: linear-gradient(90deg, var(--accent) 32%, transparent 32% 68%, var(--accent) 68%);
+  }
+  .watchStudio #run[aria-pressed="false"] #beat {
+    background: #ff8837;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .watchStudio #enterCrown {
+    border: none;
+    border-left: 1px solid #ffffff35;
+    padding: 0 0 0 1.5vw;
+    background: none;
+    border-radius: 0;
+    color: var(--accent);
+    font: inherit;
+  }
+  .watchStudio footer .choices {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .watchStudio #camera {
+    font-size: inherit;
+    border: 0;
+    background-color: transparent;
+    padding: 0 8px;
+    width: auto;
+  }
+  .watchStudio #camera option,
+  .engineStudio footer select option,
+  .engineStudio .director select option {
+    background: #161a20;
+    color: white;
+  }
+  .watchStudio #restore {
+    order: 4;
+    margin-left: auto;
+  }
+  .watchStudio #action,
+  .engineStudio #runLab {
+    order: 5;
+    display: block;
+    background: var(--accent);
+    border: none;
+    padding: 0 1.55vw;
+    height: clamp(34px, 4.45vh, 49px);
+    font-size: inherit;
+    color: #120d06;
+    border-radius: 5px;
+    width: auto;
+    min-width: 8.2vw;
+    font-weight: 600;
+  }
+  .watchStudio #action:hover,
+  .engineStudio #runLab:hover {
+    background: #ffae70;
+    color: black;
+  }
+  .watchStudio #progress,
+  .engineStudio:not(.inLab) #angle {
+    position: absolute;
+    left: 3.35vw;
+    bottom: calc(3.6vh - 12px);
+    height: 24px;
+    width: 89.8vw;
+    margin: 0;
+    cursor: pointer;
+  }
+  .watchStudio footer output,
+  .engineStudio:not(.inLab) #deg {
+    position: absolute;
+    right: 2.9vw;
+    bottom: 3.6vh;
+    transform: translateY(50%);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: white;
+  }
+}
+
+@media (min-width: 901px) and (min-height: 580px) {
+  .engineStudio:not(.inLab, .disassembling) {
+    grid-template-rows: var(--barH) minmax(0, 1fr) var(--baseH);
+    background: #06080b;
+    --fire: var(--accent);
+    min-height: 0;
+  }
+  .engineStudio:not(.inLab, .disassembling):before {
+    background: radial-gradient(ellipse 47% 58% at 68% 46%, #34414c 0%, #181e26 46%, #06080b 91%);
+  }
+  .engineStudio:not(.inLab, .disassembling) main:has(#assistant[hidden]) #stage {
+    inset: 0 -3.6vw 0 32%;
+  }
+  .engineStudio:not(.inLab, .disassembling, [data-travel]) #stage canvas {
+    mask-image:
+      linear-gradient(90deg, transparent, #000 8%, #000 94%, transparent),
+      linear-gradient(transparent, #000 7%, #000 94%, transparent);
+  }
+  .engineStudio:not(.inLab, .disassembling) header {
+    margin: 0 -3.6vw;
+    padding: 0 3.35vw;
+  }
+  .engineStudio:not(.inLab, .disassembling) nav {
+    top: calc(-1 * var(--barH));
+    z-index: 6;
+    left: 50%;
+    border: none;
+    padding: 0;
+    background: transparent;
+  }
+  .engineStudio:not(.inLab, .disassembling) nav button {
+    min-width: 0;
+    padding: 0 0.55em;
+    height: 100%;
+    border-radius: 0;
+  }
+  .engineStudio:not(.inLab, .disassembling) nav button.active {
+    background: transparent;
+    color: var(--accent);
+    box-shadow: inset 0 -2px;
+  }
+  .engineStudio:not(.inLab, .disassembling) :is(#hint, #marker),
+  .engineStudio:not(.inLab, .disassembling) section:has(#assistant[hidden]) > :not(aside),
+  .engineStudio:not(.inLab, .disassembling):is(:not(.monitoring), .tutorPicked) aside,
+  .engineStudio.monitoring:not(.tutorPicked):has(#assistant[hidden]) #homeTutor {
+    display: none;
+  }
+  .engineStudio:not(.inLab, .disassembling) section:has(#assistant[hidden]) {
+    left: 2.3vw;
+    width: 27vw;
+  }
+  .engineStudio:not(.inLab, .disassembling) #tools {
+    right: -2.7vw;
+    gap: 0;
+    background: #090c1080;
+    border: none;
+  }
+  .engineStudio:not(.inLab, .disassembling) #tools button {
+    color: #abb2b9;
+    width: 33px;
+    height: 36px;
+  }
+  .engineStudio:not(.inLab, .disassembling) #tools :is(button:hover, .active) {
+    color: var(--accent);
+  }
+  .engineStudio:not(.inLab, .disassembling) .director {
+    position: fixed;
+    bottom: calc(var(--baseH) / 2 + 1.8vh);
+    left: 50%;
+    transform: translate(-50%, 50%);
+    background: none;
+    z-index: 5;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+    gap: 0.6vw;
+  }
+  .engineStudio:not(.inLab, .disassembling) .director label,
+  .engineStudio:not(.inLab) footer label,
+  .engineStudio:not(.inLab) .range .line {
+    font-size: 0;
+    gap: 0;
+  }
+  .engineStudio:not(.inLab, .disassembling) .director select,
+  .engineStudio:not(.inLab) #speed,
+  .engineStudio:not(.inLab) #deg,
+  .engineStudio:not(.inLab) #film {
+    background: transparent;
+    font-size: clamp(13px, 1.08vw, 18px);
+    color: #eceef2;
+    border: none;
+    padding: 0 3px;
+  }
+  .engineStudio:not(.inLab, .disassembling) :is(#film, #theme) {
+    color: #acb0b6;
+    font-size: clamp(12px, 0.96vw, 16px);
+  }
+  .engineStudio:not(.inLab, .disassembling) #shot {
+    max-width: 10vw;
+  }
+  .engineStudio:not(.inLab) #monitor {
+    display: block;
+    order: 4;
+    margin-left: auto;
+    color: white;
+    padding: 0 0.5em;
+    font: inherit;
+  }
+  .engineStudio:not(.inLab) #monitor[aria-expanded="true"] {
+    color: var(--accent);
+  }
+  .engineStudio.inLab #runLab,
+  .engineStudio:not(.inLab) .ticks {
+    display: none;
+  }
+  .engineStudio:not(.inLab) .range,
+  .engineStudio:not(.inLab) .range .line {
+    display: contents;
+  }
+  .engineStudio:not(.inLab) #play {
+    background: transparent;
+    color: var(--accent);
+    width: auto;
+    height: 36px;
+    gap: 0.5em;
+  }
+  .engineStudio:not(.inLab) #play:after {
+    content: attr(aria-label) "运行";
+    font-size: clamp(14px, 1.16vw, 20px);
+    color: #f6f6f6;
+  }
+  .engineStudio:not(.inLab) #step {
+    padding: 0;
+    order: 1;
+  }
+  .engineStudio:not(.inLab) #angle {
+    background: linear-gradient(to right, var(--accent) var(--progress), #57595c var(--progress))
+      center/100% 3px no-repeat;
+  }
+  .engineStudio:not(.inLab) #angle::-webkit-slider-thumb {
+    border: none;
+    background: var(--accent);
+  }
+}
+
+#homeTutor .htAsk input {
+  height: 100%;
+  margin: 0;
+  appearance: auto;
+  border-radius: 0;
+}
+
+.watchStudio.slowBalance #run::after {
+  content: "0.2×";
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.watchStudio #progress {
+  appearance: none;
+  background: transparent;
+}
+.watchStudio #progress::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--played), #595858 var(--played));
+}
+.watchStudio #progress::-webkit-slider-thumb {
+  appearance: none;
+  border-radius: 50%;
+  background: var(--accent);
+  height: 14px;
+  width: 14px;
+  margin-top: -5.5px;
+}
+
+@media (min-width: 901px) and (min-height: 580px) {
+  .watchStudio nav {
+    top: 0;
+  }
+  .watchStudio nav button {
+    height: 100%;
+    padding: 0 0.55em;
+  }
+  .engineStudio:not(.inLab) #speed {
+    color: var(--accent);
+  }
+  .engineStudio:not(.inLab) footer > label {
+    border-left: 1px solid #ffffff35;
+    padding-left: 1vw;
+  }
+  .watchStudio #homeTutor .htSlot:has(#partCard) .partActions,
+  .engineStudio #homeTutor .htSlot .partActions {
+    justify-content: flex-start;
+    gap: 1.8em;
+  }
+  #homeTutor .htSlot .partActions button {
+    flex: none;
+  }
+  .watchStudio.tutorPicked:not(.wide):has(#inspection[data-part="bal"], #inspection[data-part="spring"])
+    #homeTutor
+    .partActions {
+    display: none;
+  }
+  #homeTutor .htSlot .partActions button {
+    font-size: 1em;
+  }
+  .watchStudio.tutorPicked #homeTutor .htList {
+    margin-bottom: 2vh;
+  }
+  .watchStudio.tutorPicked #homeTutor .htList button:has(svg) {
+    border-bottom: none;
+  }
+  .watchStudio.tutorPicked #homeTutor .htList button:has(svg):hover {
+    color: #ffad71;
+  }
+  .engineStudio:not(.inLab, .disassembling) .director {
+    max-width: 40vw;
+  }
+  .engineStudio:not(.inLab) #film {
+    white-space: nowrap;
+  }
+  .engineStudio:not(.inLab) #theme {
+    max-width: 11vw;
+  }
+  .engineStudio:not(.inLab) #play {
+    white-space: nowrap;
+  }
+  .watchStudio footer,
+  .engineStudio:not(.inLab) footer:not([hidden]) {
+    background: #06080bc4;
+  }
+  .watchStudio #homeTutor,
+  .engineStudio #homeTutor {
+    padding-block: 1vh;
+  }
+}
+@media (max-width: 900px) and (min-height: 640px) {
+  #homeTutor {
+    top: 142px;
+    transform: none;
+    left: 50%;
+    translate: -50% 0;
+    width: min(92%, 480px);
+    overflow: visible;
+    pointer-events: none;
+  }
+  .watchStudio:not(.crowning, .detail, .directing, .tutorPicked):not(:has(#guidePanel[open])) #homeTutor,
+  .engineStudio:not(.inLab, .screening, .disassembling, .tutorPicked):has(#assistant[hidden])
+    #homeTutor {
+    display: flex;
+  }
+  .engineStudio #homeTutor {
+    top: 170px;
+  }
+  #homeTutor :is(.htBar, .htHeading, .htList, .htDemo) {
+    display: none;
+  }
+  #homeTutor .htAsk {
+    height: 38px;
+    border-radius: 7px;
+    background: #0a0d11ee;
+    border-color: #ffffff3d;
+  }
+  #homeTutor .htAsk:before {
+    content: "✦  AI 导师";
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 0.95em;
+  }
+  #homeTutor .htAsk input {
+    font-size: 14px;
+  }
+  #homeTutor:has(.htExchange:not([hidden])) {
+    background: #0e1116fa;
+    padding: 14px;
+    border: 1px solid #ffffff29;
+    border-radius: 10px;
+    box-shadow: 0 12px 25px #0007;
+    pointer-events: auto;
+  }
+  #homeTutor .htExchange {
+    max-height: 20vh;
+    margin-bottom: 10px;
+  }
+  .watchStudio:not(.detail) aside #film {
+    position: fixed;
+    top: 110px;
+    right: 4%;
+    margin: 0;
+  }
+  .engineStudio:not(.inLab, .disassembling) main:has(#assistant[hidden]) #stage {
+    top: 134px;
+    left: -1vw;
+    right: -1vw;
+    bottom: 198px;
+  }
+  .engineStudio:not(.inLab, .disassembling) main:has(#assistant[hidden]) #stage canvas {
+    mask-image:
+      linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent),
+      linear-gradient(transparent, #000 9%, #000 90%, transparent);
+  }
+}
+@media (min-width: 620px) and (max-width: 900px) and (min-height: 640px) {
+  .watchStudio #homeTutor {
+    top: 112px;
+    left: unset;
+    right: 3.6vw;
+    translate: 0;
+    width: 43vw;
+  }
+  .watchStudio:not(.detail) aside #film {
+    position: static;
+  }
+}

@@ -174,6 +174,8 @@ ${transport}
    }
    color+=min(spill,vec3(6.))*.012;
  }
+ // Tighten mid-tone contrast without clipping the linear specular peaks.
+ color*=mix(vec3(.69),vec3(1.045),smoothstep(vec3(.02),vec3(.59),color));
  gl_FragColor=vec4(color,1.);
  #ifdef WATCH
  // Preserve the CSS studio behind the transparent watch. A vertically
@@ -188,7 +190,7 @@ ${transport}
        floorLight+=min(texture2D(image,uv).rgb,vec3(1.))*max(0.,5.-abs(k))*.04;
      }
    }
-   gl_FragColor=vec4(floorLight*.27,.45*(1.-smoothstep(.0,.135,abs(y)))*step(.002,y)*step(.001,reflection));
+   gl_FragColor=vec4(floorLight*vec3(.47,.35,.24),.62*(1.-smoothstep(.0,.128,abs(y)))*smoothstep(.0,.012,y)*step(.001,reflection));
  }else if(z>=clip.y*.995){
    // A lifted crystal writes light and coverage but no depth. Undo the
    // linear blend before tone mapping and premultiply again for the canvas.

@@ -1,6 +1,7 @@
 import { build } from "esbuild";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
+const homeCSS=read("home-tutor.css");
 const storeLicense = "\n/* idb-keyval\n"+read("node_modules/idb-keyval/LICENCE")+"\n*/\n";
 const result = await build({
   entryPoints: ["app.js"],
@@ -20,7 +21,7 @@ const watch = await build({
 writeFileSync(
   "dist/ATOM-M01.html",
   read("watch/index.html")
-    .replace("CSS_HERE", () => read("watch/style.css"))
+    .replace("CSS_HERE", () => read("watch/style.css")+homeCSS)
     .replace(
       "JS_HERE",
       () =>
@@ -33,7 +34,7 @@ writeFileSync(
 writeFileSync(
   "dist/ATOM-V12.html",
   read("index.html")
-    .replace("CSS_HERE", () => read("style.css"))
+    .replace("CSS_HERE", () => read("style.css")+homeCSS)
     .replace(
       "JS_HERE",
       () =>

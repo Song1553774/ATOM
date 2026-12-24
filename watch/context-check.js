@@ -72,9 +72,9 @@ try {
     assert.match(await p.textContent("#source"), live ? /在线 AI/ : /离线讲解/);
     assert.match(answer, expected);
   }
-  await pick(790, 127, "钢带链节", false);
-  await p.waitForSelector("#inspection.floating");
-  await p.mouse.click(450, 350);
+  await pick(902, 127, "钢带链节", false);
+  await p.waitForSelector("#inspection.linked");
+  await p.mouse.click(531, 350);
   await p.waitForSelector("#inspection[hidden]", { state: "attached" });
   await seek(1000);
   for (const [x, y, label] of [

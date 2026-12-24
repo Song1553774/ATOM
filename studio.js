@@ -144,7 +144,7 @@ export function studio(scene, renderer) {
   // 剖视过渡：灯光颜色与环境强度/旋转按 0..1 渐变，环境贴图在过渡中点切换。
   const keyBase = new T.Color(0xfff2da),
     keyCut = new T.Color(0xfffaf4),
-    rimBase = new T.Color(0x9accff),
+    rimBase = new T.Color(0xbfdcff),
     rimCut = new T.Color(0xd4e5fd);
   const noMotion = () =>
     typeof matchMedia === "function" &&
@@ -165,9 +165,9 @@ export function studio(scene, renderer) {
     if (black) scene.background = dark.sky;
     key.position.set(black ? -8 : 5, black ? 16 : 11, black ? 12 : 4);
     rim.position.set(black ? 2 : -4, black ? 4 : 6, -6);
-    key.intensity = black ? 2.3 : 2.85;
-    rim.intensity = black ? 7.2 - 2.6 * sectionMix : 4;
-    scene.environmentIntensity = black ? 0.92 - 0.035 * sectionMix : 0.64;
+    key.intensity = black ? 2.84 - 0.54 * sectionMix : 2.85;
+    rim.intensity = black ? 6.35 - 1.75 * sectionMix : 4;
+    scene.environmentIntensity = black ? 0.84 + 0.045 * sectionMix : 0.64;
     if (black) {
       renderer.toneMappingExposure = 1.54 - 0.32 * sectionMix;
       key.color.lerpColors(keyBase, keyCut, sectionMix);

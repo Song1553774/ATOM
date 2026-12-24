@@ -87,6 +87,7 @@ try {
     await page.screenshot({ path: "dist/" + shot + ".png" });
   }
   await page.selectOption("#shot", "reset");
+  await page.click("#monitor");
   assert.equal(await page.locator("#cylinders button").count(), 12);
   for (let n = 1; n <= 12; n++) {
     await page

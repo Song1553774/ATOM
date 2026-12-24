@@ -34,7 +34,7 @@ const r = new T.WebGLRenderer({
 studio(scene, r);
 const budget = renderBudget(r),
   journey = liveStage(cam, canvas, true);
-useCrystalReflection(m.glass);
+useCrystalReflection(m.glass, 0.38);
 const controls = new OrbitControls(cam, canvas);
 controls.enablePan = false;
 controls.minDistance = 14;
@@ -154,12 +154,14 @@ function layout() {
     0.88 * p.detach +
     0.35 * p.plates +
     0.24 * sweep;
-  scene.environmentIntensity = 0.83 + 0.18 * ease(progress, 0.53, 0.64);
+  scene.environmentIntensity = 0.76 + 0.25 * ease(progress, 0.53, 0.64);
 }
 function ui() {
   const detail = progress > 0 || mode !== "auto" || film || outro > 0;
   const wide = progress > 0 || mode === "free";
   document.body.classList.toggle("detail", detail);
+  document.body.classList.toggle("slowBalance", slowBalance);
+  document.body.classList.toggle("turned", mode==="free" && !progress && !film && !lab.active);
   document.body.classList.toggle("wide", wide);
   const entry = stages.findLast((s) => progress >= s[0]),
     num = stages.indexOf(entry);
@@ -182,6 +184,7 @@ function ui() {
   $("#info").textContent =
     hasBand || !num || num > 3 ? note : "表带已隐藏 · 进入表头拆解";
   slider.value = Math.round(progress * 1000);
+  slider.style.setProperty('--played', progress * 100 + '%');
   $("output").textContent = Math.round(progress * 100) + "%";
   $("#action").textContent = direction
     ? "暂停"
@@ -257,14 +260,14 @@ function framing() {
     return view(
       v,
       c,
-      k * (phone ? Math.max(1.4, 1.14 / cam.aspect) : 1.41),
-      phone ? 0 : 0.105,
+      (autoBalance?16.2:k) * (phone ? Math.max(1.4, 1.14 / cam.aspect) : 1.41),
+      phone ? 0 : autoBalance ? 0.13 : 0.16,
     );
   }
   const moving = hasBand ? ease(t, 0, 0.16) : 0;
   const angled = ease(t, 0.3, 0.72);
   const across = Math.max(1, 1.18 / cam.aspect);
-  const hero = hasBand ? (window.frameElement && !phone ? 118 : 107) : 73;
+  const hero = hasBand ? (phone ? 115 : Math.max(108,128 / cam.aspect)) : 73;
   const base =
     hero + (260 - hero) * moving - (260 - 74) * moving * ease(t, 0.177, 0.31);
   const size =
@@ -273,7 +276,7 @@ function framing() {
     [0.46 + 0.5 * angled, -0.31 + 0.19 * angled, 0.99 - 0.55 * angled],
     [1, -5.5 * (1 - p.open) * (hasBand ? 1 : 0), -10 * (1 - p.open)],
     size * (phone ? 1.24 : 1),
-    phone ? 0 : 0.105 * (1 - ease(t, 0, 0.2)),
+    phone ? 0 : 0.185 * (1 - ease(t, 0, 0.2)),
   );
   if (phone)
     f.size = Math.max(f.size, ((hasBand ? 66 : 54) + 22 * moving) / cam.aspect);
@@ -308,6 +311,7 @@ function framing() {
   }
   return f;
 }
+let viewY=0;
 function setCamera() {
   if (manual) return;
   const f = framing();
@@ -324,6 +328,8 @@ function setCamera() {
     .copy(f.target)
     .addScaledVector(f.xyz, f.size / (2 * Math.tan(Math.PI / 12)));
   viewX = f.shift;
+  const vertical = mode === "auto" && hasBand ? .026 * (1-ease(progress,0,.16)) : autoBalance ? .032 : 0;
+  viewY = from && tween<1 ? T.MathUtils.lerp(from.vertical,vertical,ease(tween,0,1)) : vertical;
   cam.setViewOffset(
     innerWidth,
     innerHeight,
@@ -332,25 +338,24 @@ function setCamera() {
       ? (mobile() && cam.aspect < 1.2 ? -0.127 : 0.035) * innerHeight
       : mobile()
         ? -innerHeight * 0.035
-        : window.frameElement && mode === "auto" && hasBand && progress === 0
-          ? innerHeight * 0.034
-          : 0,
+        : innerHeight * viewY,
     innerWidth,
     innerHeight,
   );
   controls.update();
 }
-function focus(key, smooth = true) {
+function focus(key, smooth = true, keepPick = false) {
   if(key!=="crown")lab.leave();
   detailMove = null;
-  inspector.clear();
+  autoBalance=keepPick;
+  if(!keepPick)inspector.clear();
   outro = tour = 0;
   from = {
     roll: world.rotation.z,
     target: controls.target.clone(),
     xyz: cam.position.clone().sub(controls.target).normalize(),
     size: cam.position.distanceTo(controls.target) * 2 * Math.tan(Math.PI / 12),
-    shift: viewX,
+    shift: viewX, vertical:viewY,
   };
   tween = smooth && !reduce.matches ? 0 : 1;
   manual = false;
@@ -445,7 +450,7 @@ slider.oninput = () => {
 };
 // Move toward the actual hit without reassembling the movement or changing
 // the viewing direction. OrbitControls can take over at any point.
-let detailMove = null;
+let detailMove = null, slowBalance=false, autoBalance=false;
 function zoomPart(target) {
   demo.stop();
   pause();
@@ -465,7 +470,7 @@ function advanceDetail(dt) {
   const u = ease(move.t, 0, 1);
   controls.target.lerpVectors(move.start, move.target, u);
   cam.position.copy(move.offset).setLength(T.MathUtils.lerp(move.offset.length(), move.distance, u)).add(controls.target);
-  viewX = move.shift * (1 - u);
+  viewX = T.MathUtils.lerp(move.shift, mobile()?0:0.17, u);
   cam.setViewOffset(innerWidth, innerHeight, -innerWidth * viewX, mobile() ? -0.035 * innerHeight : 0, innerWidth, innerHeight);
   controls.update();
   if (move.t === 1) detailMove = null;
@@ -558,12 +563,14 @@ function frame(now) {
       dirty = true;
     }
     if (tween < 1 && !$("#guidePanel").open) {
-      tween = Math.min(1, tween + dt * 1.5);
+      // A slow first hit mustn't skip the approach to the escapement.
+      const step = autoBalance ? Math.min(dt, 1 / 30) : dt;
+      tween = Math.min(1, tween + step * 1.5);
       dirty = true;
     }
   }
   const live = running && progress === 0 && !demo.paused && lab.state.reserve>0;
-  if(live)time = advanceTime(time, lab.elapse(elapsed), true, progress);
+  if(live)time = advanceTime(time, lab.elapse(elapsed * (slowBalance?0.2:1)), true, progress);
   lab.advance(dt);
   if (!dirty && !live && !repaint) return;
   repaint = false;
@@ -619,8 +626,8 @@ function frame(now) {
     progress > 0,
     budget.level,
     gleam && budget.level > 0
-      ? window.frameElement && !mobile()
-        ? 0.18
+      ? !mobile()
+        ? 0.171
         : 0.132
       : 0,
     renderCam,
@@ -676,7 +683,24 @@ const openGuide = installGuide(
     demo.start(...args);
   },
   (command)=>lab.command(command),
+  (button)=>{
+    if(!button) return slowBalance;
+    if(!lab.state.reserve || progress>0) {
+      button.lastChild.textContent=progress>0?"装回整表后观察":"上链后观察";
+      return;
+    }
+    running=true;
+    slowBalance=!slowBalance;
+    button.lastChild.textContent=slowBalance?"恢复正常走时":"慢放观察摆轮";
+    dirty=true;
+    if(mode!=="balance" && slowBalance)focus("balance",true,true);
+  },
 );
+function releaseBalance(){
+  slowBalance=false;
+  if(autoBalance && mode==="balance")focus("auto");
+  autoBalance=false;
+}
 const picking = installPicking(canvas, cam, world, body, cal, (hit) => {
   if(lab.active){
     if(!hit)go(0);
@@ -687,7 +711,10 @@ const picking = installPicking(canvas, cam, world, body, cal, (hit) => {
     if (direction || outro) pause();
   }
   detailMove = null;
+  if(hit && hit.id !== inspector.id)slowBalance=false;
   inspector.pick(hit);
+  if (hit && ["bal","spring"].includes(hit.id) && !progress && !demo.active && openGuide.tutor.docked && mode!=="balance")
+    focus("balance",true,true);
 });
 const demo = director(scene, picking, {
   go,
@@ -712,7 +739,7 @@ const demo = director(scene, picking, {
     dirty = true;
   },
 });
-const inspector = inspection(cam, picking, demo, openGuide, zoomPart);
+const inspector = inspection(cam, picking, demo, openGuide, zoomPart, releaseBalance);
 let crownCue = false;
 const crownPoint = V();
 const crownArchive = recorder("crown", explicit => captureReport(crownReport(lab.report()),explicit));

@@ -148,7 +148,7 @@ export function calibre(root) {
   ring(cock, m.turn, 0.4, 0, -1.48, 3.79);
   plate(
     cock,
-    m.turn,
+    m.dark,
     shape([
       [-0.96, -0.58],
       [0.75, -0.91],

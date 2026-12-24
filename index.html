@@ -20,7 +20,7 @@
         <ellipse cx="20" cy="18" rx="20" ry="7" transform="rotate(38 20 18)" />
         <circle cx="20" cy="18" r="2" /></svg
       ><strong>ATOM</strong><span>万物解构</span><small>V12 动力实验室</small
-      ><button id="help">操作指南</button
+      ><button id="help" title="操作指南">操作指南</button
       ><button id="full" title="全屏" aria-label="全屏">
         <svg viewBox="0 0 24 24">
           <path d="M9 4H4V9M15 4H20V9M9 20H4V15M15 20H20V15" />
@@ -30,7 +30,7 @@
           id="ask"
           aria-expanded="false"
           aria-controls="assistant"
-          aria-label="三维助手"
+          aria-label="三维助手" title="打开完整 AI 导师对话"
         >
           AI 导师
         </button>
@@ -362,6 +362,8 @@
       </div>
     </div>
     <footer>
+      <button id="monitor" aria-expanded="false" aria-controls="cylinders">气缸监测</button>
+      <button id="runLab">开始实验</button>
       <button id="play" aria-label="暂停"></button
       ><button id="step" title="下次点火" aria-label="下次点火">
         <svg viewBox="0 0 24 24"><path d="M5 5L16 12L5 19Z M19 5V19" /></svg>

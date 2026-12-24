@@ -40,6 +40,10 @@ export function installPicking(canvas, camera, world, body, cal, open) {
     sources.get(key).push(obj);
   });
   const ray = new Raycaster();
+  // Only source meshes with a part identity can win. Cache the two lists
+  // so a tap doesn't traverse batch copies, highlights and the entire watch.
+  const assembled = Array.from(owners.keys());
+  const unstrapped = assembled.filter(obj => !bandMeshes.has(obj));
   function hit(x, y) {
     const rect = canvas.getBoundingClientRect();
     ray.setFromCamera(
@@ -50,12 +54,7 @@ export function installPicking(canvas, camera, world, body, cal, open) {
       camera,
     );
     ray.near = camera.near;
-    const meshes = [];
-    world.traverse((obj) => {
-      if (!obj.isMesh || obj.isInstancedMesh) return;
-      if (!band.visible && bandMeshes.has(obj)) return;
-      meshes.push(obj);
-    });
+    const meshes = band.visible ? assembled : unstrapped;
     let windowPart = null;
     for (const { object, point } of ray.intersectObjects(meshes, false)) {
       const part = owners.get(object);

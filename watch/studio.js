@@ -7,9 +7,9 @@ export function studio(scene, r) {
   r.toneMappingExposure = 1.48;
   // Keep the polished bevels distinct from the satin case and bracelet.
   m.edge.roughness = 0.105;
-  m.smoke.color.setHex(0x909daa);
+  m.smoke.color.setHex(0x798591);
   m.ruby.color.setHex(0x840422);
-  m.blue.color.setHex(0x5176ae);
+  m.blue.color.setHex(0x3267ae);
   for (const mat of Object.values(m)) {
     if (mat.metalness > 0.8)
       mat.roughness = Math.max(0.105, mat.roughness * 0.86);
@@ -17,7 +17,7 @@ export function studio(scene, r) {
   scene.environment = reflections(r, true);
   scene.environmentRotation.y = 0.32;
   scene.environmentIntensity = 0.83;
-  const sun = new T.DirectionalLight(0xffdfbc, 2.3);
+  const sun = new T.DirectionalLight(0xffe7c9, 2.64);
   sun.position.set(-40, 80, 60);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -37,7 +37,7 @@ export function studio(scene, r) {
   const rim = new T.DirectionalLight(0xffb67e, 7.2);
   rim.position.set(20, 40, -60);
   // A gridded softbox above the lens lifts the front-facing gear planes.
-  const fill = new T.DirectionalLight(0xffe6c7, 0.23);
+  const fill = new T.DirectionalLight(0xffe6c7, 0.185);
   fill.position.set(-7, 11, 60);
   scene.add(sun, rim, fill, new T.HemisphereLight(0xfff0e2, 0x9aadc8, 0.12));
 }
@@ -252,9 +252,9 @@ export const m = {
   edge: finish(0xe3e7eb, 0.134),
   smoke: finish(0xbabec5, 0.25, "vertical"),
   body: machined(0xb0bdce, 0.29, "case", .56),
-  centerLink: machined(0x9daabc, 0.198, "brush", .24),
+  centerLink: machined(0x8897ac, 0.177, "brush", .24),
   buckle: machined(0xbac4d1, 0.288, "brush", .51),
-  gold: machined(0xffc36a, 0.247, "turned", .48),
+  gold: machined(0xffb64c, 0.225, "turned", .48),
   pale: finish(0xffe4af, 0.16),
   bridge: finish(0x545b68, 0.36, "linear"),
   dark: finish(0x222837, 0.43, "radial", 0.86),
@@ -268,7 +268,7 @@ export const m = {
   giltHub: machined(0xde8d3e, 0.216, "turned", .42),
   giltRim: machined(0xffdc92, 0.174, "turned", .24),
   plateW: finishPlate(0xb9bdc5, 0.34, 0.3),
-  plateMain: finishPerlage(0x222837, 0.43, 0.86, -7, -8.5, 6.4, 0.42),
+  plateMain: finishPerlage(0x151d2b, 0.38, 0.86, -7, -8.5, 6.4, 0.42),
   mark: inlay(),
   glass: new T.MeshPhysicalMaterial({
     color: 0xf9fcff,

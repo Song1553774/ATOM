@@ -1,3 +1,4 @@
+import {partLeader} from "../home-tutor.js";
 import { Box3, Matrix4, Vector3 } from "three";
 import { parts } from "./context.js";
 
@@ -25,23 +26,28 @@ function freeSpace(camera, { owners, band, bandMeshes }) {
   };
 }
 
-export function inspection(camera, picking, demo, openGuide, zoom) {
+export function inspection(camera, picking, demo, openGuide, zoom, release) {
   const layer = el("inspection"), card = el("partCard");
   const path = layer.querySelector("path"), dot = layer.querySelector("circle");
   const panel = el("guidePanel"), footer = document.querySelector("footer");
   let selected, pin, placement;
   const line = layer.querySelector("svg");
   const point = new Vector3();
+  const tutor = openGuide.tutor, label = partLeader(line);
 
   function clear() {
     if (!selected) return;
     selected = null;
+    tutor.select(null);
     layer.hidden = true;
     demo.preview(null);
+    release();
   }
   function pick(hit) {
     if (!hit) return clear();
     selected = hit;
+    tutor.select(hit.id);
+    layer.dataset.part=hit.id;
     placement = null;
     const [name, , , fact] = parts[hit.id];
     el("partName").textContent = name;
@@ -104,10 +110,22 @@ export function inspection(camera, picking, demo, openGuide, zoom) {
   }
   function update(dirty, macro, split) {
     if (!selected || panel.open) return;
-    const p = anchor().project(camera);
+    if(dirty) tutor.select(selected.id);
+    // Anchor the label to the stationary side of the oscillating wheel.
+    const rim = tutor.docked && selected.id==="bal";
+    const p = (rim ? point.set(-4.65,0,0.44).applyMatrix4(selected.root.matrixWorld) : anchor()).project(camera);
     pin = { x: (p.x + 1) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
     layer.hidden = false;
+    if(tutor.docked){
+      if(layer.className!=="linked") layer.className="linked";
+      placement=null;
+      const visible=pin.y>66 && pin.y<innerHeight - Math.max(86,innerHeight*.114) && Math.abs(p.x)<0.98 && Math.abs(p.z)<1;
+      line.style.visibility=visible?"":"hidden";
+      if(visible)label(pin.x,pin.y,parts[selected.id][0],innerWidth);
+      return;
+    }
     if (dirty || !placement) {
+      label(0,0,"");
       placement = place(macro, split);
       card.style.left = Math.round(placement.x) + "px";
       card.style.top = Math.round(placement.y) + "px";
@@ -126,5 +144,5 @@ export function inspection(camera, picking, demo, openGuide, zoom) {
     dot.setAttribute("cx", pin.x);
     dot.setAttribute("cy", pin.y);
   }
-  return { pick, clear, update, get active() { return !!selected; } };
+  return { pick, clear, update, get active() { return !!selected; }, get id(){return selected?.id} };
 }

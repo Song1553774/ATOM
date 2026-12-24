@@ -1,3 +1,4 @@
+import {partLeader} from "./home-tutor.js";
 import { Box3, Matrix4, Vector3 } from "three";
 
 // All card coordinates are relative to main. The WebGL viewport shifts when
@@ -6,6 +7,7 @@ export function partCard(panel, host, camera, batches) {
   const main = host.parentElement;
   const leader = document.getElementById("selectionLine");
   const line = leader.querySelector("path"), dot = leader.querySelector("circle");
+  const label=partLeader(leader);
   const tutor = document.getElementById("assistant");
   const socket = document.getElementById("socket");
   const zoom = document.getElementById("partZoom");
@@ -47,6 +49,17 @@ export function partCard(panel, host, camera, batches) {
     const tools = !socket.hidden;
     vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     pin.copy(point).applyMatrix4(vp);
+    if (panel.closest(".htSlot")){
+      const placement = macro ? "docked" : "floating";
+      if(panel.className!==placement) panel.className=placement;
+      zoom.hidden=solo;
+      const visible=Math.abs(pin.x)<.98 && Math.abs(pin.y)<.94 && Math.abs(pin.z)<1;
+      leader.toggleAttribute("hidden",!visible);
+      if (visible)label(host.offsetLeft+host.clientWidth*(1+pin.x)/2,host.offsetTop+host.clientHeight*(1-pin.y)/2,document.getElementById("name").textContent,main.clientWidth);
+      layout=null;
+      return;
+    }
+    label(0,0,"");
     const key = [phone, macro, solo, tools, host.clientWidth, host.clientHeight, main.clientWidth].join();
     if (!layout || key !== signature || !previous.equals(vp)) {
       previous.copy(vp);
