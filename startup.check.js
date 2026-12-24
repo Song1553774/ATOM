@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 const base = pathToFileURL(process.argv[2] || "dist/ATOM.html").href;
 for (const mode of process.argv.length > 3
   ? process.argv.slice(3)
-  : ["intro", "cold", "warm"]) {
+  : ["intro", "cold", "quick", "warm"]) {
   const b = await chromium.launch({ channel: "msedge" });
   try {
     const p = await b.newPage({
@@ -24,7 +24,7 @@ for (const mode of process.argv.length > 3
       console.error(e.message);
     });
     p.setDefaultTimeout(60000);
-    await p.addInitScript(() => {
+    await p.addInitScript((mode) => {
       if (top !== window) return;
       const stats = (window.stats = {});
       const now = () => Math.round(performance.now());
@@ -35,8 +35,26 @@ for (const mode of process.argv.length > 3
           v = document.querySelector("#viewer");
         const child = v?.querySelector("iframe"),
           doc = child?.contentDocument;
-        if (v && document.querySelector("#begin")?.onclick)
+        if (v && document.querySelector("#begin")?.onclick) {
           stats.interactive ??= t;
+          // Click on the very first available animation callback, including
+          // while the offline video payload is still being parsed.
+          if (mode === "cold" && stats.click === undefined) {
+            stats.mountedBeforeClick = !!child;
+            stats.click = now();
+            document.querySelector("#begin").click();
+          }
+        }
+        if (mode === "quick" && stats.interactive && !stats.selected) {
+          document.querySelector("#v12Link").click();
+          stats.selected = now();
+          // Include input delay if model construction holds the main thread.
+          stats.intent = stats.selected + 650;
+          setTimeout(() => {
+            stats.click = now();
+            document.querySelector("#begin").click();
+          }, 650);
+        }
         if (document.querySelector("#intro video")?.currentTime > 0)
           stats.playing ??= t;
         if (child) stats.mount ??= t;
@@ -66,10 +84,13 @@ for (const mode of process.argv.length > 3
         requestAnimationFrame(loop);
       }
       requestAnimationFrame(loop);
-    });
-    await p.goto(base + (mode === "intro" ? "" : "#show-v12"), {
-      waitUntil: "commit",
-    });
+    }, mode);
+    await p.goto(
+      base + (mode === "intro" ? "" : mode === "quick" ? "#home" : "#show-v12"),
+      {
+        waitUntil: "commit",
+      },
+    );
     if (mode === "intro") {
       await p.waitForFunction(() => window.stats?.playing);
       assert.deepEqual(
@@ -83,15 +104,15 @@ for (const mode of process.argv.length > 3
       if (mode === "warm") {
         await p.waitForFunction(() => stats.warmed);
         await p.waitForTimeout(650);
+        await p.evaluate(() => {
+          stats.click = Math.round(performance.now());
+          document.querySelector("#begin").click();
+        });
       }
-      await p.evaluate(() => {
-        stats.click = Math.round(performance.now());
-        document.querySelector("#begin").click();
-      });
       await p.waitForFunction(() => stats.end, null, { polling: 100 });
       if (mode === "cold")
         assert.ok(
-          !(await p.evaluate(() => stats.warmed || stats.mount < stats.click)),
+          !(await p.evaluate(() => stats.warmed || stats.mountedBeforeClick)),
           "cold path must skip prewarm",
         );
       assert.equal(await p.evaluate(() => stats.startQuality), "fine");
@@ -121,6 +142,10 @@ for (const mode of process.argv.length > 3
           ...(times.length
             ? {
                 clickToScene: stats.visible - stats.click,
+                ...(stats.intent
+                  ? { intentToScene: stats.visible - stats.intent }
+                  : {}),
+                clickToControls: stats.end - stats.click,
                 move: stats.end - stats.visible,
                 frames: times.length,
                 p95: gaps[Math.floor(gaps.length * 0.95)],

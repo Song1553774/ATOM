@@ -1,5 +1,5 @@
 import { liveStage, renderBudget, holdPreview } from "./live-stage.js";
-import { finishBells, finishSurface } from "./film-studio.js";
+import { finishBells, finishSurface, turnedAlloy } from "./film-studio.js";
 import { firingDisplay } from "./firing.js";
 import { createComparison } from "./comparison.js";
 import { mountLab } from "./lab.js";
@@ -36,32 +36,24 @@ $("error").hidden = false;
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
 host.append(renderer.domElement);
 
-const floor = studio(scene, renderer),
-  move = engine(scene),
-  controls = new OrbitControls(camera, renderer.domElement);
-interactiveFinish();
+const floor = studio(scene, renderer);
+const showFiring = firingDisplay(scene);
+const expose = lens(renderer, scene, camera);
+const bell = turnedAlloy();
+let prepared;
+const move = engine(scene, (finishes) => {
+  interactiveFinish();
+  for (const mat of finishes) {
+    finishSurface(mat, false, true);
+    if (mat.vertexColors) mat.color.setHex(0xffc97c);
+  }
+  prepared = expose.prepare([...finishes, bell]);
+});
+const controls = new OrbitControls(camera, renderer.domElement);
 move(0, 0, 1);
-finishBells(scene);
-const polished = new Set();
-for (const mesh of scene.children) {
-  const mat = mesh.material;
-  if (
-    !mesh.isInstancedMesh ||
-    !mat?.isMeshStandardMaterial ||
-    mat.transparent ||
-    mat.userData.bell ||
-    polished.has(mat)
-  )
-    continue;
-  polished.add(mat);
-  finishSurface(mat, false);
-  if (mat.vertexColors) mat.color.setHex(0xffc97c);
-}
+finishBells(scene, bell);
 const budget = renderBudget(renderer),
   journey = liveStage(camera, host);
-const showFiring = firingDisplay(scene, move.details, move.flywheel);
-const expose = lens(renderer, scene, camera);
-const prepared = expose.prepare();
 controls.enablePan = false;
 controls.maxPolarAngle = Math.PI * 0.492;
 controls.enableDamping = true;
@@ -1290,7 +1282,7 @@ function frame(t) {
       journey.lab && !journey.priming && journey.progress < 0.72
         ? { flow: false, burn: false }
         : lab.settings;
-    showFiring(a, lab.fault, overview ? signals : null, camera);
+    showFiring(a, lab.fault, overview ? signals : null, camera, move);
     if (lab.comparing && !journey.active) {
       compareScene ??= createComparison(renderer, scene, move.details);
       compareScene(

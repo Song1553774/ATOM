@@ -57,7 +57,7 @@ const steel = metal(0xbac1c6),
     roughness: 0.3,
     vertexColors: true,
   });
-// Apply after engine() installs its grain maps. Film and export use the base finish.
+// Apply once engine() has installed its grain maps. Film and export use the base finish.
 export function interactiveFinish() {
   bronze.color.setRGB(1.7, 1.04, 0.57);
   bronze.roughness = 0.292;
@@ -512,7 +512,7 @@ function bearing(parent, inner, outer, width, upper) {
     mesh(parent, arc, m);
   }
 }
-export function engine(scene) {
+export function engine(scene, prepareFinishes) {
   // Micro-grain on the painted magnesium covers
   const data = new Uint8Array(256 * 256 * 4);
   let seed = 79;
@@ -546,6 +546,18 @@ export function engine(scene) {
   magnesium.roughness = 0.5;
   bronze.roughnessMap = brushed;
   bronze.roughness = 0.43;
+  dark.side = T.DoubleSide;
+  // At this point all map/vertex flags are final. The interactive renderer
+  // can queue the exact metal programs while we machine and batch the parts.
+  if (prepareFinishes) {
+    const finishes = [
+      ground, forged, nitride, satin, machinedFace, barrel, burnished, beam,
+      pulleyFace, cheek, coverRail, springSteel, steel, dark, black, brass,
+      alloy, cast, magnesium, bronze, weldFinish,
+    ];
+    for (const mat of finishes) encodeReflectance(mat);
+    prepareFinishes(finishes);
+  }
   const root = new T.Group(),
     crank = group(root),
     shell = group(root),
@@ -777,7 +789,6 @@ export function engine(scene) {
         0.76,
       );
     }
-    dark.side = T.DoubleSide;
     const deck = geo("bored", () => {
       const shape = new T.Shape();
       shape.moveTo(-4.76, -0.815);

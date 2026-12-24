@@ -3,7 +3,7 @@ import * as T from "three";
 import { order, state } from "./engine.js";
 
 // Local coordinates use the actual bank transform, including the rod offset.
-export function firingDisplay(scene, details, flywheel) {
+export function firingDisplay(scene) {
   const root = new T.Group();
   root.visible = false;
   scene.add(root);
@@ -88,10 +88,11 @@ export function firingDisplay(scene, details, flywheel) {
     root.add(cross);
     return { n, frame, gas, band, cross, halo };
   });
-  return (angle, fault, settings, camera) => {
+  return (angle, fault, settings, camera, engine) => {
     root.visible = !!settings;
     for (const light of lights) light.intensity = 0;
     if (!settings) return;
+    const { details, flywheel } = engine;
     transfer(null);
     for (const { n, frame, gas, band, cross, halo } of chambers) {
       const q = state(angle, n),

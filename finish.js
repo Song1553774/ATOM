@@ -29,8 +29,8 @@ const passes = {
   pulley: {
     direction: "vec3(0.,position.yz)",
     mapping: `
-      float feed=length(p.yz);
-      vec2 grainUV=vec2(feed,p.y+.5*p.z);
+      feed=length(p.yz);
+      grainUV=vec2(feed,p.y+.5*p.z);
       float recess=1.-smoothstep(.34,.41,feed);
       roughnessFactor+=.046*recess;
     `,
@@ -38,8 +38,8 @@ const passes = {
   cheek: {
     direction: "vec3(0.,position.y+.488,position.z)",
     mapping: `
-      float feed=length(p.yz+vec2(.488,0.));
-      vec2 grainUV=vec2(feed,p.z);
+      feed=length(p.yz+vec2(.488,0.));
+      grainUV=vec2(feed,p.z);
       float ground=smoothstep(.82,.99,abs(vStockNormal.x));
       diffuseColor.rgb*=.48+.52*ground;
       roughnessFactor+=.11*(1.-ground);
@@ -48,16 +48,16 @@ const passes = {
   rail: {
     direction: "vec3(0.,.24,1.)",
     mapping: `
-      float feed=p.z+.24*p.y;
-      vec2 grainUV=vec2(feed,p.x);
+      feed=p.z+.24*p.y;
+      grainUV=vec2(feed,p.x);
     `,
   },
   crown: {
     direction: "vec3(position.x,0.,position.z)",
     mapping: `
       float r=length(p.xz);
-      float feed=r;
-      vec2 grainUV=vec2(r,p.z+.22*p.x);
+      feed=r;
+      grainUV=vec2(r,p.z+.22*p.x);
       float ringEdge=abs(length(vec2(p.x,abs(p.z)-.246))-.197);
       float seat=min(ringEdge,abs(r-.5));
       float relief=1.-smoothstep(.004,.024,seat);
@@ -68,8 +68,8 @@ const passes = {
   skirt: {
     direction: "vec3(0.,1.,0.)",
     mapping: `
-      float feed=p.y;
-      vec2 grainUV=vec2(p.y,p.x+.43*p.z);
+      feed=p.y;
+      grainUV=vec2(p.y,p.x+.43*p.z);
       float lands=abs(mod(p.y-.136+.0465,.093)-.0465);
       float root=(1.-smoothstep(.024,.038,lands))*step(.095,p.y)*step(p.y,.37);
       diffuseColor.rgb*=1.-root*.40;
@@ -80,8 +80,8 @@ const passes = {
     direction: "vec3(1.,0.,0.)",
     mapping: `
       float endFace=smoothstep(.72,.99,abs(vStockNormal.x));
-      float feed=mix(p.x,length(p.yz),endFace);
-      vec2 grainUV=vec2(feed,p.y+.51*p.z);
+      feed=mix(p.x,length(p.yz),endFace);
+      grainUV=vec2(feed,p.y+.51*p.z);
       roughnessFactor+=.13*endFace;
       diffuseColor.rgb*=1.-endFace*.24;
     `,
@@ -89,16 +89,32 @@ const passes = {
   beam: {
     direction: "vec3(0.,0.,1.)",
     mapping: `
-      float feed=p.z;
-      vec2 grainUV=vec2(p.z,p.y+.36*p.x);
+      feed=p.z;
+      grainUV=vec2(p.z,p.y+.36*p.x);
       float recess=1.-smoothstep(.048,.102,abs(p.x));
       roughnessFactor+=.11*recess;
       diffuseColor.rgb*=1.-.29*recess;
     `,
   },
 };
+// The tool path is constant across a draw. Share the physical lighting
+// program across finishes, preserving each pass's mapping and anisotropy.
+const types = Object.keys(passes);
+const selectPass = (code) =>
+  types
+    .map(
+      (name, i) =>
+        (i === types.length - 1 ? "" : "if (toolPass == " + i + ") ") +
+        "{ " +
+        code(passes[name]) +
+        " }",
+    )
+    .join(" else ");
+const direction = selectPass((pass) => "axis=" + pass.direction + ";");
+const mapping = selectPass((pass) => pass.mapping);
 export function cutMetal(type, color, roughness, anisotropy) {
-  const { direction, mapping } = passes[type];
+  const index = types.indexOf(type);
+  if (index < 0) throw Error("Unknown finish " + type);
   const mat = new T.MeshPhysicalMaterial({
     color,
     roughness,
@@ -106,9 +122,17 @@ export function cutMetal(type, color, roughness, anisotropy) {
     anisotropy,
   });
   mat.name = "finish-" + type;
-  mat.customProgramCacheKey = () => "v12-" + type;
+  mat.customProgramCacheKey = () => "v12-tool-path";
   mat.onBeforeCompile = (shader) => {
-    const shared = "varying vec3 vStock,vStockNormal,vFeed;\n";
+    shader.uniforms.toolPass = { value: index };
+    shader.uniforms.toolStrength = {
+      value: type === "grind" ? 0.48 : type === "beam" ? 0.53 : 0.92,
+    };
+    shader.uniforms.radialX = {
+      value: ["pulley", "cheek", "grind", "beam"].includes(type),
+    };
+    const shared =
+      "uniform int toolPass; varying vec3 vStock,vStockNormal,vFeed;\n";
     shader.uniforms.stockNoise = { value: grain };
     shader.vertexShader =
       shared +
@@ -118,7 +142,8 @@ export function cutMetal(type, color, roughness, anisotropy) {
      #include <begin_vertex>
      vStock=position;
      vStockNormal=normal;
-     vec3 axis=${direction};
+     vec3 axis;
+     ${direction}
      #ifdef USE_INSTANCING
        axis=mat3(instanceMatrix)*axis;
      #endif
@@ -129,6 +154,8 @@ export function cutMetal(type, color, roughness, anisotropy) {
       shared +
       `
      uniform sampler2D stockNoise;
+     uniform float toolStrength;
+     uniform bool radialX;
      float tracePass(float x){
         float visibility=1.-smoothstep(.16,.47,fwidth(x));
         return sin(6.2831853*x)*visibility;
@@ -140,12 +167,14 @@ export function cutMetal(type, color, roughness, anisotropy) {
           `
       #include <normal_fragment_maps>
       vec3 p=vStock;
+      float feed;
+      vec2 grainUV;
       ${mapping}
       vec3 grainSample=texture2D(stockNoise,grainUV*vec2(1.46,.049)).rgb-.5;
       vec3 speckle=texture2D(stockNoise,(p.xy+p.zy*vec2(.73,.41))*1.17).rgb-.5;
       float cut=tracePass(feed*96.+grainSample.r*.09);
       float fineCut=tracePass(feed*223.+grainSample.g*.1);
-      float marks=(cut*.31+fineCut*.29+grainSample.b*.84)*${type === "grind" ? ".48" : type === "beam" ? ".53" : ".92"};
+      float marks=(cut*.31+fineCut*.29+grainSample.b*.84)*toolStrength;
       roughnessFactor=clamp(roughnessFactor+.088*marks+.045*speckle.r,.125,.64);
       vec3 axis=vFeed-normal*dot(normal,vFeed);
       float len2=dot(axis,axis);
@@ -156,7 +185,7 @@ export function cutMetal(type, color, roughness, anisotropy) {
       tbn=mat3(cross(along,normal),along,normal);
       // The transition between machined planes catches a short glint.
       vec3 nStock=abs(normalize(vStockNormal));
-      float crownNormal=${type === "pulley" || type === "cheek" || type === "grind" || type === "beam" ? "nStock.x" : "nStock.y"};
+      float crownNormal=radialX?nStock.x:nStock.y;
       float bevel=smoothstep(.08,.42,crownNormal)*(1.-smoothstep(.84,.993,crownNormal));
       roughnessFactor=mix(roughnessFactor,.126,bevel);
    `,

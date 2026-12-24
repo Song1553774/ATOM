@@ -242,7 +242,7 @@ ${transport}
   };
   // Compile in the same linear HDR target as the beauty pass, so Three can
   // reuse the programs at draw time. Keep the real scene hierarchy intact.
-  expose.prepare = async () => {
+  expose.prepare = async (metals) => {
     const variants = new T.Group();
     const seen = new Set();
     const collect = (mesh) => {
@@ -256,8 +256,22 @@ ${transport}
       seen.add(key);
       variants.children.push(mesh);
     };
-    if (watch) scene.traverseVisible(collect);
-    else scene.children.forEach(collect);
+    if (metals) {
+      // compileAsync only inspects material and geometry flags. The V12
+      // batches share the same instancing layout and RGB color channels.
+      // Three packs PCF depth and reverses the side of one-sided casters.
+      // Queue both layouts and the visible studio floor with the metals.
+      const shadows = [T.BackSide, T.DoubleSide].map(
+        (side) =>
+          new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, side }),
+      );
+      variants.add(
+        new T.InstancedMesh(new T.BufferGeometry(), [...metals, ...shadows], 1),
+      );
+      scene.traverseVisible((mesh) => {
+        if (mesh.isMesh) variants.children.push(mesh);
+      });
+    } else scene.traverseVisible(collect);
     const previous = renderer.getRenderTarget();
     // The two full-screen passes have different output color spaces. Queue
     // both before waiting so a driver can compile them with the metal shaders.
@@ -270,6 +284,7 @@ ${transport}
       renderer.setRenderTarget(null);
       pass.material = quad.material;
       const finish = renderer.compileAsync(pass, camera, post);
+      renderer.getContext().flush();
       return Promise.all([materials, lighting, finish]);
     } finally {
       renderer.setRenderTarget(previous);

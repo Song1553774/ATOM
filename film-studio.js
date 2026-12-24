@@ -42,14 +42,34 @@ export function reflections(renderer, warm) {
   return env;
 }
 
-// Circular machining on the pulley, with the tool pitch filtered at distance.
-// Use world coordinates so instanced screws and the turning face agree.
-export function finishSurface(mat, warm) {
+// A neutral roughness texel and a zero bump scale let the interactive V12
+// reuse one program for bare, brushed and cast steel. Never perturb a bare
+// normal, even on geometry without UVs.
+const white = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+white.needsUpdate = true;
+
+// World coordinates keep instanced screws and the turning face in sync.
+export function finishSurface(mat, warm, shareMaps = false) {
+  const standard =
+    shareMaps && !mat.isMeshPhysicalMaterial && mat.side === T.FrontSide;
+  if (standard) {
+    mat.roughnessMap ??= white;
+    if (!mat.vertexColors && !mat.bumpMap) {
+      mat.bumpMap = white;
+      mat.bumpScale = 0;
+    }
+  }
   const compile = mat.onBeforeCompile,
     key = mat.customProgramCacheKey();
   mat.customProgramCacheKey = () => key + "-studio";
   mat.onBeforeCompile = function (s, r) {
     compile.call(this, s, r);
+    if (standard && !mat.vertexColors) {
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <normal_fragment_maps>",
+        "if (bumpScale != 0.0) {\n#include <normal_fragment_maps>\n}",
+      );
+    }
     const pos = "varying vec3 studioPos;\n";
     s.vertexShader =
       pos +
@@ -117,7 +137,7 @@ export function finishSurface(mat, warm) {
 
 // The bell is one turned mesh. Separate the inward-facing wall, the
 // rolled lip and the outside using the local radial normal before instancing.
-function turnedAlloy() {
+export function turnedAlloy() {
   const mat = new T.MeshStandardMaterial({
     color: 0xb5aca3,
     metalness: 0.97,
@@ -190,7 +210,7 @@ function turnedAlloy() {
   };
   return mat;
 }
-export function finishBells(scene) {
+export function finishBells(scene, material = turnedAlloy()) {
   const mesh = scene.children.find(
     (o) =>
       o.isInstancedMesh &&
@@ -198,7 +218,7 @@ export function finishBells(scene) {
       o.geometry.getAttribute("position").count > 5000,
   );
   if (!mesh || mesh.count !== 12) throw Error("Intake profile not found");
-  mesh.material = turnedAlloy();
+  mesh.material = material;
   mesh.material.userData.bell = true;
 }
 

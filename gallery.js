@@ -211,7 +211,7 @@ function showGallery(key, live) {
   }
   const focus = () => {
     byId("question").focus({ preventScroll: true });
-    prime(key);
+    prime(key, from !== key);
   };
   if (!live && from !== "home" && from !== key) {
     playMatch(key, () => displayScene(key), focus);
@@ -352,23 +352,42 @@ video.onended = () => {
     if (video.ended) finish();
   };
 };
-// Prime only the selected model once the detail view has settled. The child
+// Give the detail transition its first paint, then prime the selected model. The child
 // suspends its frame loop after the first draw until the user commits.
-let warmTimer,
+let warmPaint,
+  warmTimer,
   prepared = null,
   leaving = false;
+// Keep the large JS payload out of srcdoc's attribute and HTML parsers.
+let portableV12;
+function v12Document(html) {
+  if (portableV12) return portableV12;
+  const start = html.lastIndexOf("<script>");
+  const end = html.lastIndexOf("</" + "script>");
+  if (start < 0 || end <= start) return html;
+  if (typeof URL.createObjectURL !== "function") return html;
+  const script = new Blob([html.slice(start + 8, end)], {
+    type: "text/javascript",
+  });
+  const url = URL.createObjectURL(script);
+  portableV12 =
+    html.slice(0, start) + '<script src="' + url + '">' + html.slice(end);
+  return portableV12;
+}
 function makeFrame(key) {
   const frame = document.createElement("iframe");
   frame.title = models[key].label;
   frame.allowFullscreen = true;
-  if (pages) frame.srcdoc = pages[key];
+  if (pages)
+    frame.srcdoc = key === "v12" ? v12Document(pages[key]) : pages[key];
   else frame.src = models[key].path;
   return frame;
 }
-function prime(key) {
+function prime(key, entering) {
+  cancelAnimationFrame(warmPaint);
   clearTimeout(warmTimer);
   if (reduced.matches || navigator.connection?.saveData) return;
-  warmTimer = setTimeout(() => {
+  function start() {
     if (
       location.hash !== "#show-" + key ||
       document.hidden ||
@@ -385,7 +404,14 @@ function prime(key) {
     viewer.inert = true;
     viewer.hidden = false;
     viewer.append(frame);
-  }, 850);
+  }
+  // On the way back, allow the old context to retire and the user to
+  // return to the hall without starting a second engine immediately.
+  if (entering && key === "v12") {
+    warmPaint = requestAnimationFrame(() => {
+      warmTimer = setTimeout(start, 160);
+    });
+  } else warmTimer = setTimeout(start, 850);
 }
 function plateBounds(key) {
   return gallery
@@ -437,6 +463,7 @@ function returnDetail(key, frame) {
 function route() {
   stopMatch?.(true);
   if (intro.open) finish();
+  cancelAnimationFrame(warmPaint);
   clearTimeout(warmTimer);
   const key = location.hash.slice(1);
   const frame = viewer.querySelector("iframe");
@@ -503,6 +530,8 @@ function mount(key) {
   delete frame.dataset.warm;
   const transition =
     fromDetail && !reduced.matches && action !== "demo" && !exercise && !topic;
+  if (transition && key === "v12" && action === "lab")
+    viewer.classList.add("preroll");
   const fail = () => {
     if (frame.isConnected)
       statusLine.textContent = "模型未能载入，请检查 WebGL 2 支持后重试";
@@ -514,9 +543,22 @@ function mount(key) {
     if (!doc?.querySelector("header")) return fail();
     wireNavigation(doc, key);
     const start = performance.now();
+    // Start the V12 layout as soon as its handlers exist. Compilation and
+    // painting of the lab controls can overlap. atomTravel still gates the
+    // actual handoff on completed WebGL draws.
+    const directLab =
+      transition &&
+      action === "lab" &&
+      key === "v12" &&
+      typeof frame.contentWindow.atomTravel === "function" &&
+      !!frame.contentWindow.ATOMLab;
+    const watchdog = directLab ? setTimeout(fail, 30000) : undefined;
     function ready() {
       if (!frame.isConnected) return;
-      if (doc.getElementById(key === "m01" ? "loading" : "error")?.hidden) {
+      if (
+        directLab ||
+        doc.getElementById(key === "m01" ? "loading" : "error")?.hidden
+      ) {
         const reveal = () => {
           if (!frame.isConnected || !viewer.inert) return;
           viewer.inert = false;
@@ -542,6 +584,7 @@ function mount(key) {
             (state) => {
               if (!frame.isConnected) return;
               if (state === "ready") {
+                clearTimeout(watchdog);
                 loading.hidden = true;
                 viewer.classList.replace("preroll", "crossing");
                 frame.animate([{ opacity: 0 }, { opacity: 1 }], {
