@@ -1,4 +1,7 @@
 import { accept, encode, decode, topics } from "./director.js";
+import { grade } from "./diagnosis.js";
+const blindKeys =
+  "roundId key seed first basis hint observed proof final".split(" ");
 const fields = {
   v12: "target seq runId active playing failed pin count gap angle events",
   watch:
@@ -47,28 +50,50 @@ function validateFrame(s, k) {
     else check(Number.isFinite(val) && Math.abs(val) < 1e9);
   }
 }
-export function pack(log) {
+export function pack(log, diagnoses = []) {
+  const modern =
+    diagnoses.length > 0 || log.some((r) => r.roundId !== undefined);
   return {
-    schema: "ATOM.evidence.1",
-    rounds: log.map(({ task, samples, prediction }) => ({
-      code: encode(task),
-      prediction,
-      samples: samples.map((ss, i) =>
-        ss.map((s) => pick(s, task.targets[i] === "watch" ? "watch" : "v12")),
+    schema: modern ? "ATOM.evidence.2" : "ATOM.evidence.1",
+    rounds: [
+      ...log.map(({ task, samples, prediction, roundId }) => ({
+        ...(modern ? { roundId } : {}),
+        code: encode(task),
+        prediction,
+        samples: samples.map((ss, i) =>
+          ss.map((s) => pick(s, task.targets[i] === "watch" ? "watch" : "v12")),
+        ),
+      })),
+      ...diagnoses.map((r) =>
+        Object.fromEntries(blindKeys.map((k) => [k, r[k]])),
       ),
-    })),
+    ],
   };
 }
 export function inspect(data) {
   shape(data, ["schema", "rounds"]);
   check(
-    data.schema === "ATOM.evidence.1" &&
+    ["ATOM.evidence.1", "ATOM.evidence.2"].includes(data.schema) &&
       Array.isArray(data.rounds) &&
       data.rounds.length > 0 &&
       data.rounds.length <= 100,
   );
   return data.rounds.map(({ code, prediction, samples }, i) => {
-    shape(data.rounds[i], ["code", "prediction", "samples"]);
+    const r = data.rounds[i],
+      modern = data.schema === "ATOM.evidence.2";
+    if (modern) {
+      check(
+        typeof r.roundId === "string" &&
+          /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+            r.roundId,
+          ),
+      );
+      if (Object.hasOwn(r, "key")) {
+        shape(r, blindKeys);
+        return { roundId: r.roundId, blind: r, result: grade(r) };
+      }
+    }
+    shape(r, [...(modern ? ["roundId"] : []), "code", "prediction", "samples"]);
     const task = decode(code);
     check(
       task &&
@@ -95,7 +120,13 @@ export function inspect(data) {
         );
       return accept(target, ss, task.minutes);
     });
-    return { task, prediction, results, source: "本地重算" };
+    return {
+      ...(modern ? { roundId: r.roundId } : {}),
+      task,
+      prediction,
+      results,
+      source: "本地重算",
+    };
   });
 }
 export function summary(batch) {

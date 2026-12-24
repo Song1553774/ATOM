@@ -8,7 +8,8 @@ import {
   encode,
   decode,
 } from "./director.js";
-import { pack, inspect, summary } from "./audit.js";
+import { pack, inspect } from "./audit.js";
+import { inspectBatch, describeGroup } from "./evidence-batch.js";
 import examples from "./examples.json";
 import { measure } from "./run.js";
 
@@ -50,7 +51,18 @@ function reportBlind() {
       btn("Variant", "换条件复练") +
       btn("Bridge", v ? "用三维复查两缸时序" : "用三维复查调时和储能") +
       btn("New", "返回实验室") +
-      '</div><div id="diagTools"></div></div>',
+      '</div><div class="alActions">' +
+      btn("Data", "导出匿名证据") +
+      btn("Save", "打印 / 存 PDF") +
+      '</div><p class="alNote">导出本次所有已提交的实验与盲测轮次，匿名文件不含原话。PDF 会保留常规实验问题。退出展厅前请保存。</p>' +
+      (diagnoses.length > 1
+        ? "<details><summary>回看前 " +
+          (diagnoses.length - 1) +
+          " 轮盲测</summary>" +
+          diagnoses.slice(0, -1).map(diagnosisSheet).join("") +
+          "</details>"
+        : "") +
+      "</div>",
   );
   $("Cross").onclick = () => blind(v ? "M" : "V");
   $("Variant").onclick = () =>
@@ -144,7 +156,7 @@ function intro() {
       "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
       questionBox(user || topics.both.sample) +
       btn("ExamplesBtn", "查看 5 次真实 AI 规划 · 离线可复验 ↗") +
-      '<details><summary>已有实验码？</summary><input id="alCode" placeholder="如 slot.3.8" maxlength="12">' +
+      '<details><summary>已有实验码或复练码？</summary><input id="alCode" placeholder="slot.3.8 或 train.M" maxlength="12">' +
       btn("Open", "载入方案") +
       '</details><details><summary>教师复核 · 导入匿名实验记录</summary><p>本机重算，支持最多 30 份 .atom.json 文件，每份最多 2 MB。不上传。</p><input type="file" id="alImport" accept=".json" multiple></details>' +
       (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
@@ -338,6 +350,7 @@ function proposal() {
   );
 }
 async function run(prediction) {
+  const roundId = crypto.randomUUID();
   const signal = step(),
     results = [],
     samples = [];
@@ -384,6 +397,7 @@ async function run(prediction) {
     if (log.length + diagnoses.length >= 100)
       throw Error("单次最多保存 100 轮。请返回记录，导出后退出。");
     log.push({
+      roundId,
       task,
       results,
       samples,
@@ -658,7 +672,7 @@ main.addEventListener("click", (e) => {
     intro();
   }
   if (id === "Data") {
-    const data = pack(log);
+    const data = pack(log, diagnoses);
     try {
       inspect(data);
     } catch {
@@ -667,7 +681,10 @@ main.addEventListener("click", (e) => {
       return;
     }
     const a = document.createElement("a");
-    a.download = "ATOM-" + encode(log.at(-1).task) + ".atom.json";
+    a.download =
+      "ATOM-" +
+      (diagnoses.length ? "diagnosis" : encode(log.at(-1).task)) +
+      ".atom.json";
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(data)], { type: "application/json" }),
     );
@@ -685,6 +702,9 @@ main.addEventListener("click", (e) => {
           sheet(x, i) +
           "<p>复验方法　打开反证实验室，输入上方复验码。各轮重新运行，不保存个人信息。</p></div>",
       )
+      .join("");
+    paper.innerHTML += diagnoses
+      .map((r) => "<div>" + diagnosisSheet(r) + "</div>")
       .join("");
     root.append(paper);
     try {
@@ -704,42 +724,43 @@ main.addEventListener("change", async (e) => {
     return;
   }
   const signal = step(),
-    rounds = [],
-    bad = [];
-  const seen = new Set();
-  let duplicate = 0;
-  for (const [i, f] of files.entries()) {
-    try {
-      if (f.size > 2e6) throw Error();
-      const data = JSON.parse(await f.text());
-      if (signal.aborted || !e.target.isConnected) return;
-      const rows = inspect(data);
-      const raw = JSON.stringify(data);
-      if (seen.has(raw)) {
-        duplicate++;
-        continue;
-      }
-      seen.add(raw);
-      rounds.push(...rows);
-    } catch {
-      bad.push(i + 1);
-    }
+    contents = [];
+  for (const f of files) {
+    contents.push(f.size > 2e6 ? null : await f.text().catch(() => null));
+    if (signal.aborted || !e.target.isConnected) return;
   }
-  if (signal.aborted || !e.target.isConnected) return;
-  const rows = summary(rounds);
+  const { stats, groups, bad, experiments: rows } = inspectBatch(contents);
   screen(
     '<section class="alPage">' +
       tag("教师复核　/　仅本机重算") +
-      '<h2>哪些判断值得再做一次？</h2><p id="alStats">计入 ' +
-      seen.size +
-      " 份 · " +
-      rounds.length +
-      " 轮　重复 " +
-      duplicate +
-      " 份　未通过 " +
-      bad.length +
-      " 份</p>" +
+      '<h2>哪些判断值得再做一次？</h2><p id="alStats">' +
+      stats +
+      "</p>" +
       (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
+      '<p class="alNote">按轮次统计。旧版没有轮次编号，等值记录先计首份，余项待确认。同一编号有不同记录时全部隔离。只核验内部一致性，不能证明来源、人数或学习效果。</p>' +
+      groups
+        .map(
+          (g, i) =>
+            "<article><h3>" +
+            g.model +
+            "　/　" +
+            g.label +
+            "</h3><p>" +
+            describeGroup(g) +
+            '</p><p class="alNote">' +
+            (g.model === "V12"
+              ? "变式改为 1、7 缸，检查跨零点时序。"
+              : "观察窗口延长到 75 模拟秒。") +
+            '每次重新抽取隐藏条件。复练码只指定题型。</p><input aria-label="复练码" id="alToken' +
+            i +
+            '" readonly value="' +
+            g.code +
+            '">' +
+            btn("Copy" + i, "复制复练码") +
+            btn("Train" + i, "立即复练", true) +
+            "</article>",
+        )
+        .join("") +
       rows
         .map(
           (r) =>
@@ -756,10 +777,23 @@ main.addEventListener("change", async (e) => {
             "</article>",
         )
         .join("") +
-      '<p class="alNote">按反例轮数排序。相同内容只计一次。这里只检查模型内部的一致性，不能证明来源或人数，不能推断教学成效。载入对照将重新采样。</p>' +
       btn("New", "返回实验室") +
       "</section>",
   );
+  groups.forEach((g, i) => {
+    $("Train" + i).onclick = () => blind(practice(g.code));
+    $("Copy" + i).onclick = async (event) => {
+      const b = event.currentTarget,
+        field = $("Token" + i);
+      try {
+        await navigator.clipboard.writeText(g.code);
+        b.textContent = "已复制";
+      } catch {
+        field.select();
+        b.textContent = "已选中，请手动复制";
+      }
+    };
+  });
   for (const r of rows)
     $("Repeat" + r.id).onclick = () => use(decode(r.code), "教师复核");
 });

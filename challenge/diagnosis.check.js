@@ -4,7 +4,8 @@ import cases from "../checks/intent-cases.json" with { type: "json" };
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { once } from "node:events";
-import { spawn } from "node:child_process";
+import { inspectBatch } from "./evidence-batch.js";
+import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
@@ -198,7 +199,76 @@ try {
           console.log(width, key, status);
           if (!i || i === 1) await shot(key + "-result");
         }
-        // batch assertions
+        if (!fast) {
+          const download = async () => {
+            const [d] = await Promise.all([
+              page.waitForEvent("download"),
+              click("alData"),
+            ]);
+            return readFile(await d.path(), "utf8");
+          };
+          const original = await download();
+          assert.equal(await download(), original);
+          assert.doesNotMatch(
+            original,
+            /reason|user|learner|source|prompt|cue|ask|[\u4e00-\u9fff]/i,
+          );
+          const file = "dist/blind-" + width + ".atom.json";
+          await writeFile(file, original);
+          const b = inspectBatch([original]);
+          assert.equal(b.rows.length, 6);
+          assert.equal(
+            b.groups.reduce((s, g) => s + g.assisted, 0),
+            2,
+          );
+          const alt = JSON.parse(original),
+            bad = structuredClone(alt);
+          alt.rounds[0].hint = true;
+          bad.rounds[1].observed.endurance = 99;
+          const files = [
+            original,
+            original,
+            JSON.stringify(alt),
+            JSON.stringify(bad),
+          ];
+          await click("alNew");
+          await page.locator("#aiLab details summary").last().click();
+          await page.setInputFiles(
+            "#alImport",
+            files.map((s, i) => ({
+              name: i + ".json",
+              mimeType: "application/json",
+              buffer: Buffer.from(s),
+            })),
+          );
+          const stats = await page.innerText("#alStats");
+          assert.equal(stats, inspectBatch(files).stats);
+          console.log("batch", stats);
+          await shot("teacher");
+          const paths = await Promise.all(
+            files.map(async (s, i) => {
+              const p = "dist/blind-" + width + "-" + i + ".json";
+              await writeFile(p, s);
+              return p;
+            }),
+          );
+          const check = spawnSync(
+            process.execPath,
+            ["challenge/verify.js", ...paths],
+            { encoding: "utf8", windowsHide: true },
+          );
+          assert.equal(check.status, 1);
+          assert.equal(check.stdout.split(/\r?\n/)[0], stats);
+          await click("alTrain0");
+          assert.match(await text(), /变式复练/);
+          await click("alNew");
+          await page.locator("#aiLab details summary").first().click();
+          await page.fill("#alCode", "train.V");
+          await click("alOpen");
+          assert.match(await text(), /1 缸应在 0°/);
+          await click("alNew");
+          await click("alLastBlind");
+        }
         await click("alVariant");
         assert.match(await text(), /变式复练/);
         await click("alExit");
