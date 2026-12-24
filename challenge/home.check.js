@@ -71,6 +71,12 @@ try {
       }
     }
   }
+  const start = page.locator("#challengeStart");
+  assert.match(await start.innerText(), /活塞.*燃烧/);
+  assert.equal(await start.getAttribute("href"), "#challenge");
+  await start.click();
+  await page.waitForSelector("#probeRoom[open]");
+  assert.equal(new URL(page.url()).hash, "#challenge");
   console.log(JSON.stringify(issues));
   assert.deepEqual(issues, []);
 } finally {

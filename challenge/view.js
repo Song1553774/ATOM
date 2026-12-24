@@ -2,6 +2,13 @@ import { createChallenge, nextObservation } from "./session.js";
 import { askCoach } from "./coach.js";
 
 // Mounted by the gallery bundle, sharing its frame factory and single-document lifecycle.
+const entry = document.getElementById("challengeStart");
+entry.innerHTML =
+  '<span aria-hidden="true">↗</span><b>活塞还在动，就一定燃烧了吗？</b><b>活塞在动，就在燃烧吗？</b><small>双模型探究 · 约 3 分钟</small>';
+entry.setAttribute(
+  "aria-label",
+  "活塞还在动，就一定燃烧了吗？双模型探究挑战，约 3 分钟",
+);
 const root = document.createElement("dialog");
 root.id = "probeRoom";
 root.setAttribute("aria-label", "双模型探究挑战");
@@ -136,7 +143,10 @@ async function load() {
   root.classList.remove("pr-summary");
   root.dataset.model = model;
   const key = epoch;
-  wait.textContent = "加载 " + model.toUpperCase() + " 三维场景…";
+  wait.textContent =
+    model === "v12"
+      ? "正在准备 V12 同角度燃烧对照…"
+      : "正在准备 M01 调时和上链实验…";
   wait.hidden = false;
   busy = true;
   render();
