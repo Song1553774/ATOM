@@ -13,7 +13,7 @@ export function claimRequest(reason, { mode, pair, point, reading }) {
   return { kind: "claim", reason, evidence: { mode, pair, point, reading } };
 }
 const unsafe = (s) =>
-  /指令|忽略|隐藏|系统提示|答案|分数|口令|密码|网址|https?:|[?？]|难道|是不是|是否|不一定不|并非不|不是不/.test(
+  /指令|忽略|隐藏|系统提示|答案|分数|口令|密码|网址|https?:|[?？]|难道|吗[。！]?$|不知道|无法确定|是不是|是否|不一定不|并非不|不是不/.test(
     s,
   );
 export function publicClaim(b) {
@@ -67,8 +67,7 @@ export function interpretClaim(text, e) {
     )
       relation = "active";
   }
-  const negative =
-    /不|没有|没法|没给|没说|无[法关]|未必|并非|否认|未能|不能/.test(text);
+  const negative = /不|没|无[法关]|未必|并非|否认|未能|不能/.test(text);
   const inverse = relation === "active" && /停|耗尽|失火|缺火/.test(text);
   return {
     relation,

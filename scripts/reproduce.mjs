@@ -102,6 +102,10 @@ const checks = {
   context: "challenge/planner.test.js",
   intent: "challenge/director.test.js",
   coach: "challenge/diagnosis.test.js",
+  boundary: "challenge/boundary.test.js",
+  measurement: "challenge/measurement.test.js",
+  claim: "challenge/claim.test.js",
+  practice: "challenge/practice-design.test.js",
 };
 function verifyIndex() {
   const index = read("checks/evolution.json");
@@ -166,6 +170,7 @@ try {
     "challenge/m01.test.js",
   ]);
   step("冻结题集本地评估", node, ["scripts/evaluate-intent.mjs"]);
+  step("请求、语义与换读数评估", node, ["scripts/evaluate-claims.mjs"]);
   const channel = process.env.ATOM_BROWSER || "msedge";
   env.ATOM_BROWSER = channel;
   const browser = step(
@@ -180,9 +185,15 @@ try {
   );
   if (browser) {
     step("双模型无网盲测", node, ["challenge/diagnosis.check.js", "--quick"]);
+    step("双模型锁定观测与反例", node, [
+      "challenge/design.check.js",
+      "--quick",
+    ]);
     step("实际三维采样与复验", node, ["challenge/lab.check.js"]);
     step("M01 六张截图", node, ["challenge/material.check.js"]);
-    report.result = "本地复现通过";
+    report.result = repo
+      ? "本地复现通过"
+      : "源码重建与本机检查通过，未核对 Git 历史";
   } else {
     report.notTested.push("浏览器路径和 M01 像素");
     report.result =

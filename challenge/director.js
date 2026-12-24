@@ -219,6 +219,8 @@ export function auditRequest(text, plan = null) {
         "clarify",
       );
     if (
+      !/上链|上弦|上紧发条/.test(s) ||
+      /调时|拨针|反转|反向|逆转|不是从|不从|不要从/.test(s) ||
       turns.length !== 1 ||
       ![1, 2, 3].includes(turns[0]) ||
       /半|\d+分|分钟|小时|第.{1,5}秒|[一二三四五六七八九十\d]秒|负/.test(s) ||
