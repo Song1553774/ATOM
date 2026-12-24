@@ -101,6 +101,10 @@ const checks = {
   physicsPolicy: "challenge/physics-policy.test.js",
   physicsAgent: "challenge/physics-agent.test.js",
   precision: "challenge/physics-precision.test.js",
+  guided: "challenge/guided-case.test.js",
+  guideReview: "challenge/guided-review.test.js",
+  caseSearch: "challenge/case-search.test.js",
+  observation: "challenge/observation-input.test.js",
   physicsReview: "challenge/physics-review.test.js",
   researchModel: "challenge/inquiry-model.test.js",
   search: "challenge/inquiry-search.test.js",
@@ -194,6 +198,7 @@ try {
     "scripts/evaluate-physics.mjs",
     "--seed=408525",
   ]);
+  step("48 项引导教学与课堂观测", node, ["scripts/evaluate-guide.mjs"]);
   const channel = process.env.ATOM_BROWSER || "msedge";
   env.ATOM_BROWSER = channel;
   const browser = step(
@@ -207,6 +212,7 @@ try {
     true,
   );
   if (browser) {
+    step("双机首访与课堂数据", node, ["challenge/entry-guide.check.js", "--quick"]);
     step("双模型无网盲测", node, ["challenge/diagnosis.check.js", "--quick"]);
     step("双模型锁定观测与反例", node, [
       "challenge/design.check.js",
