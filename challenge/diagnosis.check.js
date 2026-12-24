@@ -107,6 +107,17 @@ try {
       );
       await page.waitForSelector("#alBlindV");
       await shot("start");
+      if (!fast) {
+        await click("alCoachHistory");
+        await shot("archive");
+        assert.match(await text(), /缺失角度/);
+        assert.match(await text(), /燃烧标记/);
+        await click("alHistoryM");
+        assert.match(await text(), /长时余量/);
+        assert.match(await text(), /调时前后余量/);
+        await shot("archiveM");
+        await click("alEdit");
+      }
       async function lock(key, first, basis, reason) {
         assert.doesNotMatch(await text(), /种子|定位成功|提示后定位/);
         await click("dgfirst" + first);
@@ -278,6 +289,17 @@ try {
         assert.equal(await page.locator("#alLastBlind").count(), 0);
         await click("alBlindM");
         await lock("M", 1, "free", "我想看表针");
+        await page.evaluate(() => {
+          Object.defineProperty(document, "hidden", {
+            value: true,
+            configurable: true,
+          });
+          document.dispatchEvent(new Event("visibilitychange"));
+          delete document.hidden;
+        });
+        assert.match(await text(), /盲测已中断/);
+        await click("alNew");
+        assert.equal(await page.locator("#alLastBlind").count(), 0);
         await click("alExit");
       }
       assert.deepEqual(errors, []);

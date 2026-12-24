@@ -1,4 +1,15 @@
 import test from "node:test";
+import archive from "./coach-examples.json" with { type: "json" };
+test("offline paired replies still use a real excerpt, the shared prediction and distinguishing evidence", () => {
+  assert.equal(archive.cases.length, 4);
+  for (const { subject, text, reply, meta } of archive.cases) {
+    assert.ok(
+      meta.status === 200 && meta.ms > 0 && meta.totalTokens > 0 && meta.model,
+    );
+    assert.ok(validCoach(coachRequest(trial(subject, 0), 0, text), reply));
+  }
+  assert.equal(new Set(archive.cases.map((x) => x.reply.nextProbe)).size, 4);
+});
 test("distinguish idioms from numeric claims or disclosed answers", () => {
   const b = coachRequest(trial("V", 0), 0, "做功次数说明位置");
   const hint = localCoach(b);

@@ -1,0 +1,90 @@
+{
+  "date": "2026-12-24T15:16:36.111Z",
+  "commit": "4f8bb48",
+  "cases": [
+    {
+      "subject": "V",
+      "text": "少响了那么一下，我就知道该找谁",
+      "reply": {
+        "cue": "少响了那么一下",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "slot",
+        "ask": "你打算怎样用缺口角度来验证少响那一下对应的是哪个位置？"
+      },
+      "meta": {
+        "status": 200,
+        "ms": 645,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 399,
+        "completionTokens": 42,
+        "totalTokens": 441
+      }
+    },
+    {
+      "subject": "V",
+      "text": "滑块在往上爬啊，这里头怎么可能没着呢",
+      "reply": {
+        "cue": "滑块在往上爬啊",
+        "evidenceIds": [
+          "count"
+        ],
+        "nextProbe": "mark",
+        "ask": "你打算怎样用燃烧标记来验证滑块往上爬与缸内是否有火之间的关系？"
+      },
+      "meta": {
+        "status": 200,
+        "ms": 614,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 44,
+        "totalTokens": 444
+      }
+    },
+    {
+      "subject": "M",
+      "text": "同样的节拍跳得一样快，应该能撑到同个时候",
+      "reply": {
+        "cue": "同样的节拍跳得一样快",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "endurance",
+        "ask": "你打算怎样用持续走时来验证节拍快慢能否推断可运行时长？"
+      },
+      "meta": {
+        "status": 200,
+        "ms": 856,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 400,
+        "completionTokens": 48,
+        "totalTokens": 448
+      }
+    },
+    {
+      "subject": "M",
+      "text": "我转的是校准时刻的那个档，也能把劲儿存进去吧",
+      "reply": {
+        "cue": "校准时刻的那个档，也能把劲儿存进去吧",
+        "evidenceIds": [
+          "angle"
+        ],
+        "nextProbe": "reserve",
+        "ask": "你打算怎样通过调时前后余量的变化来验证校准时刻的档位是否真的把劲儿存进去了？"
+      },
+      "meta": {
+        "status": 200,
+        "ms": 751,
+        "model": "deepseek-v4.1-flash-1214",
+        "finishReason": "stop",
+        "promptTokens": 399,
+        "completionTokens": 57,
+        "totalTokens": 456
+      }
+    }
+  ]
+}

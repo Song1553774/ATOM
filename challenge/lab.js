@@ -15,6 +15,69 @@ import { measure } from "./run.js";
 
 import { startDiagnosis, diagnosisSheet } from "./diagnosis-view.js";
 import { practice } from "./diagnosis.js";
+import archive from "./coach-examples.json";
+import { trial, labels } from "./diagnosis.js";
+import { coachRequest, validCoach, localCoach } from "./diagnostic-coach.js";
+function showCoaching(key) {
+  clear();
+  const v = key === "V";
+  const renderCard = ({ subject, text, reply, meta }, i) => {
+    const body = coachRequest(trial(subject, 0), 0, text);
+    if (meta.status !== 200 || !validCoach(body, reply))
+      return "<p>本条记录未通过核验。</p>";
+    const local = localCoach(body).nextProbe;
+    return (
+      "<article>" +
+      tag(
+        "理由 " +
+          (i + 1) +
+          "　/　" +
+          (local === reply.nextProbe ? "两路建议一致" : "两路建议不同"),
+      ) +
+      "<h3>“" +
+      escape(text) +
+      "”</h3><p>本地规则建议　" +
+      labels[local] +
+      "</p><p>在线 AI 建议　<b>" +
+      labels[reply.nextProbe] +
+      "</b></p><blockquote>" +
+      escape(reply.ask) +
+      '</blockquote><div class="alNote">原话摘录　“' +
+      escape(reply.cue) +
+      "”<br>依据　" +
+      reply.evidenceIds.map((id) => labels[id]).join("、") +
+      "<br>" +
+      meta.ms +
+      " ms　/　" +
+      meta.totalTokens +
+      " tokens</div></article>"
+    );
+  };
+  screen(
+    '<section class="alPage alWide">' +
+      tag("真实追问档案　 /　 " + archive.date.slice(0, 10) + "　/　离线回放") +
+      '<h2>初判相同，为什么追问不同？</h2><div class="alActions">' +
+      btn("HistoryV", "V12 · 失火定位", v) +
+      btn("HistoryM", "M01 · 续航辨识", !v) +
+      btn("Edit", "返回实验室") +
+      "</div><p>" +
+      (v
+        ? "每周期做功 11 次，最大间隔 120°。"
+        : "小秒针在前 2 模拟秒转过 12°。") +
+      '两次均先选第一个候选，只改变理由。下列为脚本构造的学生说法。</p><div class="alCards">' +
+      archive.cases
+        .filter((r) => r.subject === key)
+        .map(renderCard)
+        .join("") +
+      '</div><p class="alNote">' +
+      escape(archive.cases[0].meta.model) +
+      "　·　版本 " +
+      archive.commit +
+      "。在线结果取自历史请求。本机重新运行规则，核对引文和可区分的观测。此处不发请求，不计入盲测记录。</p>" +
+      btn(v ? "BlindV" : "BlindM", "用新条件亲自补测 →", true) +
+      "</section>",
+  );
+}
 let diagnoses = [];
 function blind(key) {
   if (log.length + diagnoses.length >= 100) {
@@ -155,7 +218,10 @@ function intro() {
       tag("01　/　提出假设") +
       "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
       questionBox(user || topics.both.sample) +
-      btn("ExamplesBtn", "查看 5 次真实 AI 规划 · 离线可复验 ↗") +
+      '<div class="alActions">' +
+      btn("ExamplesBtn", "5 次 AI 规划回放 ↗") +
+      btn("CoachHistory", "对照 4 次真实 AI 追问 ↗") +
+      "</div>" +
       '<details><summary>已有实验码或复练码？</summary><input id="alCode" placeholder="slot.3.8 或 train.M" maxlength="12">' +
       btn("Open", "载入方案") +
       '</details><details><summary>教师复核 · 导入匿名实验记录</summary><p>本机重算，支持最多 30 份 .atom.json 文件，每份最多 2 MB。不上传。</p><input type="file" id="alImport" accept=".json" multiple></details>' +
@@ -600,6 +666,8 @@ main.addEventListener("click", (e) => {
     return;
   }
   const id = b.id.slice(2);
+  if (id === "CoachHistory" || id === "HistoryV" || id === "HistoryM")
+    return showCoaching(id === "HistoryM" ? "M" : "V");
   if (id === "ExamplesBtn") {
     screen(
       '<section class="alPage">' +
