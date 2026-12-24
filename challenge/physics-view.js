@@ -325,7 +325,7 @@ export function startPhysics(ui, text = "") {
         v ? "搜索最优压缩比" : "推算调校量并复测",
         "pxWide",
       ) +
-      button("Blind", "开始 AI 盲测诊断　→", "pxPrimary pxWide") +
+      button("Blind", use ? "开始 AI 盲测诊断　→":"开始本机盲测诊断　→", "pxPrimary pxWide") +
       "<details><summary>假设与读数来源</summary>" +
       (v
         ? "相对做功上止点，0° 取放热后，180° 取排气后。γ = 1.4，R = 0.287 kJ/(kg·K)。压缩与膨胀按等熵处理。失火无热输入。青到橙表示温升，箭头表示相对压力。三维核对运动学，容积比按设定余隙计算，缸盖几何不随压缩比改变。"
@@ -803,7 +803,7 @@ export function startPhysics(ui, text = "") {
       if (token.aborted) return;
       if (!r.q) {
         msg(
-          "未启动。请明确机型和实验条件。实车数据、实表日差、未知量及超出范围的参数无法推断。",
+          "未启动。下方若有数据仍属上次实验。请明确机型和实验条件。实车数据、实表日差、未知量及超出范围的参数无法推断。",
         );
         return;
       }

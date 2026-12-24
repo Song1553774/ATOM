@@ -34,3 +34,19 @@ test("same query in the lab and inside the physical room means the same thing", 
   assert.equal(routeIntent("第 7 缸失火，活塞还会动吗？").kind, "lab");
   assert.equal(routeIntent("M01 日差7毫秒").kind, "guard");
 });
+import { validPhysics, physicsPrompt } from "./physics-agent.js";
+test("duration, daily rate and initial offset are independent constraints", () => {
+  const b = {
+    kind: "physics",
+    phase: "draft",
+    text: "M01 日差0秒，储备120秒，观察180秒，走时偏差",
+  };
+  const q = {
+    model: "M",
+    action: "time",
+    set: { rate: 0, seconds: 180, power: 120 },
+  };
+  assert.equal(validPhysics(b, q), true);
+  assert.equal(validPhysics(b, { ...q, set: { ...q.set, offset: 0 } }), false);
+  assert.match(physicsPrompt("draft"), /未说明初始偏差/);
+});

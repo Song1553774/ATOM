@@ -247,7 +247,7 @@ export function physicsPrompt(phase) {
   if (phase === "invent")
     return '为盲测自主设计三处不同的备选传感器测点。只给JSON {"points":[整数,整数,整数]}。每个数组必须正好有三个不同整数，与实际测量次数无关。regions列出各阶段可区分最多候选对的闭区间。优先在每段区间内自主挑选点，不要直接输出区间。无需推测答案。V模型为奥托循环上止点前后相对角，范围-180到179整度。需要一个压缩点和两个膨胀点，至少有一个在放热后紧靠上止点的高压区域。需让所有待区分工况在至少一个测点的预测读数相差严格大于两倍误差epsilon，端点接触也算重合。M模型为可回看独立校表记录的整小时，从0至168，包含不同中长期时刻，避免所有候选产生重合。';
   return phase === "draft"
-    ? '你是机械模型实验设计师。仅返回JSON {"model":"V或M","action":"动作名","set":{}}。依据用户原话，只给明确指定参数，空集用{}。禁止输出结果、解释、附加字段。V为V12，scan气体曲线或热效率，optimize在峰压上限下优选压缩比；参数cylinder缸号,ratio压缩比,phase相对做功上止点整度前负后正,pressure进气bar,temp进气K,rise温升K,cap上限bar,mode正常normal、失火miss、低充量charge、放热不足weak。M为M01，time走时偏差，calibrate仅用于明确要求调校或校准时，普通观察即便给了日差也必须用time；参数offset初始偏差秒,rate日差秒每天慢为负,seconds观测时长换算成秒,power储备秒连续供能填-1,minutes拨针分钟。两机盲测诊断或区分故障用diagnose及budget测量次数、epsilon传感器误差绝对值。没有给的参数不要编造。'
+    ? '你是机械模型实验设计师。仅返回JSON {"model":"V或M","action":"动作名","set":{}}。依据用户原话，只给明确指定参数，空集用{}。禁止输出结果、解释、附加字段。V为V12，scan气体曲线或热效率，optimize在峰压上限下优选压缩比；参数cylinder缸号,ratio压缩比,phase相对做功上止点整度前负后正,pressure进气bar,temp进气K,rise温升K,cap上限bar,mode正常normal、失火miss、低充量charge、放热不足weak。M为M01，time走时偏差，calibrate仅用于明确要求调校或校准时，普通观察即便给了日差也必须用time；参数offset初始偏差秒,rate日差秒每天慢为负,seconds观测时长换算成秒,power储备秒连续供能填-1,minutes拨针分钟。两机盲测诊断或区分故障用diagnose及budget测量次数、epsilon传感器误差绝对值。每个数字仅对应一个字段。未说明初始偏差就省略offset，即使rate为零也不能补offset。不要计算或补全默认值。保留日差的小数，小时乘3600写入seconds。'
     : '你是实验诊断员。根据剩余候选和各测点预期读数，选取能最大程度区分假设的测点并指明两个读数可区分的候选ID。考虑误差时区间不能接触。尽可能一次完全区分；并列时V优先最小间隔最大的点，M优先最早可区分时刻。仅给JSON {"point":数字,"pair":["ID","ID"]}。不输出秘密、结论、代码。';
 }
 export function validPhysics(b, r) {

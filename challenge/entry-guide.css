@@ -195,7 +195,7 @@
   }
   #gallery[data-scene="home"] .gdHome h2 {
     font-size: clamp(19px, 5.3cqw, 30px);
-    max-width: 15em;
+    max-width: 100%;
     margin: auto;
     text-wrap: balance;
   }
@@ -242,6 +242,13 @@
     align-self: end;
     margin-bottom: 6px;
   }
+  .gdHomeTitle p span,
+  .gdQuestion span {
+    display: block;
+  }
+  .gdHomeTitle h2 span {
+    white-space: nowrap;
+  }
   .gdQuestion b {
     display: block;
     font-size: 0.85em;
@@ -277,7 +284,7 @@
 }
 @media (max-height: 520px) {
   #gallery[data-scene="home"] .gdHome {
-    inset: 48px 2% 64px;
+    inset: 47px 2% 59px;
   }
   #gallery[data-scene="home"] .stage .copy {
     bottom: 0;
@@ -297,11 +304,11 @@
   }
   .gdDuo strong {
     font-size: 13px;
-    min-height: 34px;
+    min-height: 44px;
   }
   .gdDuo a:nth-child(2) {
-    height: 32px;
-    min-height: 32px;
+    height: 44px;
+    min-height: 44px;
   }
   .gdQuestion {
     font-size: 14px;

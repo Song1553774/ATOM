@@ -1,7 +1,8 @@
 import { makeCase, compare, change, readPoint } from "./guided-case.js";
 import { classroom } from "./classroom.js";
 import { generate, witness } from "./case-search.js";
-const seen = new Set();
+const seen = new Set(),
+  paused = new Map();
 import { inspectTrace, tally, makeTrace } from "./learning-trace.js";
 import { choices, decision, probe } from "./physics-policy.js";
 import { defaults } from "./physics-model.js";
@@ -72,7 +73,12 @@ function shell(title, contents, nav = "") {
     '<div class="gdNav"><a class="gdWord" href="#home">ATOM</a><span>' +
     title +
     "</span><div>" +
-    nav +
+    (nav ||
+      (round
+        ? '<a class="gdBack" href="#case-' +
+          round.c.spec.model.toLowerCase() +
+          '">返回实验</a>'
+        : "")) +
     '<a href="#case-archive" id="gdHistory">AI 原案</a><a href="#case-learn" id="gdTeach">学习记录</a><a href="#home" id="gdHome">回展厅 ×</a></div></div><div class="gdMain">' +
     contents +
     "</div>";
@@ -96,6 +102,9 @@ function plate(m) {
     .cloneNode();
 }
 function refresh(m, prior = null, c = null, repeat = false) {
+  if (round && round.c.spec.model !== m && !round.answer)
+    paused.set(round.c.spec.model, round);
+  paused.delete(m);
   const from = ctx?.model === m ? ctx : null;
   round = {
     c:
@@ -143,6 +152,14 @@ function scene(m, r) {
   const drive = linkScene(host, info, q, stage.signal);
   drive(q, zoom);
   const update = () => {
+    if (
+      info.dataset.ready === "unavailable" ||
+      info.dataset.ready === "mismatch"
+    ) {
+      el.classList.remove("ready");
+      $("Macro").hidden = true;
+      if ($("Compare")) $("Compare").hidden = true;
+    }
     if (info.dataset.ready === "yes") {
       el.classList.add("ready");
       $("Macro").hidden = false;
@@ -282,6 +299,7 @@ function draw() {
       name(m) +
       "　 /　" +
       (c.generated ? "针对性复练" : "引导实验") +
+      (r.resumed ? " · 继续上次" : " · 首读多解") +
       '</sup><h2 id="gdTitle">' +
       title +
       "</h2><p>" +
@@ -360,6 +378,7 @@ function draw() {
   on("Retry", () => refresh(m, r.prior, c, true));
   on("Online", () => {
     connected = !connected;
+    if (r.busy && !r.reason) r.hint = false;
     r.busy = false;
     draw();
   });
@@ -557,7 +576,8 @@ function hintPane(r, d, row) {
         unit(m) +
         "。"
       : "区间重合或接触，仍可能有多个答案。") +
-    (r.rejected != null ? " 上游点未满足本题的次级目标。" : "") +
+    (r.rejected != null ? " AI 选点未满足优先条件。" : "") +
+    (online ? "" : ' <a href="#case-archive">另看实网选点原案 ↗</a>') +
     "</p>"
   );
 }
@@ -929,7 +949,15 @@ function route() {
   const m = key === "case-v" ? "V" : "M",
     prev = last;
   last = null;
+  if (!prev && !ctx && paused.has(m)) {
+    const item = paused.get(m);
+    paused.delete(m);
+    if (round && !round.answer) paused.set(round.c.spec.model, round);
+    round = item;
+  }
   if (!prev && round?.c.spec.model === m && !ctx) {
+    round.resumed = true;
+    if (round.busy && !round.reason) round.hint = false;
     round.busy = false;
     draw();
   } else refresh(m, prev);
