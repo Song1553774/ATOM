@@ -130,6 +130,7 @@ export function startDesign(spec, ui) {
     names = options(spec),
     v = m.subject === "V";
   const r = {
+    protocol: "one.v1",
     roundId: crypto.randomUUID(),
     ...spec,
     hidden: crypto.getRandomValues(new Uint8Array(1))[0] % 2,

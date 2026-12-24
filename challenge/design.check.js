@@ -1,3 +1,5 @@
+import { inspectBatch } from "./evidence-batch.js";
+import { describeDesign } from "./practice-design.js";
 import { chromium } from "playwright-core";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
@@ -177,7 +179,80 @@ try {
         await c("alDesignM");
         await attempt("M", 60, 0, 1, (val) => (val === "已耗尽" ? 0 : 1), true);
         assert.match(await text(), /提示后完成/);
-        // check pairing
+        await c("alNextDesign");
+        await attempt("M", 125, 0, 1, (val) => (val === "已耗尽" ? 0 : 1));
+        await c("alNextDesign");
+        await attempt("M", 150, 0, 1, 2);
+        for (const k of ["V", "M"]) {
+          await c("alNew");
+          await c("alDesign" + k);
+          await p.click(".mdWhy summary");
+          await c("mdBasis1");
+          if (k === "V") await attempt(k, 60, 1, 1, 0);
+          else await attempt(k, 30, 1, 1, 0);
+          assert.match(
+            await p.innerText("#alNextDesign"),
+            k === "V" ? /活塞/ : /表冠/,
+          );
+          await c("alNextDesign");
+          if (k === "V")
+            await attempt(
+              "option",
+              1,
+              1,
+              0,
+              (val) => (val === "是" ? 0 : 1),
+              true,
+            );
+          else
+            await attempt("option", 1, 0, 1, (val) => (val === "否" ? 0 : 1));
+        }
+        const [d] = await Promise.all([
+          p.waitForEvent("download"),
+          c("alData"),
+        ]);
+        const data = await readFile(await d.path(), "utf8");
+        assert.doesNotMatch(data, /我不觉得|小秒针转速/);
+        const path = "dist/design-" + width + ".atom.json";
+        await writeFile(path, data);
+        const b = inspectBatch([data, data]);
+        assert.equal(b.duplicates, 10);
+        assert.equal(b.bad.length, 0);
+        const cli = spawnSync(
+          process.execPath,
+          ["challenge/verify.js", path, path],
+          { encoding: "utf8", windowsHide: true },
+        );
+        assert.equal(cli.status, 0);
+        await c("alNew");
+        await p.locator("#aiLab details summary").last().click();
+        await p.setInputFiles(
+          "#alImport",
+          [0, 1].map((i) => ({
+            name: i + ".json",
+            mimeType: "application/json",
+            buffer: Buffer.from(data),
+          })),
+        );
+        await p.waitForSelector("#alStats");
+        assert.equal(await p.innerText("#alStats"), b.stats);
+        for (const [i, g] of b.designs.entries()) {
+          const line = describeDesign(g);
+          assert.equal(await p.textContent("#mdSummary" + i), line);
+          assert.ok(cli.stdout.includes(line));
+        }
+        assert.match(await text(), /换题独立通过 1/);
+        assert.match(await text(), /后续另计 1/);
+        assert.match(await text(), /提示后完成 1/);
+        await shot("teacher");
+        await c("alPractice0");
+        assert.equal(await p.locator("#alLockPoint").count(), 1);
+        await c("alNew");
+        await p.locator("#aiLab details summary").first().click();
+        await p.fill("#alCode", "test.setting");
+        await c("alOpen");
+        assert.match(await text(), /转动表冠/);
+        console.log("PASS paired, hint, later, two-file CLI", b.stats);
         await c("alNew");
         await c("alDesignM");
         await p.evaluate(() => {

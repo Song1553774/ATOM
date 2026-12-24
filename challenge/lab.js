@@ -82,6 +82,11 @@ function showCoaching(key) {
 import { startDesign, designSheet } from "./design-view.js";
 import { makeSpec, modes } from "./measurement.js";
 import { mountCoach } from "./claim-view.js";
+import {
+  practiceSpec,
+  codeFor,
+  describeDesign,
+} from "./practice-design.js";
 const exported = new WeakSet();
 let designs = [];
 function design(spec, parent = null) {
@@ -111,11 +116,20 @@ function reportDesign() {
   clear();
   const r = designs.at(-1),
     v = modes[r.mode].subject === "V";
+  const origin = r.parent ? designs.find((x) => x.roundId === r.parent) : r,
+    code = codeFor(origin);
   screen(
     '<div class="alPage alWide mdResult">' +
       designSheet(r) +
       '<div id="mdCoach"></div><div class="alActions">' +
-      btn("NextDesign", "换题复验 →", true) +
+      btn(
+        "NextDesign",
+        (r.parent ? "同条件再练" : "换题复验") +
+          " · " +
+          modes[practiceSpec(code).mode].label +
+          " →",
+        true,
+      ) +
       btn("SwapDesign", v ? "M01 · 选时刻" : "V12 · 选角度") +
       btn("SceneDesign", "延伸三维对照") +
       btn("New", "返回实验室") +
@@ -127,7 +141,16 @@ function reportDesign() {
     escape,
     editable: !exported.has(r),
   });
-  $("NextDesign").onclick = () => design(makeSpec(r.mode, true), r.roundId);
+  $("NextDesign").onclick = () => design(practiceSpec(code), origin.roundId);
+  document.getElementById("mdTools").innerHTML =
+    '<div class="alNote">复练码　' +
+    code +
+    "　·　只有在本轮点复练才会关联原题。独立打开短码会开始新组。首次复练与后续分开统计。<br>共 " +
+    designs.length +
+    ' 轮自主设计。匿名记录只含结构化动作和首次解释检验标记，导出后该轮记录固定。</div><div class="alActions">' +
+    btn("Data", "导出匿名记录") +
+    btn("Save", "打印实验单") +
+    "</div>";
   $("SwapDesign").onclick = () => design(makeSpec(v ? "clock" : "slot"));
   $("SceneDesign").onclick = () =>
     use(
@@ -135,7 +158,7 @@ function reportDesign() {
         ? r.mode === "slot"
           ? planFor("slot", r.pair.join("缸和") + "缸")
           : planFor("motion", "7缸")
-        : planFor("dial", ""),
+        : planFor(r.mode === "clock" ? "power" : "dial", ""),
       "延伸三维对照 · 重新采样",
     );
 }
@@ -831,6 +854,8 @@ main.addEventListener("click", (e) => {
     return design(makeSpec(id === "DesignV" ? "slot" : "clock"));
   if (id === "LastDesign") return reportDesign();
   if (id === "Open") {
+    const spec = practiceSpec($("Code").value.trim());
+    if (spec) return design(spec);
     const variant = practice($("Code").value.trim());
     if (variant) return blind(variant);
     const p = decode($("Code").value.trim());
@@ -861,7 +886,7 @@ main.addEventListener("click", (e) => {
     intro();
   }
   if (id === "Data") {
-    const data = pack(log, diagnoses);
+    const data = pack(log, diagnoses, designs);
     try {
       inspect(data);
     } catch {
@@ -872,11 +897,16 @@ main.addEventListener("click", (e) => {
     const a = document.createElement("a");
     a.download =
       "ATOM-" +
-      (diagnoses.length ? "diagnosis" : encode(log.at(-1).task)) +
+      (designs.length
+        ? "design"
+        : diagnoses.length
+          ? "diagnosis"
+          : encode(log.at(-1).task)) +
       ".atom.json";
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(data)], { type: "application/json" }),
     );
+    designs.forEach((r) => exported.add(r));
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   }
@@ -894,6 +924,9 @@ main.addEventListener("click", (e) => {
       .join("");
     paper.innerHTML += diagnoses
       .map((r) => "<div>" + diagnosisSheet(r) + "</div>")
+      .join("");
+    paper.innerHTML += designs
+      .map((r) => "<div>" + designSheet(r) + "</div>")
       .join("");
     root.append(paper);
     try {
@@ -920,6 +953,7 @@ main.addEventListener("change", async (e) => {
   }
   const {
     stats,
+    designs: practiceGroups,
     groups,
     bad,
     experiments: rows,
@@ -933,6 +967,34 @@ main.addEventListener("change", async (e) => {
       "</p>" +
       (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
       '<p class="alNote">按轮次统计。旧版没有轮次编号，等值记录先计首份，余项待确认。同一编号有不同记录时全部隔离。只核验内部一致性，不能证明来源、人数或学习效果。</p>' +
+      (practiceGroups.length
+        ? "<h3>自主设计 · 首次复练</h3><p>逐轮重算。独立输入短码仅布置题目，原题和后续练习需在同次会话内关联。缺失、重复序号或不匹配的复练单列。</p>"
+        : "") +
+      practiceGroups
+        .map(
+          (g, i) =>
+            '<article><p id="mdSummary' +
+            i +
+            '">' +
+            describeDesign(g) +
+            "</p><p>建议任务　" +
+            modes[practiceSpec(g.code).mode].task +
+            '</p><input aria-label="自主设计复练码" id="mdToken' +
+            i +
+            '" readonly value="' +
+            g.code +
+            '">' +
+            btn("Issue" + i, "复制复练码") +
+            btn("Practice" + i, "打开练习", true) +
+            "<details><summary>逐轮证据 · " +
+            g.traces.length +
+            " 轮</summary>" +
+            g.traces
+              .map((t) => "<h3>" + t.label + "</h3>" + designSheet(t.r))
+              .join("") +
+            "</details></article>",
+        )
+        .join("") +
       groups
         .map(
           (g, i) =>
@@ -953,6 +1015,7 @@ main.addEventListener("change", async (e) => {
             '">' +
             btn("Copy" + i, "复制复练码") +
             btn("Train" + i, "立即复练", true) +
+            btn("Transfer" + i, "只测一次 · " + g.precise) +
             btn("Inspect" + i, "逐轮看依据") +
             '<div id="alTrace' +
             i +
@@ -979,7 +1042,22 @@ main.addEventListener("change", async (e) => {
       btn("New", "返回实验室") +
       "</section>",
   );
+  practiceGroups.forEach((g, i) => {
+    $("Practice" + i).onclick = () => design(practiceSpec(g.code));
+    $("Issue" + i).onclick = async (event) => {
+      const b = event.currentTarget,
+        f = document.getElementById("mdToken" + i);
+      try {
+        await navigator.clipboard.writeText(g.code);
+        b.textContent = "已复制";
+      } catch {
+        f.select();
+        b.textContent = "已选中，请手动复制";
+      }
+    };
+  });
   groups.forEach((g, i) => {
+    $("Transfer" + i).onclick = () => design(practiceSpec(g.precise));
     const rounds = responses.filter(
       (x) =>
         x.blind &&

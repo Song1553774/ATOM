@@ -1,4 +1,5 @@
 import { inspect, summary } from "./audit.js";
+import { practiceFor, summarizePractice } from "./practice-design.js";
 function canonical(o) {
   if (o === null || typeof o !== "object") return JSON.stringify(o);
   if (Array.isArray(o)) return "[" + o.map(canonical).join(",") + "]";
@@ -63,6 +64,7 @@ export function inspectBatch(files) {
         model: model === "V" ? "V12" : "M01",
         label,
         code: "train." + model,
+        precise: practiceFor(r.basis, model),
         total: 0,
         independent: 0,
         assisted: 0,
@@ -106,6 +108,7 @@ export function inspectBatch(files) {
     repeatFiles,
     count,
     groups: [...groups.values()],
+    designs: summarizePractice(rows),
     experiments: summary(rows.filter((r) => r.task)),
   };
 }

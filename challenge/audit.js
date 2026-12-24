@@ -1,5 +1,10 @@
 import { accept, encode, decode, topics } from "./director.js";
 import { grade } from "./diagnosis.js";
+import { validateRound } from "./practice-design.js";
+const designKeys =
+  "protocol roundId mode pair hidden point predictions reading answer basis support aids review parent attempt".split(
+    " ",
+  );
 const blindKeys =
   "roundId key seed first basis hint observed proof final".split(" ");
 const fields = {
@@ -50,11 +55,17 @@ function validateFrame(s, k) {
     else check(Number.isFinite(val) && Math.abs(val) < 1e9);
   }
 }
-export function pack(log, diagnoses = []) {
+export function pack(log, diagnoses = [], designs = []) {
   const modern =
-    diagnoses.length > 0 || log.some((r) => r.roundId !== undefined);
+    designs.length > 0 ||
+    diagnoses.length > 0 ||
+    log.some((r) => r.roundId !== undefined);
   return {
-    schema: modern ? "ATOM.evidence.2" : "ATOM.evidence.1",
+    schema: designs.length
+      ? "ATOM.evidence.3"
+      : modern
+        ? "ATOM.evidence.2"
+        : "ATOM.evidence.1",
     rounds: [
       ...log.map(({ task, samples, prediction, roundId }) => ({
         ...(modern ? { roundId } : {}),
@@ -64,6 +75,9 @@ export function pack(log, diagnoses = []) {
           ss.map((s) => pick(s, task.targets[i] === "watch" ? "watch" : "v12")),
         ),
       })),
+      ...designs.map((r) =>
+        Object.fromEntries(designKeys.map((k) => [k, r[k]])),
+      ),
       ...diagnoses.map((r) =>
         Object.fromEntries(blindKeys.map((k) => [k, r[k]])),
       ),
@@ -73,14 +87,16 @@ export function pack(log, diagnoses = []) {
 export function inspect(data) {
   shape(data, ["schema", "rounds"]);
   check(
-    ["ATOM.evidence.1", "ATOM.evidence.2"].includes(data.schema) &&
+    ["ATOM.evidence.1", "ATOM.evidence.2", "ATOM.evidence.3"].includes(
+      data.schema,
+    ) &&
       Array.isArray(data.rounds) &&
       data.rounds.length > 0 &&
       data.rounds.length <= 100,
   );
   return data.rounds.map(({ code, prediction, samples }, i) => {
     const r = data.rounds[i],
-      modern = data.schema === "ATOM.evidence.2";
+      modern = data.schema !== "ATOM.evidence.1";
     if (modern) {
       check(
         typeof r.roundId === "string" &&
@@ -88,6 +104,10 @@ export function inspect(data) {
             r.roundId,
           ),
       );
+      if (data.schema === "ATOM.evidence.3" && Object.hasOwn(r, "mode")) {
+        shape(r, designKeys);
+        return { roundId: r.roundId, design: r, result: validateRound(r) };
+      }
       if (Object.hasOwn(r, "key")) {
         shape(r, blindKeys);
         return { roundId: r.roundId, blind: r, result: grade(r) };
@@ -97,6 +117,7 @@ export function inspect(data) {
     const task = decode(code);
     check(
       task &&
+        task.targets.length > 0 &&
         [0, 1, 2].includes(prediction) &&
         Array.isArray(samples) &&
         samples.length === task.targets.length,

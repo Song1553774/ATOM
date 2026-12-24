@@ -130,14 +130,18 @@ export function grade(r) {
   const weak =
     r.basis === "count"
       ? "只看总次数"
-      : r.basis === "speed"
-        ? "只看转速"
-        : r.basis === "free"
-          ? "待复核"
-          : !solved || r.first !== 2
-            ? "依据不足"
-            : r.basis === "open"
-              ? null
-              : "待复核";
+      : r.basis === "pin"
+        ? "把运动当成燃烧"
+        : r.basis === "setting"
+          ? "把拨针当成补能"
+          : r.basis === "speed"
+            ? "只看转速"
+            : r.basis === "free"
+              ? "待复核"
+              : !solved || r.first !== 2
+                ? "依据不足"
+                : r.basis === "open"
+                  ? null
+                  : "待复核";
   return { solved, status, weak };
 }
