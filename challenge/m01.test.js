@@ -1,4 +1,10 @@
 import test from "node:test";
+test("five minutes is checked on the actual samples", () => {
+  const shots = collectWatch();
+  shots.slice(1).forEach((s) => (s.minutes = shots[0].minutes + 5));
+  assert.equal(validateM01(...shots, 5).status, "verified");
+  assert.equal(validateM01(...shots).status, "pending");
+});
 import assert from "node:assert/strict";
 
 import { validateM01 } from "./m01.js";

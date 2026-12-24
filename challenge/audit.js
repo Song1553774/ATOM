@@ -93,7 +93,7 @@ export function inspect(data) {
               s.runId === ss[0].runId,
           ),
         );
-      return accept(target, ss);
+      return accept(target, ss, task.minutes);
     });
     return { task, prediction, results, source: "本地重算" };
   });

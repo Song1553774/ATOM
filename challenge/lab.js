@@ -1,4 +1,6 @@
 import {
+  resolveRequest,
+  controlFor,
   validAsk,
   topics,
   planFor,
@@ -180,15 +182,33 @@ async function propose() {
     excerpt = ask = "";
     source = "在线未识别 · 本地建议，请核对";
   }
+  const resolved = resolveRequest(text, id);
+  if (
+    resolved.status !== "ready" &&
+    !(suggestion && resolveRequest(text, suggestion).plan)
+  ) {
+    msg.textContent = resolved.message;
+    if (resolved.alternative === "slot") {
+      const alt = planFor("slot", text);
+      if (alt) {
+        msg.insertAdjacentHTML(
+          "beforeend",
+          btn("Separate", "查看分两次比较的替代方案"),
+        );
+        $("Separate").onclick = () => use(alt, "已改为分别失火");
+      }
+    }
+    return;
+  }
   if (id === "unknown") {
     msg.textContent =
       source +
       " · 暂时无法确定对照条件。请说明活塞、失火、调时或储备方面的具体问题。";
     return;
   }
-  if (suggestion && planFor(suggestion, text)) {
-    const a = planFor(id, text),
-      b = planFor(suggestion, text);
+  if (suggestion && resolveRequest(text, suggestion).plan) {
+    const a = resolved.plan,
+      b = resolveRequest(text, suggestion).plan;
     screen(
       '<section class="alPage">' +
         tag("两种理解　/　请确认") +
@@ -217,7 +237,7 @@ async function propose() {
     };
     return;
   }
-  task = planFor(id, text);
+  task = resolved.plan;
   if (!task) {
     msg.textContent =
       "请核对方案与缸号。可指定 1–12 缸，定位实验最多比较两个不同气缸。";
@@ -241,8 +261,8 @@ function proposal() {
       '<div class="alBand">' +
       tag(task.targets.map(name).join("　→　")) +
       "<h3>" +
-      t.control +
-      "</h3><p>请确认这是你想验证的问题。AI 可提出追问与对照方案，缸号取自输入或默认值，读数由本机生成。</p></div><h3>先预测一下　" +
+      controlFor(task) +
+      "</h3><p>请确认这是你想验证的问题。AI 可提出追问与对照方案，缸号取自输入或默认值，读数由本机生成。</p></div><h3>仅对下列问题作出预测　" +
       t.check +
       '</h3><div class="alActions">' +
       btn("Yes", "是，开始验证", true) +
@@ -290,7 +310,13 @@ async function run(prediction) {
         }
       };
       update("加载 " + name(target), "正在准备三维场景…");
-      const result = await measure(target, $("Scene"), signal, update);
+      const result = await measure(
+        target,
+        $("Scene"),
+        signal,
+        update,
+        task.minutes,
+      );
       if (signal.aborted) return;
       results.push(result.result);
       samples.push(result.shots);

@@ -1,4 +1,41 @@
 import { test } from "node:test";
+import { resolveRequest } from "./director.js";
+test("only execute explicit feasible comparisons", () => {
+  for (const q of [
+    "在3、8两缸各试一次失火",
+    "第 3、8 缸分别失火",
+    "比较3和8缸",
+    "比较第三、第八缸",
+  ])
+    assert.equal(encode(resolveRequest(q).plan), "slot.3.8", q);
+  for (const q of [
+    "1缸和7缸都失火了，会少几次做功？",
+    "1缸和7缸同时失火",
+    "13缸失火",
+    "同时关掉3、8缸",
+    "拨慢5分钟",
+    "拨快30分钟",
+    "拨快5和15分钟",
+    "上链三圈",
+    "对比3、7、9缸",
+  ])
+    assert.notEqual(resolveRequest(q).status, "ready", q);
+  for (const q of ["一圈对两圈", "能否对比上链一圈和两圈？", "3和8缸失火"])
+    assert.equal(resolveRequest(q).status, "clarify");
+  for (const q of [
+    "我只拨快5分钟能让表重新走起来吗？",
+    "拨快五分钟不会让表走起来吧",
+  ]) {
+    const r = resolveRequest(q);
+    assert.equal(encode(r.plan), "dial.m5");
+    assert.match(r.control, /5 分钟/);
+    assert.equal(r.check, topics.dial.check);
+    assert.equal(r.claim, q);
+    assert.deepEqual(decode("dial.m5"), r.plan);
+    assert.notEqual(resolveRequest(q, "power").status, "ready");
+  }
+  assert.equal(decode("dial.m6"), null);
+});
 import assert from "node:assert/strict";
 import {
   classify,

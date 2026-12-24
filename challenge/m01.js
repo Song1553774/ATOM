@@ -2,7 +2,7 @@ import { secondsPerTurn } from "../watch/crown.js";
 import { releasedTime } from "../watch/motion.js";
 const near = (x, y) => Math.abs(x - y) < 0.001;
 const pending = (reason) => ({ status: "pending", reason });
-export function validateM01(a, b, c, d) {
+export function validateM01(a, b, c, d, minutes = 15) {
   if (
     !a?.runId ||
     [a, b, c, d].some(
@@ -22,11 +22,12 @@ export function validateM01(a, b, c, d) {
     b.reserve !== 0 ||
     a.setting ||
     !b.setting ||
-    !near(b.minutes - a.minutes, 15) ||
+    ![5, 15].includes(minutes) ||
+    !near(b.minutes - a.minutes, minutes) ||
     !near(b.time, a.time) ||
     b.wound !== a.wound
   )
-    return pending("动力耗尽后，在调时档拨快 15 分钟");
+    return pending("动力耗尽后，在调时档拨快 " + minutes + " 分钟");
   if (
     [c, d].some(
       (s) =>

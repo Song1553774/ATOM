@@ -2,7 +2,7 @@ import { prepareScene } from "./scene.js";
 import { accept } from "./director.js";
 
 // Each experiment owns exactly one iframe. A visibility change invalidates both samples.
-export async function measure(target, host, signal, describe) {
+export async function measure(target, host, signal, describe, minutes = 15) {
   const watch = target === "watch";
   const frame = makeFrame(watch ? "m01" : "v12");
   frame.dataset.challenge = "";
@@ -70,11 +70,11 @@ export async function measure(target, host, signal, describe) {
   } else {
     for (const [op, label] of [
       ["drain", "加速至储备耗尽"],
-      ["turn", "拨快分针 15 分钟"],
+      ["turn", "拨快分针 " + minutes + " 分钟"],
       ["wind", "表冠归位，上链一圈"],
     ]) {
       describe(label, "等待动作结束后采样");
-      probe.turn(op, 15 - probe.read().minutes);
+      probe.turn(op, minutes - probe.read().minutes);
       await settle(
         () =>
           !probe.read().busy && (op !== "drain" || probe.read().reserve === 0),
@@ -104,5 +104,5 @@ export async function measure(target, host, signal, describe) {
     await dwell(900);
     snap();
   }
-  return { result: accept(target, shots), shots };
+  return { result: accept(target, shots, minutes), shots };
 }

@@ -150,6 +150,24 @@ try {
     console.log((await text()).slice(0, 115));
   }
   if (!live && !mock && !mobile) {
+    for (const q of [
+      "1缸和7缸都失火了，会少几次做功？",
+      "能否对比上链一圈和两圈？",
+      "拨快40分钟",
+      "3和8缸失火",
+    ]) {
+      await page.fill("#alInput", q);
+      await click("Plan");
+      assert.equal(await page.locator("#alYes,iframe").count(), 0);
+      assert.ok(await page.innerText("#alMsg"));
+    }
+    await propose("我只拨快5分钟能让表重新走起来吗？", "dial");
+    await run("five");
+    assert.match(await text(), /调时 \+5 分钟/);
+    assert.match(await text(), /复验码 dial.m5/);
+    await click("Exit");
+    await page.waitForSelector("#aiLab", { state: "hidden" });
+    await page.click("#labStart");
     await page.locator("#alExamplesBtn").click({ timeout: 2000 });
     await page.waitForSelector("#alExample0");
     await shot("cases");

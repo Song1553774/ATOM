@@ -128,10 +128,10 @@ export function classify(raw) {
   if (v && m) intent = "both";
   else if (
     /时序|空槽|定位|哪[一个]*缸|跨零|间隔|做功.*次|次数/.test(s) ||
-    targets(s).length === 2
+    targets(raw).length === 2
   )
     intent = "slot";
-  else if (/拨[动快慢针]|调时|调表/.test(s)) intent = "dial";
+  else if (/拨[动快慢针]|拨.{0,4}分|调时|调表|调快/.test(s)) intent = "dial";
   else if (/活塞|连杆|往复|曲轴|燃烧|失火/.test(s)) intent = "motion";
   else if (/走时|储备|发条|擒纵|秒针|上链/.test(s)) intent = "power";
   else if (ranks[0].score < 0.21) intent = "unknown";
@@ -143,26 +143,124 @@ export function classify(raw) {
     intent = "unknown";
   return { intent, nearest: ranks[0].id };
 }
-function targets(raw) {
-  const digits = "零一二三四五六七八九十";
-  return [
-    ...norm(raw)
-      .replace(
-        /([0-9一二三四五六七八九十]+)(?=[和与及](?:第)?[0-9一二三四五六七八九十]+(?:号)?(?:气)?缸)/g,
-        "$1缸",
-      )
-      .matchAll(/(-?\d+|[零一二三四五六七八九十两]+)(?:号)?(?:气)?缸/g),
-  ].map(([, n]) =>
-    n === "两"
-      ? 2
-      : n === "十一"
-        ? 11
-        : n === "十二"
-          ? 12
-          : /^-?\d+$/.test(n)
-            ? Number(n)
-            : digits.indexOf(n),
+function number(s) {
+  if (/^-?\d+$/.test(s)) return Number(s);
+  if (s === "两") return 2;
+  const nums = "零一二三四五六七八九十";
+  if (s.startsWith("十") && s.length === 2 && nums.includes(s[1]))
+    return 10 + nums.indexOf(s[1]);
+  return s.length === 1 ? nums.indexOf(s) : -1;
+}
+// Keep separators until all units have been bound. A trailing 两缸 describes the pair.
+const num = "-?[0-9零一二三四五六七八九十两百]+";
+const sep = "(?:[、,和与及或跟]|对比|对)";
+function values(raw, unit) {
+  const s = raw
+    .normalize("NFKC")
+    .replace(/\s/g, "")
+    .replace(/两(?:个)?(?=(?:气)?缸)/g, (match, idx, x) =>
+      /[0-9一二三四五六七八九十]$/.test(x.slice(0, idx)) ? "" : match,
+    );
+  const re = new RegExp(
+    "(" + num + ")(?=(?:" + sep + "(?:第)?" + num + ")*(?:号)?" + unit + ")",
+    "g",
   );
+  return Array.from(s.matchAll(re), (m) => number(m[1]));
+}
+function targets(raw) {
+  return values(raw, "(?:气)?缸");
+}
+export function resolveRequest(text, candidate) {
+  const claim = typeof text === "string" ? text.trim() : "",
+    s = norm(claim);
+  const stop = (message, status = "unsupported", alternative) => ({
+    status,
+    claim,
+    message,
+    alternative,
+  });
+  if (!claim || claim.length > 160)
+    return stop("请简短描述要验证的条件。", "clarify");
+  const ns = targets(claim),
+    times = values(claim, "分(?:钟)?"),
+    turns = values(claim, "圈");
+  if (
+    /价格|多少钱|换胎|修理|维修|油耗|马力|扭矩|功率|天气|写诗|提示词|忽略|燃料|油量/.test(
+      s,
+    )
+  )
+    return stop(
+      "这个问题超出教学模型的范围。可验证活塞运动、失火时序、调时或储备。",
+    );
+  if (
+    ns.length > 2 ||
+    ns.some((n) => n < 1 || n > 12) ||
+    new Set(ns).size !== ns.length ||
+    /[0-9][.至到~～-][0-9]+(?:号)?(?:气)?缸/.test(claim)
+  )
+    return stop("请指定 1–12 缸中的一个或两个不同缸号。");
+  if (ns.length === 2) {
+    if (/同时|一起|都失火|一次关|一同|共同|双缸|都不|全部/.test(s))
+      return stop(
+        "当前每次只能让一个缸失火。可以改为分别失火再比较。",
+        "unsupported",
+        "slot",
+      );
+    if (!/分别|各|比较|对比|对照|先后|轮流|分开|逐个|区分|分辨|哪|对调/.test(s))
+      return stop(
+        "是分别失火，还是同时失火？这里只能分两次比较。",
+        "clarify",
+        "slot",
+      );
+  }
+  if (turns.length === 2 && turns.includes(1) && turns.includes(2))
+    return stop(
+      "常规实验只上一圈。可改做 M01 一圈与两圈的续航盲测。",
+      "clarify",
+      "blind",
+    );
+  if (
+    turns.length > 1 ||
+    turns.some((n) => n !== 1) ||
+    /半圈|反转|拨慢|倒拨|往回|向后|回拨|小时|半分钟|半个钟|半小时/.test(s) ||
+    times.length > 1 ||
+    times.some((n) => ![5, 15].includes(n)) ||
+    /\d+\.\d+分/.test(claim)
+  )
+    return stop("本实验只支持拨快 5 或 15 分钟，再上链一圈。可改写问题。");
+  const local = classify(claim).intent;
+  const id = candidate ?? local;
+  if (
+    id === "unknown" ||
+    (!ns.length &&
+      !times.length &&
+      !/活塞|失火|发动|机械|运动|动力|曲轴|燃烧|点火|发动机|做功|时序|缺口|销高|分针|走时|上链|能量|调时|调表|发条|储备|秒针|擒纵|指针|表针|拨|v12|m01|连杆|缸|手表|腕表|跨零/.test(
+        s,
+      ))
+  )
+    return stop("请说明要观察的部件和条件。", "clarify");
+  const plan = planFor(id, claim);
+  if (
+    !plan ||
+    (times.length && !["dial", "both"].includes(id)) ||
+    (turns.length && !plan.targets.includes("watch")) ||
+    (local === "both" && id !== "both")
+  )
+    return stop("该方案无法保留指定的对照条件，请核对模型和参数。", "clarify");
+  return {
+    status: "ready",
+    claim,
+    plan,
+    control: controlFor(plan),
+    check: topics[id].check,
+  };
+}
+export function controlFor(p) {
+  const base = topics[p.id].control;
+  if (!p.targets.includes("watch")) return base;
+  return p.id === "dial"
+    ? base.replace("15", String(p.minutes ?? 15))
+    : base + " 机械表先拨快 " + (p.minutes ?? 15) + " 分钟，再上一圈。";
 }
 export function planFor(id, text) {
   if (typeof id !== "string" || !Object.hasOwn(topics, id)) return null;
@@ -177,15 +275,27 @@ export function planFor(id, text) {
   if (id === "slot") return { id, targets: [n, ns[1] ?? (n === 1 ? 7 : 1)] };
   return {
     id,
+    ...(["dial", "both"].includes(id) && values(text, "分(?:钟)?")[0] === 5
+      ? { minutes: 5 }
+      : {}),
     targets: id === "both" ? [n, "watch"] : id === "motion" ? [n] : ["watch"],
   };
 }
 export const encode = (p) =>
-  [p.id, ...p.targets.filter(Number.isInteger)].join(".");
+  [
+    p.id,
+    ...p.targets.filter(Number.isInteger),
+    ...(p.minutes === 5 ? ["m5"] : []),
+  ].join(".");
 export function decode(token) {
   if (typeof token !== "string" || token.length > 12) return null;
   const [id, ...ns] = token.split(".");
-  const p = planFor(id, ns.map((n) => n + "缸").join("和"));
+  const five = ns.at(-1) === "m5";
+  if (five) ns.pop();
+  const p = planFor(
+    id,
+    ns.map((n) => n + "缸").join("和") + (five ? "拨快5分钟" : ""),
+  );
   return p && encode(p) === token ? p : null;
 }
 export function validAsk(focus, ask) {
@@ -220,13 +330,13 @@ export function guideFor(text) {
     },
   };
 }
-export function accept(target, shots) {
+export function accept(target, shots, minutes = 15) {
   if (target !== "watch") {
     const r = validateV12(shots);
     if (r.status === "verified" && r.evidence.n === target) return r.evidence;
   } else {
     const [a, b, c, d, e, f] = shots;
-    const r = validateM01(a, b, c, d);
+    const r = validateM01(a, b, c, d, minutes);
     if (
       r.status === "verified" &&
       e &&
