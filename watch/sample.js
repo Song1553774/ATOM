@@ -6,7 +6,16 @@
 // batch() never applies it to other parts.
 import * as T from "three";
 import { m } from "./studio.js";
-import { ring, group, plate, shape, mesh, wheel, tau } from "./parts.js";
+import {
+  ring,
+  group,
+  plate,
+  shape,
+  mesh,
+  wheel,
+  tau,
+  piercedRuby,
+} from "./parts.js";
 
 // ① Slot-head screw: keep the original shaft, body, unscrew anchor and initial
 // angle (same rotation formula as parts.screw). The dark raised bar is replaced
@@ -80,7 +89,7 @@ export function jewelBearing(
   const foot = mark ? 0.12 : 0.07;
   ring(g, m.gold, r * 1.24, r * 0.86, (0.09 - foot) / 2, 0.09 + foot, 0.025);
   ring(g, m.ink, lip, bore, 0.055, 0.02);
-  ring(g, m.rubyV, r * 0.86, lip, 0.105, 0.13, 0.035);
+  piercedRuby(g, r * 0.86, lip, 0.105, 0.13);
   ring(g, m.edge, lip, bore, 0.175, 0.028, 0.006);
   if (pivot !== "none" && axle) {
     if (pivot === "arbor") {

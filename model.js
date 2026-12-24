@@ -4,6 +4,9 @@ import { cutMetal } from "./finish.js";
 import { beltLoop, idlerZ } from "./precision.js";
 import {
   turned,
+  intakeScreen,
+  ringGap,
+  splitRing,
   skirt,
   piercedSkirt,
   crown,
@@ -35,7 +38,10 @@ const ground = metal(0xc6c8ca, 0.205, 0.985),
   machinedFace = cutMetal("crown", 0xabb0b5, 0.277, 0.46),
   barrel = cutMetal("skirt", 0xa9aeb3, 0.279, 0.44),
   burnished = cutMetal("grind", 0xc0c4c6, 0.192, 0.44),
-  beam = cutMetal("beam", 0x999ea3, 0.292, 0.28);
+  beam = cutMetal("beam", 0xa7b1bd, 0.276, 0.43),
+  pulleyFace = cutMetal("pulley", 0x738396, 0.275, 0.52),
+  cheek = cutMetal("cheek", 0x8c99a9, 0.294, 0.45),
+  coverRail = cutMetal("rail", 0x959fad, 0.315, 0.47);
 const rodGeometry = connectingRod(L);
 const springSteel = metal(0x85888c, 0.225, 0.96);
 const steel = metal(0xbac1c6),
@@ -258,21 +264,27 @@ function socketScrew(parent, x, y, z, r) {
 }
 function exhaustHeader(parent, points) {
   const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
-  const geometry = new T.TubeGeometry(curve, 96, 0.206, 20);
+  const geometry = new T.TubeGeometry(curve, 112, 0.206, 28);
+  const welds = [0.13, 0.34, 0.69, 0.91];
   const shades = [0x665450, 0x857068, 0x98806b, 0x907560, 0x806d63].map(
     (x) => new T.Color(x),
   );
   const colors = [];
-  for (let row = 0; row <= 96; row++) {
-    const t = row / 96,
+  const temper = new T.Color(0x615e83);
+  for (let row = 0; row <= geometry.parameters.tubularSegments; row++) {
+    const t = row / geometry.parameters.tubularSegments,
       index = Math.min(3, Math.floor(t * 4));
     const shade = shades[index].clone().lerp(shades[index + 1], t * 4 - index);
-    for (let side = 0; side <= 20; side++)
+    // A restrained heat tint follows each welded joint around the pipe.
+    const distance =
+      Math.min(...welds.map((at) => Math.abs(at - t))) * curve.getLength();
+    shade.lerp(temper, 0.68 * Math.exp(-(((distance - 0.064) / 0.056) ** 2)));
+    for (let side = 0; side <= geometry.parameters.radialSegments; side++)
       colors.push(shade.r, shade.g, shade.b);
   }
   geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   mesh(parent, geometry, bronze);
-  for (const fraction of [0.13, 0.34, 0.69, 0.91]) {
+  for (const fraction of welds) {
     const p = curve.getPointAt(fraction),
       weld = mesh(parent, geo("weld", weldBead), weldFinish, p.x, p.y, p.z);
     weld.quaternion.setFromUnitVectors(
@@ -379,7 +391,7 @@ function wheel(p, x, y, z, r, count) {
   mesh(
     w,
     geo("wheelWindows" + [r, count], () => wheelFace(r, count)),
-    nitride,
+    pulleyFace,
     0.127,
     0,
     0,
@@ -400,6 +412,18 @@ function wheel(p, x, y, z, r, count) {
     shaft(w, m, r * size, h, d, 0, 0, 64);
   }
   for (let i = 0; i < count; i++) {
+    // Turned land around each punched window, seated on the front chamfer.
+    const angle = (i * Math.PI * 2) / count;
+    ring(
+      w,
+      ground,
+      0.14 * r + 0.003,
+      0.0045,
+      0.164,
+      0.675 * r * Math.cos(angle),
+      0.675 * r * Math.sin(angle),
+      true,
+    );
     const a = ((i + 0.5) * Math.PI * 2) / count;
     const y = r * 0.385 * Math.cos(a),
       z = r * 0.385 * Math.sin(a);
@@ -540,7 +564,34 @@ export function engine(scene) {
   const xAt = (i) => (2.5 - i) * 1.58;
   for (let i = 0; i <= 6; i++) {
     let x = xAt(i) + 0.79;
-    shaft(crank, steel, 0.24, 0.72, x, 0, 0);
+    mesh(
+      crank,
+      geo("mainJournal", () =>
+        turned(
+          [
+            [0, -0.36],
+            [0.227, -0.36],
+            [0.24, -0.348],
+            [0.24, -0.186],
+            [0.237, -0.181],
+            [0.237, -0.17],
+            [0.24, -0.165],
+            [0.24, 0.165],
+            [0.237, 0.17],
+            [0.237, 0.181],
+            [0.24, 0.186],
+            [0.24, 0.348],
+            [0.227, 0.36],
+            [0, 0.36],
+          ],
+          64,
+        ).rotateZ(-Math.PI / 2),
+      ),
+      burnished,
+      x,
+      0,
+      0,
+    );
 
     const saddle = group(root, x);
     saddle.userData.part = "mainCap";
@@ -564,9 +615,9 @@ export function engine(scene) {
     shaft(arm, steel, 0.195, 1.1, 0, R, 0);
     for (let sign of [-1, 1]) {
       let offset = sign * 0.49;
-      mesh(arm, geo("crankWeb", web), forged, offset, 0, 0);
+      mesh(arm, geo("crankWeb", web), cheek, offset, 0, 0);
       shaft(arm, ground, 0.246, 0.228, offset, R, 0);
-      ring(arm, nitride, 0.115, 0.014, offset + sign * 0.108, -0.488, 0, true);
+      ring(arm, ground, 0.115, 0.009, offset + sign * 0.108, -0.488, 0, true);
       for (const d of [-1, 1])
         shaft(
           arm,
@@ -659,7 +710,26 @@ export function engine(scene) {
   }
   const plate = machined(shell, "timing", cast, 4.97, 0, 0);
   plate.rotation.set(Math.PI / 2, 0, -Math.PI / 2);
+  // Reinforcement webs and a recessed service plug inside the belt path.
+  shaft(shell, cast, 0.327, 0.05, 5.056, 1.53, 0, 56);
+  shaft(shell, nitride, 0.261, 0.018, 5.082, 1.53, 0, 56);
+  ring(shell, ground, 0.266, 0.012, 5.086, 1.53, 0, true);
+  shaft(shell, pulleyFace, 0.219, 0.022, 5.091, 1.53, 0, 56);
+  shaft(shell, black, 0.086, 0.012, 5.099, 1.53, 0, 6);
   for (const side of [-1, 1]) {
+    for (const direction of [-1, 1]) {
+      const web = box(
+        shell,
+        magnesium,
+        0.069,
+        0.095,
+        0.92,
+        5.05,
+        1.53 + direction * 0.286,
+        side * 0.68,
+      );
+      web.rotation.x = -side * direction * 0.405;
+    }
     for (let j = 0; j < 8; j++) {
       const y = 0.28 + j * 0.39,
         z = side * (0.84 + y * 0.49);
@@ -733,6 +803,32 @@ export function engine(scene) {
     for (let i = 0; i < 6; i++) {
       const x = xAt(i);
       ring(block, alloy, 0.65, 0.03, x, 3.185, 0);
+      // Recessed core plugs between the casting ribs. Their seats travel
+      // with the block, including during section and separation.
+      const boss = group(block, x, 1.84, s * 0.827);
+      boss.rotation.x = (s * Math.PI) / 2;
+      mesh(
+        boss,
+        geo("coreSeat", () =>
+          turned(
+            [
+              [0.15, 0],
+              [0.228, 0],
+              [0.224, 0.027],
+              [0.206, 0.054],
+              [0.195, 0.06],
+              [0.164, 0.06],
+              [0.155, 0.049],
+              [0.15, 0],
+            ],
+            40,
+          ),
+        ),
+        cast,
+      );
+      tube(boss, nitride, 0.158, 0.039, 0, 0.023, 0, 40);
+      ring(boss, ground, 0.142, 0.008, 0, 0.043, 0);
+      tube(boss, magnesium, 0.132, 0.008, 0, 0.045, 0, 40);
       mesh(
         block,
         geo(
@@ -785,9 +881,18 @@ export function engine(scene) {
     box(cover, black, 9.82, 0.13, 2.05, 0, 3.73, 0);
     machined(cover, "housing", magnesium, 0, 4.105, 0);
     for (let k of [-1, 1]) {
-      machined(cover, "rail", magnesium, 0, 4.45, k * 0.64);
+      machined(cover, "rail", coverRail, 0, 4.45, k * 0.64);
       for (let j = -1; j <= 1; j++)
-        box(cover, alloy, 9.45, 0.037, 0.048, 0, 4.57, k * 0.65 + j * 0.146);
+        box(
+          cover,
+          j === 0 ? brass : alloy,
+          9.45,
+          0.037,
+          j === 0 ? 0.032 : 0.048,
+          0,
+          4.57,
+          k * 0.65 + j * 0.146,
+        );
     }
     box(cover, black, 9.49, 0.045, 0.56, 0, 4.46, 0);
     shaft(loom, steel, 0.085, 9.3, 0, 4.62, s * 0.6);
@@ -967,18 +1072,10 @@ export function engine(scene) {
       bell.userData.n = n;
       bell.userData.part = "bell";
       machined(bell, "trumpet", alloy);
-      tube(bell, black, 0.274, 0.24, 0, 4.66, 0);
-      for (let j = -3; j <= 3; j++)
-        box(
-          bell,
-          cast,
-          Math.sqrt(0.068 - j * j * 0.0049) * 2,
-          0.012,
-          0.019,
-          0,
-          4.8,
-          j * 0.07,
-        );
+      mesh(bell, geo("screen", intakeScreen), forged, 0, 4.793, 0);
+      ring(bell, ground, 0.271, 0.013, 0, 4.797, 0);
+      ring(bell, ground, 0.32, 0.007, 0, 4.695, 0);
+      ring(bell, nitride, 0.316, 0.006, 0, 4.665, 0);
       ring(bell, brass, 0.315, 0.018, 0, 4.57, 0);
       for (let k of [-1, 1]) {
         threadedBolt(
@@ -1070,31 +1167,47 @@ export function engine(scene) {
         satin,
       );
       mesh(piston, geo("pocketCrown", crown), machinedFace, 0, 0.402, 0);
-      for (const sign of [-1, 1])
-        tube(piston, forged, 0.193, 0.006, 0, 0.384, sign * 0.246, 48);
-      for (const y of [0.136, 0.229, 0.322]) {
+      for (const sign of [-1, 1]) {
         mesh(
           piston,
-          geo("pistonRing", () =>
+          geo("valvePocket", () =>
             turned(
               [
-                [0.567, -0.018],
-                [0.605, -0.018],
-                [0.611, -0.012],
-                [0.611, 0.012],
-                [0.605, 0.018],
-                [0.567, 0.018],
-                [0.567, -0.018],
+                [0, 0],
+                [0.195, 0],
+                [0.195, 0.011],
+                [0.191, 0.017],
+                [0.181, 0.018],
+                [0.172, 0.009],
+                [0.153, 0.005],
+                [0, 0.005],
               ],
-              80,
+              64,
             ),
           ),
-          nitride,
+          forged,
           0,
-          y,
-          0,
+          0.381,
+          sign * 0.246,
         );
-        ring(piston, ground, 0.609, 0.0035, 0, y + 0.012, 0);
+      }
+      for (const [index, y] of [0.136, 0.229, 0.322].entries()) {
+        // Clock the end gaps 120 degrees apart. Each highlight stops at its gap.
+        const band = group(piston, 0, y, 0);
+        band.rotation.y = 0.41 + (index * 2 * Math.PI) / 3;
+        mesh(band, geo("pistonRing", splitRing), nitride);
+        mesh(
+          band,
+          geo(
+            "ringLip",
+            () =>
+              new T.TorusGeometry(0.609, 0.0035, 6, 96, 2 * Math.PI - ringGap),
+          ),
+          ground,
+          0,
+          0.012,
+          0,
+        ).rotation.set(Math.PI / 2, 0, Math.PI / 2 + ringGap / 2);
       }
       for (const end of [-1, 1]) {
         const boss = mesh(

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { reflections } from "../film-studio.js";
 import { machined } from "./metal.js";
+import { brightCut, chapterRing, inlay, ruby } from "./dial-finish.js";
 export function studio(scene, r) {
   r.toneMapping = T.AgXToneMapping;
   r.toneMappingExposure = 1.48;
@@ -260,13 +261,15 @@ export const m = {
   ink: finish(0x101419, 0.47, "", 0.48),
   blue: finish(0x446192, 0.235),
   ruby: finish(0xb81238, 0.14, "", 0.38),
-  rubyV: finish(0xb81238, 0.14, "", 0),
+  rubyV: ruby(),
+  chapter: chapterRing(),
+  brightCut: brightCut(),
   gilt: machined(0xf0ae54, 0.27, "turned", .61),
   giltHub: machined(0xde8d3e, 0.216, "turned", .42),
   giltRim: machined(0xffdc92, 0.174, "turned", .24),
   plateW: finishPlate(0xb9bdc5, 0.34, 0.3),
   plateMain: finishPerlage(0x222837, 0.43, 0.86, -7, -8.5, 6.4, 0.42),
-  mark: finish(0xf1ebdf, 0.27, "", 0.13),
+  mark: inlay(),
   glass: new T.MeshPhysicalMaterial({
     color: 0xf9fcff,
     transmission: 1,

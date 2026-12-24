@@ -145,8 +145,10 @@ function turnedAlloy() {
     float inside=1.-smoothstep(-.32,-.05,facingRadius);
     float lip=smoothstep(5.249,5.265,bellPoint.y);
     float feed=(bellPoint.y+.32*length(bellPoint.xz))*1150.;
-    float hair=(sin(feed)+.46*sin(1.83*feed))*(1.-smoothstep(.65,4.,fwidth(feed)));
-    roughnessFactor=mix(.285,.49,inside)-.168*lip+.026*hair;
+    float hair=(sin(feed)+.46*sin(1.83*feed))*(1.-smoothstep(.65,3.,fwidth(feed)));
+    float coarse=sin(feed*.247+.34*sin(feed*.191))*(1.-smoothstep(.6,3.,fwidth(feed*.247)));
+    hair+=coarse*.54;
+    roughnessFactor=mix(.267,.39,inside)-.155*lip+.026*hair;
   `,
         )
         .replace(
@@ -157,7 +159,7 @@ function turnedAlloy() {
     vec3 ray=reflect(-normalize(vViewPosition),normal);
     float panel=exp(-pow(abs(ray.x-.38*ray.y-.67)*3.9,2.));
     float wide=smoothstep(5.,14.,length(vViewPosition));
-    float cavity=.018+(.2+.55*wide)*height*height*height;
+    float cavity=.013+(.24+.44*wide)*height*height*height;
     float edge=exp(-pow(abs(bellPoint.y-5.265)*245.,2.));
     vec2 radial=normalize(bellPoint.xz);
     float pin=pow(max(dot(radial,normalize(vec2(-.45,-.89))),0.),23.);
@@ -165,14 +167,23 @@ function turnedAlloy() {
     vec3 wall=(outgoingLight/(1.+outgoingLight*1.8)+vec3(.28,.3,.36)*(panel+.57*band))*cavity;
     vec3 skin=outgoingLight*vec3(.53,.49,.46)+vec3(.13,.139,.16)*rim;
     outgoingLight=mix(skin,wall,inside);
-    outgoingLight=mix(outgoingLight,vec3(.52,.52,.54)*(.12+1.65*rim+panel+.5*band),lip*.7);
+    outgoingLight=mix(outgoingLight,vec3(.52,.52,.54)*(.12+1.65*rim+panel+.5*band),lip*.44);
+    vec3 reflected=inverseTransformDirection(ray,viewMatrix);
+    #ifdef USE_ENVMAP
+      reflected=envMapRotation*reflected;
+    #endif
+    float card=dot(reflected,normalize(vec3(.34,.78,-.49)));
+    float width=.067+min(.18,fwidth(card)*.44);
+    vec3 streak=vec3(1.,.70,.45)*exp2(-pow(abs(card-.29)/width,2.))
+       +vec3(.49,.74,1.)*exp2(-pow(abs(card+.41)/(1.6*width),2.));
+    outgoingLight+=streak*(.13+.79*lip)*mix(1.,height,inside);
     outgoingLight+=edge*vec3(.93,.96,1.)*(.49+pin*5.6+band*1.12+wide*.62);
     outgoingLight+=vec3(.55,.69,.91)*band*height*inside*(.17+.38*wide);
     float specLine=exp(-pow(abs(ray.x-.24*ray.y+.31)*15.,2.));
     outgoingLight+=vec3(.85,.8,.72)*specLine*(.093+.61*lip)*(1.-inside)*height;
-    outgoingLight*=1.+.19*hair;
+    outgoingLight*=1.+.13*hair;
     float speckle=fract(sin(dot(floor(bellPoint*490.),vec3(8.23,36.61,13.5)))*2145.6)-.5;
-    outgoingLight*=1.+speckle*.16*(1.-wide);
+    outgoingLight*=1.+speckle*.09*(1.-wide)*(1.-smoothstep(.35,1.,length(fwidth(bellPoint))*490.));
     #include <opaque_fragment>
   `,
         );

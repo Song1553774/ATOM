@@ -2,6 +2,10 @@
 
 ## 下一位接手者先看这里
 
+**M01 表盘与 V12 建模精修 · 待视觉确认**　打开 `dist/ATOM.html#m01` 或 `dist/ATOM.html#v12`，转动查看暖光下的表盘纹路、指针切面、红宝石内孔、进气网和皮带轮开孔。切换剖视查看活塞环与曲轴。保留表冠调时、动力储备、发动机运动与拆装时序。展厅详情、双向转场和片头已同步。红宝石内反光和金属微纹用实时着色器近似，静态 GLB 保留几何和基础材质。V12 GLB 使用项目坐标，未标定物理尺寸。
+
+用 `node watch/crystal-check.js dial-final` 复现 14 个暖光视角，用 `node finish-check.js new --motion` 复现 V12 的 10 个固定视角和 300 帧镜头。对比图为 `dist/M01-Dial-comparison.jpg` 和 `dist/V12-Detail-comparison.jpg`，动态预览为 `dist/V12-Macro.mp4`。本机 Edge 已通过 189 项单测、构建、离线交互、零件点选、展厅和片头回放检查，1080p 片头 510 帧未掉帧。M01 表盘、机芯、外观、表冠、动力和拆装检查通过。未用实体手机实测，未调用在线 AI。
+
 **TASK-014 双模型报告增量 · REVIEW**　接续 V12 网页报告 `3e42993`。在 M01 表冠实验或 V12 失火实验顶栏点「实验报告」。M01 的「探究课堂 → 传动实验」也可单独查看报告。打开时固定读数与三维帧，表冠本次变化独立于一圈挑战，传动实验暂停观察。两者支持本地讲解、按需通过 `/api/watch` 提问、保存 PDF 与下载 CSV。关闭后不保存问答。
 
 **验收**　188 项单测、构建、`npm run check` 通过。浏览器专项 `node watch/report-check.js`、`node report.check.js`、`node layout.check.js`、`node watch/crown-check.js`、`node watch/energy-check.js` 和 `node academy.check.js` 通过。Edge 验证了重新计数、累计调时 61 分钟与单圈预测、停走和起走、60 秒 300 次释放、模拟问答、打印文档及 CSV。两款模型在 320–1440 像素的 14 种视口中检查了顶栏，入口高度 44 像素。未调用真实 AI，未用实体手机和系统打印窗口实测。

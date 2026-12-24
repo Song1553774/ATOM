@@ -507,8 +507,17 @@ function glbExterior(glbPath) {
     crownMeshes: crownIdx >= 0 ? countMeshes(crownIdx) : 0,
     bodyChildren: bodyKids,
     materials: json.materials.length,
-    finishedLinks: json.nodes.filter((n) => n.name?.startsWith("Link ") && linkFinish(n)).length,
-    mirrorCenter: link?.pbrMetallicRoughness.roughnessFactor < outer?.pbrMetallicRoughness.roughnessFactor,
+    dialFinishes: ["chapter", "brightCut", "mark", "rubyV"].every((name) =>
+      json.materials.some((mat) => mat.name === name),
+    ),
+    jewelIor: json.materials.find((o) => o.name === "rubyV")?.extensions
+      ?.KHR_materials_ior?.ior,
+    finishedLinks: json.nodes.filter(
+      (n) => n.name?.startsWith("Link ") && linkFinish(n),
+    ).length,
+    mirrorCenter:
+      link?.pbrMetallicRoughness.roughnessFactor <
+      outer?.pbrMetallicRoughness.roughnessFactor,
   };
 }
 
@@ -775,10 +784,32 @@ try {
     const glb = glbExterior(glbPath);
     glb.bytes = statSync(glbPath).size;
     report.glb = glb;
-    check("GLB: 24 links, 2 sides, 2 clasps", glb.links === 24 && glb.sides === 2 && glb.clasps === 2, JSON.stringify(glb));
-    check("GLB: glass physical transmission + ior", glb.glassTransmission === 1 && glb.glassIor === 1.76, `${glb.glassTransmission}/${glb.glassIor}`);
-    check("GLB: crown hierarchy with knurl meshes", glb.crownMeshes > 40, glb.crownMeshes);
-    check("GLB: material count including the separate centre link", glb.materials === (stage === "before" ? 28 : 29), glb.materials);
+    check(
+      "GLB: 24 links, 2 sides, 2 clasps",
+      glb.links === 24 && glb.sides === 2 && glb.clasps === 2,
+      JSON.stringify(glb),
+    );
+    check(
+      "GLB: glass physical transmission + ior",
+      glb.glassTransmission === 1 && glb.glassIor === 1.76,
+      `${glb.glassTransmission}/${glb.glassIor}`,
+    );
+    check(
+      "GLB: crown hierarchy with knurl meshes",
+      glb.crownMeshes > 40,
+      glb.crownMeshes,
+    );
+    check(
+      "GLB: material count including chapter ring and polished hands",
+      glb.materials === (stage === "before" ? 28 : 31),
+      glb.materials,
+    );
+    if (stage === "after")
+      check(
+        "GLB: separate dial finishes and corundum IOR",
+        glb.dialFinishes && glb.jewelIor === 1.76,
+        JSON.stringify(glb),
+      );
     if (stage === "after")
       check("GLB: all links have a smoother centre between two satin shoulders", glb.finishedLinks === 24 && glb.mirrorCenter, JSON.stringify(glb));
   } else {

@@ -1,4 +1,7 @@
-import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  mergeGeometries,
+  toCreasedNormals,
+} from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
 
 // Axes: X along the crank, Y along the cylinder. Dimensions share the engine's model units.
@@ -7,6 +10,66 @@ export function turned(profile, segments = 64) {
     profile.map(([r, h]) => new T.Vector2(r, h)),
     segments,
   );
+}
+
+// Two crossed wire layers, seated in the retaining lip at the throat.
+// Merge the curved wires once, then instance that mesh in all twelve stacks.
+export function intakeScreen() {
+  const wires = [];
+  for (const side of [-1, 1]) {
+    for (let i = -8; i <= 8; i++) {
+      const v = i * 0.031,
+        half = Math.sqrt(0.269 ** 2 - v * v);
+      const points = [-1, 0, 1].map((k) => {
+        const u = k * half;
+        const height = side * 0.0046 + 0.28 * (half * half - u * u);
+        return new T.Vector3(u, height, v);
+      });
+      const wire = new T.TubeGeometry(
+        new T.CatmullRomCurve3(points),
+        6,
+        0.0045,
+        6,
+      );
+      wires.push(wire.rotateY((side * Math.PI) / 4));
+    }
+  }
+  const screen = mergeGeometries(wires);
+  screen.name = "intake-screen";
+  return screen;
+}
+
+// A narrow, open end gap separates the working ends of each piston ring.
+export const ringGap = 0.034;
+export function splitRing() {
+  const profile = [
+    [0.567, -0.018],
+    [0.605, -0.018],
+    [0.61, -0.014],
+    [0.611, -0.01],
+    [0.611, 0.009],
+    [0.61, 0.013],
+    [0.605, 0.018],
+    [0.567, 0.018],
+    [0.567, -0.018],
+  ].map(([x, y]) => new T.Vector2(x, y));
+  const gap = ringGap;
+  const band = new T.LatheGeometry(profile, 96, gap / 2, Math.PI * 2 - gap);
+  const face = new T.ShapeGeometry(new T.Shape(profile));
+  // ShapeGeometry lives in XY. Face both caps into the gap.
+  const ends = [-1, 1].map((sign) => {
+    const cap = face.clone();
+    if (sign < 0) {
+      const data = cap.index.array;
+      for (let i = 0; i < data.length; i += 3)
+        [data[i], data[i + 1]] = [data[i + 1], data[i]];
+      cap.computeVertexNormals();
+    }
+    return cap.rotateY(-Math.PI / 2 + (sign * gap) / 2);
+  });
+  const ring = mergeGeometries([band, ...ends]);
+  ring.name = "split-ring";
+  return ring;
 }
 
 function outline(shape, depth, bevel) {

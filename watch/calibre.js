@@ -42,12 +42,18 @@ function hand(p, length, width, z) {
     [-w * 0.54, L * 0.71],
   ];
   plate(g, m.ink, shape(outline(width, length, -1.69)), 0, 0.05, 0.012);
-  ridgePrism(g, m.edge, outline(width * 0.88, length - 0.3, -1.69), 0.035, [
-    [-1.69, 0.075],
-    [0, 0.135],
-    [(length - 0.3) * 0.71, 0.135],
-    [length - 0.3, 0.018],
-  ]);
+  ridgePrism(
+    g,
+    m.brightCut,
+    outline(width * 0.91, length - 0.3, -1.69),
+    0.035,
+    [
+      [-1.69, 0.075],
+      [0, 0.135],
+      [(length - 0.3) * 0.71, 0.135],
+      [length - 0.3, 0.018],
+    ],
+  );
   ridgePrism(g, m.mark, outline(width * 0.38, length - 0.6, 2), 0.145, [
     [2, 0.02],
     [0, 0.05],
@@ -369,7 +375,7 @@ export function calibre(root) {
     screws.push([s, s.rotation.z]);
   }
   // Chapter ring, raised facets, twin marker at noon, open subsidiary dial.
-  ring(dial, m.dark, 18.63, 15.95, 2.54, 1.02, 0.089);
+  ring(dial, m.chapter, 18.63, 15.95, 2.54, 1.02, 0.089);
   ring(dial, m.edge, 16.02, 15.87, 2.94, 0.31);
   ring(dial, m.pale, 18.36, 18.27, 3.09, 0.095);
   radial(dial, 60, 17.83, 3.13, (g, i) =>
@@ -377,8 +383,8 @@ export function calibre(root) {
   );
   radial(dial, 12, 16.37, 3.22, (g, i) => {
     for (const x of i === 0 ? [-0.54, 0.54] : [0]) {
-      facet(g, m.edge, x, 0, 0, 0.66, 2.16, 0.34, 0.075);
-      box(g, m.mark, x, 0, 0.175, 0.43, 1.89, 0.07, 0.019);
+      facet(g, m.brightCut, x, 0, 0, 0.66, 2.16, 0.34, 0.075);
+      box(g, m.mark, x, 0, 0.175, 0.39, 1.84, 0.07, 0.028);
     }
   });
   plate(
@@ -397,7 +403,7 @@ export function calibre(root) {
   text(dial, "A T O M", 0, 12.98, 2.87, 9.26, 1.87);
   text(dial, "M E C H A N I C A L", 0, 11.61, 2.87, 6.52, 0.69, "#d9bf89");
   const sub = group(dial, 0, -10, 2.3);
-  ring(sub, m.dark, 5.35, 3.93, 0, 0.58, 0.051);
+  ring(sub, m.chapter, 5.35, 3.93, 0, 0.58, 0.051);
   ring(sub, m.edge, 5.37, 5.25, 0.32, 0.12);
   ring(sub, m.edge, 3.98, 3.89, 0.31, 0.1);
   radial(sub, 60, 4.85, 0.35, (g, i) =>
@@ -415,7 +421,7 @@ export function calibre(root) {
   );
   const small = group(hands, 0, -10, 3.14);
   small.userData.moving = true;
-  box(small, m.pale, 0, 1.54, 0, 0.16, 6.16, 0.134);
+  box(small, m.brightCut, 0, 1.54, 0, 0.16, 6.16, 0.134);
   ring(small, m.gold, 0.51, 0, 0, 0.38);
   ring(small, m.blue, 0.27, 0, 0.21, 0.08);
   const hour = hand(hands, 10.72, 1.78, 3.61),
@@ -425,7 +431,7 @@ export function calibre(root) {
   ring(small, m.turn, 0.32, 0, -0.9375, 1.855);
   ring(hands, m.edge, 1.08, 0, 4.37, 0.36, 0.094);
   ring(hands, m.gold, 0.73, 0, 4.58, 0.12);
-  ring(hands, m.ink, 0.42, 0, 4.68, 0.12);
+  ring(hands, m.blue, 0.42, 0, 4.68, 0.12);
   return {
     pickTargets: { hour, minute, small, sub, spring, motionWorks, clutch:slider, yoke },
     base,

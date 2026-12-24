@@ -26,6 +26,32 @@ function swarf() {
 }
 const grain = swarf();
 const passes = {
+  pulley: {
+    direction: "vec3(0.,position.yz)",
+    mapping: `
+      float feed=length(p.yz);
+      vec2 grainUV=vec2(feed,p.y+.5*p.z);
+      float recess=1.-smoothstep(.34,.41,feed);
+      roughnessFactor+=.046*recess;
+    `,
+  },
+  cheek: {
+    direction: "vec3(0.,position.y+.488,position.z)",
+    mapping: `
+      float feed=length(p.yz+vec2(.488,0.));
+      vec2 grainUV=vec2(feed,p.z);
+      float ground=smoothstep(.82,.99,abs(vStockNormal.x));
+      diffuseColor.rgb*=.48+.52*ground;
+      roughnessFactor+=.11*(1.-ground);
+    `,
+  },
+  rail: {
+    direction: "vec3(0.,.24,1.)",
+    mapping: `
+      float feed=p.z+.24*p.y;
+      vec2 grainUV=vec2(feed,p.x);
+    `,
+  },
   crown: {
     direction: "vec3(position.x,0.,position.z)",
     mapping: `
@@ -108,9 +134,10 @@ export function cutMetal(type, color, roughness, anisotropy) {
         return sin(6.2831853*x)*visibility;
      }
    ` +
-      shader.fragmentShader.replace(
-        "#include <normal_fragment_maps>",
-        `
+      shader.fragmentShader
+        .replace(
+          "#include <normal_fragment_maps>",
+          `
       #include <normal_fragment_maps>
       vec3 p=vStock;
       ${mapping}
@@ -127,8 +154,29 @@ export function cutMetal(type, color, roughness, anisotropy) {
       normal=normalize(normal+axis*(marks*.023+speckle.g*.013)+cross(normal,axis)*speckle.b*.009);
       vec3 along=normalize(cross(normal,axis));
       tbn=mat3(cross(along,normal),along,normal);
+      // The transition between machined planes catches a short glint.
+      vec3 nStock=abs(normalize(vStockNormal));
+      float crownNormal=${type === "pulley" || type === "cheek" || type === "grind" || type === "beam" ? "nStock.x" : "nStock.y"};
+      float bevel=smoothstep(.08,.42,crownNormal)*(1.-smoothstep(.84,.993,crownNormal));
+      roughnessFactor=mix(roughnessFactor,.126,bevel);
    `,
-      );
+        )
+        .replace(
+          "#include <opaque_fragment>",
+          `
+      vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+      #ifdef USE_ENVMAP
+        refl=envMapRotation*refl;
+      #endif
+      float strip=dot(refl,normalize(vec3(.28,.82,-.48)));
+      float spread=.065+min(.12,fwidth(strip)*.5);
+      float amber=exp2(-pow(abs(strip-.38)/spread,2.));
+      float blue=exp2(-pow(abs(strip+.55)/(spread*1.6),2.));
+      vec3 cards=vec3(1.,.75,.52)*amber+vec3(.48,.72,1.)*blue;
+      outgoingLight+=diffuseColor.rgb*(cards*(.048+.88*bevel)+vec3(.038,.045,.058)*bevel);
+      #include <opaque_fragment>
+   `,
+        );
   };
   return mat;
 }

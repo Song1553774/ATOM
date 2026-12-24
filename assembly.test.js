@@ -11,6 +11,50 @@ import { Scene } from "three";
 import { engine } from "./model.js";
 import { jointPose, pitch, shank, layout, lastStep } from "./assembly.js";
 
+test("intake screens and split ring packs follow their respective banks", () => {
+  const scene = new Scene(),
+    move = engine(scene);
+  move(0, 0, 1);
+  const batch = (name) => scene.children.find((o) => o.geometry.name === name);
+  const screens = batch("intake-screen"),
+    rings = batch("split-ring");
+  assert.equal(screens.count, 12);
+  assert.equal(rings.count, 0);
+  move(65, 0, 1, true);
+  assert.equal(screens.count, 0);
+  assert.equal(rings.count, 36);
+  const packs = new Map();
+  for (const { parent: band } of rings.userData.source) {
+    const piston = band.parent;
+    assert.equal(piston.userData.part, "piston");
+    if (!packs.has(piston)) packs.set(piston, []);
+    packs.get(piston).push(band.rotation.y);
+  }
+  assert.equal(packs.size, 12);
+  for (const angles of packs.values()) {
+    assert.equal(angles.length, 3);
+    for (let i = 0; i < 3; i++)
+      assert.ok(
+        Math.abs(Math.cos(angles[i] - angles[(i + 1) % 3]) + 0.5) < 1e-7,
+      );
+  }
+  const vertices = rings.geometry.getAttribute("position");
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i),
+      z = vertices.getZ(i);
+    assert.ok(
+      Math.hypot(x, z) <= 0.61101 && Math.abs(vertices.getY(i)) <= 0.01801,
+    );
+    assert.ok(Math.abs(Math.atan2(x, z)) > 0.0169, "ring gap remains open");
+  }
+  move(65, 0, 1);
+  assert.equal(screens.count, 12);
+  assert.equal(rings.count, 0);
+  move(65, 1, 1);
+  assert.equal(screens.count, 12);
+  assert.equal(rings.count, 36);
+});
+
 test("reversing each assembly step restores every visible instance", () => {
   const scene = new Scene(),
     move = engine(scene);

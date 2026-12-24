@@ -110,11 +110,41 @@ export function screw(p, x, y, z, r = 0.59) {
   g.rotation.z = x * 0.35 + y * 0.25;
   return g;
 }
+// Raised polished rim and a shallow oil sink around the through bore.
+export function piercedRuby(p, outer, bore, z, height) {
+  const t = height / 2,
+    w = outer - bore;
+  const stone = lathe(
+    p,
+    m.rubyV,
+    [
+      [bore, -0.57 * t],
+      [bore + 0.14 * w, -t],
+      [outer - 0.14 * w, -t],
+      [outer, -0.5 * t],
+      [outer, 0.52 * t],
+      [outer - 0.16 * w, 0.94 * t],
+      [bore + 0.31 * w, t],
+      [bore, 0.51 * t],
+      [bore, -0.57 * t],
+    ],
+    z,
+    92,
+  );
+  if (stone.geometry.userData.radialUV) return stone;
+  stone.geometry.userData.radialUV = true;
+  const { position, uv } = stone.geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const r = Math.hypot(position.getX(i), position.getY(i));
+    uv.setY(i, T.MathUtils.clamp((r - bore) / w, 0, 1));
+  }
+  return stone;
+}
 export function bearing(p, x, y, z, r = 0.68) {
   const g = group(p, x, y, z);
   ring(g, m.ink, r * 1.24, 0, 0.015, 0.086);
   ring(g, m.gold, r * 1.1, r * 0.72, 0.09, 0.16);
-  ring(g, m.ruby, r * 0.77, 0.16, 0.14, 0.2, 0.08);
+  piercedRuby(g, r * 0.77, 0.16, 0.14, 0.2);
   ring(g, m.edge, 0.17, 0, 0.19, 0.14);
   return g;
 }

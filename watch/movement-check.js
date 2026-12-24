@@ -901,10 +901,14 @@ try {
       );
     });
     // The crown train and mainspring postdate the original TASK-017 fixture.
-    // Counts from ae08515 before the metal pass, sampled before instancing.
+    // Each pierced jewel keeps its original eight profile intervals, with
+    // 92 angular segments instead of 24. Five rear settings and two pivots.
+    const jewelDelta = 8 * 2 * (92 - 24);
     const accepted = {
       ...beforeReport.info.subtrees,
-      base: { meshes: 195, tris: 133488 },
+      base: { meshes: 195, tris: 133488 + 5 * jewelDelta },
+      bal: { meshes: 22, tris: 19204 + jewelDelta },
+      fork: { meshes: 7, tris: 2240 + jewelDelta },
       dial: { meshes: 176, tris: 77424 },
       hands: { meshes: 14, tris: 3664 },
     };
