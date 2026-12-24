@@ -1,5 +1,30 @@
 import test from "node:test";
 
+test("preserve explicit precision and reject unit swaps, ambiguous or unavailable physical conditions", async () => {
+  for (const [model, t] of [
+    ["V", "V12 气缸诊断，最多2次测量，传感器误差±0.2 bar"],
+    ["M", "M01 走时诊断，传感器误差±0.2秒"],
+  ]) {
+    const r = await planPhysics(t);
+    assert.equal(r.q.model, model);
+    assert.equal(r.spec.epsilon, 0.2);
+  }
+  for (const t of [
+    "V12 进气压力 90 kPa",
+    "M01 的供能为100秒，持续供能",
+    "V12 区分温度变化，误差±2秒",
+    "第1缸和第2缸比较缸压",
+    "V12 进气-1bar",
+    "M01 日差+2秒，观察8小时后再等3小时",
+    "V12 缸压测量，最多0次测量",
+    "M01 日差35毫秒，经过1天",
+    "V12 进气压力2大气压",
+    "M01 日差0.2秒，走多久能准",
+    "按车辆油耗估算缸压",
+  ])
+    assert.equal((await planPhysics(t)).source, "guard", t);
+});
+
 test("AI can invent measurements beyond the original grid but cannot lower separability", async () => {
   const { invent } = await import("./physics-agent.js");
   const spec = recipe("V");

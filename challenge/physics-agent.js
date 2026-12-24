@@ -28,6 +28,13 @@ function extract(text) {
   const v = /V12|发动机|曲轴|压缩比|缸压|气缸|失火|热效率|放热/i.test(t),
     m = /M01|机械表|手表|校表|走时|表针|日差|摆轮/i.test(t);
   if (v === m) return null;
+  if (
+    /真实|温度变化|摄氏|℃|°C|mPa|kPa|psi|大气压|毫秒|能准|再等|安全|持续供能.*储备|储备.{0,12}持续供能|进气.{0,6}-\d/i.test(
+      t,
+    ) ||
+    [...t.matchAll(/\d+号?(?:气)?缸/g)].length > 1
+  )
+    return null;
   const model = v ? "V" : "M",
     set = {};
   function get(k, re, f = Number) {
@@ -35,6 +42,14 @@ function extract(text) {
     if (a) set[k] = f(a[1]);
   }
   get("budget", /(\d+)次(?:测量|读数|观察|采样|机会|看|以内|探测)/);
+  const error = t.match(
+    /(?:传感器误差|测量误差|误差限)(?:为)?±?([\d.]+)(bar|秒)/i,
+  );
+  if (error) {
+    if ((error[2].toLowerCase() === "bar") !== v) return null;
+    set.epsilon = +error[1];
+  } else if (/±|传感器误差|测量误差/.test(t)) return null;
+  if (set.budget === 0) return null;
   if (v) {
     get("cylinder", /(\d+)号?(?:气)?缸/);
     get("ratio", /压缩比(?:为|取|设为|=)?([\d.]+)/);
@@ -59,7 +74,10 @@ function extract(text) {
     const slow = t.match(/每天(快|慢)([\d.]+)/);
     if (slow) set.rate = (slow[1] === "慢" ? -1 : 1) * Number(slow[2]);
     get("power", /(?:储备|供能)(?:为|=)?([\d.]+)秒/);
-    if (/持续供能|连续供能/.test(t)) set.power = -1;
+    if (/持续供能|连续供能/.test(t)) {
+      if ("power" in set) return null;
+      set.power = -1;
+    }
     get("minutes", /拨(?:快|针)([+-]?[\d.]+)分钟/);
     const d =
       t.match(
@@ -90,6 +108,7 @@ function extract(text) {
       "cap" in set)
   )
     return null;
+  if ("epsilon" in set && action !== "diagnose") return null;
   if (action === "optimize" && (!set.cap || set.mode === "miss")) return null;
   if (
     action !== "diagnose" &&
@@ -105,9 +124,9 @@ function extract(text) {
   }
 }
 export function materialize({ model, action, set }) {
-  const { budget = 2, ...rest } = set,
+  const { budget = 2, epsilon = 0, ...rest } = set,
     q = valid({ ...defaults(model), ...rest }, model);
-  const spec = validateRecipe({ ...recipe(model, q), budget });
+  const spec = validateRecipe({ ...recipe(model, q), budget, epsilon });
   return { q, spec, action };
 }
 export const requestNext = (spec, history) => ({
@@ -152,7 +171,7 @@ export function physicsPrompt(phase) {
   if (phase === "invent")
     return '为盲测自主设计三处不同的备选传感器测点。只给JSON {"points":[整数,整数,整数]}。总测量次数另有budget限制。无需推测答案。V模型为奥托循环上止点前后相对角，范围-180到179整度。需要一个压缩点和两个膨胀点，至少有一个在放热后的高压区域以分辨各工况。M模型为可回看独立校表记录的整小时，从0至168，包含不同中长期时刻，避免所有候选产生重合。';
   return phase === "draft"
-    ? '你是机械模型实验设计师。仅返回JSON {"model":"V或M","action":"动作名","set":{}}。依据用户原话，只给明确指定参数，空集用{}。禁止输出结果、解释、附加字段。V为V12，scan气体曲线或热效率，optimize在峰压上限下优选压缩比；参数cylinder缸号,ratio压缩比,phase相对做功上止点整度前负后正,pressure进气bar,temp进气K,rise温升K,cap上限bar,mode正常normal、失火miss、低充量charge、放热不足weak。M为M01，time走时偏差，calibrate仅用于明确要求调校或校准时，普通观察即便给了日差也必须用time；参数offset初始偏差秒,rate日差秒每天慢为负,seconds观测时长换算成秒,power储备秒连续供能填-1,minutes拨针分钟。两机盲测诊断或区分故障用diagnose及budget测量次数。没有给的参数不要编造。'
+    ? '你是机械模型实验设计师。仅返回JSON {"model":"V或M","action":"动作名","set":{}}。依据用户原话，只给明确指定参数，空集用{}。禁止输出结果、解释、附加字段。V为V12，scan气体曲线或热效率，optimize在峰压上限下优选压缩比；参数cylinder缸号,ratio压缩比,phase相对做功上止点整度前负后正,pressure进气bar,temp进气K,rise温升K,cap上限bar,mode正常normal、失火miss、低充量charge、放热不足weak。M为M01，time走时偏差，calibrate仅用于明确要求调校或校准时，普通观察即便给了日差也必须用time；参数offset初始偏差秒,rate日差秒每天慢为负,seconds观测时长换算成秒,power储备秒连续供能填-1,minutes拨针分钟。两机盲测诊断或区分故障用diagnose及budget测量次数、epsilon传感器误差绝对值。没有给的参数不要编造。'
     : '你是实验诊断员。根据剩余候选和各测点预期读数，选取能最大程度区分假设的测点并指明两个读数可区分的候选ID。考虑误差时区间不能接触。尽可能一次完全区分；并列时V优先最小间隔最大的点，M优先最早可区分时刻。仅给JSON {"point":数字,"pair":["ID","ID"]}。不输出秘密、结论、代码。';
 }
 export function validPhysics(b, r) {

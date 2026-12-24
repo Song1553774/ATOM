@@ -88,7 +88,9 @@ import { describeTransfer } from "./inquiry-transfer.js";
 import { startResearch } from "./inquiry-view.js";
 import { derivePractice, describeResearch } from "./inquiry-review.js";
 import {startPhysics} from "./physics-view.js";
-function physics(text=""){clear();startPhysics({main,signal:step(),escape,online:online&&useCloud,back:intro},text)}
+import {describePhysics,practiceSpecPhysics} from "./physics-review.js";
+let physicsLog=[];
+function physics(text="",practice=null){clear();startPhysics({main,signal:step(),escape,online:online&&useCloud,back:intro,records:physicsLog,practice},text)}
 let researchLog = [];
 function research(initial) {
   startResearch(
@@ -835,6 +837,7 @@ main.addEventListener("click", (e) => {
     $("Input").focus();
     return;
   }
+  if(b.id.startsWith("px"))return;
   const id = b.id.slice(2);
   if (id === "CoachHistory" || id === "HistoryV" || id === "HistoryM")
     return showCoaching(id === "HistoryM" ? "M" : "V");
@@ -998,7 +1001,7 @@ main.addEventListener("change", async (e) => {
   const {
     stats,
     designs: practiceGroups,
-    research: studies,
+    physics:physical, research: studies,
     transfer,
     groups,
     bad,
@@ -1013,6 +1016,7 @@ main.addEventListener("change", async (e) => {
       "</p>" +
       (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
       '<p class="alNote">按轮次统计。旧版没有轮次编号，等值记录先计首份，余项待确认。同一编号有不同记录时全部隔离。只核验内部一致性，不能证明来源、人数或学习效果。</p>' +
+(physical.length?"<h3>物理诊断 · 跨机预测</h3>":"")+physical.map((r,i)=>'<article><p>'+escape(describePhysics(r))+'</p><p>'+escape(r.physics.history.map(z=>z.point+(r.physics.spec.model==="V"?"°":" h")+" → "+z.value).join("　"))+'　± '+r.physics.spec.epsilon+(r.physics.spec.model==="V"?" bar":" 秒")+'</p><button id="pxTeach'+i+'">换机复练</button></article>').join("")+
       (studies.length
         ? "<h3>开放实验　·　学生预测和研究观摩分开核对</h3><p>" +
           describeTransfer(transfer) +
@@ -1104,6 +1108,7 @@ main.addEventListener("change", async (e) => {
       btn("New", "返回实验室") +
       "</section>",
   );
+  physical.forEach((r,i)=>document.getElementById("pxTeach"+i).onclick=()=>physics("",practiceSpecPhysics(r)));
   studies.forEach(({ inquiry: r }, i) => {
     $("Study" + i).onclick = () => research({ plan: r.plan, source: "edited" });
     $("StudyNew" + i).onclick = () =>
@@ -1178,7 +1183,7 @@ function route() {
       log = [];
       diagnoses = [];
       designs = [];
-      researchLog = [];
+      researchLog = [];physicsLog=[];
       ask = "";
       user = "";
       task = null;

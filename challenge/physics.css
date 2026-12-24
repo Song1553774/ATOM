@@ -1,3 +1,22 @@
+#pxBridge:not(:empty) {
+  margin-top: 14px;
+  background: #0a1822;
+  padding: 18px;
+  border-radius: 10px;
+  color: #b8c9d3;
+}
+#pxBridge b,
+#pxBridge strong {
+  display: block;
+  color: var(--fg);
+  margin: 8px 0;
+}
+#pxBridge strong {
+  color: var(--sea);
+}
+#pxRoot #pxBridge button {
+  margin: 12px 8px 0 0;
+}
 #aiLab #alPhysics {
   margin-bottom: 5px;
   padding: 16px 18px;

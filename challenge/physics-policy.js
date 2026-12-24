@@ -21,6 +21,7 @@ export function recipe(model, q = defaults(model)) {
   return {
     model,
     budget: 2,
+    epsilon: 0,
     points:
       model === "V"
         ? [-150, -90, -30, -10, 10, 30, 60, 90, 120, 150]
@@ -35,8 +36,13 @@ export function validateRecipe(q) {
     !["V", "M"].includes(q.model) ||
     !keys(
       q,
-      "model budget points" + (v ? " cylinder pressure temp rise ratio" : ""),
+      "model budget points epsilon" +
+        (v ? " cylinder pressure temp rise ratio" : ""),
     ) ||
+    !Number.isFinite(q.epsilon) ||
+    q.epsilon < 0 ||
+    q.epsilon > 20 ||
+    Math.abs(q.epsilon * 100 - Math.round(q.epsilon * 100)) > 1e-7 ||
     !Number.isInteger(q.budget) ||
     q.budget < 1 ||
     q.budget > 4 ||
@@ -69,11 +75,20 @@ export const observe = (q, id, point) => ({
   value: probe(q, id, point),
 });
 function fits(q, expected, reading) {
-  return Math.abs(reading - expected) <= 1e-9;
+  return Math.abs(reading - expected) <= q.epsilon + 1e-9;
 }
 function branches(q, ids, vals) {
-  return [...new Set(ids.map((id) => vals[id]))].map((y) =>
+  // Equal-radius closed intervals. Each maximal intersection contains a left endpoint.
+  const sets = [...new Set(ids.map((id) => vals[id] - q.epsilon))].map((y) =>
     ids.filter((id) => fits(q, vals[id], y)),
+  );
+  return sets.filter(
+    (s, i) =>
+      !sets.some(
+        (t, j) =>
+          (t.length > s.length || (t.length === s.length && j < i)) &&
+          s.every((x) => t.includes(x)),
+      ),
   );
 }
 export function decision(q, history, preferred) {
@@ -167,6 +182,19 @@ export function decision(q, history, preferred) {
           ? "measure"
           : "ambiguous",
   };
+}
+export function earliest(a, b, e) {
+  if (
+    ![a, b, e].every(Number.isFinite) ||
+    Math.max(Math.abs(a), Math.abs(b)) > 60 ||
+    e < 0 ||
+    e > 20 ||
+    [a, b, e].some((x) => Math.abs(x * 100 - Math.round(x * 100)) > 1e-8)
+  )
+    throw Error("日差或误差范围无效");
+  const gap = Math.abs(Math.round(a * 100) - Math.round(b * 100));
+  if (!gap) return null;
+  return Math.floor((2 * Math.round(e * 100) * 86400) / gap) + 1;
 }
 export function diagnose(q, hidden) {
   const history = [];

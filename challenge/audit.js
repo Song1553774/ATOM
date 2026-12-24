@@ -1,4 +1,5 @@
 import { accept, encode, decode, topics } from "./director.js";
+import { inspectPhysics } from "./physics-review.js";
 import { inspectInquiry } from "./inquiry-review.js";
 import { grade } from "./diagnosis.js";
 import { validateRound } from "./practice-design.js";
@@ -97,6 +98,7 @@ export function inspect(data) {
       "ATOM.evidence.2",
       "ATOM.evidence.3",
       "ATOM.evidence.4",
+      "ATOM.physics.1",
     ].includes(data.schema) &&
       Array.isArray(data.rounds) &&
       data.rounds.length > 0 &&
@@ -112,6 +114,8 @@ export function inspect(data) {
             r.roundId,
           ),
       );
+      if (data.schema === "ATOM.physics.1")
+        return { roundId: r.roundId, physics: r, result: inspectPhysics(r) };
       if (data.schema === "ATOM.evidence.4" && Object.hasOwn(r, "plan"))
         return { roundId: r.roundId, inquiry: r, result: inspectInquiry(r) };
       if (

@@ -15,7 +15,15 @@ import {
   nextPhysics,
   actionLabel,
 } from "./physics-agent.js";
-import { choices, recipe, decision, observe } from "./physics-policy.js";
+import { makeRecord, transferCheck } from "./physics-review.js";
+import {
+  choices,
+  recipe,
+  decision,
+  observe,
+  earliest,
+  probe,
+} from "./physics-policy.js";
 import { linkScene } from "./physics-scene.js";
 import { num, sign, plot } from "./physics-plot.js";
 const $ = (k) => document.getElementById("px" + k);
@@ -230,6 +238,19 @@ export function startPhysics(ui, text = "") {
     job = new AbortController();
     return AbortSignal.any([signal, job.signal]);
   };
+  function download() {
+    const url = URL.createObjectURL(
+        new Blob(
+          [JSON.stringify({ schema: "ATOM.physics.1", rounds: ui.records })],
+          { type: "application/json" },
+        ),
+      ),
+      a = document.createElement("a");
+    a.href = url;
+    a.download = "ATOM-physics.atom.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4500);
+  }
   function stop() {
     job?.abort();
     dispose();
@@ -413,12 +434,13 @@ export function startPhysics(ui, text = "") {
       hidden: ids[crypto.getRandomValues(new Uint32Array(1))[0] % ids.length],
       history: [],
       notes: [],
+      sources: [],
     };
     const s = session;
     $("Body").innerHTML =
       '<div class="pxBench"><div class="pxPanel"><span class="pxOver">' +
       (v ? "V12　 /　气缸压力" : "M01　 /　走时偏差") +
-      '</span><h3>哪种解释符合读数？</h3><div id="pxOptions"></div><div id="pxSteps"></div><div id="pxOutcome" role="status"></div></div><aside class="pxAside"><div class="pxBar"><b>测量权限</b>' +
+      '</span><h3>哪种解释符合读数？</h3><div id="pxOptions"></div><div id="pxSteps"></div><div id="pxOutcome" role="status"></div><div id="pxBridge"></div></div><aside class="pxAside"><div class="pxBar"><b>测量权限</b>' +
       button("Explore", "返回推演") +
       "</div>" +
       label(
@@ -437,6 +459,13 @@ export function startPhysics(ui, text = "") {
           qs.points[0],
         ),
       ) +
+      label(
+        "传感器误差 ± " + measure,
+        '<input type="number" id="pxError" min="0" max="20" step="0.01" value="' +
+          qs.epsilon +
+          '">',
+      ) +
+      '<p id="pxPrecision"></p>' +
       button("Measure", "读取这个测点", "pxWide") +
       button(
         "Auto",
@@ -457,8 +486,93 @@ export function startPhysics(ui, text = "") {
           " K。"
         : "从同一份连续供能的校表记录选时刻，仅读取对时偏差。") +
       " 证据不足时保留候选。</p></aside></div>";
+    function bridge() {
+      const box = $("Bridge");
+      if (!s.record) {
+        s.record = makeRecord(spec, s.history, s.sources);
+        if (ui.records.length < 100) ui.records.push(s.record);
+        else {
+          box.textContent = "本组已达 100 轮，请先导出并重新进入。";
+          return;
+        }
+      }
+      const r = s.record,
+        t = transferCheck(spec),
+        target = t.target,
+        w = target.model === "M",
+        x = target.points[0],
+        u = w ? " 秒" : " bar";
+      const names = Object.entries(choices[target.model]);
+      box.innerHTML =
+        '<div class="pxOver">跨机迁移　/　' +
+        (w ? "M01" : "V12") +
+        "</div><b>只测 " +
+        x +
+        (w ? " 小时的走时偏差" : "° 的缸压") +
+        "，能保证区分四种工况吗？</b><div>误差 ±" +
+        target.epsilon +
+        u +
+        " · " +
+        (w ? "连续供能" : "压缩比 10 · 1 bar · 300 K · 温升 1200 K") +
+        "</div><div>" +
+        names.map(([, name]) => name).join("　/　") +
+        "</div>";
+      if (r.guess === null) {
+        box.innerHTML += button("Yes", "能保证") + button("No", "证据不足");
+        $("Yes").onclick = () => {
+          r.guess = true;
+          bridge();
+        };
+        $("No").onclick = () => {
+          r.guess = false;
+          bridge();
+        };
+      } else {
+        box.innerHTML +=
+          "<strong>" +
+          (r.guess === t.solvable ? "预测吻合" : "这次需复练") +
+          "　·　复算后最坏剩 " +
+          t.worst +
+          " 项</strong><div>" +
+          names
+            .map(([k, n]) => n + "　" + num(probe(target, k, x), 6) + u)
+            .join("　/　") +
+          "</div>";
+      }
+      box.insertAdjacentHTML(
+        "beforeend",
+        button("Export", "导出 " + ui.records.length + " 轮匿名记录"),
+      );
+      $("Export").onclick = () => download();
+    }
+    function takeReading(point, source) {
+      const read = observe(spec, s.hidden, point);
+      const direction = [-1, 0, 1][
+        crypto.getRandomValues(new Uint32Array(1))[0] % 3
+      ];
+      read.value = Number((read.value + spec.epsilon * direction).toFixed(6));
+      s.history.push(read);
+      s.sources.push(source);
+    }
+    function precision() {
+      const e = spec.epsilon;
+      $("Precision").textContent =
+        "读数带宽 " +
+        num(2 * e) +
+        " " +
+        measure +
+        "。区间接触也保留候选。" +
+        (v
+          ? ""
+          : "例如日差 +5 与 +8 秒、起始同刻，可靠区分最早在 " +
+            earliest(5, 8, e) +
+            " 秒。");
+    }
     const paint = () => {
       const d = decision(spec, s.history);
+      precision();
+      if (d.probe === null) bridge();
+      else $("Bridge").replaceChildren();
       $("Options").innerHTML = ids
         .map(
           (k, i) =>
@@ -504,19 +618,32 @@ export function startPhysics(ui, text = "") {
         .filter((x) => !s.history.some((z) => z.point === x))
         .map((x) => '<option value="' + x + '">' + x + units + "</option>")
         .join("");
-      $("Budget").disabled = !!s.history.length;
+      $("Budget").disabled = $("Error").disabled =
+        !!s.history.length || !!s.record;
       $("Auto").disabled =
         $("Measure").disabled =
         $("Point").disabled =
           d.probe == null;
       return d;
     };
+    $("Error").onchange = () => {
+      if (
+        !$("Error").checkValidity() ||
+        !Number.isFinite($("Error").valueAsNumber)
+      ) {
+        $("Error").value = spec.epsilon;
+        msg("误差需在 0 至 20 内，最多两位小数。");
+        return;
+      }
+      spec = { ...spec, epsilon: $("Error").valueAsNumber };
+      paint();
+    };
     $("Budget").onchange = () => {
       spec = { ...spec, budget: +$("Budget").value };
       paint();
     };
     $("Measure").onclick = () => {
-      s.history.push(observe(spec, s.hidden, +$("Point").value));
+      takeReading(+$("Point").value, "manual");
       s.notes.push("自主测量");
       paint();
     };
@@ -525,7 +652,7 @@ export function startPhysics(ui, text = "") {
     $("Auto").onclick = async () => {
       const token = begin();
       function lock() {
-        for (const k of ["Auto", "Budget", "Measure", "Point"])
+        for (const k of ["Auto", "Error", "Budget", "Measure", "Point"])
           $(k).disabled = true;
       }
       try {
@@ -561,7 +688,7 @@ export function startPhysics(ui, text = "") {
             .map((k) => choices[m][k] + " 预测 " + num(vals[k], 5) + measure)
             .join("，");
           s.notes.push(src[d.source] + " · " + reason);
-          s.history.push(observe(spec, s.hidden, x));
+          takeReading(x, d.source);
           if (paint().probe === null) break;
           lock();
         }
@@ -621,6 +748,11 @@ export function startPhysics(ui, text = "") {
       if (!token.aborted) $("Go").disabled = false;
     }
   };
-  explore();
+  if (ui.practice) {
+    q = defaults(ui.practice.model);
+    $("Text").value = example(q.model);
+    blind(ui.practice);
+    msg("教师变式 · 已换测点和测量误差，请重新选择。");
+  } else explore();
   if (text) msg("请核对问题，点击设计实验。实物性能无法从教学设置推出。");
 }

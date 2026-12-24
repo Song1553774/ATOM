@@ -51,7 +51,7 @@ try {
     const errors = [],
       requests = [];
     p.setDefaultTimeout(14000);
-    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("pageerror", (e) => errors.push(e.stack ?? e.message));
     if (base)
       p.on("request", (q) => {
         if (q.url().endsWith("/api/academy")) requests.push(q.postDataJSON());
@@ -157,6 +157,39 @@ try {
         await p.waitForSelector("#pxSolved", { timeout: 35000 });
         console.log("DIAG", m, (await p.innerText("#pxSolved")).slice(0, 120));
         await shot("blind-" + m);
+        await p.waitForSelector("#pxYes");
+        await c("pxYes");
+        assert.match(await p.innerText("#pxBridge"), /复算/);
+        await shot("transfer-" + m);
+        if (!base && m === "M") {
+          const [fd] = await Promise.all([
+            p.waitForEvent("download"),
+            c("pxExport"),
+          ]);
+          const path = "dist/physics-" + width + ".atom.json";
+          const data = await readFile(await fd.path(), "utf8");
+          await writeFile(path, data);
+          const cli = spawnSync(
+            process.execPath,
+            ["challenge/verify.js", path, path],
+            { encoding: "utf8", windowsHide: true },
+          );
+          assert.equal(cli.status, 0);
+          assert.match(cli.stdout, /同轮重复 2 轮/);
+          await c("pxBack");
+          await p.setInputFiles("#alImport", path);
+          await p.waitForSelector("#pxTeach0");
+          assert.match(await text(), /预测吻合/);
+          await shot("teacher");
+          await c("pxTeach0");
+          await p.waitForSelector("#pxError");
+          await p.fill("#pxError", "0.5");
+          await p.locator("#pxError").press("Tab");
+          assert.match(await p.innerText("#pxPrecision"), /2/);
+          await c("pxAuto");
+          await p.waitForSelector("#pxSolved");
+          await shot("precision");
+        }
         await c("pxExplore");
       }
       if (live) {

@@ -111,6 +111,7 @@ export function inspectBatch(files) {
     groups: [...groups.values()],
     designs: summarizePractice(rows),
     transfer: transferSummary(rows),
+    physics: rows.filter((r) => r.physics),
     research: rows.filter((x) => x.inquiry),
     experiments: summary(rows.filter((r) => r.task)),
   };
