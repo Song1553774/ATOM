@@ -66,3 +66,17 @@ export function validateV12(frames) {
     },
   };
 }
+
+import { createExperiment } from "../experiment.js";
+export function simulateCylinder(n = 7) {
+  const lab = createExperiment();
+  lab.command({ action: "select", n });
+  return ["restore", "misfire", "restore", "misfire"].map((action, i) => {
+    lab.command({ action });
+    return {
+      ...lab.read((lab.read(0).start + (i < 2 ? 30 : 90)) % 720),
+      runId: 1,
+      seq: i + 1,
+    };
+  });
+}

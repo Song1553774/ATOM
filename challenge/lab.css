@@ -398,6 +398,129 @@
     font-size: 26px;
   }
 }
+#aiLab .dgEntrance {
+  margin-bottom: 20px;
+  border-bottom: 1px solid #8decd94d;
+}
+#aiLab .alExamples .dgEntrance button {
+  width: auto;
+  flex: 1 1 160px;
+  border: 1px solid #8decd966;
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  background: #113036;
+  color: var(--mint);
+  font-size: 15px;
+}
+#aiLab .alExamples .dgEntrance button:hover {
+  background: #8decd9;
+  color: #071c20;
+}
+#aiLab .dgGrid h2 {
+  font-size: clamp(26px, 3vw, 46px);
+}
+#aiLab .dgGrid section {
+  min-width: 0;
+}
+#aiLab .dgGauge {
+  margin: 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(16px, 2.5vw, 32px);
+  gap: 16px;
+  background: linear-gradient(112deg, #122632, #0c1723);
+  border: 1px solid #a1fceb38;
+  border-radius: 18px;
+}
+#aiLab .dgGauge strong {
+  display: block;
+  font-size: clamp(32px, 4vw, 54px);
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mint);
+  line-height: 1.4;
+}
+#aiLab .dgGauge span,
+#aiLab .dgGauge small {
+  font-size: 13px;
+  color: #c0d0dd;
+}
+#aiLab .dgStrip {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+  flex: 0 1 40%;
+  min-width: 110px;
+}
+#aiLab .dgStrip i {
+  height: 42px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(#59727b 0 3px, transparent 3px 6px);
+}
+#aiLab .dgStrip i.miss {
+  background: #ffb072;
+}
+#aiLab .dgStrip small {
+  grid-column: 1/-1;
+  text-align: right;
+}
+#aiLab .dgChoices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#aiLab .dgChoices button {
+  flex: auto;
+  text-align: center;
+}
+#aiLab .dgChoices [aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #153638;
+  color: var(--mint);
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+#aiLab .dgChoices [aria-pressed="true"]::before {
+  content: "✓ ";
+  font-weight: bold;
+}
+#aiLab .dgGrid table {
+  margin-bottom: 14px;
+}
+#aiLab #dgNote {
+  color: #ffbf91;
+}
+#aiLab #dgFree[hidden] {
+  display: none;
+}
+@media (max-width: 760px) {
+  #aiLab .dgGrid {
+    align-content: start;
+    gap: 17px;
+    padding-top: 15px;
+  }
+  #aiLab .dgGauge {
+    margin: 10px 0;
+    padding: 10px 16px;
+  }
+  #aiLab .dgGauge svg {
+    width: 72px;
+  }
+  #aiLab .dgGrid .alNote {
+    margin-bottom: 6px;
+  }
+  #aiLab .dgGrid button {
+    padding: 9px;
+  }
+  #aiLab .dgGrid #alNew {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  #aiLab .alGrid:not(.dgGrid) .dgEntrance {
+    margin: 8px 0;
+  }
+}
 @media print {
   html:has(#alPaper),
   body:has(#alPaper),

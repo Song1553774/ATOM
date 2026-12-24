@@ -1,17 +1,5 @@
-import { createExperiment } from "../experiment.js";
+export { simulateCylinder as collect } from "./v12.js";
 import { crownState, rotate, consume } from "../watch/crown.js";
-export function collect(n = 7) {
-  const lab = createExperiment();
-  lab.command({ action: "select", n });
-  return ["restore", "misfire", "restore", "misfire"].map((action, i) => {
-    lab.command({ action });
-    return {
-      ...lab.read((lab.read(0).start + (i < 2 ? 30 : 90)) % 720),
-      runId: 1,
-      seq: i + 1,
-    };
-  });
-}
 export function collectWatch() {
   const s = crownState();
   let time = consume(s, s.reserve),

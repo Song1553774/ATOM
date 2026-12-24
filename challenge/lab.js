@@ -12,6 +12,57 @@ import { pack, inspect, summary } from "./audit.js";
 import examples from "./examples.json";
 import { measure } from "./run.js";
 
+import { startDiagnosis, diagnosisSheet } from "./diagnosis-view.js";
+import { practice } from "./diagnosis.js";
+let diagnoses = [];
+function blind(key) {
+  if (log.length + diagnoses.length >= 100) {
+    screen(
+      '<section class="alPage"><h2>已达到 100 轮</h2>' +
+        btn("Data", "先导出记录") +
+        "</section>",
+    );
+    return;
+  }
+  startDiagnosis(key, {
+    screen,
+    clear,
+    step,
+    btn,
+    tag,
+    escape,
+    online: online && useCloud,
+    finish(r) {
+      diagnoses.push(r);
+      reportBlind();
+    },
+  });
+}
+function reportBlind() {
+  clear();
+  const r = diagnoses.at(-1),
+    v = r.key.startsWith("V");
+  screen(
+    '<div class="alPage">' +
+      diagnosisSheet(r) +
+      '<div class="alActions">' +
+      btn("Cross", "换到 " + (v ? "M01" : "V12") + " 验证同一思路 →", true) +
+      btn("Variant", "换条件复练") +
+      btn("Bridge", v ? "用三维复查两缸时序" : "用三维复查调时和储能") +
+      btn("New", "返回实验室") +
+      '</div><div id="diagTools"></div></div>',
+  );
+  $("Cross").onclick = () => blind(v ? "M" : "V");
+  $("Variant").onclick = () =>
+    blind(r.key.length === 1 ? r.key + "x" : r.key[0]);
+  $("Bridge").onclick = () =>
+    use(
+      v
+        ? planFor("slot", r.key === "V" ? "3缸和8缸" : "1缸和7缸")
+        : planFor("dial", ""),
+      "延伸对照 · 三维复查",
+    );
+}
 const root = document.createElement("dialog");
 root.id = "aiLab";
 root.setAttribute("aria-label", "AI 反证实验室");
@@ -96,8 +147,15 @@ function intro() {
       '<details><summary>已有实验码？</summary><input id="alCode" placeholder="如 slot.3.8" maxlength="12">' +
       btn("Open", "载入方案") +
       '</details><details><summary>教师复核 · 导入匿名实验记录</summary><p>本机重算，支持最多 30 份 .atom.json 文件，每份最多 2 MB。不上传。</p><input type="file" id="alImport" accept=".json" multiple></details>' +
+      (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
       (log.length ? btn("Back", "返回本轮记录") : "") +
       '</section><section class="alExamples">' +
+      '<div class="dgEntrance">' +
+      tag("双模型盲测　 /　找出能排除另一种解释的证据") +
+      '<div class="alActions">' +
+      btn("BlindV", "V12 · 哪个缸失火？", true) +
+      btn("BlindM", "M01 · 上了几圈链？") +
+      "</div></div>" +
       tag("从一个争议开始") +
       Object.entries(topics)
         .map(
@@ -188,6 +246,8 @@ async function propose() {
     !(suggestion && resolveRequest(text, suggestion).plan)
   ) {
     msg.textContent = resolved.message;
+    if (resolved.alternative === "blind")
+      msg.insertAdjacentHTML("beforeend", btn("BlindM", "进入 M01 续航盲测"));
     if (resolved.alternative === "slot") {
       const alt = planFor("slot", text);
       if (alt) {
@@ -321,7 +381,7 @@ async function run(prediction) {
       results.push(result.result);
       samples.push(result.shots);
     }
-    if (log.length >= 100)
+    if (log.length + diagnoses.length >= 100)
       throw Error("单次最多保存 100 轮。请返回记录，导出后退出。");
     log.push({
       task,
@@ -567,7 +627,10 @@ main.addEventListener("click", (e) => {
     });
     return;
   }
+  if (id === "BlindV" || id === "BlindM") return blind(id.at(-1));
   if (id === "Open") {
+    const variant = practice($("Code").value.trim());
+    if (variant) return blind(variant);
     const p = decode($("Code").value.trim());
     if (p) use(p, "复验码");
     else $("Msg").textContent = "实验码无效，请检查类型与缸号。";
@@ -586,6 +649,7 @@ main.addEventListener("click", (e) => {
     clear();
     proposal();
   }
+  if (id === "LastBlind") reportBlind();
   if (id === "Back") review();
   if (["Yes", "No", "Maybe"].includes(id)) run({ Yes: 1, No: 0, Maybe: 2 }[id]);
   if (id === "Again") use(log.at(-1).task, "重跑实验");
@@ -705,6 +769,8 @@ function route() {
       clear();
       root.close();
       log = [];
+      diagnoses = [];
+      ask = "";
       user = "";
       task = null;
       suggestion = null;
