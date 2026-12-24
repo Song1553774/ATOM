@@ -1,4 +1,12 @@
 import test from "node:test";
+
+test("post-correction simulation advances an independent powered clock", () => {
+  const q = { ...defaults("M"), seconds: 43, rate: 23.17, power: 200 };
+  const r = calibrate(q);
+  near(r.after.hz, 2.5);
+  near(r.after.clock, 43);
+  near(r.after.error, 0);
+});
 import assert from "node:assert/strict";
 import {
   defaults,

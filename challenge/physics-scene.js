@@ -12,6 +12,8 @@ export function linkScene(host, label, q, signal) {
   const started = performance.now();
   let state = q,
     probe,
+    detail = false,
+    shown,
     run = 0;
   const active = () => f.isConnected && !signal.aborted;
   async function settle(test = () => true) {
@@ -27,6 +29,11 @@ export function linkScene(host, label, q, signal) {
       q = state,
       s = v ? sample(q) : watch(q);
     label.dataset.ready = "no";
+    if (detail !== shown) {
+      f.dataset.macro = detail ? "yes" : "no";
+      if (!v) probe.instrumentView(detail);
+      shown = detail;
+    }
     if (v) {
       probe.thermal(q.cylinder, s.t, s.p);
       probe.pose(q.cylinder, (q.phase + 720) % 720, q.mode === "miss", false);
@@ -66,8 +73,9 @@ export function linkScene(host, label, q, signal) {
         label.dataset.ready = "unavailable";
       }
     });
-  return (q) => {
+  return (q, macro = detail) => {
     state = q;
+    detail = macro;
     show();
   };
 }

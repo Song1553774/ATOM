@@ -7,7 +7,14 @@ export const num = (x, d = 2) =>
         useGrouping: false,
       });
 export const sign = (x, d = 2) => (x > 1e-9 ? "+" : "") + num(x, d);
-export function plot(q, key, width) {
+export function horizon(q) {
+  return q.seconds <= 600 && q.power >= 0
+    ? 600
+    : q.seconds <= 86400
+      ? 86400
+      : 604800;
+}
+export function plot(q, key, width, timeRange = horizon(q)) {
   const v = q.model === "V",
     pv = key === "pv",
     speed = key === "tick",
@@ -34,7 +41,7 @@ export function plot(q, key, width) {
     hi = pv ? q.ratio : 540;
     xlabel = pv ? "相对容积 V / Vc" : "相对曲轴角 °";
   } else {
-    const end = Math.max(1, q.seconds),
+    const end = timeRange,
       scale = end >= 3600 ? 3600 : 1;
     lo = 0;
     hi = end / scale;

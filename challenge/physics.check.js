@@ -113,6 +113,17 @@ try {
       if (!base) {
         await ready();
         await shot("gas");
+        assert.equal(await p.locator("#pxZoom").count(), 1);
+        await c("pxZoom");
+        await ready();
+        await p.waitForTimeout(250);
+        await shot("detail-V");
+        await c("pxPlay");
+        await p.waitForFunction(
+          () => document.querySelector("#pxPhase").value !== "30",
+        );
+        await c("pxPlay");
+        await c("pxZoom");
         await p.selectOption("#pxMode", "miss");
         await p.selectOption("#pxGraph", "pv");
         await p.fill("#pxPhase", "-30");
@@ -141,6 +152,30 @@ try {
           await c("pxM");
           await ready();
           await shot("time");
+          assert.equal(await p.getAttribute("#pxCursor", "max"), "86400");
+          if (!base) {
+            await p.fill("#pxSeconds", "120000");
+            await p.press("#pxSeconds", "Tab");
+            assert.equal(await p.getAttribute("#pxCursor", "max"), "604800");
+            await p.evaluate(() => {
+              const x = document.querySelector("#pxCursor");
+              x.value = 3000;
+              x.dispatchEvent(new Event("input"));
+            });
+            assert.equal(await p.getAttribute("#pxCursor", "max"), "604800");
+            await p.fill("#pxSeconds", "43200");
+            await p.press("#pxSeconds", "Tab");
+            assert.equal(await p.getAttribute("#pxCursor", "max"), "86400");
+          }
+          await c("pxZoom");
+          await ready();
+          await p.waitForTimeout(300);
+          await shot("detail-M");
+          await c("pxZoom");
+          await ready();
+          await p.selectOption("#pxGraph", "tick");
+          await shot("pulse");
+          await p.selectOption("#pxGraph", "error");
           await c("pxCalibrate");
           assert.match(await out(), /复测/);
           await shot("trim");
@@ -152,6 +187,24 @@ try {
           }
         }
         await c("pxBlind");
+        if (m === "M") {
+          assert.equal(await p.locator("#pxWait").count(), 1);
+          if (!base) {
+            await p.fill("#pxError", "0.5");
+            await p.press("#pxError", "Tab");
+            await c("pxWait");
+            assert.match(await p.innerText("#pxWindow"), /28801/);
+            await p.fill("#pxDriftB", "5");
+            assert.match(await p.innerText("#pxWindow"), /无法区分/);
+            await p.fill("#pxDriftB", "5.01");
+            assert.match(await p.innerText("#pxWindow"), /超出/);
+            await p.fill("#pxDriftB", "8");
+            await shot("wait");
+            await c("pxWait");
+            await p.fill("#pxError", "0");
+            await p.press("#pxError", "Tab");
+          }
+        }
         assert.equal(await p.locator("#pxHost iframe").count(), 0);
         await c("pxAuto");
         await p.waitForSelector("#pxSolved", { timeout: 35000 });
@@ -185,7 +238,18 @@ try {
           await p.waitForSelector("#pxError");
           await p.fill("#pxError", "0.5");
           await p.locator("#pxError").press("Tab");
-          assert.match(await p.innerText("#pxPrecision"), /2/);
+          assert.match(await p.innerText("#pxPrecision"), /读数带宽 1 秒/);
+          if (await p.locator("#pxWait").count()) {
+            await c("pxWait");
+            assert.match(await p.innerText("#pxWindow"), /28801/);
+            await p.fill("#pxDriftB", "5");
+            assert.match(await p.innerText("#pxWindow"), /无法区分/);
+            await p.fill("#pxDriftB", "5.01");
+            assert.match(await p.innerText("#pxWindow"), /超出/);
+            await p.fill("#pxDriftB", "8");
+            await shot("wait");
+            await c("pxWait");
+          }
           await c("pxAuto");
           await p.waitForSelector("#pxSolved");
           await shot("precision");

@@ -190,9 +190,18 @@ export function calibrate(q) {
     b = watch(q);
   const detected = ((b.error - a.error) * day) / start;
   const trim = -Math.round(detected * 100) / 100;
-  const residual = ((q.rate + trim) * (end - start)) / day;
+  const after = watch({
+      ...q,
+      rate: Number((q.rate + trim).toFixed(2)),
+      offset: 0,
+      minutes: 0,
+      power: q.power < 0 ? -1 : q.power - start,
+      seconds: end - start,
+    }),
+    residual = after.error;
   return {
     detected,
+    after,
     trim,
     start,
     end,

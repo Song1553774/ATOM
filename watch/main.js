@@ -767,6 +767,10 @@ if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
     pause() { running=false; dirty=true; },
+    instrumentView(detail) {
+      if(!window.frameElement?.hasAttribute("data-physics"))return;
+      focus(detail?"balance":"auto",false);running=false;
+    },
     metrology(clock,minutes,power) {
       if (!window.frameElement?.hasAttribute("data-physics") || ![clock,minutes,power].every(Number.isFinite) ||
         clock<0||clock>606000||Math.abs(minutes)>725||power<0||power>600)return;

@@ -25,7 +25,7 @@ import {
   probe,
 } from "./physics-policy.js";
 import { linkScene } from "./physics-scene.js";
-import { num, sign, plot } from "./physics-plot.js";
+import { num, sign, plot, horizon } from "./physics-plot.js";
 const $ = (k) => document.getElementById("px" + k);
 const src = {
   cloud: "在线 AI",
@@ -147,7 +147,7 @@ function readings(q) {
   return (
     metric("累计偏差", sign(r.error, 3), "s") +
     metric("速率累积误差", sign(r.drift, 4), "s") +
-    metric("实际模拟振频", num(r.hz, 6), "Hz") +
+    metric("设定振频", num(r.hz, 6), "Hz") +
     metric("标准时间", timeText(r.nominal), "") +
     metric("机械表时间", timeText(r.stepped), "") +
     metric("有效运行", num(r.spent), "s")
@@ -164,7 +164,7 @@ function explain(q) {
       s.stage +
       "</b>　压缩终压 " +
       num(c.p2) +
-      " bar，当前压力增量 " +
+      " bar，前 1° 压力变化率 " +
       (s.slope == null ? "在跳变点不定义" : sign(s.slope, 3) + " bar/°") +
       "。" +
       (q.mode === "charge"
@@ -296,7 +296,7 @@ export function startPhysics(ui, text = "") {
       axis = v ? "phase" : "seconds",
       vis = rendered;
     $("Body").innerHTML =
-      '<div class="pxLayout"><div class="pxStage"><div class="pxFigure"><div class="pxFrame"><div id="pxHost"></div><div class="pxStamp"><i></i><span id="pxTag"></span></div><div id="pxSync">载入三维副本…</div></div><div class="pxScope"><div class="pxBar"><b>' +
+      '<div class="pxLayout"><div class="pxStage"><div class="pxFigure"><div class="pxFrame"><div id="pxHost"></div><div class="pxStamp"><i></i><span id="pxTag"></span></div><button id="pxZoom" aria-pressed="false">局部特写</button><div id="pxSync">载入三维副本…</div></div><div class="pxScope"><div class="pxBar"><b>' +
       (v ? "循环示功" : "走时校验") +
       "</b>" +
       select(
@@ -306,7 +306,7 @@ export function startPhysics(ui, text = "") {
           : { error: "偏差 / 时间", tick: "擒纵 / 1 秒" },
         v ? "p" : "error",
       ) +
-      '</div><div id="pxPlot"></div></div></div><div class="pxSlider"><span>' +
+      '</div><div id="pxPlot"></div></div></div><div class="pxSlider"><button id="pxPlay">▶ 扫描</button><span>' +
       (v ? "−180°" : "0 s") +
       '</span><input type="range" id="pxCursor" aria-label="' +
       (v ? "曲轴相位" : "参考时长") +
@@ -332,12 +332,50 @@ export function startPhysics(ui, text = "") {
     const drive = linkScene($("Host"), $("Sync"), q, signal);
     function chart() {
       if (rendered === vis)
-        $("Plot").innerHTML = plot(q, $("Graph").value, $("Plot").clientWidth);
+        $("Plot").innerHTML = plot(
+          q,
+          $("Graph").value,
+          $("Plot").clientWidth,
+          timeRange,
+        );
     }
+    let timeRange = v ? null : horizon(q),
+      detail = false,
+      loop;
+    function pause() {
+      clearInterval(loop);
+      loop = null;
+      if ($("Play")) $("Play").textContent = "▶ 扫描";
+    }
+    $("Zoom").onclick = () => {
+      detail = !detail;
+      $("Zoom").setAttribute("aria-pressed", String(detail));
+      $("Zoom").textContent = detail ? "全景" : "局部特写";
+      drive(q, detail);
+    };
+    $("Play").onclick = () => {
+      if (loop) return pause();
+      const end = v ? 539 : timeRange,
+        start = v ? -180 : 0,
+        delta = v ? 8 : Math.ceil(end / 85);
+      $("Play").textContent = "Ⅱ 暂停";
+      if (q[axis] >= end) $(title(axis)).value = start;
+      loop = setInterval(() => {
+        if (signal.aborted || document.hidden || vis !== rendered)
+          return pause();
+        const n = Math.min(end, $(title(axis)).valueAsNumber + delta);
+        $(title(axis)).value = n;
+        paint();
+        if (n >= end) pause();
+      }, 135);
+    };
     const ro = new ResizeObserver(chart);
     ro.observe($("Plot"));
-    dispose = () => ro.disconnect();
-    function paint(adjust = false) {
+    dispose = () => {
+      ro.disconnect();
+      pause();
+    };
+    function paint(adjust = false, resize = false) {
       try {
         const next = { ...q };
         for (const k of Object.keys(q))
@@ -347,6 +385,11 @@ export function startPhysics(ui, text = "") {
         else if ($("Supply").value === "-1") next.power = -1;
         valid(next);
         q = next;
+        if (!v) {
+          if (resize || q.seconds > timeRange) timeRange = horizon(q);
+          $("Cursor").max = timeRange;
+        }
+        $("Blind").disabled = false;
         $("Cursor").value = q[axis];
         $("Pos").textContent = v
           ? sign(q.phase, 0) + "°"
@@ -378,22 +421,36 @@ export function startPhysics(ui, text = "") {
             }
           };
       } catch (e) {
+        pause();
+        $("Blind").disabled = !Object.keys(q)
+          .filter((k) => !["model", "mode"].includes(k))
+          .every(
+            (k) =>
+              $(title(k)).valueAsNumber === q[k] ||
+              (k === "power" && $("Supply").value === "-1"),
+          );
         $("Result").textContent = e.message + " 保留最后有效读数。";
       }
     }
     $("Cursor").oninput = () => {
+      pause();
       $(title(axis)).value = $("Cursor").value;
       paint();
     };
     $("Graph").onchange = chart;
     for (const f of main.querySelectorAll(".pxFields input,.pxFields select"))
       f.onchange = () => {
+        pause();
         if (!v) $("Power").disabled = $("Supply").value === "-1";
-        paint();
+        paint(false, f === $("Seconds") || f === $("Supply"));
       };
-    $(v ? "Optimize" : "Calibrate").onclick = () => paint(true);
+    $(v ? "Optimize" : "Calibrate").onclick = () => {
+      pause();
+      paint(true);
+    };
     $("Blind").onclick = () => blind(recipe(q.model, q));
     $("Plot").onclick = (e) => {
+      pause();
       if ($("Graph").value === "tick") return;
       const box = $("Plot").querySelector("svg").getBoundingClientRect();
       if (e.clientY > box.bottom) return;
@@ -403,7 +460,7 @@ export function startPhysics(ui, text = "") {
       );
       let x = v
         ? Math.min(539, Math.round(u * 720 - 180))
-        : Math.round(u * q.seconds);
+        : Math.round(u * timeRange);
       if (v && $("Graph").value === "pv") {
         const a =
           (Math.acos(
@@ -466,6 +523,9 @@ export function startPhysics(ui, text = "") {
           '">',
       ) +
       '<p id="pxPrecision"></p>' +
+      (v
+        ? ""
+        : `<details><summary id="pxWait">两种日差要观察多久？</summary><div class="pxFields">${["A", "B"].map((k, i) => label("日差 " + k + " / 秒每天", '<input id="pxDrift' + k + '" type="number" step="0.01" min="-60" max="60" value="' + (i ? 8 : 5) + '">')).join("")}</div><div id="pxWindow" role="status"></div></details>`) +
       button("Measure", "读取这个测点", "pxWide") +
       button(
         "Auto",
@@ -557,16 +617,25 @@ export function startPhysics(ui, text = "") {
     function precision() {
       const e = spec.epsilon;
       $("Precision").textContent =
-        "读数带宽 " +
-        num(2 * e) +
-        " " +
-        measure +
-        "。区间接触也保留候选。" +
-        (v
-          ? ""
-          : "例如日差 +5 与 +8 秒、起始同刻，可靠区分最早在 " +
-            earliest(5, 8, e) +
-            " 秒。");
+        "读数带宽 " + num(2 * e) + " " + measure + "。区间接触也保留候选。";
+      if (v) return;
+      try {
+        const n = earliest(
+          $("DriftA").valueAsNumber,
+          $("DriftB").valueAsNumber,
+          e,
+        );
+        $("Window").textContent =
+          "已知同刻对时、连续供能。" +
+          (n === null
+            ? "两种日差相同，无法区分。"
+            : "可靠区分至少需 " +
+              n +
+              " 秒" +
+              (n > 604800 ? "，超出 7 天模型范围。" : "。"));
+      } catch {
+        $("Window").textContent = "请输入 −60 至 60 的日差，最多两位小数。";
+      }
     }
     const paint = () => {
       const d = decision(spec, s.history);
@@ -626,6 +695,7 @@ export function startPhysics(ui, text = "") {
           d.probe == null;
       return d;
     };
+    if (!v) $("DriftA").oninput = $("DriftB").oninput = precision;
     $("Error").onchange = () => {
       if (
         !$("Error").checkValidity() ||
@@ -652,7 +722,7 @@ export function startPhysics(ui, text = "") {
     $("Auto").onclick = async () => {
       const token = begin();
       function lock() {
-        for (const k of ["Auto", "Error", "Budget", "Measure", "Point"])
+        for (const k of ["Auto", "Error", "Budget", "Measure", "Point", "Go"])
           $(k).disabled = true;
       }
       try {
@@ -695,7 +765,10 @@ export function startPhysics(ui, text = "") {
       } catch (e) {
         if (!token.aborted) msg(e.message);
       } finally {
-        if (!token.aborted) paint();
+        if (!token.aborted) {
+          $("Go").disabled = false;
+          paint();
+        }
       }
     };
     paint();

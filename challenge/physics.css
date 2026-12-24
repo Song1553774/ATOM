@@ -17,6 +17,52 @@
 #pxRoot #pxBridge button {
   margin: 12px 8px 0 0;
 }
+#aiLab #pxRoot #pxZoom {
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  background: #06131de6;
+  border-color: #a8e4d552;
+  padding: 5px 10px;
+  min-height: 30px;
+  font-size: 12px;
+  color: #b0ecdf;
+}
+#aiLab #pxRoot #pxPlay {
+  padding: 4px 9px;
+  font-size: 12px;
+  min-height: 32px;
+}
+@media (max-width: 680px) {
+  #aiLab #pxRoot #pxZoom,
+  #aiLab #pxRoot #pxPlay {
+    min-height: 40px;
+  }
+  #pxRoot .pxSlider {
+    gap: 7px;
+    padding: 7px 10px;
+  }
+  #pxRoot .pxSlider span {
+    display: none;
+  }
+}
+@media (min-width: 1060px) and (max-height: 810px) {
+  #aiLab #pxRoot {
+    padding-top: 14px;
+  }
+  #aiLab #pxRoot .pxTop {
+    margin-bottom: 13px;
+  }
+  #aiLab #pxRoot .pxScope {
+    padding-block: 10px;
+  }
+  #aiLab #pxRoot .pxAsk {
+    margin-top: 10px;
+  }
+  #aiLab #pxRoot #pxValues {
+    padding-block: 14px;
+  }
+}
 #aiLab #alPhysics {
   margin-bottom: 5px;
   padding: 16px 18px;
@@ -364,6 +410,15 @@
   margin: 13px 0 0;
   color: var(--sub);
   font-size: 13px;
+}
+#aiLab #pxRoot #pxWait {
+  color: var(--gold);
+  cursor: pointer;
+}
+#pxRoot #pxWindow {
+  color: var(--fg);
+  padding: 6px 0;
+  line-height: 1.7;
 }
 #aiLab #pxRoot summary {
   font-size: 13px;
