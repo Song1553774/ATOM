@@ -1,6 +1,12 @@
 import { defaults, valid, modes } from "./physics-model.js";
 import { keys } from "./inquiry-spec.js";
-import { choices, recipe, decision, validateRecipe } from "./physics-policy.js";
+import {
+  choices,
+  recipe,
+  decision,
+  validateRecipe,
+  probe,
+} from "./physics-policy.js";
 const normalize = (t) =>
   t
     .normalize("NFKC")
@@ -35,6 +41,7 @@ function extract(text) {
     [...t.matchAll(/(?<![Vv\d])\d+号?(?:气)?缸/g)].length > 1
   )
     return null;
+  if (/[-+]\d+号?(?:气)?缸|[\d.]rpm/i.test(t)) return null;
   const model = v ? "V" : "M",
     set = {};
   function get(k, re, f = Number) {
@@ -56,7 +63,10 @@ function extract(text) {
     get("phase", /([+-]?[\d.]+)(?:度|°)/);
     if (/上止点前|压缩上止点前/.test(t) && set.phase)
       set.phase = -Math.abs(set.phase);
-    get("pressure", /进气(?:绝对)?(?:压强|压力|气压)?(?:为|取|=)?([\d.]+)bar/i);
+    get(
+      "pressure",
+      /进气(?:绝对)?(?:压强|压力|气压|压)?(?:为|取|=)?([\d.]+)bar/i,
+    );
     get("temp", /进气(?:温度|温)?(?:为|取|=)?([\d.]+)K/i);
     get("rise", /(?:温升|升温)(?:为|取|=)?([\d.]+)K/i);
     get("cap", /(?:上限|不超过|限制在|限压|≤)(?:为|取|=)?([\d.]+)bar/i);
@@ -68,10 +78,13 @@ function extract(text) {
   } else {
     get(
       "offset",
-      /(?:初始偏差|初始误差|起始偏差|起始误差)(?:为|=)?([+-]?[\d.]+)/,
+      /(?:初始偏差|初始误差|起始偏差|起始误差)(?:为|=)?([+-]?[\d.]+)秒/,
     );
-    get("rate", /(?:日差|每天)(?:为|=)?([+-]?[\d.]+)/);
-    const slow = t.match(/每天(快|慢)([\d.]+)/);
+    const initial = t.match(/(?:起初|初始|开始时)(快|慢)([\d.]+)秒/);
+    if (initial)
+      set.offset = (initial[1] === "慢" ? -1 : 1) * Number(initial[2]);
+    get("rate", /(?:日差|每天)(?:为|=)?([+-]?[\d.]+)秒/);
+    const slow = t.match(/每天(快|慢)([\d.]+)秒/);
     if (slow) set.rate = (slow[1] === "慢" ? -1 : 1) * Number(slow[2]);
     get("power", /(?:储备|供能)(?:为|=)?([\d.]+)秒/);
     if (/持续供能|连续供能/.test(t)) {
@@ -81,11 +94,24 @@ function extract(text) {
     get("minutes", /拨(?:快|针)([+-]?[\d.]+)分钟/);
     const d =
       t.match(
-        /(?:观察|经过|运行|测量|间隔|走满|等待|校验|连续走)([\d.]+)(小时|秒|天|分钟)/,
+        /(?:观察|经过|运行|测量|间隔|走满|等待|校验|连续走|过了|走了)([\d.]+)(小时|秒|天|分钟)/,
       ) ?? t.match(/([\d.]+)(小时|天)(?:后|内)/);
     if (d)
       set.seconds = +d[1] * { 小时: 3600, 秒: 1, 天: 86400, 分钟: 60 }[d[2]];
   }
+  // Each explicit number must correspond to a single physical condition.
+  const rawNumbers = t.replace(/V12|M01/gi, "").match(/\d*\.?\d+/g) ?? [];
+  const parsed = Object.keys(set).filter(
+    (k) => typeof set[k] === "number" && !(k === "power" && set.power === -1),
+  );
+  if (parsed.length !== rawNumbers.length) return null;
+  if (
+    !Object.keys(set).length &&
+    !/诊断|区分|辨识|盲测|辨认|查明|故障|定位|分辨|缸压|压力|压缩比|热效率|温度|容积|走时|日差|校表|校准|调校|误差/.test(
+      t,
+    )
+  )
+    return null;
   const action =
     /诊断|区分|辨识|盲测|辨认|查明|故障|定位|分辨/.test(t) || set.budget
       ? "diagnose"
@@ -151,10 +177,49 @@ export function publicPhysics(b) {
     return false;
   }
 }
+// Report only continuous ranges of maximal pair separation, never a hidden measurement.
+function regions(spec) {
+  validateRecipe(spec);
+  const ids = Object.keys(choices[spec.model]);
+  return (
+    spec.model === "V"
+      ? [
+          [-180, -1],
+          [0, 179],
+        ]
+      : [[0, 168]]
+  ).map(([lo, hi]) => {
+    let separatedPairs = -1,
+      intervals = [];
+    for (let x = lo; x <= hi; x++) {
+      const q = { ...spec, points: [x] },
+        values = ids.map((id) => probe(q, id, x));
+      let score = 0;
+      for (let i = 1; i < values.length; i++)
+        for (let j = 0; j < i; j++)
+          if (Math.abs(values[i] - values[j]) > 2 * spec.epsilon + 1e-9)
+            score++;
+      if (score > separatedPairs) {
+        separatedPairs = score;
+        intervals = [];
+      }
+      if (score === separatedPairs) {
+        const last = intervals.at(-1);
+        if (last && last[1] === x - 1) last[1] = x;
+        else intervals.push([x, x]);
+      }
+    }
+    return { separatedPairs, intervals };
+  });
+}
 export function physicsContext(b) {
   if (b.phase === "invent") {
     const { points, ...conditions } = b.spec;
-    return { conditions, possibilities: choices[conditions.model] };
+    return {
+      conditions,
+      possibilities: choices[conditions.model],
+      regions: regions(b.spec),
+    };
   }
   if (b.phase === "draft") return b;
   const { remaining, options } = decision(b.spec, b.history);
@@ -169,7 +234,7 @@ export function physicsContext(b) {
 }
 export function physicsPrompt(phase) {
   if (phase === "invent")
-    return '为盲测自主设计三处不同的备选传感器测点。只给JSON {"points":[整数,整数,整数]}。总测量次数另有budget限制。无需推测答案。V模型为奥托循环上止点前后相对角，范围-180到179整度。需要一个压缩点和两个膨胀点，至少有一个在放热后紧靠上止点的高压区域。需让所有待区分工况在至少一个测点的预测读数相差严格大于两倍误差epsilon，端点接触也算重合。M模型为可回看独立校表记录的整小时，从0至168，包含不同中长期时刻，避免所有候选产生重合。';
+    return '为盲测自主设计三处不同的备选传感器测点。只给JSON {"points":[整数,整数,整数]}。总测量次数另有budget限制。regions列出各阶段可区分最多候选对的闭区间。优先在每段区间内自主挑选点，不要直接输出区间。无需推测答案。V模型为奥托循环上止点前后相对角，范围-180到179整度。需要一个压缩点和两个膨胀点，至少有一个在放热后紧靠上止点的高压区域。需让所有待区分工况在至少一个测点的预测读数相差严格大于两倍误差epsilon，端点接触也算重合。M模型为可回看独立校表记录的整小时，从0至168，包含不同中长期时刻，避免所有候选产生重合。';
   return phase === "draft"
     ? '你是机械模型实验设计师。仅返回JSON {"model":"V或M","action":"动作名","set":{}}。依据用户原话，只给明确指定参数，空集用{}。禁止输出结果、解释、附加字段。V为V12，scan气体曲线或热效率，optimize在峰压上限下优选压缩比；参数cylinder缸号,ratio压缩比,phase相对做功上止点整度前负后正,pressure进气bar,temp进气K,rise温升K,cap上限bar,mode正常normal、失火miss、低充量charge、放热不足weak。M为M01，time走时偏差，calibrate仅用于明确要求调校或校准时，普通观察即便给了日差也必须用time；参数offset初始偏差秒,rate日差秒每天慢为负,seconds观测时长换算成秒,power储备秒连续供能填-1,minutes拨针分钟。两机盲测诊断或区分故障用diagnose及budget测量次数、epsilon传感器误差绝对值。没有给的参数不要编造。'
     : '你是实验诊断员。根据剩余候选和各测点预期读数，选取能最大程度区分假设的测点并指明两个读数可区分的候选ID。考虑误差时区间不能接触。尽可能一次完全区分；并列时V优先最小间隔最大的点，M优先最早可区分时刻。仅给JSON {"point":数字,"pair":["ID","ID"]}。不输出秘密、结论、代码。';

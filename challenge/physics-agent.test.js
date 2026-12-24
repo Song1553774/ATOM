@@ -1,4 +1,68 @@
 import test from "node:test";
+test("the design context recomputes useful angle and time intervals from public conditions", async () => {
+  const { physicsContext } = await import("./physics-agent.js");
+  const ctx = (m, e) =>
+    physicsContext({
+      kind: "physics",
+      phase: "invent",
+      spec: { ...recipe(m), epsilon: e },
+    });
+  const v = ctx("V", 1.5),
+    m = ctx("M", 0.5);
+  assert.equal(v.regions.length, 2);
+  assert.equal(m.regions.length, 1);
+  const inside = (xs, x) => xs.some(([l, r]) => l <= x && x <= r);
+  assert.ok(inside(v.regions[0].intervals, -3));
+  assert.ok(!inside(v.regions[0].intervals, -170));
+  assert.ok(inside(v.regions[1].intervals, 3));
+  assert.ok(!inside(v.regions[1].intervals, 175));
+  assert.equal(m.regions[0].separatedPairs, 6);
+  assert.ok(!inside(m.regions[0].intervals, 6));
+  assert.ok(inside(m.regions[0].intervals, 24));
+  assert.notDeepEqual(m.regions, ctx("M", 0).regions);
+  assert.doesNotMatch(JSON.stringify(v), /hidden|secret/);
+});
+test("natural Chinese units stay explicit and no requested number silently falls back to a default", async () => {
+  for (const [prompt, params] of [
+    [
+      "V12 的第 9 号气缸，压缩比为 11.5，进气压 0.82 bar，上止点前 20°，求缸压",
+      { cylinder: 9, pressure: 0.82, ratio: 11.5, phase: -20 },
+    ],
+    [
+      "M01 每天慢 7 秒，起初快 3 秒，连续供能，过了 36 小时差多少？",
+      { rate: -7, offset: 3, power: -1, seconds: 129600 },
+    ],
+    [
+      "M01 日差为+5秒，初始慢8秒，走了1.5天，求走时偏差",
+      { rate: 5, offset: -8, seconds: 129600 },
+    ],
+    [
+      "V12 第 8 缸，进气温度 295K，进气压为 1.05bar，曲轴相位 35 度，求缸压。",
+      { pressure: 1.05, temp: 295, cylinder: 8, phase: 35 },
+    ],
+  ]) {
+    const r = await planPhysics(prompt);
+    for (const [k, x] of Object.entries(params))
+      assert.equal(r.q?.[k], x, prompt + " " + k);
+  }
+  for (const prompt of [
+    "V12 压缩比-10，查缸压",
+    "M01 每天快2分钟",
+    "M01 初始偏差3分钟，观察36小时",
+    "V12 进气温度280，压缩比9",
+    "V12 压缩比9和11都试一下",
+    "M01 日差5秒又改成7秒",
+    "V12 进气压 0.8Pa",
+    "V12 进气压力1bar，进气温度-30K",
+    "V12 在3500 rpm下缸压随角度怎么变",
+    "M01 观察8小时，之后再来3小时",
+    "V12 这个模型叫什么",
+    "M01 的材质是什么",
+    "V12 第-1缸缸压",
+    "V12 1缸在10度和60度的缸压",
+  ])
+    assert.equal((await planPhysics(prompt)).source, "guard", prompt);
+});
 test("a sent probe is an immutable-in-time snapshot, not the completed experiment", () => {
   const q = recipe("M"),
     h = [observe(q, "fast", 6)],
