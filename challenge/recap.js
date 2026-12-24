@@ -128,6 +128,7 @@ export function recall(focus, e) {
     case "seconds":
       return (
         row("松手后 " + e.elapsed.toFixed(1) + " 秒", e.beats + " 次释放") +
+        row("小秒针转角", "+" + e.angle.toFixed(1) + "°") +
         row("采样时储备", e.remaining.toFixed(1) + " 秒")
       );
   }

@@ -304,7 +304,8 @@ function evidence(model, e) {
     return (
       row("拨快 " + e.minutes + " 分钟后", "储备 " + e.reserve + " 秒") +
       row("上链一圈", "补充 " + e.added + " 秒") +
-      row("松手后 " + e.elapsed.toFixed(1) + " 秒", e.beats + " 次释放")
+      row("松手后 " + e.elapsed.toFixed(1) + " 秒", e.beats + " 次释放") +
+      row("小秒针转角", "+" + e.angle.toFixed(1) + "°")
     );
   return (
     e.angles

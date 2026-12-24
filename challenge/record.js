@@ -91,6 +91,7 @@ export function buildRecord(state) {
       ]);
       details.push(
         ["松手后 " + e.elapsed.toFixed(1) + " 秒", e.beats + " 次释放"],
+        ["小秒针转角", "+" + e.angle.toFixed(1) + "°"],
         ["采样剩余", e.remaining.toFixed(1) + " 秒"],
       );
       if (p.extra)

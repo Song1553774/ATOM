@@ -614,6 +614,9 @@
   #prPanel .pr-row span {
     flex-shrink: 1;
   }
+  #prPanel .pr-outcome > .pr-row > span {
+    flex-shrink: 0;
+  }
   #prPanel .pr-row {
     font-size: 13px;
   }

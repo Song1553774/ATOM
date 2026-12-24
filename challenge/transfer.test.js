@@ -150,3 +150,36 @@ test("one record preserves the original prediction, both reasons and evidence ev
   ])
     assert.ok(result.includes(term), term);
 });
+
+test("stale or impossible pause snapshots cannot be attached to an earlier run", () => {
+  const { send, pause, last } = run();
+  for (const shift of [
+    { minutes: 80 },
+    { reserve: 600 },
+    { time: 99 },
+    { wound: 0 },
+  ]) {
+    assert.equal(
+      send("still", [
+        { ...pause, ...shift },
+        { ...last, ...shift },
+      ]),
+      false,
+    );
+  }
+  assert.equal(
+    send("extra", [
+      { ...pause, visible: false },
+      { ...pause, visible: false, wound: 2, reserve: 118 },
+    ]),
+    false,
+  );
+});
+test("the hands can be checked against a measured angle even if the new comparison was skipped", async () => {
+  const { send, c } = run();
+  send("skipTransfer");
+  const { formatRecord, buildRecord } = await import("./record.js");
+  const text = formatRecord(buildRecord(c.read()));
+  assert.match(text, /小秒针转角.*6\.0°/);
+  assert.doesNotMatch(text, /暂停组|复答后改正/);
+});

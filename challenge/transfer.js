@@ -7,6 +7,10 @@ export function capturePause(p, type, samples, runId) {
       (s) =>
         !s ||
         s.running !== false ||
+        s.visible !== true ||
+        s.minutes !== p.final.minutes ||
+        s.time < p.final.time ||
+        s.hiddenEpoch !== a.hiddenEpoch ||
         s.busy ||
         s.setting ||
         s.progress !== 0 ||
@@ -15,6 +19,16 @@ export function capturePause(p, type, samples, runId) {
         s.reserve <= 0 ||
         s.stamp < p.endStamp,
     )
+  )
+    return false;
+  // A pause can spend earlier reserve before the stop. Only the optional
+  // extra wind may add energy, and manual adjustment must stay unchanged.
+  const extra = p.extra ? 1 : 0;
+  const expected = p.final.reserve + extra * p.evidence.added;
+  if (
+    Math.abs(a.wound - p.final.wound - extra) > 0.001 ||
+    Math.abs(a.reserve + a.time - p.final.time - expected) > 0.001 ||
+    b.stamp < a.stamp
   )
     return false;
   if (type === "extra") {

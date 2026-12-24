@@ -87,6 +87,12 @@ export function createChallenge(id = 1, random = Math.random) {
         const [, , a, b] = value;
         p.moving = windowEvidence(a, b, b.stamp - a.stamp);
         p.endStamp = b.stamp;
+        p.final = {
+          time: b.time,
+          minutes: b.minutes,
+          wound: b.wound,
+          reserve: b.reserve,
+        };
       }
       data.stage = model + "-answer";
       return true;

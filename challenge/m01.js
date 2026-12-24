@@ -54,6 +54,7 @@ export function validateM01(a, b, c, d) {
       reserve: b.reserve,
       added: secondsPerTurn,
       elapsed: d.time - c.time,
+      angle: (releasedTime(d.time) - releasedTime(c.time)) * 6,
       beats,
       remaining: d.reserve,
     },
