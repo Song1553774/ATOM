@@ -43,10 +43,13 @@
 | TASK-037 | 双模型盲测与独立复验 | P0 | Codex | REVIEW | cd7dc4b | AI 实验室、模型服务、教师复核、重建脚本 | [任务书](review/TASK-037.md) · [交接](../handoff/TASK-037.md) |
 | TASK-038 | 双机自主实验、反例与教师精准复练 | P0 | Codex | REVIEW | 6b95d65 | challenge、assistant-server、scripts、checks | [任务书](review/TASK-038.md) · [交接](../handoff/TASK-038.md) |
 | TASK-035 | 国赛双模型开发验收 | P0 | Codex | REVIEW | 2f6d728 | 腕表材质、挑战、回归与交件说明 | [任务书](review/TASK-035.md) · [交接](../handoff/TASK-035.md) |
+| TASK-043 | 国赛技术文档、Git 与演示视频交付准备 | P0 | Codex | REVIEW | 415ab83 | README、架构、复现、交件与库外附件 | [任务书](review/TASK-043.md) · [交接](../handoff/TASK-043.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**当前指针**　017–019 已复核通过。020–030 已交付 REVIEW，详见各自交接。
+**本轮交付**　TASK-043 交付准备，待复核。039–042 在其他候选分支，未并入本主线。
+
+**历史指针**　017–019 已复核通过。020–030 已交付 REVIEW，详见各自交接。
 
 **R1 返工（2026-12-23）**　TASK-016 轴尖改挂 train[4]、轮辐无齿 spokeShape、鱼鳞纹六角交叠、sample-check 锁定 a228055 + 活动帧基准，已转 REVIEW，见[交接](../handoff/TASK-016.md)。
 **历史交付**　TASK-016 五项机芯局部样板已实施完成转 REVIEW（规划基线 `9d5c3a0`，模型基线 `7ca5c90`，起点 `a228055`，实现提交 d596d00、25c320a，见[交接](../handoff/TASK-016.md)）。TASK-015 M01 腕表 R1 材质返工转 REVIEW，见[交接](../handoff/TASK-015.md)。TASK-014 离线实验报告与数据导出已实施完成转 REVIEW（开发基线 `b49c1ad`，规划基线 `10a8897`，提交 2b34345、e818dd1 及本次文档同步，见[交接](../handoff/TASK-014.md)）。TASK-013 失火定量对照与导师读图已实施完成转 REVIEW（基线 `3c6b3e7`，提交 d46a34b、c95a6ea、b49c1ad，见[交接](../handoff/TASK-013.md)）。TASK-012 运动曲线已实施完成转 REVIEW（基线 1022dbc，提交 a2e62a1、2d45a9e，见[交接](../handoff/TASK-012.md)）。TASK-011 R1 与 TASK-008 真实联调已交付独立审查，见[语言修复](../handoff/TASK-011.md)和[真实联调](../handoff/TASK-008.md)。项目完成前仅本地提交。TASK-010 R1 视图按钮可逆拆装转 REVIEW（基线 1883a72）。009 沉浸式前端完成转 REVIEW（0039281、a790daf，基线 8b3aa4c）。006/007 R1 自动回归复验通过（769f13b），待最终独立审查。
@@ -60,8 +63,6 @@
 | AI 教学语言理解能力优化 | 待确认 | 依赖联调结论 | 当前为规则系统 + 受控设计协议，见 [../agents/AI_ENGINEER.md](../agents/AI_ENGINEER.md) |
 | 前端外观与布局 | 范围已明确，排期待确认 | 先确定参赛演示路径 | 3D 模型工作后置 |
 | 性能优化 | 待确认 | 需 `npm run bench` 基线数据 | 历史卡顿未测量归因 |
-| 国赛材料准备（视频/PDF/对话导出） | 持续，时间紧 | 用户决定录制与授权方式 | 截止 2026-12-27，见 [../agents/COMPETITION.md](../agents/COMPETITION.md) |
-| 演示视频与技术文档 | 待确认 | 同上 | 硬性材料，非加分项 |
 | 更多机械实验 | 待确认 | 用户确认对象 | 目前覆盖 V12 与 M01 |
 
 ## 更新规则

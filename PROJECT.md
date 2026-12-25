@@ -1,5 +1,7 @@
 # ATOM · 万物解构｜项目定位
 
+截至 2026-12-25，交付材料以主线 `415ab83` 的 V12 与 M01 为产品基线。先看[复现指南](docs/competition/REPRODUCTION.md)、[双机架构](docs/architecture/OVERVIEW.md)和[本轮交接](docs/handoff/TASK-043.md)。历史阶段和其他候选分支分别记录。
+
 2026-12-24 · 第二轮 95 分冲刺已进入 REVIEW。V12 与 M01 新增单次测量、双预测、交卷后解释检验、按依据复练和第三版匿名证据。上一轮审批包保留。见[执行交接](docs/handoff/TASK-038.md)。
 
 自主实验是受限教学模型，无法用于实机检修或预测真实机芯的续航。
