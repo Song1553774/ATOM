@@ -1,5 +1,42 @@
 # ATOM 技术架构总览
 
+## 统一展厅与实验数据流 · 2026-12-25
+
+双模型基线 `415ab83`。[构建脚本](../../build.js)分别打包 V12 与 M01，把场景、样式和本地资源内联进统一入口。[展厅](../../gallery.js)负责挂载、切换和释放场景。常规实验在三维场景采样，限次测量用相同机械计算的独立副本。两者的观测条件与结果可分别复查。
+
+```mermaid
+flowchart TD
+  Gallery["展厅 gallery.js"] --> V["V12 · app.js"]
+  Gallery --> M["M01 · watch/main.js"]
+  Gallery --> L["反证实验室 challenge/lab.js"]
+  V --> E["engine.js + experiment.js"]
+  M --> C["watch/crown.js + motion.js"]
+  L --> D["单次测量 measurement.js"]
+  D --> E
+  D --> C
+  L --> P["实验候选 director.js"]
+  P -. 可选 .-> S["本机服务 assistant-server.js"]
+  S -. 校验后的建议 .-> P
+  L --> A["匿名记录与复算 evidence-batch.js"]
+  A --> R["教师复核 / verify.js"]
+```
+
+| 场景 | 数据和控制权 | 可核对的实现 |
+| --- | --- | --- |
+| 运动与燃烧 | 同一曲轴角决定运动。失火撤销燃烧事件，保留机械运动 | [V12](../../engine.js)、[失火](../../experiment.js)、[回归](../../challenge/v12.test.js) |
+| 走时和上链 | 调时、储能、消耗各自记账，时刻与余量可分别检查 | [表冠](../../watch/crown.js)、[轮系](../../watch/motion.js) |
+| 限次实验 | 双预测和实测锁定后，本地比较两种候选。解释只供复核 | [测量](../../challenge/measurement.js)、[解释](../../challenge/claim.js)、[复练](../../challenge/practice-design.js) |
+| 问答和动作 | 追问使用有限上下文。草稿只供阅读，正式结果校验后才能驱动受限操作 | [分析视图](../../analysis-ui.js)、[流式解析](../../ai-stream.js)、[命令](../../commands.js)、[服务](../../assistant-server.js) |
+| 记录 | 单机报告在浏览器内保存。匿名导出由网页和命令行共用逻辑重算。可选账号服务独立保存本机学习数据 | [报告](../../report-store.js)、[复核](../../challenge/evidence-batch.js)、[账号](../../account-server.js) |
+
+**排查顺序**　先在[离线重建](../competition/REPRODUCTION.md)中复核本地机械读数，再看提问时刻、候选和校验结果。分辨历史回包、模拟上游和实时服务。单独对比 [AI 教学协议](AI_PROTOCOL.md)时注意它对应 V12 早期协议，不能直接套用到双模型反证实验室。
+
+---
+
+## 历史快照 · V12 单机架构
+
+下文保留当时的实现、体积和未实现项。统一入口和当前支持范围见上文。
+
 最后核对：2026-12-20 · 基线 `bc0b000` · 核对人：DeepSeek 执行智能体（TASK-001）
 
 本文只写仓库里能核对到的实现。带「未实现」标记的内容是规划或外部能力，不属于当前代码。

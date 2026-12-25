@@ -6,3 +6,7 @@ dist/
 *.zip
 docs/media/
 .atom-data/
+
+# Local design references and anonymous experiment exports
+/.taste-skill/
+*.atom.json

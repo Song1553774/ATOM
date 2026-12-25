@@ -1,6 +1,8 @@
 # ATOM 文档入口
 
-先按 [AGENTS.md](../AGENTS.md) 恢复上下文。切换模型后从[看板](tasks/BOARD.md)定位本次任务，核对[快速接管](QUICK_START.md)。开发用的模型和产品运行时的导师配置各自独立。
+评审可从[复现指南](competition/REPRODUCTION.md)、[架构总览](architecture/OVERVIEW.md)和[协作记录](competition/PROMPT_CHAINS.md)开始。
+
+开发者先按 [AGENTS.md](../AGENTS.md) 恢复上下文。切换模型后从[看板](tasks/BOARD.md)定位本次任务，核对[快速接管](QUICK_START.md)。开发用的模型和产品运行时的导师配置各自独立。
 
 | 工作 | 按需阅读 |
 | --- | --- |
