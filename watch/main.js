@@ -185,13 +185,13 @@ function ui() {
   $("#info").textContent =
     hasBand || !num || num > 3 ? note : "表带已隐藏 · 进入表头拆解";
   slider.value = Math.round(progress * 1000);
-  slider.style.setProperty('--played', progress * 100 + '%');
+
   const atlas=$("#guidePanel").open;
-  $("output").textContent = (atlas?"拆解 ":"")+Math.round(progress * 100) + "%";
+  syncProgressReadout();
   $("#restore").textContent=atlas&&reverse&&progress?"继续回装":"重新装配";
   $("#enterCrown").firstChild.textContent=atlas?"动力储备 ":"表冠调时 ";
-  slider.style.setProperty("--progress", progress * 100 + "%");
-  slider.parentNode.style.setProperty("--sweep", progress * 240 + "deg");
+
+
   const action = $("#action");
   const operation = direction ? "pause" : progress === 1 ? "restore" : paused ? "resume" : "start";
   if (action.dataset.operation !== operation) action.dataset.operation = operation;
@@ -444,6 +444,13 @@ select.onchange = () => {
   if (key === "back" || key === "front") hasBand = false;
   focus(key);
 };
+function syncProgressReadout() {
+  const atlas = $("#guidePanel").open;
+  slider.style.setProperty('--played', progress * 100 + '%');
+  $("output").textContent = (atlas?"拆解 ":"")+Math.round(progress * 100) + "%";
+  slider.style.setProperty("--progress", progress * 100 + "%");
+  slider.parentNode.style.setProperty("--sweep", progress * 240 + "deg");
+}
 slider.oninput = () => {
   restoreBand();
   pause();
@@ -452,6 +459,7 @@ slider.oninput = () => {
   focus("auto", false);
   reverse = +slider.value / 1000 < progress;
   progress = +slider.value / 1000;
+  syncProgressReadout();
   dirty = true;
 };
 // Move toward the actual hit without reassembling the movement or changing

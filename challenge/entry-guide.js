@@ -964,6 +964,7 @@ function route() {
 }
 desk.oncancel = (e) => {
   e.preventDefault();
+  desk.close();
   location.hash = "experiments";
 };
 window.addEventListener("atomCase", (e) => {

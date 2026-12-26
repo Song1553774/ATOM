@@ -74,6 +74,8 @@ try {
   await click("caseM");
   await shown("gdStep");
   await p.keyboard.press("Escape");
+  await p.waitForSelector("#caseDesk", { state: "hidden" });
+  await p.waitForURL("**#experiments");
   await shown("leaveLab");
   await p.keyboard.press("Escape");
   await shown("v12Link");

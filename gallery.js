@@ -155,9 +155,15 @@ function playMatch(to, commit, done) {
   clip.playbackRate = seenMatch.has(to) ? 2.25 : 1;
   // Present the decoded endpoint before starting the clock. Creating a
   // full-screen composited layer during playback can drop the first frames.
+  // Recover a stalled decoder without truncating a transition that is advancing.
+  function guardPlayback() {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => stop(), 5200);
+  }
   function cue() {
     if (stopMatch !== stop || match.open || clip.seeking || clip.readyState < 2)
       return;
+    guardPlayback();
     match.showModal();
     fade = match.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 145 });
     fade.onfinish = () => {
@@ -165,6 +171,7 @@ function playMatch(to, commit, done) {
     };
   }
   clip.ontimeupdate = () => {
+    if (clip.currentTime > 0 && !clip.paused) guardPlayback();
     const fraction = clip.currentTime / clip.duration;
     match.classList.toggle("closeup", fraction > 0.025 && fraction < 0.69);
     if (fraction > 0.3) reveal();
@@ -179,7 +186,7 @@ function playMatch(to, commit, done) {
     fade.onfinish = () => stop();
   };
   clip.onerror = () => stop();
-  timeout = setTimeout(() => stop(), 5200);
+  guardPlayback();
   clip.onloadeddata = clip.onseeked = cue;
   parsed
     .then(() => {

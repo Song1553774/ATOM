@@ -71,17 +71,16 @@ try {
           /svg/,
         );
       for (const ratio of [0.25, 0.75]) {
-        await s.evaluate((e, r) => {
+        const values = await s.evaluate((e, r) => {
           e.value = String(r * Number(e.max));
           e.dispatchEvent(new Event("input", { bubbles: true }));
+          return [
+            parseFloat(getComputedStyle(e).getPropertyValue("--progress")),
+            parseFloat(
+              getComputedStyle(e.parentNode).getPropertyValue("--sweep"),
+            ),
+          ];
         }, ratio);
-        await page.waitForTimeout(190);
-        const values = await s.evaluate((e) => [
-          parseFloat(getComputedStyle(e).getPropertyValue("--progress")),
-          parseFloat(
-            getComputedStyle(e.parentNode).getPropertyValue("--sweep"),
-          ),
-        ]);
         assert.ok(
           Math.abs(values[0] - ratio * 100) < 1.5 &&
             Math.abs(values[1] - ratio * 240) < 4,

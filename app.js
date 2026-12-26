@@ -637,11 +637,21 @@ $("step").onclick = () => {
   if (mode === "expand") setMode("cut");
   a = (Math.floor(a / 60) * 60 + 60) % 720;
 };
+function syncAngleReadout() {
+  if (status !== Math.floor(a)) {
+    status = Math.floor(a);
+    $("angle").value = status;
+    $("angle").style.setProperty("--progress", status / 7.2 + "%");
+    $("angle").parentNode.style.setProperty("--sweep", status / 3 + "deg");
+    $("deg").textContent = status + "°";
+  }
+}
 $("angle").oninput = () => {
   playing = false;
   redraw = true;
   if (mode === "expand") setMode("cut");
   a = +$("angle").value;
+  syncAngleReadout();
 };
 const dialog = document.querySelector("dialog");
 $("help").onclick = () => dialog.showModal();
@@ -1271,13 +1281,7 @@ function frame(t) {
       }
     });
   }
-  if (status !== Math.floor(a)) {
-    status = Math.floor(a);
-    $("angle").value = status;
-    $("angle").style.setProperty("--progress", status / 7.2 + "%");
-    $("angle").parentNode.style.setProperty("--sweep", status / 3 + "deg");
-    $("deg").textContent = status + "°";
-  }
+  syncAngleReadout();
   const overview = lab.active && !lab.comparing;
   const geometry = [a, e, section, selected, mode, lab.fault, overview].join();
   if (geometry !== lastGeometry) {
