@@ -75,12 +75,21 @@ export function validCoach(b, r) {
 }
 export function localCoach(body) {
   const v = !!body.evidence.count;
+  const phrase = body.reason.normalize("NFKC").replace(/\s+/g, "");
+  const movement =
+    /(?:杆子?|滑块|柱塞|滑件|推块).{0,12}(?:来回|往复|往[上下]|向[上下]|升降|滑动)/.test(
+      phrase,
+    );
+  const setting =
+    /(?:校时|校准时刻|校准时间|对时).{0,6}[挡档位]|(?:表盘|显示|表针).{0,5}(?:时刻|时间|指针).{0,4}(?:移|挪|改|设|转)|(?:改|设|挪|移动).{0,5}(?:显示的|表盘的)(?:时间|时刻)/.test(
+      phrase,
+    );
   const nextProbe = v
-    ? /销|高|活塞|上下|位移/.test(body.reason) &&
+    ? (movement || /销|高|活塞|上下|位移/.test(body.reason)) &&
       !/不看|不靠|不认为|不觉得|没说|只关心.*角度/.test(body.reason)
       ? "mark"
       : "slot"
-    : /拨|调|分针|偏移/.test(body.reason) &&
+    : (setting || /拨|调|分针|偏移/.test(body.reason)) &&
         !/不看|不靠|不认为|不觉得|没说|只关心.*多久/.test(body.reason)
       ? "reserve"
       : "endurance";

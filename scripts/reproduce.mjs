@@ -192,6 +192,7 @@ try {
     "challenge/inquiry-explain.test.js",
     "scripts/evaluate-inquiry.test.mjs",
     "scripts/inquiry-gate.test.mjs",
+    "scripts/coach-language.test.mjs",
     "scripts/evaluate-physics.test.mjs",
     "challenge/m01.test.js",
     "ai-stream.test.js",
