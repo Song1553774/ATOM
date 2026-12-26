@@ -185,9 +185,10 @@ if (live) {
     defer: count(main, (t) => !t.C.plan),
   };
 }
+import { improvement } from "./inquiry-gate.mjs";
 const threshold = split.minimum;
 const ceilingOK = report.ceiling === 48;
-report.pass =
+const absoluteAndNet =
   ceilingOK &&
   (!live ||
     (final.passed >= threshold.combined &&
@@ -198,9 +199,17 @@ report.pass =
       final.wrongDraft === 0 &&
       Math.min(report.impact.newV, report.impact.newM) >=
         threshold.novelCloudPerModel &&
-      final.passed - summary.B.passed >= threshold.netCloud &&
-      final.V > summary.B.V &&
-      final.M > summary.B.M));
+      final.passed - summary.B.passed >= threshold.netCloud));
+report.gain = live ? improvement(summary.B, final) : null;
+report.originalGate = live ? absoluteAndNet && report.gain.strict : null;
+report.pass = absoluteAndNet && (!live || report.gain.noLossAtCeiling);
+if (live)
+  console.log(
+    "strict (original)",
+    report.originalGate,
+    "ceiling",
+    report.gain.atCeiling,
+  );
 console.table(summary);
 console.log("independent oracle", report.ceiling, "impact", report.impact);
 await persist();

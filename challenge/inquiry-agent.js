@@ -300,6 +300,14 @@ function semanticIssues(t, q) {
   }
   return issues;
 }
+// Bind an explicit final measurement independently of the actions preceding it.
+function watchObjective(t) {
+  const tail = t.split(/比较最终|最终|比较两组的|两者的/).at(-1);
+  if (!/相同|相等|一样/.test(tail)) return undefined;
+  const keys = Object.keys(sensors.M).filter((k) => fields[k]?.test(tail));
+  if (keys.length === 1) return keys[0];
+  return keys.length || tail !== t ? null : undefined;
+}
 export function validateProposal(text, plan) {
   const r = validateQuestion(plan);
   if (!r.ok || guard(text)) return { ok: false, issues: ["schema"] };
@@ -309,6 +317,15 @@ export function validateProposal(text, plan) {
     (k) => JSON.stringify(plan[k]) !== JSON.stringify(rules[k]),
   );
   issues.push(...semanticIssues(t, plan));
+  if (
+    plan.model === "M" &&
+    plan.goal === "compare" &&
+    /最终/.test(t) &&
+    !qualifier(t)
+  ) {
+    const target = watchObjective(t);
+    if (target !== undefined && target !== plan.test) issues.push("test");
+  }
   // A strongly specified compare task also fixes the objective and controls.
   // Do not accept extra faults, a shorter sweep or a different sensor.
   const fixedPhase =
@@ -388,10 +405,12 @@ export function localProposal(text) {
   }
   if (
     !v &&
-    /上链|上弦/.test(t) &&
+    /上链|上弦|拨快|拨针|经过|等待/.test(t) &&
     /相同|相等|一样|顺序/.test(t) &&
-    !/表盘|走时|走停|手拨|累计/.test(t)
+    !/不相同|不相等|不一样|同号|如果|假如|前提/.test(t)
   ) {
+    const target = watchObjective(t);
+    if (target === null || (!target && !/储备|余量|动力/.test(t))) return null;
     const parts = t.split(/[，,；;。][B乙]|[和与]|反过来/);
     const a = numericActions(parts[0]),
       b = numericActions(parts[1] || "");
@@ -401,7 +420,13 @@ export function localProposal(text) {
       (/运行\d+秒/.test(t) && !r.range)
     )
       return null;
-    return { ...presets.sequence(), ...r, a, b: b.length ? b : a.toReversed() };
+    return {
+      ...presets.sequence(),
+      ...r,
+      test: target || "reserve",
+      a,
+      b: b.length ? b : a.toReversed(),
+    };
   }
   return null;
 }

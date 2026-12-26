@@ -128,3 +128,34 @@ test("an explicit waiting order cannot be transformed to successful but differen
     );
   }
 });
+test("when cloud returns no usable plan, M01 compares the requested readout rather than assuming reserve", async () => {
+  const stem =
+    "M01 初始储备取 2 至 558 秒，允许中途停表。A 先上链2圈再拨快30分钟，B 先拨快30分钟再上链2圈。比较最终";
+  for (const [title, measure] of [
+    ["累计手拨分钟", "minutes"],
+    ["走停状态", "running"],
+    ["实际累计走时秒数", "elapsed"],
+    ["表盘读数", "display"],
+  ]) {
+    const text = stem + title + "是否总是相等。";
+    const { plan, source } = await planInquiry(text, async () => null);
+    assert.equal(source, "fallback");
+    assert.equal(plan.test, measure);
+    assert.deepEqual(plan.a, [
+      ["wind", 2],
+      ["dial", 30],
+    ]);
+    assert.deepEqual(plan.b, [
+      ["dial", 30],
+      ["wind", 2],
+    ]);
+    assert.equal(searchWitness(plan).coverage, 557);
+    assert.equal(
+      validateProposal(text, { ...plan, test: "reserve" }).ok,
+      false,
+    );
+  }
+  for (const title of ["油温", "走停状态和表盘读数"]) {
+    assert.ok(!(await planInquiry(stem + title + "是否总是相等。")).plan);
+  }
+});
