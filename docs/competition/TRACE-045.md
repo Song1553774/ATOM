@@ -53,3 +53,15 @@ node challenge/fidelity.check.js
 ~~~
 
 保留失败例有助于其他人推翻实现。题集由开发方建立，修复前锁定，修复后成为回归，不代替外部评测。
+## D6　教师复核与在线评测
+
+f4db8c5 以测点能否区分和读数是否支持判断分别给出复练，模拟记录用单独的文件标识。node challenge/teaching.check.js 会在独立页面中导入再次导出，并与上次记录逐项核对。e204cab 新增按原始预期筛选外部候选和本机方案的脚本。在线数据保存在交付根目录，重测须另行配置并确认费用。
+
+~~~sh
+node scripts/evaluate-inquiry.mjs --holdout --seed=223333661 --live
+node scripts/evaluate-physics.mjs --seed=408525 --live
+node scripts/evaluate-guide.mjs --live
+node scripts/evaluate-fidelity.mjs --live
+~~~
+
+同一参数种子固定题目，不保证模型每次回复相同。比较原始提案、独立校验、回退、读数和最终是否通过，不能将 HTTP 状态视为解题结论。

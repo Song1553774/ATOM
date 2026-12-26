@@ -49,10 +49,11 @@
 | TASK-035 | 国赛双模型开发验收 | P0 | Codex | REVIEW | 2f6d728 | 腕表材质、挑战、回归与交件说明 | [任务书](review/TASK-035.md) · [交接](../handoff/TASK-035.md) |
 | TASK-043 | 国赛技术文档、Git 与演示视频交付准备 | P0 | Codex | REVIEW | 415ab83 | README、架构、复现、交件与库外附件 | [任务书](review/TASK-043.md) · [交接](../handoff/TASK-043.md) |
 | TASK-044 | 国赛双分支整合、复验与再交付 | P0 | Codex | REVIEW | de5f13b、c21aa1d | 双机、界面、构建、文档 | [任务书](review/TASK-044.md) · [交接](../handoff/TASK-044.md) |
+| TASK-045 | 双机条件保真、选点和教师复练 | P0 | Codex | REVIEW | 2660b25 | challenge、scripts、checks、交付物 | [验收](review/TASK-045.md) · [交接](../handoff/TASK-045.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**本轮交付**　TASK-044 双分支已整合，039–043 共存，等待审批。
+**本轮交付**　TASK-045 双机验收版等待审批。
 
 **历史指针**　017–019 已复核通过。020–030 已交付 REVIEW，详见各自交接。
 

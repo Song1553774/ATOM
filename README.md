@@ -1,5 +1,19 @@
 # ATOM · 万物解构
 
+## 国赛双机实验复核 · 2026-12-26
+
+建议环境为 Node.js 24、npm、支持 WebGL 2 的 Edge 或 Chrome，首次安装依赖需要访问 npm。克隆本次整合版本后执行一条命令。它在独立临时目录安装依赖、构建并运行离线回归，打印成品与复现报告路径。若只拿到交付包，先按包根 08-复现说明从 Git bundle 还原。时间取决于网络和设备。
+
+~~~sh
+node scripts/reproduce.mjs
+~~~
+
+也可在仓库中依次执行 npm ci、npm run build、npm test。打开 dist/ATOM.html 看完整片头。打开 dist/ATOM.html#inquiry 直接改题。选择「V12 · 只测一次」「M01 · 等待与上链」或「校表 · 换测点」，点生成方案。在学习记录（#case-learn）点「试用两份模拟记录」，可分开复练选点和判断。模拟与普通记录分开导出。
+
+- 条件重放见 [本轮协作摘录与测试](docs/competition/TRACE-045.md)。运行 node scripts/evaluate-fidelity.mjs 对照 17 条原题与 48 条内部变式。浏览器复验运行 node challenge/fidelity.check.js 和 node challenge/teaching.check.js。
+- 可选的真实模型配置使用 config.example.env，详见下文在线配置。默认离线，访问外部服务可能产生费用。随包仅保存公开测试题的模型提案和核算，不含凭据。
+- 当前分支 atom-contest-955。旧提交、公开复验及远程入口只说明历史情况。核对本次版本请以包根提交号与 SHA256.txt 为准。
+
 ## 国赛整合版 · 双机入口
 
 运行 `dist/ATOM.html`。默认保留片头和展厅转场。开启系统减少动态效果、使用 #home 或 #experiments 等直达地址时会跳过自动片头。在展厅用机械拨杆「进入实验室」，在原位置返回展厅。两台机器共用测量、记录和课堂复练流程，均可自由探索、分步演示、暂停、反向装配和查看实验报告。
