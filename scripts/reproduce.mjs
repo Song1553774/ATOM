@@ -187,6 +187,7 @@ try {
   step("两模型与教师复核", node, [
     "--test",
     ...Object.values(checks).filter((x) => x.endsWith(".test.js")),
+    "challenge/teaching.test.js",
     "challenge/audit.test.js",
     "challenge/inquiry-explain.test.js",
     "scripts/evaluate-inquiry.test.mjs",
@@ -224,6 +225,7 @@ try {
     step("双机题意、预算和可执行轨迹 17+48", node, [
       "challenge/fidelity.check.js",
     ]);
+    step("两类复练、模拟隔离与再导入", node, ["challenge/teaching.check.js"]);
     step("机械拨杆、键盘与两机仪表", node, [checks.controls]);
     step("双机首访与课堂数据", node, [
       "challenge/entry-guide.check.js",

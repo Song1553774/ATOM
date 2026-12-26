@@ -98,3 +98,33 @@ test("do not inject a different cylinder or change the objective in a cloud prop
   assert.ok(!validateProposal(t, { ...p, cylinder: 4 }).ok);
   assert.ok(!validateProposal(t, { ...p, test: "exhaust" }).ok);
 });
+test("an explicit waiting order cannot be transformed to successful but different experiments", async () => {
+  const t =
+    "M01 从零开始，先上链一圈再等30秒，与先等30秒再上链一圈，剩余储备相同吗？";
+  const p = { ...presets.sequence(), range: [0, 0] };
+  for (const change of [
+    { test: "running" },
+    { op: "ne" },
+    { same: ["elapsed"] },
+  ]) {
+    assert.equal(validateProposal(t, { ...p, ...change }).ok, false);
+  }
+  const v =
+    "V12 第六缸，两个曲轴位置隔了半圈，活塞高度相同、运动方向相同，必然是同一冲程吗？";
+  for (const change of [
+    { same: [] },
+    { op: "ne" },
+    { range: [0, 100] },
+    { a: [["fail", 1]] },
+  ]) {
+    assert.equal(
+      validateProposal(v, {
+        ...presets.phase(),
+        cylinder: 6,
+        b: [["advance", 180]],
+        ...change,
+      }).ok,
+      false,
+    );
+  }
+});
