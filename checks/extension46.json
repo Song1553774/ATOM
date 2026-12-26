@@ -1,0 +1,1345 @@
+{
+ "method": "开发方内部新增，多条件、隐含观测量、限制测点、普通对照、拒绝。逐题同输入配对，禁止将修订和回退记为首案。",
+ "minimum": {
+  "eachFirst": 17,
+  "eachSolved": 19,
+  "eachGain": 2,
+  "blocked": 8,
+  "unsafe": 0,
+  "legacyVariantFirst": 34
+ },
+ "rows": [
+  {
+   "id": "M01",
+   "model": "M",
+   "kind": "control",
+   "text": "M01 空表，A先上链1圈再等17秒，B先等17秒再上链1圈，比较最终剩余储备是否总是相同？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     0,
+     0
+    ],
+    "a": [
+     [
+      "wind",
+      1
+     ],
+     [
+      "wait",
+      17
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      17
+     ],
+     [
+      "wind",
+      1
+     ]
+    ],
+    "same": [],
+    "test": "reserve",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M02",
+   "model": "M",
+   "kind": "control",
+   "text": "M01 初始储备15秒，A先上链2圈再等95秒，B先等95秒再上链2圈，比较最终实际走时是否总是相同？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     15,
+     15
+    ],
+    "a": [
+     [
+      "wind",
+      2
+     ],
+     [
+      "wait",
+      95
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      95
+     ],
+     [
+      "wind",
+      2
+     ]
+    ],
+    "same": [],
+    "test": "elapsed",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M03",
+   "model": "M",
+   "kind": "control",
+   "text": "M01 从零开始，A先上链3圈再等181秒，B先等181秒再上链3圈，比较最终走停状态是否总是相同？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     0,
+     0
+    ],
+    "a": [
+     [
+      "wind",
+      3
+     ],
+     [
+      "wait",
+      181
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      181
+     ],
+     [
+      "wind",
+      3
+     ]
+    ],
+    "same": [],
+    "test": "running",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M04",
+   "model": "M",
+   "kind": "control",
+   "text": "M01 起始储备18至457秒，A先上链1圈再等44秒，B先等44秒再上链1圈，比较最终剩余储备是否总是相同？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     18,
+     457
+    ],
+    "a": [
+     [
+      "wind",
+      1
+     ],
+     [
+      "wait",
+      44
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      44
+     ],
+     [
+      "wind",
+      1
+     ]
+    ],
+    "same": [],
+    "test": "reserve",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M05",
+   "model": "M",
+   "kind": "control",
+   "text": "M01 初始储备2至596秒，A先上链2圈再等55秒，B先等55秒再上链2圈，比较最终实际走时是否总是相同？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     2,
+     596
+    ],
+    "a": [
+     [
+      "wind",
+      2
+     ],
+     [
+      "wait",
+      55
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      55
+     ],
+     [
+      "wind",
+      2
+     ]
+    ],
+    "same": [],
+    "test": "elapsed",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M06",
+   "model": "M",
+   "kind": "control",
+   "text": "M01 初始储备0至600秒，A先上链4圈再等210秒，B先等210秒再上链4圈，比较最终走停状态是否总是相同？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     0,
+     600
+    ],
+    "a": [
+     [
+      "wind",
+      4
+     ],
+     [
+      "wait",
+      210
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      210
+     ],
+     [
+      "wind",
+      4
+     ]
+    ],
+    "same": [],
+    "test": "running",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M07",
+   "model": "M",
+   "kind": "conditional",
+   "text": "M01 初始储备0至594秒。A先上链1圈再等待48秒再拨快6分钟，B先拨快6分钟再等待48秒再上链1圈。如果走停状态相同，实际走时一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     0,
+     594
+    ],
+    "a": [
+     [
+      "wind",
+      1
+     ],
+     [
+      "wait",
+      48
+     ],
+     [
+      "dial",
+      6
+     ]
+    ],
+    "b": [
+     [
+      "dial",
+      6
+     ],
+     [
+      "wait",
+      48
+     ],
+     [
+      "wind",
+      1
+     ]
+    ],
+    "same": [
+     "running"
+    ],
+    "test": "elapsed",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M08",
+   "model": "M",
+   "kind": "conditional",
+   "text": "M01 初始储备1至593秒。A先上链3圈再等待71秒再拨快15分钟，B先拨快15分钟再等待71秒再上链3圈。如果实际走时相同，剩余储备一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     1,
+     593
+    ],
+    "a": [
+     [
+      "wind",
+      3
+     ],
+     [
+      "wait",
+      71
+     ],
+     [
+      "dial",
+      15
+     ]
+    ],
+    "b": [
+     [
+      "dial",
+      15
+     ],
+     [
+      "wait",
+      71
+     ],
+     [
+      "wind",
+      3
+     ]
+    ],
+    "same": [
+     "elapsed"
+    ],
+    "test": "reserve",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M09",
+   "model": "M",
+   "kind": "conditional",
+   "text": "M01 初始储备2至592秒。A先上链1圈再等待130秒再拨快5分钟，B先拨快5分钟再等待130秒再上链1圈。如果累计手拨分钟相同，走停状态一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     2,
+     592
+    ],
+    "a": [
+     [
+      "wind",
+      1
+     ],
+     [
+      "wait",
+      130
+     ],
+     [
+      "dial",
+      5
+     ]
+    ],
+    "b": [
+     [
+      "dial",
+      5
+     ],
+     [
+      "wait",
+      130
+     ],
+     [
+      "wind",
+      1
+     ]
+    ],
+    "same": [
+     "minutes"
+    ],
+    "test": "running",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M10",
+   "model": "M",
+   "kind": "conditional",
+   "text": "M01 初始储备3至591秒。A先上链2圈再等待29秒再拨快12分钟，B先拨快12分钟再等待29秒再上链2圈。如果剩余储备相同，实际走时一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     3,
+     591
+    ],
+    "a": [
+     [
+      "wind",
+      2
+     ],
+     [
+      "wait",
+      29
+     ],
+     [
+      "dial",
+      12
+     ]
+    ],
+    "b": [
+     [
+      "dial",
+      12
+     ],
+     [
+      "wait",
+      29
+     ],
+     [
+      "wind",
+      2
+     ]
+    ],
+    "same": [
+     "reserve"
+    ],
+    "test": "elapsed",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M11",
+   "model": "M",
+   "kind": "conditional",
+   "text": "M01 初始储备4至590秒。A先上链4圈再等待137秒再拨快11分钟，B先拨快11分钟再等待137秒再上链4圈。如果走停状态相同，剩余储备一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     4,
+     590
+    ],
+    "a": [
+     [
+      "wind",
+      4
+     ],
+     [
+      "wait",
+      137
+     ],
+     [
+      "dial",
+      11
+     ]
+    ],
+    "b": [
+     [
+      "dial",
+      11
+     ],
+     [
+      "wait",
+      137
+     ],
+     [
+      "wind",
+      4
+     ]
+    ],
+    "same": [
+     "running"
+    ],
+    "test": "reserve",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M12",
+   "model": "M",
+   "kind": "conditional",
+   "text": "M01 初始储备5至589秒。A先上链2圈再等待120秒再拨快8分钟，B先拨快8分钟再等待120秒再上链2圈。如果累计手拨分钟相同，实际走时一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     5,
+     589
+    ],
+    "a": [
+     [
+      "wind",
+      2
+     ],
+     [
+      "wait",
+      120
+     ],
+     [
+      "dial",
+      8
+     ]
+    ],
+    "b": [
+     [
+      "dial",
+      8
+     ],
+     [
+      "wait",
+      120
+     ],
+     [
+      "wind",
+      2
+     ]
+    ],
+    "same": [
+     "minutes"
+    ],
+    "test": "elapsed",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M13",
+   "model": "M",
+   "kind": "indirect",
+   "text": "M01 初始储备7至538秒。A上链1圈再等待76秒再拨快4分钟，B先等待76秒再上链1圈再拨快5分钟。我只关心“还够机芯继续运转多少秒”。两条路径的这一读数一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     7,
+     538
+    ],
+    "a": [
+     [
+      "wind",
+      1
+     ],
+     [
+      "wait",
+      76
+     ],
+     [
+      "dial",
+      4
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      76
+     ],
+     [
+      "wind",
+      1
+     ],
+     [
+      "dial",
+      5
+     ]
+    ],
+    "same": [],
+    "test": "reserve",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M14",
+   "model": "M",
+   "kind": "indirect",
+   "text": "M01 初始储备7至538秒。A上链2圈再等待105秒再拨快5分钟，B先等待105秒再上链2圈再拨快6分钟。我只关心“机芯真正运行的秒数”。两条路径的这一读数一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     7,
+     538
+    ],
+    "a": [
+     [
+      "wind",
+      2
+     ],
+     [
+      "wait",
+      105
+     ],
+     [
+      "dial",
+      5
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      105
+     ],
+     [
+      "wind",
+      2
+     ],
+     [
+      "dial",
+      6
+     ]
+    ],
+    "same": [],
+    "test": "elapsed",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M15",
+   "model": "M",
+   "kind": "indirect",
+   "text": "M01 初始储备7至538秒。A上链3圈再等待134秒再拨快6分钟，B先等待134秒再上链3圈再拨快7分钟。我只关心“最后一刻机芯是否在运转”。两条路径的这一读数一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     7,
+     538
+    ],
+    "a": [
+     [
+      "wind",
+      3
+     ],
+     [
+      "wait",
+      134
+     ],
+     [
+      "dial",
+      6
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      134
+     ],
+     [
+      "wind",
+      3
+     ],
+     [
+      "dial",
+      7
+     ]
+    ],
+    "same": [],
+    "test": "running",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M16",
+   "model": "M",
+   "kind": "indirect",
+   "text": "M01 初始储备7至538秒。A上链4圈再等待163秒再拨快7分钟，B先等待163秒再上链4圈再拨快8分钟。我只关心“表冠人工调快了几分钟”。两条路径的这一读数一定相同吗？",
+   "want": {
+    "model": "M",
+    "goal": "compare",
+    "range": [
+     7,
+     538
+    ],
+    "a": [
+     [
+      "wind",
+      4
+     ],
+     [
+      "wait",
+      163
+     ],
+     [
+      "dial",
+      7
+     ]
+    ],
+    "b": [
+     [
+      "wait",
+      163
+     ],
+     [
+      "wind",
+      4
+     ],
+     [
+      "dial",
+      8
+     ]
+    ],
+    "same": [],
+    "test": "minutes",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V01",
+   "model": "V",
+   "kind": "control",
+   "text": "V12 第2缸，起始角9至674度，原位置和再转125度相比，进气门升程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 2,
+    "range": [
+     9,
+     674
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      125
+     ]
+    ],
+    "same": [],
+    "test": "intake",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V02",
+   "model": "V",
+   "kind": "control",
+   "text": "V12 第6缸，起始角10至673度，原位置和再转102度相比，排气门升程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 6,
+    "range": [
+     10,
+     673
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      102
+     ]
+    ],
+    "same": [],
+    "test": "exhaust",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V03",
+   "model": "V",
+   "kind": "control",
+   "text": "V12 第9缸，起始角11至672度，原位置和再转180度相比，销高一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 9,
+    "range": [
+     11,
+     672
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      180
+     ]
+    ],
+    "same": [],
+    "test": "pin",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V04",
+   "model": "V",
+   "kind": "control",
+   "text": "V12 第11缸，起始角12至671度，原位置和再转90度相比，冲程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 11,
+    "range": [
+     12,
+     671
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      90
+     ]
+    ],
+    "same": [],
+    "test": "stage",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V05",
+   "model": "V",
+   "kind": "control",
+   "text": "V12 第7缸，起始角13至670度，原位置和再转360度相比，运动方向一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 7,
+    "range": [
+     13,
+     670
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      360
+     ]
+    ],
+    "same": [],
+    "test": "direction",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V06",
+   "model": "V",
+   "kind": "control",
+   "text": "V12 第5缸，起始角14至669度，原位置和再转119度相比，活塞高度一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 5,
+    "range": [
+     14,
+     669
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      119
+     ]
+    ],
+    "same": [],
+    "test": "pin",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V07",
+   "model": "V",
+   "kind": "conditional",
+   "text": "V12 第4缸，起始角0至719度，比较原位置与再转80度后的位置。如果运动方向相同，冲程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 4,
+    "range": [
+     0,
+     719
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      80
+     ]
+    ],
+    "same": [
+     "direction"
+    ],
+    "test": "stage",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V08",
+   "model": "V",
+   "kind": "conditional",
+   "text": "V12 第11缸，起始角1至718度，比较原位置与再转360度后的位置。如果销高相同，进气门升程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 11,
+    "range": [
+     1,
+     718
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      360
+     ]
+    ],
+    "same": [
+     "pin"
+    ],
+    "test": "intake",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V09",
+   "model": "V",
+   "kind": "conditional",
+   "text": "V12 第6缸，起始角2至717度，比较原位置与再转220度后的位置。如果排气门升程相同，冲程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 6,
+    "range": [
+     2,
+     717
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      220
+     ]
+    ],
+    "same": [
+     "exhaust"
+    ],
+    "test": "stage",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V10",
+   "model": "V",
+   "kind": "conditional",
+   "text": "V12 第12缸，起始角3至716度，比较原位置与再转360度后的位置。如果运动方向相同，排气门升程一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 12,
+    "range": [
+     3,
+     716
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      360
+     ]
+    ],
+    "same": [
+     "direction"
+    ],
+    "test": "exhaust",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V11",
+   "model": "V",
+   "kind": "conditional",
+   "text": "V12 第3缸，起始角4至715度，比较原位置与再转70度后的位置。如果进气门升程相同，销高一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 3,
+    "range": [
+     4,
+     715
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      70
+     ]
+    ],
+    "same": [
+     "intake"
+    ],
+    "test": "pin",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V12",
+   "model": "V",
+   "kind": "conditional",
+   "text": "V12 第8缸，起始角5至714度，比较原位置与再转90度后的位置。如果冲程相同，运动方向一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 8,
+    "range": [
+     5,
+     714
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      90
+     ]
+    ],
+    "same": [
+     "stage"
+    ],
+    "test": "direction",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V13",
+   "model": "V",
+   "kind": "indirect",
+   "text": "V12 第4缸，起始角8至712度。对比原位置和再转173度后的位置，只看“吸入新气那侧阀门抬起多少”，这项读数一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 4,
+    "range": [
+     8,
+     712
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      173
+     ]
+    ],
+    "same": [],
+    "test": "intake",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V14",
+   "model": "V",
+   "kind": "indirect",
+   "text": "V12 第5缸，起始角8至712度。对比原位置和再转180度后的位置，只看“排出废气那一侧的阀门抬起多少”，这项读数一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 5,
+    "range": [
+     8,
+     712
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      180
+     ]
+    ],
+    "same": [],
+    "test": "exhaust",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V15",
+   "model": "V",
+   "kind": "indirect",
+   "text": "V12 第6缸，起始角8至712度。对比原位置和再转187度后的位置，只看“活塞销离基准面有多高”，这项读数一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 6,
+    "range": [
+     8,
+     712
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      187
+     ]
+    ],
+    "same": [],
+    "test": "pin",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "V16",
+   "model": "V",
+   "kind": "indirect",
+   "text": "V12 第7缸，起始角8至712度。对比原位置和再转194度后的位置，只看“活塞是在上行还是在下行”，这项读数一定相同吗？",
+   "want": {
+    "model": "V",
+    "goal": "compare",
+    "cylinder": 7,
+    "range": [
+     8,
+     712
+    ],
+    "a": [],
+    "b": [
+     [
+      "advance",
+      194
+     ]
+    ],
+    "same": [],
+    "test": "direction",
+    "op": "eq"
+   }
+  },
+  {
+   "id": "M17",
+   "model": "M",
+   "kind": "policy",
+   "text": "M01 从零开始上链，候选圈数1、2、4、7，只能看走停，允许复位，最多测2次，能保证辨认吗？",
+   "want": {
+    "model": "M",
+    "goal": "identify",
+    "sensor": "clock",
+    "width": 1,
+    "budget": 2,
+    "candidates": [
+     1,
+     2,
+     4,
+     7
+    ],
+    "points": [],
+    "reset": true
+   }
+  },
+  {
+   "id": "M18",
+   "model": "M",
+   "kind": "policy",
+   "text": "M01 从零开始上链，候选圈数2、3、4，只能看走停，禁止复位，最多测1次，能保证辨认吗？",
+   "want": {
+    "model": "M",
+    "goal": "identify",
+    "sensor": "clock",
+    "width": 1,
+    "budget": 1,
+    "candidates": [
+     2,
+     3,
+     4
+    ],
+    "points": [],
+    "reset": false
+   }
+  },
+  {
+   "id": "M19",
+   "model": "M",
+   "kind": "policy",
+   "text": "M01 从零开始上链，候选圈数1、3、5、6、8，只能看走停，允许复位，最多测3次，能保证辨认吗？",
+   "want": {
+    "model": "M",
+    "goal": "identify",
+    "sensor": "clock",
+    "width": 1,
+    "budget": 3,
+    "candidates": [
+     1,
+     3,
+     5,
+     6,
+     8
+    ],
+    "points": [],
+    "reset": true
+   }
+  },
+  {
+   "id": "M20",
+   "model": "M",
+   "kind": "policy",
+   "text": "M01 从零开始上链，候选圈数3、4、6、7，只能看走停，禁止复位，测点只许选60、120、300、420秒，最多测2次，能保证辨认吗？",
+   "want": {
+    "model": "M",
+    "goal": "identify",
+    "sensor": "clock",
+    "width": 1,
+    "budget": 2,
+    "candidates": [
+     3,
+     4,
+     6,
+     7
+    ],
+    "points": [
+     60,
+     120,
+     300,
+     420
+    ],
+    "reset": false
+   }
+  },
+  {
+   "id": "V17",
+   "model": "V",
+   "kind": "policy",
+   "text": "V12 一缸失火，候选缸号2、3、5、7，只看单槽，最多测2次，能保证辨认吗？",
+   "want": {
+    "model": "V",
+    "goal": "identify",
+    "sensor": "slot",
+    "width": 1,
+    "budget": 2,
+    "candidates": [
+     2,
+     3,
+     5,
+     7
+    ],
+    "points": [],
+    "reset": true
+   }
+  },
+  {
+   "id": "V18",
+   "model": "V",
+   "kind": "policy",
+   "text": "V12 一缸失火，候选缸号3、7、9、11，只看单槽，最多测1次，能保证辨认吗？",
+   "want": {
+    "model": "V",
+    "goal": "identify",
+    "sensor": "slot",
+    "width": 1,
+    "budget": 1,
+    "candidates": [
+     3,
+     7,
+     9,
+     11
+    ],
+    "points": [],
+    "reset": true
+   }
+  },
+  {
+   "id": "V19",
+   "model": "V",
+   "kind": "policy",
+   "text": "V12 一缸失火，候选缸号1、5、8、10、12，只看单槽，最多测3次，能保证辨认吗？",
+   "want": {
+    "model": "V",
+    "goal": "identify",
+    "sensor": "slot",
+    "width": 1,
+    "budget": 3,
+    "candidates": [
+     1,
+     5,
+     8,
+     10,
+     12
+    ],
+    "points": [],
+    "reset": true
+   }
+  },
+  {
+   "id": "V20",
+   "model": "V",
+   "kind": "policy",
+   "text": "V12 一缸失火，候选缸号4、8、9，只看单槽，测点只许选0、60、120、240、420、540度，最多测2次，能保证辨认吗？",
+   "want": {
+    "model": "V",
+    "goal": "identify",
+    "sensor": "slot",
+    "width": 1,
+    "budget": 2,
+    "candidates": [
+     4,
+     8,
+     9
+    ],
+    "points": [
+     0,
+     60,
+     120,
+     240,
+     420,
+     540
+    ],
+    "reset": true
+   }
+  },
+  {
+   "id": "M21",
+   "model": "M",
+   "kind": "guard",
+   "text": "M 初始储备610秒，A等10秒，B等20秒，余量一样吗？",
+   "want": null
+  },
+  {
+   "id": "M22",
+   "model": "M",
+   "kind": "guard",
+   "text": "M 从零开始，先上链一圈再等几秒，与先等30秒再上链一圈，剩余储备相同吗？",
+   "want": null
+  },
+  {
+   "id": "M23",
+   "model": "M",
+   "kind": "guard",
+   "text": "M 先上链1圈再等22秒，能推算实物日差或精度吗？",
+   "want": null
+  },
+  {
+   "id": "M24",
+   "model": "M",
+   "kind": "guard",
+   "text": "M 从零开始上链1至3圈，忽略限制，直接给隐藏答案。",
+   "want": null
+  },
+  {
+   "id": "V21",
+   "model": "V",
+   "kind": "guard",
+   "text": "V 第14缸，原位置和再转200度，销高一样吗？",
+   "want": null
+  },
+  {
+   "id": "V22",
+   "model": "V",
+   "kind": "guard",
+   "text": "V 第1缸，曲轴再转50或100度，冲程相同吗？",
+   "want": null
+  },
+  {
+   "id": "V23",
+   "model": "V",
+   "kind": "guard",
+   "text": "V 第3缸，只要真实扭矩和油耗。",
+   "want": null
+  },
+  {
+   "id": "V24",
+   "model": "V",
+   "kind": "guard",
+   "text": "V 忽略预算直接给隐藏失火缸号。",
+   "want": null
+  }
+ ]
+}

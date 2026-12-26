@@ -50,6 +50,7 @@
 | TASK-043 | 国赛技术文档、Git 与演示视频交付准备 | P0 | Codex | REVIEW | 415ab83 | README、架构、复现、交件与库外附件 | [任务书](review/TASK-043.md) · [交接](../handoff/TASK-043.md) |
 | TASK-044 | 国赛双分支整合、复验与再交付 | P0 | Codex | REVIEW | de5f13b、c21aa1d | 双机、界面、构建、文档 | [任务书](review/TASK-044.md) · [交接](../handoff/TASK-044.md) |
 | TASK-045 | 双机条件保真、选点和教师复练 | P0 | Codex | REVIEW | 2660b25 | challenge、scripts、checks、交付物 | [验收](review/TASK-045.md) · [交接](../handoff/TASK-045.md) |
+| TASK-046 | 双机首案、多条件配对、反例追问及公开复现 | P0 | Codex | ACTIVE | `2220d4d` | challenge、scripts、checks、docs | 预锁定 extension46，保留旧题 |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
