@@ -1,12 +1,18 @@
 # 从源码复现 ATOM 双模型实验
 
-## 2026-12-26 · 双机实验版本
+## 当前双机版本　 /　 2026-12-26
 
-在交付根目录执行 `git clone -b atom-contest-955 10-Git完整提交历史.bundle ATOM`，进入 ATOM 后执行 `node scripts/reproduce.mjs`。本版检查双分支功能标记、27 组演进索引、208 项测试、双机浏览器与 60、80、48 三组回归，另重放 17 条复审题、48 条内部变式及教师复练导入导出。395 项全量单测需另行运行 npm ci 和 npm test。参见交付包根目录 08-复现说明，以及 [D 组原话摘录与重放方法](TRACE-045.md)。
+完整仓库使用下列命令。也可以在解压后的交付根目录用 git clone -b atom-public-046 10-Git完整提交历史.bundle ATOM 代替第一行。
 
-在线评测记录保留当次实际提交。用 git diff --name-only 10fa609 HEAD 核对最终文字修订，只有 README、复现说明和 TASK-045 交接三份 Markdown 发生变化。修订没有改动模型、实验、插件、测试和构建依赖。
+~~~sh
+git clone -b atom-public-046 https://github.com/Song1553774/ATOM.git ATOM
+cd ATOM
+git rev-parse HEAD
+node scripts/verify-paired.mjs
+node scripts/reproduce.mjs
+~~~
 
-以下各节保留早期基线与历史结果，不能替代本次结果。
+需 Node.js 24。完整复建另需 npm 与 Edge。脚本会隔离凭据，在独立临时目录安装依赖、生成单文件作品、核对 30 组演进、配对首案、双机反例与教师复练。报告列出各步状态和成品 SHA-256。全量测试另执行 npm ci 和 npm test，本轮为 410 项。直接重建可用 npm run build。详见 [E 组实验](TRACE-046.md) 和 [D 组原始条件纠错](TRACE-045.md)。下方是历史记录。
 
 ## 双模型复验 · 2026-12-25
 
