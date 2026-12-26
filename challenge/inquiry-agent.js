@@ -665,6 +665,9 @@ export function modelContext(b) {
       };
     }
     if (rules.goal !== "identify" && rules.model === "V") {
+      input.sensorUnits = { ...sensors.V };
+      input.types =
+        "same 必须是英文键名数组。test 必须是单个英文字符串，严禁数组。a 和 b 均为动作数组。";
       const angle = norm(b.text).match(turnAmount);
       if (angle) input.deltaDegrees = Number(angle[1]);
     }

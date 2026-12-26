@@ -104,3 +104,18 @@ test("preserve angular unit conversions and constrained M01 vocabulary before in
     ),
   );
 });
+
+test("V12 compares a scalar against an array of premises and rejects a list for test", () => {
+  const t =
+    "V12 第5缸，初始曲轴角从0到719度，再转360度。如果销高相同，进气门升程一定相同吗？";
+  const request = draft(t);
+  assert.equal(request.sensorUnits.intake, "进气门升程");
+  assert.match(request.types, /test.*单个/);
+  const bad = {
+    ...presets.phase(),
+    cylinder: 5,
+    same: ["pin"],
+    test: ["intake"],
+  };
+  assert.equal(validateProposal(t, bad).ok, false);
+});
