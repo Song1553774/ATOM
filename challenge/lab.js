@@ -89,6 +89,7 @@ const exported = new WeakSet();
 import { describeTransfer } from "./inquiry-transfer.js";
 import { startResearch } from "./inquiry-view.js";
 import { derivePractice, describeResearch } from "./inquiry-review.js";
+import {showEvidence} from "./decision-view.js";
 import {routeIntent} from "./intent-route.js";
 import {startPhysics} from "./physics-view.js";
 import {describePhysics,practiceSpecPhysics} from "./physics-review.js";
@@ -372,6 +373,7 @@ function intro() {
       tag("01　/　提出假设") +
       "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
       questionBox(user || topics.both.sample) +
+      '<div class="axExamples"><span>换一道题</span><button id="alQuickV">V12 · 只测一次</button><button id="alQuickM">M01 · 等待与上链</button><button id="alQuickD">校表 · 换测点</button></div>' +
       '<div class="alActions">' +
       btn("ExamplesBtn", "5 次 AI 规划回放") +
       btn("CoachHistory", "对照 4 次真实 AI 追问") +
@@ -920,9 +922,17 @@ main.addEventListener("click", (e) => {
   }
   if(id==="Physics")return physics();
   if (id === "Research") return research();
+  if(["QuickV","QuickM","QuickD"].includes(id)){
+   $("Input").value=({QuickV:"V12 的 3 缸或者 8 缸失火，只能测一次燃烧，选什么角度能分清？",QuickM:"M01 从零开始，先上链一圈再等30秒，与先等30秒再上链一圈，剩余储备相同吗？",QuickD:"M01 初始快3秒与每天快12秒，第六小时读数一样，还能怎么区分？"})[id];
+   $("Input").focus();return;
+  }
   if (id === "Plan") {
     const t = $("Input").value.trim();
+ user=t;
+ useCloud=Boolean($("Cloud")?.checked);
  const intent=routeIntent(t);
+ if(intent.kind==="research")return research({text:t});
+ if(intent.kind==="down"||intent.kind==="drift"){clear();return showEvidence(intent,t,{screen,btn,escape,physics})}
  if(intent.kind==="case"){location.hash="case-m";return}
  if(intent.kind==="clarify"){
    $("Msg").innerHTML='要隐藏故障做盲测，还是观察已知失火？<button id="pickSim">观察失火</button><button id="pickTest">隐藏工况</button>';
@@ -930,7 +940,7 @@ main.addEventListener("click", (e) => {
    $("Msg").querySelector("#pickTest").onclick=()=>physics(t);
    return;
  }
- if(intent.kind==="guard"){$("Msg").textContent="未启动实验 · 请核对机型、数值和单位。实物数据或冲突条件无法推断。";return}
+ if(intent.kind==="guard"){$("Msg").textContent=intent.reason||"未启动实验 · 请核对机型、数值和单位。实物数据或冲突条件无法推断。";return}
  if(intent.kind==="physics")return physics(t);
     if (
       /活塞.{0,25}方向.{0,15}冲程|(?:最多|只|四次|两次).{0,18}(?:次|保证).{0,18}(?:走停|失火|确定|保证)|初始储备.{0,30}(?:上链|拨快).{0,28}(?:先|再)|观察.{0,6}走停.{0,20}几圈/.test(
@@ -958,7 +968,7 @@ main.addEventListener("click", (e) => {
   if (["Yes", "No", "Maybe"].includes(id)) run({ Yes: 1, No: 0, Maybe: 2 }[id]);
   if (id === "Again") use(log.at(-1).task, "重跑实验");
   if (id === "New") {
-    user = "";
+    user = document.getElementById("irText")?.value.trim()||"";
     intro();
   }
   if (id === "Data") {

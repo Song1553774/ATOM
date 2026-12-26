@@ -59,3 +59,42 @@ test("reject wrong path, wrong side and lost numeric condition in external propo
     false,
   );
 });
+test("unassigned numbers, mixed units, negation and implicit defaults never alter the task", async () => {
+  for (const clause of [
+    "相隔173",
+    "相距九十弧度",
+    "换成180deg",
+    "间距是120转",
+    "不相差180度",
+    "相差2度再转2度",
+  ]) {
+    const t =
+      "V12 第1缸，两次曲轴角" +
+      clause +
+      "，活塞高度相同，运动方向也相同，就一定是同一个冲程吗？";
+    assert.ok(!(await planInquiry(t)).plan, clause);
+  }
+  for (const clause of [
+    "等30s",
+    "等30分钟",
+    "等约30",
+    "等很久",
+    "不等30秒",
+    "再等5分钟后等30秒",
+  ]) {
+    const t =
+      "M01 从零开始，先上链一圈再" +
+      clause +
+      "，与先" +
+      clause +
+      "再上链一圈，剩余储备相同吗？";
+    assert.ok(!(await planInquiry(t)).plan, clause);
+  }
+});
+test("do not inject a different cylinder or change the objective in a cloud proposal", () => {
+  const t =
+    "V12 第1缸，两次曲轴角相差180度，活塞高度相同，运动方向也相同，就一定是同一个冲程吗？";
+  const p = { ...presets.phase(), b: [["advance", 180]] };
+  assert.ok(!validateProposal(t, { ...p, cylinder: 4 }).ok);
+  assert.ok(!validateProposal(t, { ...p, test: "exhaust" }).ok);
+});

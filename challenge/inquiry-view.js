@@ -9,7 +9,14 @@ import { transferFor } from "./inquiry-transfer.js";
 import { scanAsync, compareAt } from "./inquiry-search.js";
 import { planPolicy } from "./inquiry-policy.js";
 import { observe } from "./inquiry-public.js";
-import { planInquiry, refine, narrow } from "./inquiry-agent.js";
+import { conditionSummary } from "./condition-audit.js";
+import { pointComparison } from "./experiment-decision.js";
+import {
+  validateProposal,
+  planInquiry,
+  refine,
+  narrow,
+} from "./inquiry-agent.js";
 import { makeRound, derivePractice, verdict } from "./inquiry-review.js";
 import { editor, readForm, alter, bindLimits } from "./inquiry-editor.js";
 import {
@@ -56,6 +63,8 @@ export function startResearch(ui, initial) {
   ui.clear();
   const signal = ui.step();
   const { escape, btn } = ui;
+  let original = "",
+    attempts = [];
   let q = initial?.plan ?? presets.phase(),
     source = initial?.source ?? "manual",
     parent = initial?.parent ?? null,
@@ -131,10 +140,63 @@ export function startResearch(ui, initial) {
       (explanation ? '<p class="alNote">' + escape(explanation) + "</p>" : "")
     );
   }
+  function receipt() {
+    const log = attempts.map(
+      (x) =>
+        (x.phase === "repair" ? "重拟" : "首案") +
+        " · " +
+        {
+          accepted: "通过",
+          unavailable: "未收到有效方案",
+          clarify: "需要补充条件",
+          rejected: "拒绝，约束不符 " + (x.issues || []).join("、"),
+        }[x.status],
+    );
+    return (
+      '<div class="axLedger" id="irProof"><b>' +
+      (source === "edited"
+        ? "按修改条件运行"
+        : original
+          ? "原题与轨迹核对"
+          : "实验条件") +
+      "</b>" +
+      [...log, ...conditionSummary(q)]
+        .map((x) => "<div>" + escape(x) + "</div>")
+        .join("") +
+      "</div>"
+    );
+  }
+  function decision(result) {
+    if (q.goal !== "identify") return "";
+    const options = pointComparison(q, result);
+    if (!options.length)
+      return '<p id="irDecision">可用测点无法区分候选。请更换可观察量。</p>';
+    return (
+      '<details open class="axLedger" id="irDecision"><summary>测点选择依据 · 模拟预测，不占测量次数</summary>' +
+      options
+        .map(
+          (r, i) =>
+            "<div><b>" +
+            (i ? "对照　" : "首选　") +
+            r.label +
+            "</b>　" +
+            r.groups +
+            " 组　" +
+            r.rows.join("　") +
+            "</div>",
+        )
+        .join("") +
+      "<small>数字代表候选" +
+      (q.model === "V" ? "缸号" : "上链圈数") +
+      "。同组仍需下一步区分，最终按最坏路径核对预算。</small></details>"
+    );
+  }
   function form() {
+    $("Form").hidden = false;
     const can = ["manual", "practice", "transfer"].includes(source);
     $("Form").innerHTML =
       baseInfo() +
+      receipt() +
       "<h3>" +
       synopsis(q) +
       "</h3>" +
@@ -163,6 +225,10 @@ export function startResearch(ui, initial) {
   }
   function load(plan, src, why = "", pid = null) {
     cancel();
+    original = ["archive", "cloud", "local", "repair", "fallback"].includes(src)
+      ? $("Text").value.trim()
+      : "";
+    if (!["cloud", "local", "repair", "fallback"].includes(src)) attempts = [];
     q = assertQuestion(plan);
     bridge = "";
     source = src;
@@ -175,6 +241,8 @@ export function startResearch(ui, initial) {
   async function draft() {
     const s = fresh(),
       text = $("Text").value.trim();
+    $("Form").hidden = true;
+    $("Out").innerHTML = "";
     msg("正在核对问题、约束和观测权限…");
     $("Draft").disabled = true;
     $("Run").disabled = true;
@@ -182,8 +250,8 @@ export function startResearch(ui, initial) {
     if (s.aborted) return;
     $("Draft").disabled = false;
     if (!r.plan) {
-      msg(r.reason + " 下方旧方案未启动。请修改条件或切换任务。");
-      $("Out").innerHTML = intro();
+      msg(r.reason + " 旧条件已撤下，请修正题面或重选任务。");
+      $("Out").textContent = "未执行实验。请补全动作与单位后重新解析。";
       return;
     }
     const why =
@@ -192,11 +260,30 @@ export function startResearch(ui, initial) {
         ? "第一次方案违反 " + r.events[0].issues.join("、") + " 。已重新规划。"
         : "") +
       "请确认初态、测量权限、假设与原意一致。";
+    attempts = r.events;
     load(r.plan, r.source, why);
   }
   async function run() {
     const next = readForm(q),
       changed = !validateExperiment(q, next).ok;
+    if ($("Form").hidden) return;
+    if (
+      !changed &&
+      original &&
+      ($("Text").value.trim() !== original ||
+        !validateProposal(original, next).ok)
+    ) {
+      $("Run").disabled = true;
+      $("Form").hidden = true;
+      $("Out").innerHTML = "";
+      msg("原题与实验条件不一致。请重新解析。");
+      return;
+    }
+    if (changed) {
+      original = "";
+      attempts = [];
+      explanation = "已手动调整，结论仅针对下方新条件。";
+    }
     if (changed && !["manual", "practice", "transfer"].includes(source))
       source = "edited";
     if (changed && parent) {
@@ -244,6 +331,7 @@ export function startResearch(ui, initial) {
         ? '<p class="irVerdict">' + escape(bridge) + "</p>"
         : "") +
       (old ? '<p class="alNote">上次　' + old + "</p>" : "") +
+      decision(result) +
       (comp ? compareReport(q, result) : policyReport(q, result)) +
       '<div class="irTools"><div class="irActions"><button id="irTransfer" class="alGo">换到 ' +
       (q.model === "V" ? "M01" : "V12") +
@@ -513,6 +601,14 @@ export function startResearch(ui, initial) {
     if (key === "") return;
     const { body, reply, meta } = archive[+key];
     $("Text").value = body.text;
+    if (!validateProposal(body.text, reply.plan).ok) {
+      cancel();
+      $("Form").hidden = true;
+      $("Out").innerHTML = "";
+      $("Replay").value = "";
+      msg("历史方案没有通过当前条件检查，已停止载入。");
+      return;
+    }
     load(
       reply.plan,
       "archive",
@@ -529,10 +625,18 @@ export function startResearch(ui, initial) {
     (e) => {
       if (e.target.id === "irText" || $("Form").contains(e.target)) {
         cancel();
-        $("Run").disabled = e.target.id === "irText";
+        if (e.target.id === "irText") {
+          $("Form").hidden = true;
+          $("Out").textContent = "题面已更新，等待解析。";
+          prior = "";
+        } else if (e.target.id !== "irGuess") {
+          if ($("Proof"))
+            $("Proof").textContent = "条件已修改 · 重新确认后按修改条件运行";
+        }
+        $("Run").disabled = e.target.id === "irText" || $("Form").hidden;
         msg(
           e.target.id === "irText"
-            ? "问题已改，请重新生成实验或直接调整条件。"
+            ? "问题已改，请重新生成实验。"
             : "条件已更改。重新确认后执行。",
         );
         if ($("Out").querySelector(".irTools")) $("Out").innerHTML = intro();
@@ -554,7 +658,7 @@ export function startResearch(ui, initial) {
       ) {
         cancel();
         $("Out").innerHTML = intro();
-        form();
+        if (!$("Form").hidden) form();
         msg("切到后台，待处理方案或测量已中断。已保存记录不变。");
       }
     },

@@ -92,7 +92,28 @@ export function conditionProblem(text, p) {
     .split(/差值|两者都|都在|均在|都落在|均落在|先达|更早达到/)[0]
     .replace(/\d+(?:到|至|-|~)\d+(?:度|秒)/, "")
     .replace(/(?:初始储备|余量|起始储备|储备)(?:为|是|有|取)?\d+秒/, "");
+  const residue = body
+    .replace(/V12|M01/gi, "")
+    .replace(/\d+号?(?:气)?缸|2次/g, "")
+    .replace(/-?\d+(?:\.\d+)?(?:分钟|圈|秒|度)/g, "");
+  if (
+    /\d|[一二三四五六七八九十百]+(?:弧度|转)|不(?:等\d|相差|上链)|(?:等|相距|相隔|间隔)(?:很久|片刻|未定|若干)/.test(
+      residue,
+    ) ||
+    /不(?:等\d|相差|上链)/.test(body)
+  )
+    return "存在未绑定的数值或否定动作。请明确角度、秒数和顺序。";
   if (p.model === "V") {
+    if (
+      /高度(?:相同|一样).*方向.{0,5}(?:相同|一样).*冲程/.test(body) &&
+      p.test !== "stage"
+    )
+      return "题面要求检验冲程。";
+    if (
+      [...body.matchAll(/-?\d+(?:\.\d+)?度/g)].length > 1 &&
+      !/[A甲].*[B乙]/.test(body)
+    )
+      return "检测到多个转角，请明确两条轨迹。";
     for (const m of body.matchAll(/-?\d+(?:\.\d+)?(?:度|秒|分钟|圈)/g)) {
       const token = m[0],
         before = body.slice(0, m.index);

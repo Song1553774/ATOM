@@ -78,7 +78,10 @@ function qualifier(t) {
   if (/同号/.test(t)) return { op: "sign" };
   return null;
 }
+import { binaryTask } from "./experiment-decision.js";
 function constraints(text) {
+  const binary = binaryTask(text);
+  if (binary) return binary;
   const t = norm(text),
     rules = {};
   if (/V12|曲轴|冲程|活塞|气缸|失火|发动机|销高|气门|\d号?缸/i.test(t))
@@ -598,7 +601,10 @@ export async function planInquiry(text, send, signal) {
         events.push({ phase, status: "unavailable" });
         break;
       }
-      if (!r.plan) return { source: "clarify", events, reason: noAnswer };
+      if (!r.plan) {
+        events.push({ phase, status: "clarify" });
+        break;
+      }
       const v = validateProposal(text, r.plan);
       events.push({
         phase,
