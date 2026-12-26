@@ -4,11 +4,13 @@
 
 <p><img width="49%" alt="V12 十二缸发动机" src="assets/v12.webp"> <img width="49%" alt="M01 手动机械腕表" src="assets/m01.webp"></p>
 
-[快速复现](docs/competition/REPRODUCTION.md) · [双模型架构](docs/architecture/OVERVIEW.md) · [三组开发对话索引](docs/competition/PROMPT_CHAINS.md) · [九项演进与测试](checks/evolution.json) · [模型局限](#10-模型简化与局限)
+[快速复现](docs/competition/REPRODUCTION.md) · [在线 AI 配置](#9-可选在线配置) · [双模型架构](docs/architecture/OVERVIEW.md) · [三组开发对话索引](docs/competition/PROMPT_CHAINS.md) · [九项演进与测试](checks/evolution.json) · [模型局限](#10-模型简化与局限)
 
 ## 10 分钟复现指南
 
 已取得离线包时，直接用支持 WebGL 2 的 Edge 或 Chrome 打开 **`ATOM.html`**。无需账号、密钥或联网。源码中的 `index.html` 是模板，不能直接运行。
+
+**想验证实时 AI 问答？** 请按[在线 AI 配置指南](#9-可选在线配置)使用自己的 DeepSeek 官方或阿里云百炼 API Key。直接打开离线文件不会调用实时模型。
 
 从源码开始，请准备 **Git、Node.js 24、npm 和 Edge**。安装依赖需要 npm 网络连接或完整缓存。要核对演进记录，请保留完整 Git 历史。
 
@@ -28,7 +30,7 @@ node scripts/reproduce.mjs
 | 核对解释 | V12 自由探索 → 在首页导师输入“第三缸失火后活塞还动吗？” → 展开分析过程 | 查看同角销高和有效做功间隔。单文件使用本机计算和规则 |
 | 复核记录 | 实验室中导出匿名记录，在教师复核处重新导入 | 重算每轮判定。无法凭文件推断真实人数或学习效果 |
 
-只需要在当前目录构建时，执行 `npm ci`、`npm run build`，打开 `dist/ATOM.html`。全量回归见[自动化验收](#8-本地自动化验收)。依赖见 [package.json](package.json) 和[锁文件](package-lock.json)。可选服务用 `npm run assistant` 启动，访问[本机展厅](http://127.0.0.1:4173/atom#home)。在线功能需自行配置[空模板](config.example.env)，先读[配置与数据范围](#9-可选在线配置)。
+只需要在当前目录构建时，执行 `npm ci`、`npm run build`，打开 `dist/ATOM.html`。全量回归见[自动化验收](#8-本地自动化验收)。依赖见 [package.json](package.json) 和[锁文件](package-lock.json)。
 
 本机复现基线 `415ab83`，独立目录重建和专项检查合计 76.46 秒，使用已有 npm 缓存，不含网络克隆。单独执行的全量单测为 263/263。实测步骤、失败样例和排障见[复验记录](docs/competition/REPRODUCTION.md)。
 
@@ -387,46 +389,72 @@ build.js ── esbuild 打包单机页面并生成统一入口 dist/ATOM.html
 
 ## 9. 可选在线配置
 
-在线能力**不是必需项**，没有密钥也能完整复现离线演示。普通助手与实验导师是两个独立开关。
+直接打开 `ATOM.html` 可体验三维拆装、实验、本地讲解和标明来源的历史 AI 回放。**实时问答需要从源码启动本机服务。** 仓库和作品包不提供作者的密钥。在线提问会把问题及相关上下文发给所选服务商，可能消耗您的账户额度。
 
-### 9.1 普通助手
+### 9.1 选择密钥所属的平台
 
-```powershell
-$env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'DeepSeek API Key' -AsSecureString)).Password
-try { npm run assistant } finally { Remove-Item Env:DEEPSEEK_API_KEY }
+1. 安装 Node.js 24 和 npm，在含 `package.json` 的源码根目录打开终端。使用作品包时，请进入 `07-源码入口/完整源码/`。
+2. 首次使用时在该目录运行 `npm ci`。上方的 `node scripts/reproduce.mjs` 在临时目录安装依赖，当前目录仍需单独安装。
+3. 把 [config.example.env](config.example.env) 复制为同目录下的 `.env`，确认文件名没有多余的 `.txt` 后缀。已有 `.env` 时直接编辑，保留其他设置。
+4. 按密钥的签发平台选择下面一组配置，替换 `.env` 中对应的三行。先核对接口域名，再将自己的密钥填到 `DEEPSEEK_API_KEY=` 后面。
+
+**[DeepSeek 官方](https://api-docs.deepseek.com/zh-cn/)**
+
+```dotenv
+DEEPSEEK_API_KEY=
+DEEPSEEK_API_URL=https://api.deepseek.com/chat/completions
+DEEPSEEK_MODEL=deepseek-flash
 ```
 
-打开 <http://127.0.0.1:4173/>，确认助手标注为「在线就绪」。服务只监听本机，默认 `deepseek-flash`，可用 `DEEPSEEK_MODEL` 指定兼容模型、`DEEPSEEK_API_URL` 指定兼容端点（TASK-004 实测使用阿里云百炼兼容端点 `https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 与模型 `deepseek-v4.1-flash-1214`）。
+**[阿里云百炼](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)（随包模板）**
 
-### 9.2 实验导师（默认关闭；TASK-004 已做真实联调）
-
-导师在线还需要**额外**设置 `ATOM_LESSON_ONLINE=1`：
-
-```powershell
-$env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'DeepSeek API Key' -AsSecureString)).Password
-$env:ATOM_LESSON_ONLINE = "1"
-try { npm run assistant } finally { Remove-Item Env:DEEPSEEK_API_KEY; Remove-Item Env:ATOM_LESSON_ONLINE }
-```
-
-- 关闭或没有密钥时，`POST /api/lesson` 返回 204，导师完全走本地规则，**不发任何网络请求**；页面也不会带 `data-lesson` 标记。
-- 开启后每次导师交互**最多一次**请求，只发送：学生这句话（≤200 字）、当前阶段、探究目标、缸号、预测（≤60 字）、当前假设、最近 4 项已观察现象、提示次数、尝试次数、机械摘要（角度/相位/是否失火/次数/间隔）。不发整个会话、日志、命令或读数表。
-- 模型回复必须通过七字段校验才会执行；不合法、超时（12 秒）、HTTP 失败一律回退本地设计并在日志里写明原因。
-- 服务端 `DEEPSEEK_API_URL` 是兼容端点配置项（默认官方地址；已实测百炼端点），浏览器无法覆盖密钥、端点、模型或系统提示词。每次交互最多一次真实请求。普通 JSON 模式在 `needMeta` 时通过 `X-ATOM-*` 响应头返回模型、用量、耗时和状态。页面请求接受 `application/x-ndjson` 时，流式服务把这些值放在终帧的 `headers` 字段。
-
-### 9.3 共同说明
-
-- 密钥只在服务进程内读取（`env.js` 启动时自动加载项目根目录 `.env`，已有 `process.env` 优先，不覆盖终端注入），请勿放入网页或提交版本库；`.gitignore` 的 `.env*` 会忽略 `.env`，密钥文件不会进 Git，比赛结束删除该文件即关闭在线能力。需要时请复制下面的模板到项目根目录 `.env` 或会话环境变量：
-
-```text
+```dotenv
 DEEPSEEK_API_KEY=
 DEEPSEEK_API_URL=https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 DEEPSEEK_MODEL=deepseek-v4.1-flash-1214
-ATOM_LESSON_ONLINE=1
 ```
 
-- 启用后，提问文本与上文列出的上下文会发往上游，可能产生 API 费用。
-- 接口超时或服务不可用时界面显示「本地回退」。**页面上出现的 `在线就绪` 标注只表示连接条件成立**，不必然代表已经成功完成一次模型请求。
-- 导师在线链路已做真实联调（TASK-004：A/B/D1 有在线设计记录，A2 有普通助手回答，总调用次数待核，逐条记录见 `dist/live-eval-host.txt` 与 `docs/architecture/AI_EVALUATION.md`）。`node lesson.online.check.js` 作为离线回归仍走本机假上游，**不会**访问真实端点。
+两个平台使用相同的变量名。模板预填的是百炼地址，使用 DeepSeek 官方密钥时请同时更换地址和模型名。百炼工作空间如有专属地址，请使用对应的完整 HTTP 接口地址（含 `/chat/completions`）和已开通的兼容模型。
+
+### 9.2 启动服务并验证回答
+
+普通问答保留 `ATOM_LESSON_ONLINE=0` 即可。要让 **V12 实验导师**也能在线规划观察步骤，请改为 `ATOM_LESSON_ONLINE=1`。这个开关只控制实验规划，设为 0 时普通问答仍可使用已配置的密钥。
+
+保存 `.env` 后在同一目录运行以下命令。它会自动构建并启动本机服务，请保持终端开启。
+
+```sh
+npm run assistant
+```
+
+<details>
+<summary>在 PowerShell 中临时输入密钥（可选）</summary>
+
+按上一步设置平台地址和模型名，在 `.env` 中将 `DEEPSEEK_API_KEY=` 留空。在新的 PowerShell 窗口中用下面的命令启动服务，停止服务后会清除该窗口的密钥变量。
+
+```powershell
+$env:DEEPSEEK_API_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'API Key' -AsSecureString)).Password
+try { npm run assistant } finally { Remove-Item Env:DEEPSEEK_API_KEY }
+```
+
+</details>
+
+打开[本机展厅](http://127.0.0.1:4173/atom#home)，进入 **V12 → 自由探索 → AI 导师**。手动输入「曲轴为什么要有配重？」并发送，回答完成后查看「分析过程」。
+
+| 页面标记 | 如何判断 |
+| --- | --- |
+| 在线 AI | 本次回答已通过校验，页面采用了在线回复。 |
+| 在线就绪 | 服务已加载密钥，尚不能据此判断请求是否成功。 |
+| 本机分析 / 在线未采用 | 本次没有采用在线回复。部分冲程计算始终由本机完成。 |
+
+如果示例问题持续回退，请核对接口地址、密钥、模型权限和剩余额度。[服务端](env.js)优先使用终端已有的同名环境变量。改完配置后按 `Ctrl+C` 停止服务，重新运行 `npm run assistant` 并刷新网页。
+
+评审结束后按 `Ctrl+C` 停止服务。如果 `.env` 是为本次评审新建的，请删除该副本。请勿把密钥填入网页、提交到 Git 或随作品打包。
+
+### 9.3 数据范围与回退
+
+- 本机服务只监听 `127.0.0.1`，密钥由服务端读取。普通问答按需附带近期对话、零件或实验状态，启用学习记忆时可能包含相关摘要。请勿输入个人敏感信息。
+- 未提供密钥或关闭实验规划时，`POST /api/lesson` 返回 204，使用本地规则。开启后，每次规划最多请求模型一次，发送当前问题、教学阶段、预测、观察与作答摘要、机械状态等。返回的计划须通过[七字段校验](lesson-protocol.js)，超时、请求失败或校验未通过时回退本地设计。
+- 普通 JSON 请求启用 `needMeta` 时可从 `X-ATOM-*` 响应头查看模型、用量、耗时和状态。流式请求的对应信息位于终帧的 `headers`。历史联调记录见 [AI 评估](docs/architecture/AI_EVALUATION.md)。运行 `node lesson.online.check.js` 可使用本机模拟服务检查实验导师，无需真实密钥。
 
 ## 10. 模型简化与局限
 
@@ -533,7 +561,7 @@ npm run build
 
 ### 方案 C 第二阶段 · 实验导师
 
-见 [6.3](#63-实验导师)、[6.5](#65-教学决策协议与测试接口)、[9.2](#92-实验导师默认关闭task-004-已做真实联调)。TASK-003 把固定分支改成「模型给设计、本地执行并核验」：v2 协议已实现，本机假上游端到端验证通过；R1 返工按首轮验收修正了相邻事件读数、跨缸判分、正常/失火成对证据与教学追问，修复前后证据见[交接报告](docs/handoff/TASK-003.md) 的 §14。TASK-004 已把真实 API 接入并实测（百炼兼容端点、模型 `deepseek-v4.1-flash-1214`，历史记录无法独立确认调用总数），见 [TASK-004 交接](docs/handoff/TASK-004.md)。
+见 [6.3](#63-实验导师)、[6.5](#65-教学决策协议与测试接口)、[9.2](#92-启动服务并验证回答)。TASK-003 把固定分支改成「模型给设计、本地执行并核验」：v2 协议已实现，本机假上游端到端验证通过；R1 返工按首轮验收修正了相邻事件读数、跨缸判分、正常/失火成对证据与教学追问，修复前后证据见[交接报告](docs/handoff/TASK-003.md) 的 §14。TASK-004 已把真实 API 接入并实测（百炼兼容端点、模型 `deepseek-v4.1-flash-1214`，历史记录无法独立确认调用总数），见 [TASK-004 交接](docs/handoff/TASK-004.md)。
 
 ## 13. 文档与证据索引
 
