@@ -15,22 +15,26 @@ function numeral(s) {
   );
 }
 export function canonical(t) {
-  return t
-    .normalize("NFKC")
-    .replace(/\s+/g, "")
-    .replace(/°/g, "度")
-    .replace(/一刻钟/g, "15分钟")
-    .replace(/半小时/g, "30分钟")
-    .replace(/四分之一圈/g, "0.25圈")
-    .replace(/半圈/g, "0.5圈")
-    .replace(
-      /[零一二两三四五六七八九十百]+(?=号?(?:气)?缸|圈|次|度|秒|分钟|至|到|个槽)/g,
-      numeral,
-    )
-    .replace(
-      /(?:相差|相隔|只差|相距|间隔|隔开|隔|差|再转|转动|推进|转过)(?:了|为|是)?(\d+(?:\.\d+)?)圈/g,
-      (s, n) => s.slice(0, -n.length - 1) + Number(n) * 360 + "度",
-    );
+  return (
+    t
+      .normalize("NFKC")
+      // Keep the product identifier outside a following quantity (V12 一缸).
+      .replace(/\b(V12|M01)\s*(?=[零一二两三四五六七八九十百\d])/gi, "$1·")
+      .replace(/\s+/g, "")
+      .replace(/°/g, "度")
+      .replace(/一刻钟/g, "15分钟")
+      .replace(/半小时/g, "30分钟")
+      .replace(/四分之一圈/g, "0.25圈")
+      .replace(/半圈/g, "0.5圈")
+      .replace(
+        /[零一二两三四五六七八九十百]+(?=号?(?:气)?缸|圈|次|度|秒|分钟|至|到|个槽)/g,
+        numeral,
+      )
+      .replace(
+        /(?:相差|相隔|只差|相距|间隔|隔开|隔|差|再转|转动|推进|转过)(?:了|为|是)?(\d+(?:\.\d+)?)圈/g,
+        (s, n) => s.slice(0, -n.length - 1) + Number(n) * 360 + "度",
+      )
+  );
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const delta = /(?:相差|间隔|相距|差|隔开|隔|再转|转动|推进|转过)(?:了|为|是)?$/;
