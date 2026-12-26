@@ -100,6 +100,21 @@ try {
           "#" + model,
         model,
       );
+      assert.deepEqual(
+        await page.locator(".detail .actions > *").evaluateAll((items) =>
+          items.map((item) => [
+            item.id,
+            item.textContent.trim(),
+            getComputedStyle(item).clipPath !== "none",
+            getComputedStyle(item.querySelector(".arrow")).transform !== "none",
+          ]),
+        ),
+        [
+          ["explore", "自由探索", true, false],
+          ["begin", "开始实验", false, true],
+        ],
+        model + " detail action order, cut corner and angled arrow",
+      );
       for (const [w, h] of width === 390
         ? [
             [320, 568],
@@ -115,19 +130,25 @@ try {
           await new Promise((r) =>
             requestAnimationFrame(() => requestAnimationFrame(r)),
           );
+          const button = document.querySelector("#begin");
           const r = e.getBoundingClientRect(),
-            begin = document.querySelector("#begin").getBoundingClientRect();
+            begin = button.getBoundingClientRect();
           return {
-            height: r.height,
-            end: r.right,
-            bottom: r.bottom,
-            padding: parseFloat(getComputedStyle(e).paddingLeft),
-            gap: r.left - begin.right,
+            height: Math.min(r.height, begin.height),
+            start: r.left,
+            end: begin.right,
+            bottom: Math.max(r.bottom, begin.bottom),
+            padding: Math.min(
+              parseFloat(getComputedStyle(e).paddingLeft),
+              parseFloat(getComputedStyle(button).paddingLeft),
+            ),
+            gap: begin.left - r.right,
           };
         });
         assert.ok(
           check.padding >= 7 &&
             check.height >= 43.8 &&
+            check.start >= 0 &&
             check.end <= w + 1 &&
             check.bottom <= h + 1 &&
             check.gap > 0,
