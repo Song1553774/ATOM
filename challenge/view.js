@@ -2,6 +2,7 @@ import { analysis } from "../analysis-ui.js";
 import { prepareScene } from "./scene.js";
 
 import "./lab.js";
+import "./entry-guide.js";
 import { createChallenge, nextObservation } from "./session.js";
 import { askCoach, focusTarget } from "./coach.js";
 import {

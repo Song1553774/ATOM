@@ -540,11 +540,7 @@ body {
   font-weight: 600;
   color: #f6f6f6;
 }
-#guide:before {
-  content: "✦";
-  margin-right: 7px;
-  color: var(--warm);
-}
+
 #view {
   background: radial-gradient(
     ellipse 62% 64% at 54% 44%,

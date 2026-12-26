@@ -92,6 +92,7 @@ for (const mode of process.argv.length > 3
       },
     );
     if (mode === "intro") {
+      await p.locator("#intro[open]").waitFor();
       await p.waitForFunction(() => window.stats?.playing);
       assert.deepEqual(
         await p

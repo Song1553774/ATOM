@@ -40,16 +40,21 @@ export function firingDisplay(scene) {
       new T.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: { phase: { value: 0 }, missing: { value: false } },
+        uniforms: { phase: { value: 0 }, missing: { value: false }, thermal: { value: -1 } },
         vertexShader: `varying vec3 p;
     void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-        fragmentShader: `varying vec3 p;uniform float phase; uniform bool missing;
+        fragmentShader: `varying vec3 p;uniform float phase; uniform bool missing; uniform float thermal;
     void main(){
       float h=p.y+.5;
       float wave=sin(19.*p.x+13.*p.z+phase*.12+sin(7.*h+phase*.07));
       float core=smoothstep(.32,.93,1.-h+.18*wave+.12*sin(p.z*21.-phase*.14+h*6.));
       float fade=1.-smoothstep(65.,174.,phase);
       vec3 heat=mix(vec3(2.7,.29,.023),vec3(6.,2.4,.39),core);
+      if(thermal>=0.){
+        vec3 gasColor=mix(vec3(.06,.47,.71),vec3(1.76,.65,.08),smoothstep(.0,.44,thermal));
+        gasColor=mix(gasColor,vec3(3.8,.38,.045),smoothstep(.4,1.,thermal));
+        gl_FragColor=vec4(gasColor*(.85+.26*core),.46+.23*core);return;
+      }
       gl_FragColor=missing?vec4(.055,.17,.27,.66):vec4(heat,(.36+.50*core+.09*wave)*fade);
     }`,
       }),
@@ -86,7 +91,18 @@ export function firingDisplay(scene) {
       cross.add(bar);
     }
     root.add(cross);
-    return { n, frame, gas, band, cross, halo };
+    let force;
+    function pressure(heat,top){
+      if(!heat){if(force)force.visible=false;return}
+      if(!force){
+        force=new T.ArrowHelper(new T.Vector3(0,-1,0),new T.Vector3(),1,0xffeb9a);
+        for(const obj of [force.line,force.cone]){obj.material.depthTest=false;obj.material.transparent=true;obj.renderOrder=12}
+        frame.add(force);
+      }
+      const len=.19+.95*Math.min(1,Math.sqrt(heat.p/70));
+      force.visible=true;force.position.set(0,top+len+.02,0);force.setLength(len,.13,.095);
+    }
+    return { n, frame, gas, band, cross, halo,pressure };
   });
   return (angle, fault, settings, camera, engine) => {
     root.visible = !!settings;
@@ -94,7 +110,7 @@ export function firingDisplay(scene) {
     if (!settings) return;
     const { details, flywheel } = engine;
     transfer(null);
-    for (const { n, frame, gas, band, cross, halo } of chambers) {
+    for (const { n, frame, gas, band, cross, halo,pressure } of chambers) {
       const q = state(angle, n),
         miss = n === fault,
         power = q.phase < 180;
@@ -105,10 +121,13 @@ export function firingDisplay(scene) {
       const top = q.pin + 0.44;
       gas.scale.y = 3.21 - top;
       gas.position.y = top + gas.scale.y * 0.5;
-      gas.visible = settings.burn && power;
+      const heat=settings.heat?.n===n?settings.heat:null;
+      gas.visible = settings.heat ? !!heat : settings.burn && power;
+      gas.material.uniforms.thermal.value=heat?Math.max(0,Math.min(1,(heat.t-250)/1700)):-1;
+      pressure(heat,top);
       gas.material.uniforms.phase.value = q.phase;
       gas.material.uniforms.missing.value = miss;
-      halo.visible = gas.visible && !miss;
+      halo.visible = gas.visible && !miss && !heat;
       halo.position.copy(gas.position);
       halo.material.opacity = 0.57 * (1 - q.phase / 180);
       band.visible = miss || (gas.visible && q.phase < 105);
@@ -122,7 +141,7 @@ export function firingDisplay(scene) {
         cross.position.set(0, gas.position.y, 0).applyMatrix4(frame.matrix);
         cross.quaternion.copy(camera.quaternion);
         cross.scale.setScalar(power ? 1.08 : 0.66);
-      } else if (gas.visible && q.phase < 120) {
+      } else if (gas.visible && !heat && q.phase < 120) {
         const light = lights[Math.floor(q.phase / 60)];
         light.position.set(0, top + 0.24, 0).applyMatrix4(frame.matrix);
         light.intensity = 3.4 * (1 - q.phase / 120);

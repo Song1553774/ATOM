@@ -1,7 +1,12 @@
-import { build } from "esbuild";
+import { dial, notebook, iconCSS } from "./ui/icons.js";
+import { build, transformSync } from "esbuild";
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 const read = (f) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
 const homeCSS=read("home-tutor.css")+read("demo.css")+read("tutor-atlas.css")+read("analysis.css");
+const controls = (sheet) => "\n" + transformSync(
+  iconCSS() + read("ui/controls.css") + read("ui/" + sheet + ".css"),
+  { loader: "css", minify: true }
+).code;
 const storeLicense = "\n/* idb-keyval\n"+read("node_modules/idb-keyval/LICENCE")+"\n*/\n";
 const result = await build({
   entryPoints: ["app.js"],
@@ -21,7 +26,8 @@ const watch = await build({
 writeFileSync(
   "dist/ATOM-M01.html",
   read("watch/index.html")
-    .replace("CSS_HERE", () => read("watch/style.css")+homeCSS)
+    .replace("CSS_HERE", () => read("watch/style.css") + homeCSS + controls("models"))
+    .replace("DIAL_SVG", () => dial)
     .replace(
       "JS_HERE",
       () =>
@@ -34,7 +40,8 @@ writeFileSync(
 writeFileSync(
   "dist/ATOM-V12.html",
   read("index.html")
-    .replace("CSS_HERE", () => read("style.css")+homeCSS+read("stroke.css"))
+    .replace("CSS_HERE", () => read("style.css") + homeCSS + read("stroke.css") + controls("models"))
+    .replace("DIAL_SVG", () => dial)
     .replace(
       "JS_HERE",
       () =>
@@ -62,7 +69,9 @@ const archive = await build({
   entryPoints: ["report-gallery.js"], bundle: true, minify: true, write: false,
 });
 const gallery = read("gallery.html")
-  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css") + "\n" + read("challenge/lab.css") + read("analysis.css"))
+  .replace("/*GALLERY_STYLE*/", () => read("gallery.css") + "\n" + read("challenge/view.css") + "\n" + read("challenge/lab.css") + "\n" + read("challenge/physics.css") + "\n" + read("challenge/entry-guide.css") + "\n" + read("analysis.css") + controls("laboratory"))
+  .replaceAll("DIAL_SVG", () => dial)
+  .replace("NOTEBOOK_SVG", () => notebook)
   .replace("/*GALLERY_SCRIPT*/", () => [read("gallery.js"), challenge.outputFiles[0].text, archive.outputFiles[0].text]
     .join("\n;").replace(/<\/script/gi, "<\\/script") + storeLicense)
   .replace("FILM_HERE", () => clip("twelve"))

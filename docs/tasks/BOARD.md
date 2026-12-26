@@ -42,12 +42,17 @@
 | TASK-036 | 上传评审与 AI 反证实验室 | P0 | Codex | REVIEW | a9758b3 | 双模型、规划服务、匿名复核 | [任务书](review/TASK-036.md) · [交接](../handoff/TASK-036.md) |
 | TASK-037 | 双模型盲测与独立复验 | P0 | Codex | REVIEW | cd7dc4b | AI 实验室、模型服务、教师复核、重建脚本 | [任务书](review/TASK-037.md) · [交接](../handoff/TASK-037.md) |
 | TASK-038 | 双机自主实验、反例与教师精准复练 | P0 | Codex | REVIEW | 6b95d65 | challenge、assistant-server、scripts、checks | [任务书](review/TASK-038.md) · [交接](../handoff/TASK-038.md) |
+| TASK-039 | 双机自主研究、反例边界与跨机迁移 | P0 + P1 | Codex | REVIEW | c039bba | challenge、模型服务、评测与重建 | [任务书](review/TASK-039.md) · [交接](../handoff/TASK-039.md) |
+| TASK-040 | 双机物理诊断、选点、误差与教师复算 | P0 + P1 | Codex | REVIEW | 872d29f | challenge、模型服务、双机三维、评测和重建 | [任务书](review/TASK-040.md) · [交接](../handoff/TASK-040.md) |
+| TASK-041 | 双机首访、可质疑的选点与课堂复练 | P0 + P1 | Codex | REVIEW | eb3c84d | 展厅、引导实验、记录、评测与复现 | [任务书](review/TASK-041.md) · [交接](../handoff/TASK-041.md) |
+| TASK-042 | 双机、展厅和实验室机械控件 | P0 | Codex | REVIEW | c7eef76 | ui、展厅、双机、报告与离线复现 | [任务书](review/TASK-042.md) · [交接](../handoff/TASK-042.md) |
 | TASK-035 | 国赛双模型开发验收 | P0 | Codex | REVIEW | 2f6d728 | 腕表材质、挑战、回归与交件说明 | [任务书](review/TASK-035.md) · [交接](../handoff/TASK-035.md) |
 | TASK-043 | 国赛技术文档、Git 与演示视频交付准备 | P0 | Codex | REVIEW | 415ab83 | README、架构、复现、交件与库外附件 | [任务书](review/TASK-043.md) · [交接](../handoff/TASK-043.md) |
+| TASK-044 | 国赛双分支整合、复验与再交付 | P0 | Codex | REVIEW | de5f13b、c21aa1d | 双机、界面、构建、文档 | [任务书](review/TASK-044.md) · [交接](../handoff/TASK-044.md) |
 
 **前期开发顺序**　TASK-011 → TASK-012 → TASK-013 → TASK-014。后三项为实验数据分析与报告系统，表中先列规划基线，启动各阶段时登记实际开发基线。
 
-**本轮交付**　TASK-043 交付准备，待复核。039–042 在其他候选分支，未并入本主线。
+**本轮交付**　TASK-044 双分支已整合，039–043 共存，等待审批。
 
 **历史指针**　017–019 已复核通过。020–030 已交付 REVIEW，详见各自交接。
 

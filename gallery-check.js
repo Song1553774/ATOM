@@ -31,6 +31,7 @@ try {
   assert.equal(await p.locator("#intro").isVisible(), false);
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.reload();
+  assert.equal(await p.isVisible("#intro"), true);
   const clip = p.locator("#intro video");
   await p.waitForFunction(
     () => document.querySelector("video").currentTime > 0.08,

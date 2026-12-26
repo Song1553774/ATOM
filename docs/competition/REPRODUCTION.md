@@ -1,5 +1,9 @@
 # 从源码复现 ATOM 双模型实验
 
+## 2026-12-26 · 整合版本
+
+在交付根目录执行 `git clone -b atom-competition-integrated-1226 10-Git完整提交历史.bundle ATOM`，进入 ATOM 后执行 `node scripts/reproduce.mjs`。当前脚本检查双分支功能标记、演进索引、双机浏览器和 60、80、48 三组题。交付根目录 08-复现说明记录本次结果。下方记录为历史对照。
+
 ## 双模型复验 · 2026-12-25
 
 在 [README](../../README.md) 所示的完整仓库运行 `node scripts/reproduce.mjs`。一次重建使用一个新临时目录。脚本只复制构建和验证所需文件，排除开发机配置，安装锁定依赖并在本机浏览器检查。命令行会打印实际目录。以当次生成的 `reproduction.json` 中的 `commit`、`history`、`steps`、`hash` 和 `notTested` 为准。

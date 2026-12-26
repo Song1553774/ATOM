@@ -519,8 +519,13 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
   if (window.frameElement?.hasAttribute("data-challenge")) {
     window.atomProbe = {
       read,
+      thermal(n,t,p) {
+        if(window.frameElement?.hasAttribute("data-physics")&&order.includes(n)&&[t,p].every(Number.isFinite))
+          settings.heat={n,t,p};
+      },
       pose(n, offset, failed, pair) {
-        if (!order.includes(n) || ![30, 90].includes(offset)) return;
+        const research = window.frameElement?.hasAttribute("data-inquiry");
+        if (!order.includes(n) || !(research ? Number.isInteger(offset) && offset>=0 && offset<720 : [30, 90].includes(offset))) return;
         if (!lab.active) execute({ action: "open" });
         if (read().target !== n) execute({ action: "select", n });
         execute({ action: failed ? "misfire" : "restore" });
@@ -570,5 +575,3 @@ export function mountLab({ snapshot, enter, update, focus, export: exportApi = {
     },
   };
 }
-
-

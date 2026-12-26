@@ -127,8 +127,9 @@ body {
   color: var(--accent);
   width: 1.06em;
   height: 1.06em;
-  fill: currentColor;
-  stroke: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
 }
 .htBar span {
   font-size: 0.82em;
@@ -388,11 +389,14 @@ body[data-travel] #homeTutor {
   }
 }
 @media (min-width: 901px) and (min-height: 580px) {
-  .watchStudio:not(.crowning, .directing):is(:not(.detail), .tutorPicked, .turned):not(
-      :has(#guidePanel[open])
-    )
+  .watchStudio:not(.crowning, .directing):is(
+      :not(.detail),
+      .tutorPicked,
+      .turned
+    ):not(:has(#guidePanel[open]))
     #homeTutor,
-  .engineStudio:not(.inLab, .screening, .disassembling):has(#assistant[hidden]) #homeTutor {
+  .engineStudio:not(.inLab, .screening, .disassembling):has(#assistant[hidden])
+    #homeTutor {
     display: flex;
   }
   .watchStudio aside,
@@ -404,14 +408,24 @@ body[data-travel] #homeTutor {
     background:
       radial-gradient(ellipse 18% 2.3% at 67% 83%, #ee954445, transparent),
       radial-gradient(ellipse 26% 6% at 69% 82%, #964c2530, transparent),
-      radial-gradient(ellipse 42% 62% at 68% 45%, #492e21 0%, #211713 48%, #06080b 93%);
+      radial-gradient(
+        ellipse 42% 62% at 68% 45%,
+        #492e21 0%,
+        #211713 48%,
+        #06080b 93%
+      );
   }
   .watchStudio.tutorPicked:not(.directing):after {
     content: "";
     pointer-events: none;
     position: fixed;
     inset: 0;
-    background: linear-gradient(90deg, #06070a 10%, #06070af5 29%, transparent 47%);
+    background: linear-gradient(
+      90deg,
+      #06070a 10%,
+      #06070af5 29%,
+      transparent 47%
+    );
   }
   .watchStudio header,
   .engineStudio:not(.inLab, .disassembling) header {
@@ -442,23 +456,6 @@ body[data-travel] #homeTutor {
     padding: 0;
     justify-content: center;
     min-width: 0;
-  }
-  .watchStudio #guide:before,
-  .engineStudio header #ask:before {
-    content: "✦";
-    font: 20px/1 Arial;
-    color: #ff8b41;
-    margin: 0;
-  }
-  .engineStudio header #help:before {
-    content: "?";
-    font: 600 14px/19px Arial;
-    text-align: center;
-    width: 19px;
-    height: 19px;
-    display: inline-block;
-    border: 1.5px solid;
-    border-radius: 50%;
   }
   .watchStudio #strap:before {
     content: "";
@@ -516,7 +513,12 @@ body[data-travel] #homeTutor {
     width: 11px;
     height: 15px;
     border-radius: 0;
-    background: linear-gradient(90deg, var(--accent) 32%, transparent 32% 68%, var(--accent) 68%);
+    background: linear-gradient(
+      90deg,
+      var(--accent) 32%,
+      transparent 32% 68%,
+      var(--accent) 68%
+    );
   }
   .watchStudio #run[aria-pressed="false"] #beat {
     background: #ff8837;
@@ -603,9 +605,16 @@ body[data-travel] #homeTutor {
     min-height: 0;
   }
   .engineStudio:not(.inLab, .disassembling):before {
-    background: radial-gradient(ellipse 47% 58% at 68% 46%, #34414c 0%, #181e26 46%, #06080b 91%);
+    background: radial-gradient(
+      ellipse 47% 58% at 68% 46%,
+      #34414c 0%,
+      #181e26 46%,
+      #06080b 91%
+    );
   }
-  .engineStudio:not(.inLab, .disassembling) main:has(#assistant[hidden]) #stage {
+  .engineStudio:not(.inLab, .disassembling)
+    main:has(#assistant[hidden])
+    #stage {
     inset: 0 -3.6vw 0 32%;
   }
   .engineStudio:not(.inLab, .disassembling, [data-travel]) #stage canvas {
@@ -637,9 +646,13 @@ body[data-travel] #homeTutor {
     box-shadow: inset 0 -2px;
   }
   .engineStudio:not(.inLab, .disassembling) :is(#hint, #marker),
-  .engineStudio:not(.inLab, .disassembling) section:has(#assistant[hidden]) > :not(aside),
-  .engineStudio:not(.inLab, .disassembling):is(:not(.monitoring), .tutorPicked) aside,
-  .engineStudio.monitoring:not(.tutorPicked):has(#assistant[hidden]) #homeTutor {
+  .engineStudio:not(.inLab, .disassembling)
+    section:has(#assistant[hidden])
+    > :not(aside),
+  .engineStudio:not(.inLab, .disassembling):is(:not(.monitoring), .tutorPicked)
+    aside,
+  .engineStudio.monitoring:not(.tutorPicked):has(#assistant[hidden])
+    #homeTutor {
     display: none;
   }
   .engineStudio:not(.inLab, .disassembling) section:has(#assistant[hidden]) {
@@ -730,14 +743,6 @@ body[data-travel] #homeTutor {
     padding: 0;
     order: 1;
   }
-  .engineStudio:not(.inLab) #angle {
-    background: linear-gradient(to right, var(--accent) var(--progress), #57595c var(--progress))
-      center/100% 3px no-repeat;
-  }
-  .engineStudio:not(.inLab) #angle::-webkit-slider-thumb {
-    border: none;
-    background: var(--accent);
-  }
 }
 
 #homeTutor .htAsk input {
@@ -752,23 +757,6 @@ body[data-travel] #homeTutor {
   color: var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.watchStudio #progress {
-  appearance: none;
-  background: transparent;
-}
-.watchStudio #progress::-webkit-slider-runnable-track {
-  height: 3px;
-  background: linear-gradient(90deg, var(--accent) var(--played), #595858 var(--played));
-}
-.watchStudio #progress::-webkit-slider-thumb {
-  appearance: none;
-  border-radius: 50%;
-  background: var(--accent);
-  height: 14px;
-  width: 14px;
-  margin-top: -5.5px;
-}
-
 @media (min-width: 901px) and (min-height: 580px) {
   .watchStudio nav {
     top: 0;
@@ -792,7 +780,10 @@ body[data-travel] #homeTutor {
   #homeTutor .htSlot .partActions button {
     flex: none;
   }
-  .watchStudio.tutorPicked:not(.wide):has(#inspection[data-part="bal"], #inspection[data-part="spring"])
+  .watchStudio.tutorPicked:not(.wide):has(
+      #inspection[data-part="bal"],
+      #inspection[data-part="spring"]
+    )
     #homeTutor
     .partActions {
     display: none;
@@ -840,8 +831,13 @@ body[data-travel] #homeTutor {
     overflow: visible;
     pointer-events: none;
   }
-  .watchStudio:not(.crowning, .detail, .directing, .tutorPicked):not(:has(#guidePanel[open])) #homeTutor,
-  .engineStudio:not(.inLab, .screening, .disassembling, .tutorPicked):has(#assistant[hidden])
+  .watchStudio:not(.crowning, .detail, .directing, .tutorPicked):not(
+      :has(#guidePanel[open])
+    )
+    #homeTutor,
+  .engineStudio:not(.inLab, .screening, .disassembling, .tutorPicked):has(
+      #assistant[hidden]
+    )
     #homeTutor {
     display: flex;
   }
@@ -858,7 +854,7 @@ body[data-travel] #homeTutor {
     border-color: #ffffff3d;
   }
   #homeTutor .htAsk:before {
-    content: "✦  AI 导师";
+    content: "AI 导师";
     white-space: nowrap;
     font-weight: 600;
     color: var(--accent);
@@ -885,13 +881,18 @@ body[data-travel] #homeTutor {
     right: 4%;
     margin: 0;
   }
-  .engineStudio:not(.inLab, .disassembling) main:has(#assistant[hidden]) #stage {
+  .engineStudio:not(.inLab, .disassembling)
+    main:has(#assistant[hidden])
+    #stage {
     top: 134px;
     left: -1vw;
     right: -1vw;
     bottom: 198px;
   }
-  .engineStudio:not(.inLab, .disassembling) main:has(#assistant[hidden]) #stage canvas {
+  .engineStudio:not(.inLab, .disassembling)
+    main:has(#assistant[hidden])
+    #stage
+    canvas {
     mask-image:
       linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent),
       linear-gradient(transparent, #000 9%, #000 90%, transparent);

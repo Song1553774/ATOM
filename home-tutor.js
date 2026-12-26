@@ -1,3 +1,4 @@
+import { probePath } from "./ui/icons.js";
 // The inline view submits the real tutor form. This keeps the same context,
 // validated commands, history and offline fallbacks as the full conversation.
 export function homeTutor({ watch = false, online, form, input, suggestions, demo, clear, cancel }) {
@@ -12,7 +13,7 @@ export function homeTutor({ watch = false, online, form, input, suggestions, dem
     <div class="htHeading">
       <div class="htCode"></div><h1></h1><h2></h2><div class="htSpec"></div>
     </div>
-    <div class="htBar"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C14 9 15 10 24 12C15 14 14 15 12 24C10 15 9 14 0 12C9 10 10 9 12 0Z"/></svg>AI 导师</strong><span></span></div>
+    <div class="htBar"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${probePath}"/></svg>AI 导师</strong><span></span></div>
     <div class="htSlot"></div>
     <div class="htExchange" hidden>
       <strong class="htQuestion"></strong><div class="htAnswer" role="status"></div>

@@ -88,7 +88,7 @@ try {
   await page.setViewportSize({ width: 320, height: 568 });
   await click("lab");
   await click("failed");
-  for (const width of [320, 390, 768]) {
+  for (const width of [320, 375, 390, 768]) {
     await check(
       width,
       844,
@@ -102,6 +102,7 @@ try {
       ["#labPanel"],
     );
   }
+  await check(1250, 768, [["nav", "#help"]]);
   await check(901, 600, [["#tools", "#pulsePanel"]]);
   await click("switchLab");
   for (const width of [320, 390, 901]) {

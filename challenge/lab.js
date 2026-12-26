@@ -84,15 +84,40 @@ function showCoaching(key) {
 import { startDesign, designSheet } from "./design-view.js";
 import { makeSpec, modes } from "./measurement.js";
 import { mountCoach } from "./claim-view.js";
-import {
-  practiceSpec,
-  codeFor,
-  describeDesign,
-} from "./practice-design.js";
+import { practiceSpec, codeFor, describeDesign } from "./practice-design.js";
 const exported = new WeakSet();
+import { describeTransfer } from "./inquiry-transfer.js";
+import { startResearch } from "./inquiry-view.js";
+import { derivePractice, describeResearch } from "./inquiry-review.js";
+import {routeIntent} from "./intent-route.js";
+import {startPhysics} from "./physics-view.js";
+import {describePhysics,practiceSpecPhysics} from "./physics-review.js";
+let physicsLog=[];
+function physics(text="",practice=null){clear();startPhysics({main,signal:step(),escape,online:online&&useCloud,back:intro,records:physicsLog,practice},text)}
+let researchLog = [];
+function research(initial) {
+  startResearch(
+    {
+      clear,
+      step,
+      screen,
+      btn,
+      escape,
+      online: online && useCloud,
+      room: () =>
+        researchLog.length + designs.length + diagnoses.length + log.length <
+        100,
+      save: (r) => researchLog.push(r),
+    },
+    initial,
+  );
+}
 let designs = [];
 function design(spec, parent = null) {
-  if (log.length + diagnoses.length + designs.length >= 100) {
+  if (
+    log.length + diagnoses.length + designs.length + researchLog.length >=
+    100
+  ) {
     screen(
       '<section class="alPage"><h2>已达到 100 轮</h2>' +
         btn("Data", "导出记录") +
@@ -166,7 +191,10 @@ function reportDesign() {
 }
 let diagnoses = [];
 function blind(key) {
-  if (log.length + diagnoses.length + designs.length >= 100) {
+  if (
+    log.length + diagnoses.length + designs.length + researchLog.length >=
+    100
+  ) {
     screen(
       '<section class="alPage"><h2>已达到 100 轮</h2>' +
         btn("Data", "先导出记录") +
@@ -268,7 +296,7 @@ const root = document.createElement("dialog");
 root.id = "aiLab";
 root.setAttribute("aria-label", "AI 反证实验室");
 root.innerHTML =
-  '<div class="alHead"><b>ATOM　<span> / </span>　反证实验室</b><button id="alExit">回展厅　×</button></div><div class="alMain"></div>';
+  '<div class="alHead"><b>ATOM　<span> / </span>　反证实验室</b><button id="alExit">回展厅</button></div><div class="alMain"></div>';
 document.body.append(root);
 const main = root.lastElementChild;
 const $ = (id) => root.querySelector("#al" + id);
@@ -345,8 +373,8 @@ function intro() {
       "<h2>用一句话，<br>让机器做个实验。</h2><p>提出一个判断。系统选择对照条件，驱动三维教学模型，再把读数交给你检验。</p>" +
       questionBox(user || topics.both.sample) +
       '<div class="alActions">' +
-      btn("ExamplesBtn", "5 次 AI 规划回放 ↗") +
-      btn("CoachHistory", "对照 4 次真实 AI 追问 ↗") +
+      btn("ExamplesBtn", "5 次 AI 规划回放") +
+      btn("CoachHistory", "对照 4 次真实 AI 追问") +
       "</div>" +
       '<details><summary>已有实验码或复练码？</summary><input id="alCode" placeholder="slot.3.8 或 train.M" maxlength="12">' +
       btn("Open", "载入方案") +
@@ -355,6 +383,8 @@ function intro() {
       (diagnoses.length ? btn("LastBlind", "返回盲测记录") : "") +
       (log.length ? btn("Back", "返回本轮记录") : "") +
       '</section><section class="alExamples">' +
+      btn("Physics","物理诊断室　/　V12 缸压 · M01 校表")+
+      btn("Research", "AI 自主研究　/　自定条件 · 找反例 · 动态规划") +
       '<div class="dgEntrance mdTop">' +
       tag("自主设计　 /　只测一次") +
       '<div class="alActions">' +
@@ -621,7 +651,10 @@ async function run(prediction) {
       results.push(result.result);
       samples.push(result.shots);
     }
-    if (log.length + diagnoses.length + designs.length >= 100)
+    if (
+      log.length + diagnoses.length + designs.length + researchLog.length >=
+      100
+    )
       throw Error("单次最多保存 100 轮。请返回记录，导出后退出。");
     log.push({
       roundId,
@@ -826,6 +859,7 @@ main.addEventListener("click", (e) => {
     $("Input").focus();
     return;
   }
+  if(b.id.startsWith("px"))return;
   const id = b.id.slice(2);
   if (id === "CoachHistory" || id === "HistoryV" || id === "HistoryM")
     return showCoaching(id === "HistoryM" ? "M" : "V");
@@ -884,7 +918,28 @@ main.addEventListener("click", (e) => {
     if (p) use(p, "复验码");
     else $("Msg").textContent = "实验码无效，请检查类型与缸号。";
   }
-  if (id === "Plan") propose();
+  if(id==="Physics")return physics();
+  if (id === "Research") return research();
+  if (id === "Plan") {
+    const t = $("Input").value.trim();
+ const intent=routeIntent(t);
+ if(intent.kind==="case"){location.hash="case-m";return}
+ if(intent.kind==="clarify"){
+   $("Msg").innerHTML='要隐藏故障做盲测，还是观察已知失火？<button id="pickSim">观察失火</button><button id="pickTest">隐藏工况</button>';
+   $("Msg").querySelector("#pickSim").onclick=()=>physics("V12 第"+intent.cylinder+"缸，失火，计算缸压");
+   $("Msg").querySelector("#pickTest").onclick=()=>physics(t);
+   return;
+ }
+ if(intent.kind==="guard"){$("Msg").textContent="未启动实验 · 请核对机型、数值和单位。实物数据或冲突条件无法推断。";return}
+ if(intent.kind==="physics")return physics(t);
+    if (
+      /活塞.{0,25}方向.{0,15}冲程|(?:最多|只|四次|两次).{0,18}(?:次|保证).{0,18}(?:走停|失火|确定|保证)|初始储备.{0,30}(?:上链|拨快).{0,28}(?:先|再)|观察.{0,6}走停.{0,20}几圈/.test(
+        t,
+      )
+    )
+      return research({ text: t });
+    propose();
+  }
   if (id === "Edit") intro();
   if (id === "Alt") {
     const alt = suggestion;
@@ -907,7 +962,7 @@ main.addEventListener("click", (e) => {
     intro();
   }
   if (id === "Data") {
-    const data = pack(log, diagnoses, designs);
+    const data = pack(log, diagnoses, designs, researchLog);
     try {
       inspect(data);
     } catch {
@@ -918,11 +973,13 @@ main.addEventListener("click", (e) => {
     const a = document.createElement("a");
     a.download =
       "ATOM-" +
-      (designs.length
-        ? "design"
-        : diagnoses.length
-          ? "diagnosis"
-          : encode(log.at(-1).task)) +
+      (researchLog.length
+        ? "research"
+        : designs.length
+          ? "design"
+          : diagnoses.length
+            ? "diagnosis"
+            : encode(log.at(-1).task)) +
       ".atom.json";
     a.href = URL.createObjectURL(
       new Blob([JSON.stringify(data)], { type: "application/json" }),
@@ -975,6 +1032,8 @@ main.addEventListener("change", async (e) => {
   const {
     stats,
     designs: practiceGroups,
+    physics:physical, research: studies,
+    transfer,
     groups,
     bad,
     experiments: rows,
@@ -988,6 +1047,23 @@ main.addEventListener("change", async (e) => {
       "</p>" +
       (bad.length ? "<p>未计入文件序号　" + bad.join("、") + "</p>" : "") +
       '<p class="alNote">按轮次统计。旧版没有轮次编号，等值记录先计首份，余项待确认。同一编号有不同记录时全部隔离。只核验内部一致性，不能证明来源、人数或学习效果。</p>' +
+(physical.length?"<h3>物理诊断 · 跨机预测</h3>":"")+physical.map((r,i)=>'<article><p>'+escape(describePhysics(r))+'</p><p>'+escape(r.physics.history.map(z=>z.point+(r.physics.spec.model==="V"?"°":" h")+" → "+z.value).join("　"))+'　± '+r.physics.spec.epsilon+(r.physics.spec.model==="V"?" bar":" 秒")+'</p><button id="pxTeach'+i+'">换机复练</button></article>').join("")+
+      (studies.length
+        ? "<h3>开放实验　·　学生预测和研究观摩分开核对</h3><p>" +
+          describeTransfer(transfer) +
+          "</p>"
+        : "") +
+      studies
+        .map(
+          (x, i) =>
+            "<article><p>" +
+            describeResearch(x) +
+            "</p>" +
+            btn("Study" + i, "载入条件") +
+            btn("StudyNew" + i, "布置变式") +
+            "</article>",
+        )
+        .join("") +
       (practiceGroups.length
         ? "<h3>自主设计 · 首次复练</h3><p>逐轮重算。独立输入短码仅布置题目，原题和后续练习需在同次会话内关联。缺失、重复序号或不匹配的复练单列。</p>"
         : "") +
@@ -1063,6 +1139,12 @@ main.addEventListener("change", async (e) => {
       btn("New", "返回实验室") +
       "</section>",
   );
+  physical.forEach((r,i)=>document.getElementById("pxTeach"+i).onclick=()=>physics("",practiceSpecPhysics(r)));
+  studies.forEach(({ inquiry: r }, i) => {
+    $("Study" + i).onclick = () => research({ plan: r.plan, source: "edited" });
+    $("StudyNew" + i).onclick = () =>
+      research({ plan: derivePractice(r.plan), source: "practice" });
+  });
   practiceGroups.forEach((g, i) => {
     $("Practice" + i).onclick = () => design(practiceSpec(g.code));
     $("Issue" + i).onclick = async (event) => {
@@ -1132,6 +1214,7 @@ function route() {
       log = [];
       diagnoses = [];
       designs = [];
+      researchLog = [];physicsLog=[];
       ask = "";
       user = "";
       task = null;
@@ -1140,7 +1223,9 @@ function route() {
     }
   } else if (!root.open) {
     root.showModal();
-    intro();
+    const incoming=window.atomPhysicalDraft;
+    delete window.atomPhysicalDraft;
+    if(incoming)physics(incoming);else intro();
   }
 }
 $("Exit").onclick = () => {

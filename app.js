@@ -852,6 +852,15 @@ function labCamera(focus, instant = false) {
   orbit(false);
   tracking = null;
   view = "reset";
+  if(window.frameElement?.hasAttribute("data-physics") && window.frameElement?.dataset.macro==="yes"){
+    const group=move.details[selected].pistonDetail.parent.parent;
+    group.updateWorldMatrix(true,false);
+    const target=group.localToWorld(new T.Vector3(0,2.25,0));
+    const sight=new T.Vector3(.30,.69,selected<=6?-1:1).normalize();
+    controls.minDistance=2;
+    glide(sight.multiplyScalar(Math.max(6.1,6.1/camera.aspect)).add(target),target,1,true);
+    return;
+  }
   const center = new T.Vector3(0, 1.93, 0);
   if (focus)
     center.x =
@@ -1266,6 +1275,7 @@ function frame(t) {
     status = Math.floor(a);
     $("angle").value = status;
     $("angle").style.setProperty("--progress", status / 7.2 + "%");
+    $("angle").parentNode.style.setProperty("--sweep", status / 3 + "deg");
     $("deg").textContent = status + "°";
   }
   const overview = lab.active && !lab.comparing;

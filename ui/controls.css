@@ -1,0 +1,199 @@
+/* ATOM controls share a machined edge, an ivory key and an orange index. */
+:root {
+  color-scheme: dark;
+  -webkit-tap-highlight-color: #ffae6b26;
+  --copper: #ff954d;
+  --signal: #ffaf72;
+  --steel: #d4d7d8;
+  --ceramic: #f1eee5;
+  --edge: #ffffff35;
+  --rule-metal: #383e43;
+  --case: linear-gradient(175deg, #262b30, #191d21 65%, #15191e);
+  --panel: linear-gradient(118deg, #191d21f7, #0e1115f7 68%);
+  --rim: inset 0 1px #fff1, inset 0 -1px #0009, 0 1px 2px #0004;
+  --key:
+    linear-gradient(#d76c2c 0 0) right bottom/1.46em 3px no-repeat,
+    linear-gradient(174deg, #fffef7, #e4e1d8);
+  --cut: polygon(
+    0 0,
+    calc(100% - 0.58em) 0,
+    100% 0.58em,
+    100% 100%,
+    0.58em 100%,
+    0 calc(100% - 0.58em)
+  );
+  --detent: cubic-bezier(0.25, 0.77, 0.24, 1);
+}
+:where(button, select, input, textarea, summary, a[href]) {
+  accent-color: var(--copper);
+  touch-action: manipulation;
+}
+:where(button, select, summary, a[href]) {
+  transition:
+    color 155ms ease,
+    background-color 155ms,
+    border-color 155ms,
+    box-shadow 155ms,
+    translate 0.14s var(--detent);
+}
+:where(button, select, input, textarea, a, summary):focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+:where(button, select):disabled {
+  cursor: not-allowed;
+}
+:where(button, select, summary, a[href]):not(:disabled):active {
+  translate: 0 1px;
+}
+:where(button, a, .readout) .atom-icon {
+  width: 1.48em;
+  height: 1.48em;
+  flex-shrink: 0;
+  display: block;
+}
+.atom-icon .highlight {
+  stroke: var(--copper);
+}
+.atom-icon .hand {
+  transform-origin: 16px 17px;
+}
+.atom-icon .ink {
+  stroke-dasharray: 14;
+}
+@keyframes record-trace {
+  from {
+    stroke-dashoffset: 14;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:hover .ink {
+    animation: record-trace 0.35s var(--detent);
+  }
+}
+:where(
+  output,
+  .ticks,
+  #labClock,
+  #reserveBadge,
+  #reserveTime,
+  #reservePercent
+) {
+  font-variant-numeric: tabular-nums;
+}
+body
+  :is(
+    #assistant,
+    #guidePanel,
+    #lessonBox,
+    #labDock,
+    #labPanel,
+    #reportLibrary,
+    #academy,
+    #practiceCard,
+    dialog
+  )
+  :is(
+    button,
+    select,
+    input:not([type="checkbox"], [type="range"], [type="radio"]),
+    textarea
+  ) {
+  border-radius: 3px;
+}
+body
+  :is(#reportLibrary, #labReport, #academy, #assistant, #guidePanel)
+  button:not(:disabled):hover {
+  border-color: var(--signal);
+}
+body
+  :is(#labReport, #reportLibrary, #academy)
+  :is(button, select, input, textarea):focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(button, select, summary, input, a) {
+    transition: none !important;
+  }
+  :is(button, summary, a, select):active {
+    translate: none !important;
+  }
+}
+@media (forced-colors: active) {
+  :is(button, summary, a, input, select, textarea):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: -3px;
+  }
+}
+dialog {
+  overscroll-behavior: contain;
+}
+@media (pointer: fine) {
+  html {
+    overscroll-behavior: none;
+  }
+}
+/* The library, tutor and study cards are mounted on demand. Leave print rules alone. */
+@media screen {
+  body :is(#labReport, #reportLibrary, #academy) {
+    border-radius: 5px;
+    background: #11151a;
+    border-color: #454a51;
+  }
+  body
+    :is(#labReport, #reportLibrary, #academy)
+    :is(select, button:not(.rlRead)) {
+    border-radius: 3px;
+  }
+  body #reportLibrary :is(.rlPrimary, #rlFilter select),
+  body #labReport .rBar button:not(#rClose),
+  body
+    #academy
+    button:not(.acPrimary, [aria-selected="true"], [aria-pressed="true"]) {
+    background: var(--case);
+    border-color: #ffffff36;
+    color: var(--ceramic);
+    box-shadow: var(--rim);
+  }
+  body #labReport .rBar button:not(#rClose):enabled:hover,
+  body #academy button:not(.acPrimary):enabled:hover {
+    border-color: var(--signal);
+    color: var(--signal);
+  }
+  body #labReport .rActions button.rPrimary,
+  body #academy button.acPrimary,
+  body #reportLibrary button.rlPrimary {
+    border: 1px solid transparent;
+    background: var(--key);
+    color: #151718;
+    clip-path: var(--cut);
+    box-shadow: none;
+    text-shadow: none;
+    outline-offset: -4px;
+    outline-color: #943b0f;
+  }
+  body #labReport .rActions button.rPrimary:enabled:hover,
+  body #academy button.acPrimary:enabled:hover,
+  body #reportLibrary button.rlPrimary:enabled:hover {
+    background: #ffb477;
+    color: #17181a;
+  }
+  body #reportLibrary .rlEmpty .atom-icon {
+    stroke-width: 1.5;
+    fill: none;
+    stroke: currentColor;
+    color: #dedfdc;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button::before,
+  input::before,
+  .lever i,
+  a::before {
+    transition: none !important;
+  }
+}

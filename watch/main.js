@@ -14,7 +14,7 @@ import { openSavedReport } from "../report-library.js";
 import { recorder } from "../report-store.js";
 import { crownReport, trainReport } from "./report.js";
 import { markLayers, crownView } from "./crown-view.js";
-import { clockSeconds } from "./crown.js";
+import { clockSeconds, crownState as freshCrown, rotate as spinCrown, consume as spendReserve, capacity as maxReserve, secondsPerTurn as windingTime } from "./crown.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { studio, m, useCrystalReflection } from "./studio.js";
@@ -190,7 +190,12 @@ function ui() {
   $("output").textContent = (atlas?"拆解 ":"")+Math.round(progress * 100) + "%";
   $("#restore").textContent=atlas&&reverse&&progress?"继续回装":"重新装配";
   $("#enterCrown").firstChild.textContent=atlas?"动力储备 ":"表冠调时 ";
-  $("#action").textContent = direction
+  slider.style.setProperty("--progress", progress * 100 + "%");
+  slider.parentNode.style.setProperty("--sweep", progress * 240 + "deg");
+  const action = $("#action");
+  const operation = direction ? "pause" : progress === 1 ? "restore" : paused ? "resume" : "start";
+  if (action.dataset.operation !== operation) action.dataset.operation = operation;
+  action.textContent = direction
     ? "暂停"
     : progress === 1
       ? "装回整表"
@@ -875,10 +880,47 @@ function captureReport(snap,explicit) {
   return {snap,image};
 }
 installReportButton($("#guide"), () => openSavedReport(crownArchive.view()));
+window.atomPublicClock=()=>({minutes:Math.trunc(lab.state.minutes),power:Math.floor(lab.state.reserve)});
 if (window.frameElement?.hasAttribute("data-challenge")) {
   window.atomProbe = {
     read: () => ({...lab.state, time, running, progress, busy: lab.busy}),
     pause() { running=false; dirty=true; },
+    instrumentView(detail) {
+      if(!window.frameElement?.hasAttribute("data-physics"))return;
+      focus(detail?"balance":"auto",false);running=false;
+    },
+    metrology(clock,minutes,power) {
+      if (!window.frameElement?.hasAttribute("data-physics") || ![clock,minutes,power].every(Number.isFinite) ||
+        clock<0||clock>606000||Math.abs(minutes)>725||power<0||power>600)return;
+      running=false;
+      time=clock;
+      Object.assign(lab.state,{minutes,reserve:power,setting:false,pull:0});
+      cal.tick(time,lab.state);
+      dirty=true;
+    },
+    // Only the isolated teaching frame may replay a bounded mechanical trace.
+    research(initial, actions) {
+      if (!window.frameElement?.hasAttribute("data-inquiry") || !Number.isInteger(initial) || initial<0 || initial>maxReserve ||
+          !Array.isArray(actions) || actions.length>12) return;
+      const s=freshCrown();
+      spendReserve(s,s.reserve);
+      spinCrown(s,maxReserve/windingTime);
+      spendReserve(s,maxReserve-initial);
+      let clock=0;
+      for(const [op,n] of actions){
+        if(!Number.isFinite(n))return;
+        if((op==="run"||op==="wait")&&n>=1&&n<=600)clock+=spendReserve(s,n);
+        else if(op==="wind"&&n>0&&n<=10||op==="dial"&&Math.abs(n)<=720){
+          s.setting=op==="dial";
+          spinCrown(s,s.setting?n/60:n);
+        }else return;
+      }
+      running=false;
+      time=clock;
+      Object.assign(lab.state,s,{pull:Number(s.setting)});
+      cal.tick(time,lab.state);
+      dirty=true;
+    },
     turn(op, minutes) {
       if (["drain","pull","push","wind"].includes(op)) lab.command({op});
       if (op === "turn" && Number.isFinite(minutes) && Math.abs(minutes)<=15)

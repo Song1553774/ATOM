@@ -49,6 +49,7 @@ try {
           ? pathToFileURL("dist/ATOM.html").href
           : "http://127.0.0.1:4173/atom",
       );
+      assert.equal(await page.isVisible("#intro"),true);
       await page.waitForFunction(
         () =>
           document.querySelector("video").ended &&

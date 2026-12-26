@@ -75,7 +75,9 @@ function copySource(dir = root) {
     if (
       e.isDirectory() &&
       dir === root &&
-      ["watch", "challenge", "assets", "checks", "scripts"].includes(e.name)
+      ["watch", "challenge", "assets", "checks", "scripts", "ui"].includes(
+        e.name,
+      )
     )
       copySource(p);
     if (
@@ -97,6 +99,22 @@ function copySource(dir = root) {
 }
 const tracked = repo ? new Set(git("ls-files", "-z").stdout.split("\0")) : null;
 const checks = {
+  physicsModel: "challenge/physics-model.test.js",
+  physicsPolicy: "challenge/physics-policy.test.js",
+  physicsAgent: "challenge/physics-agent.test.js",
+  precision: "challenge/physics-precision.test.js",
+  controls: "controls.check.js",
+  guided: "challenge/guided-case.test.js",
+  guideReview: "challenge/guided-review.test.js",
+  caseSearch: "challenge/case-search.test.js",
+  observation: "challenge/observation-input.test.js",
+  physicsReview: "challenge/physics-review.test.js",
+  researchModel: "challenge/inquiry-model.test.js",
+  search: "challenge/inquiry-search.test.js",
+  policy: "challenge/inquiry-policy.test.js",
+  researchAI: "challenge/inquiry-agent.test.js",
+  researchReview: "challenge/inquiry-review.test.js",
+  transfer: "challenge/inquiry-transfer.test.js",
   v12: "challenge/v12.test.js",
   material: "challenge/material.check.js",
   context: "challenge/planner.test.js",
@@ -158,6 +176,7 @@ try {
       : ["ci", "--prefer-offline", "--no-audit", "--no-fund"],
   );
   step("重建入口", node, ["build.js"]);
+  step("整合版双分支特性", node, ["scripts/verify-integrated.mjs"]);
   report.entry = join(work, "dist", "ATOM.html");
   report.hash = createHash("sha256")
     .update(readFileSync(report.entry))
@@ -167,10 +186,26 @@ try {
     "--test",
     ...Object.values(checks).filter((x) => x.endsWith(".test.js")),
     "challenge/audit.test.js",
+    "challenge/inquiry-explain.test.js",
+    "scripts/evaluate-inquiry.test.mjs",
+    "scripts/evaluate-physics.test.mjs",
     "challenge/m01.test.js",
+    "ai-stream.test.js",
+    "stroke.test.js",
+    "demo.test.js",
   ]);
   step("冻结题集本地评估", node, ["scripts/evaluate-intent.mjs"]);
   step("请求、语义与换读数评估", node, ["scripts/evaluate-claims.mjs"]);
+  step("60 题本机对照及独立公式核验", node, [
+    "scripts/evaluate-inquiry.mjs",
+    "--holdout",
+    "--seed=223333661",
+  ]);
+  step("80 题物理与主动测量对照", node, [
+    "scripts/evaluate-physics.mjs",
+    "--seed=408525",
+  ]);
+  step("48 项引导教学与课堂观测", node, ["scripts/evaluate-guide.mjs"]);
   const channel = process.env.ATOM_BROWSER || "msedge";
   env.ATOM_BROWSER = channel;
   const browser = step(
@@ -184,11 +219,18 @@ try {
     true,
   );
   if (browser) {
+    step("机械拨杆、键盘与两机仪表", node, [checks.controls]);
+    step("双机首访与课堂数据", node, [
+      "challenge/entry-guide.check.js",
+      "--quick",
+    ]);
     step("双模型无网盲测", node, ["challenge/diagnosis.check.js", "--quick"]);
     step("双模型锁定观测与反例", node, [
       "challenge/design.check.js",
       "--quick",
     ]);
+    step("自主研究与跨机迁移", node, ["challenge/inquiry.check.js", "--quick"]);
+    step("双机物理诊断", node, ["challenge/physics.check.js", "--quick"]);
     step("实际三维采样与复验", node, ["challenge/lab.check.js"]);
     step("M01 六张截图", node, ["challenge/material.check.js"]);
     report.result = repo

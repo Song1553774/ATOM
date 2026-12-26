@@ -1,5 +1,13 @@
 # ATOM · 万物解构
 
+## 国赛整合版 · 双机入口
+
+运行 `dist/ATOM.html`。默认保留片头和展厅转场。开启系统减少动态效果、使用 #home 或 #experiments 等直达地址时会跳过自动片头。在展厅用机械拨杆「进入实验室」，在原位置返回展厅。两台机器共用测量、记录和课堂复练流程，均可自由探索、分步演示、暂停、反向装配和查看实验报告。
+
+- V12 可用整机、剖视、拆解、实验、缸序监测、四冲程和失火对照。M01 可用分层拆解、动力路径、表带、表冠调时与上链、动力耗尽和走停观察。
+- 实验室可换机做引导测量、检查证据、复练和查看课堂读数。AI 反证实验室还支持自主研究、物理诊断及跨机迁移。建模范围和公式见 [物理交接](docs/handoff/TASK-040.md)。离线引导和历史回放不产生实时模型请求。
+- 机械界面、仪表与键盘操作可在构建后使用 `node controls.check.js`、`node controls-layout.check.js` 验证。可用 `node scripts/verify-integrated.mjs 路径` 检查离线成品有无漏装任一分支的特性。[整合说明](docs/handoff/TASK-044.md)
+
 **活塞在动，能证明气缸点火了吗？** 试着把同一缸的两种状态停在同一角度。销高完全相同，燃烧却少了一次。再换到机械表，看看把分针拨快 15 分钟，能不能让耗尽动力的机芯重新走起来。
 
 <p><img width="49%" alt="V12 十二缸发动机" src="assets/v12.webp"> <img width="49%" alt="M01 手动机械腕表" src="assets/m01.webp"></p>
@@ -15,13 +23,13 @@
 从源码开始，请准备 **Git、Node.js 24、npm 和 Edge**。安装依赖需要 npm 网络连接或完整缓存。要核对演进记录，请保留完整 Git 历史。
 
 ```sh
-git clone https://github.com/Song1553774/ATOM.git
+git clone -b atom-competition-integrated-1226 10-Git完整提交历史.bundle ATOM
 cd ATOM
-git merge-base --is-ancestor 415ab83 HEAD
+git merge-base --is-ancestor c21aa1d HEAD
 node scripts/reproduce.mjs
 ```
 
-第三行应返回 0。若提交不存在，请核对评审链接与分支，浅克隆需补齐历史。最后一行在独立临时目录安装锁定依赖，构建两个模型并运行专项检查。打开日志末尾给出的 **离线入口**，在同一临时目录查看 `reproduction.json`。源码 ZIP 可运行最后一行，但无法验证历史。浏览器不可用时返回 2，构建或检查失败时返回 1。
+在交付包根目录开始。第三行应返回 0，换用 de5f13b 可核对另一条分支。最后一行在独立临时目录安装锁定依赖，构建两个模型并运行专项检查。打开日志末尾给出的 **离线入口**，在同一临时目录查看 `reproduction.json`。源码 ZIP 可运行最后一行，但无法验证历史。浏览器不可用时返回 2，构建或检查失败时返回 1。
 
 | 体验 | 操作 | 可以验证的结果 |
 | --- | --- | --- |

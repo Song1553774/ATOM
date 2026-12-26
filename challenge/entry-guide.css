@@ -1,0 +1,1016 @@
+/* The original gallery keeps its own model animations and sizing. */
+#gallery:not([data-lab]) :is(#gdRecords, #gdTeacher, #leaveLab),
+#gallery[data-lab] :is(#enterLab, .collection),
+#gallery:not([data-scene="home"]) .modeLink,
+.gdHome {
+  display: none;
+}
+@media (min-width: 1101px) {
+  #gallery .modeLink {
+    position: absolute;
+    left: 49.68%;
+    transform: translateX(-50%);
+  }
+}
+@media (max-width: 1100px) {
+  #gallery .modeLink {
+    margin-left: auto;
+    padding: 0 0.85em;
+  }
+  #gallery[data-scene="home"] header .actions {
+    margin-left: 1em;
+  }
+}
+@media (max-width: 740px) {
+  #gallery[data-scene="home"] header h1 span {
+    display: none;
+  }
+  #gallery .modeLink {
+    padding: 0 0.68em;
+    gap: 0.36em;
+    font-size: 13px;
+  }
+  #gallery[data-scene="home"] header .actions {
+    margin-left: 8px;
+  }
+}
+@media (max-width: 560px) {
+  #gallery .modeLink svg,
+  #gallery[data-scene="home"] header h1 b {
+    display: none;
+  }
+  #gallery[data-scene="home"] header h1 svg {
+    margin: 0;
+  }
+}
+@media (max-width: 400px) {
+  #gallery:has(#accountButton)[data-scene="home"] header .actions {
+    margin-left: 5px;
+  }
+  #gallery:has(#accountButton)[data-scene="home"] #full {
+    padding-left: 5px;
+    margin-left: 5px;
+  }
+}
+#intro #introLab {
+  color: #a7f8e9;
+  border-color: #88e2d276;
+  background: #0e2423df;
+}
+#intro #introLab:is(:hover, :focus-visible) {
+  background: #94efdf;
+  color: #061d18;
+}
+@media (max-width: 540px) {
+  #intro .actions {
+    left: 2%;
+    right: 2%;
+    gap: 6px;
+    justify-content: center;
+  }
+  #intro .actions button {
+    font-size: 13px;
+    padding: 10px 3vw;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 390px) {
+  #caseDesk #gdLobby {
+    font-size: 13px;
+  }
+}
+#gallery[data-lab][data-scene="home"] .piece {
+  visibility: hidden;
+  transition: none;
+}
+#gallery[data-lab][data-scene="home"] .gdHome {
+  display: grid;
+  position: absolute;
+  inset: 12% 3% 12%;
+  grid-template-rows: auto minmax(0, 1fr);
+  text-align: center;
+  z-index: 1;
+}
+#gallery[data-lab][data-scene="home"] .gdHome h2 {
+  display: block;
+  font-weight: 650;
+  font-size: clamp(24px, min(3.15cqw, 5.25cqh), 64px);
+  letter-spacing: 0.015em;
+  line-height: 1.3;
+}
+.gdHomeTitle p {
+  color: #b6c5d3;
+  font-size: clamp(14px, 1.26cqw, 23px);
+  margin-top: 1cqh;
+  line-height: 1.45;
+}
+.gdDuo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+  gap: 2cqw;
+  padding-top: 1.5cqh;
+}
+.gdDuo article {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  position: relative;
+}
+.gdDuo a {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 0;
+}
+.gdDuo a:first-child {
+  flex-direction: column;
+  gap: 1.8cqh;
+}
+.gdDuo a:nth-child(2) {
+  color: #bac6ce;
+  font-size: clamp(13px, 1.08cqw, 19px);
+  height: max(44px, 6cqh);
+}
+.gdDuo a:hover,
+.gdDuo a:focus-visible {
+  color: #acf6e9;
+}
+.gdArt {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 11%, #000 88%, transparent),
+    linear-gradient(transparent, #000 12%, #000 84%, transparent);
+  mask-composite: intersect;
+}
+.gdArt img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: 62% 49%;
+  transition: transform 460ms ease;
+}
+.gdDuo article:last-child img {
+  object-position: 66% 52%;
+}
+.gdDuo a:first-child:hover img {
+  transform: scale(1.055);
+}
+.gdDuo strong {
+  background: #93e8da;
+  color: #082726;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.8em;
+  font-size: clamp(15px, 1.3cqw, 22px);
+  height: 6.2cqh;
+  border-radius: 7px;
+  transition: background 180ms ease;
+}
+.gdDuo a:hover strong {
+  background: #b9fff1;
+}
+.gdQuestion {
+  font-size: clamp(17px, 1.85cqw, 32px);
+  font-weight: 650;
+  line-height: 1.4;
+}
+.gdQuestion b {
+  color: #ffb173;
+  font: 600 0.83em Consolas;
+  margin-right: 0.45em;
+}
+#gallery[data-lab][data-scene="home"] .stage .copy {
+  position: absolute;
+  z-index: 2;
+  inset: auto 4% 1.6%;
+  min-width: 0;
+  width: auto;
+  height: 9%;
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2.2cqw;
+  transform: none;
+  flex-wrap: nowrap;
+  border-top: 1px solid #26323e;
+}
+#gallery[data-lab][data-scene="home"] .stage .copy a {
+  pointer-events: auto;
+  white-space: nowrap;
+  justify-content: center;
+  display: flex;
+  color: #c3d0d8;
+  font-size: clamp(13px, 1.07cqw, 18px);
+  min-height: 44px;
+  height: auto;
+  padding: 0;
+  gap: 0.42em;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+#gallery[data-lab][data-scene="home"] .stage .copy a:hover {
+  color: #87e9d8;
+}
+#gallery[data-lab][data-scene="home"] .copy #challengeStart b {
+  font-weight: 500;
+}
+#gallery[data-lab][data-scene="home"] .copy #challengeStart small,
+#gallery[data-lab][data-scene="home"] .copy #challengeStart span {
+  display: none;
+}
+#gallery[data-lab][data-scene="home"] .copy #labStart strong {
+  color: #8aebd9;
+  background: none;
+  font: 600 1.04em Consolas;
+}
+#gallery[data-lab][data-scene="home"] .copy #practiceCard:not([hidden]) {
+  position: relative;
+  inset: auto;
+  transform: none;
+  min-width: 0;
+  max-width: 28%;
+  height: 100%;
+  flex: 0 1 auto;
+  padding: 4px 8px;
+  overflow: hidden;
+}
+#gallery[data-lab][data-scene="home"] #practiceCard #practiceHint,
+#gallery[data-lab][data-scene="home"] #practiceCard #practiceReason {
+  display: none;
+}
+#gallery[data-lab][data-scene="home"] header {
+  height: max(52px, 10.6cqh);
+}
+#gallery[data-lab][data-scene="home"] #reportCenter {
+  color: #d1dae4;
+  box-shadow: none;
+  background: none;
+  border: none;
+}
+@media (max-width: 970px) {
+  #gallery[data-lab][data-scene="home"] .copy #labStart small {
+    display: none;
+  }
+  .gdQuestion {
+    font-size: clamp(14px, 2cqw, 18px);
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  #gallery[data-lab][data-scene="home"] .gdHome {
+    inset: max(59px, 9%) 4% max(118px, 17.5%);
+  }
+  #gallery[data-lab][data-scene="home"] .gdHome h2 {
+    font-size: clamp(19px, 5.3cqw, 30px);
+    max-width: 100%;
+    margin: auto;
+    text-wrap: balance;
+  }
+  .gdHomeTitle p {
+    font-size: 13px;
+    max-width: 26em;
+    margin: 5px auto 0;
+    text-wrap: balance;
+  }
+  .gdDuo {
+    grid-template-columns: 100%;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    padding: 0;
+    gap: 0;
+  }
+  .gdDuo article {
+    grid-template-rows: 1fr;
+    align-items: stretch;
+  }
+  .gdDuo a:first-child {
+    display: grid;
+    grid-template-columns: 42% auto;
+    grid-template-rows: 1fr 46px 44px;
+    column-gap: 6px;
+    row-gap: 3px;
+    text-align: left;
+  }
+  .gdArt {
+    height: 100%;
+    grid-row: 1/4;
+  }
+  .gdArt img {
+    object-fit: cover;
+    object-position: 66% 50%;
+  }
+  .gdDuo a:nth-child(2) {
+    position: absolute;
+    inset: auto 0 0 43%;
+    font-size: 12px;
+    justify-content: start;
+  }
+  .gdQuestion {
+    font-size: clamp(16px, 4.2cqw, 23px);
+    align-self: end;
+    margin-bottom: 6px;
+  }
+  .gdHomeTitle p span,
+  .gdQuestion span {
+    display: block;
+  }
+  .gdHomeTitle h2 span {
+    white-space: nowrap;
+  }
+  .gdQuestion b {
+    display: block;
+    font-size: 0.85em;
+  }
+  .gdDuo strong {
+    height: 44px;
+    padding: 0 8px;
+    font-size: 14px;
+  }
+  #gallery[data-lab][data-scene="home"] .stage .copy {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    bottom: 1%;
+    height: max(90px, 12%);
+  }
+  #gallery[data-lab][data-scene="home"] .stage .copy a {
+    font-size: 13px;
+  }
+  #gallery[data-lab][data-scene="home"]
+    .stage
+    .copy:has(#practiceCard:not([hidden]))
+    #gdRecords {
+    display: none;
+  }
+  #gallery[data-lab][data-scene="home"]
+    .stage
+    .copy
+    #practiceCard:not([hidden]) {
+    max-width: 100%;
+    font-size: 12px;
+  }
+  #gallery[data-lab][data-scene="home"] header {
+    height: 54px;
+  }
+}
+@media (max-height: 520px) {
+  #gallery[data-lab][data-scene="home"] .gdHome {
+    inset: 47px 2% 59px;
+  }
+  #gallery[data-lab][data-scene="home"] .stage .copy {
+    bottom: 0;
+    height: 45px;
+  }
+  #gallery[data-lab][data-scene="home"] header {
+    height: 46px;
+  }
+  .gdHomeTitle p {
+    display: none;
+  }
+  #gallery[data-lab][data-scene="home"] .gdHome h2 {
+    font-size: 20px;
+  }
+  .gdDuo a:first-child {
+    gap: 4px;
+  }
+  .gdDuo strong {
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .gdDuo a:nth-child(2) {
+    height: 44px;
+    min-height: 44px;
+  }
+  .gdQuestion {
+    font-size: 14px;
+  }
+  .gdArt img {
+    object-fit: contain;
+  }
+}
+#caseDesk {
+  --mint: #96eddf;
+  --sub: #b0bfcd;
+  --rule: #2c404d;
+  color: #f3f7f9;
+  background:
+    radial-gradient(ellipse at 15% 10%, #132a34 0, transparent 48%), #080f17;
+  border: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font:
+    16px/1.56 "Microsoft YaHei",
+    sans-serif;
+  text-align: left;
+}
+#caseDesk::backdrop {
+  background: #080f17;
+}
+#caseDesk :where(h2, h3, p) {
+  display: block;
+  line-height: 1.4;
+  margin: 0;
+  letter-spacing: 0;
+}
+#caseDesk :is(button, a) {
+  min-height: 44px;
+  justify-content: center;
+  align-items: center;
+  display: inline-flex;
+  gap: 6px;
+  font-size: 15px;
+}
+#caseDesk button {
+  border: 1px solid #3a5363;
+  color: #ebf4f6;
+  border-radius: 6px;
+  background: #13222e;
+  padding: 8px 15px;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+#caseDesk :is(a, button):hover {
+  color: var(--mint);
+  border-color: var(--mint);
+}
+#caseDesk .primary,
+#caseDesk .selected {
+  color: #09232a;
+  background: var(--mint);
+  border-color: var(--mint);
+  font-weight: 700;
+}
+#caseDesk :is(.primary, .selected):hover {
+  background: #c2fff2;
+  color: #0a232b;
+}
+#caseDesk .plain {
+  background: none;
+  border: 0;
+  color: var(--mint);
+  padding-inline: 3px;
+}
+#caseDesk button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.gdNav,
+.gdNav > div,
+.gdLead,
+.gdLower,
+.gdLower > div,
+.gdActions,
+.gdTools,
+.gdImport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gdNav {
+  min-height: 64px;
+  padding: 5px 5%;
+  border-bottom: 1px solid var(--rule);
+  color: var(--sub);
+}
+.gdNav > div {
+  margin-left: auto;
+  gap: 28px;
+}
+#caseDesk .gdWord {
+  font: bold 20px Consolas;
+  letter-spacing: 0.12em;
+  color: var(--mint);
+  margin-right: 10px;
+}
+.gdMain {
+  max-width: 1540px;
+  width: 90%;
+  margin: 0 auto;
+  padding: clamp(20px, 3.2vh, 44px) 0 26px;
+}
+.gdLead,
+.gdLower,
+.gdImport {
+  justify-content: space-between;
+}
+.gdLead sup,
+.gdEyebrow {
+  color: var(--mint);
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 0.05em;
+  vertical-align: baseline;
+}
+#caseDesk h2 {
+  font-size: clamp(27px, 2.9vw, 48px);
+  margin: 3px 0 7px;
+  line-height: 1.24;
+}
+#caseDesk :focus[tabindex="-1"] {
+  outline: none;
+}
+#caseDesk p {
+  color: var(--sub);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.gdMode {
+  color: var(--sub);
+  font-size: 14px;
+  flex: none;
+}
+.gdWork {
+  display: grid;
+  grid-template-columns: minmax(310px, 40%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 68px);
+  margin-top: clamp(20px, 3vh, 38px);
+}
+.gdRig {
+  border: 1px solid #253846;
+  background: linear-gradient(155deg, #0a121c, #080f15);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.gdFrame {
+  position: relative;
+  isolation: isolate;
+  height: clamp(228px, 34vh, 425px);
+  background: #070c13;
+  overflow: hidden;
+}
+.gdFrame > img,
+.gdScene,
+.gdScene iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: 64% 50%;
+}
+.gdFrame > img {
+  mask-image: linear-gradient(transparent, #000 12%, #000 85%, transparent);
+}
+.gdScene {
+  visibility: hidden;
+}
+.gdFrame.ready .gdScene {
+  visibility: visible;
+}
+.gdFrame.ready > img {
+  visibility: hidden;
+}
+#gdPhaseTag,
+#gdLens {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  display: flex;
+  align-items: center;
+}
+#gdPhaseTag {
+  left: 12px;
+  font-size: 14px;
+  background: #0c151edb;
+  padding: 5px 9px;
+  color: #ffba7f;
+  border-radius: 4px;
+}
+#gdLens {
+  right: 12px;
+  gap: 5px;
+}
+#caseDesk #gdLens button {
+  font-size: 13px;
+  padding: 4px 9px;
+  min-height: 36px;
+  background: #0a1820ee;
+}
+.gdRead {
+  text-align: center;
+  padding: 12px 10px 17px;
+}
+.gdRead strong {
+  display: block;
+  color: #ffb679;
+  font: 600 clamp(32px, 3vw, 54px) / 1.4 Consolas;
+  font-variant-numeric: tabular-nums;
+}
+.gdRead span,
+.gdLower,
+.gdCaption {
+  font-size: 14px;
+  color: var(--sub);
+}
+.gdEyebrow {
+  display: flex;
+  justify-content: space-between;
+}
+#caseDesk h3 {
+  font-size: clamp(22px, 2.05vw, 34px);
+  margin: 7px 0 14px;
+}
+.gdTools,
+.gdActions,
+.gdLower,
+.gdImport {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.gdActions {
+  margin: 17px 0;
+}
+#caseDesk .gdLimits {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  font-size: 14px;
+  color: var(--sub);
+}
+#caseDesk .gdLimits p {
+  margin-bottom: 9px;
+}
+#caseDesk .gdLimits button {
+  font-size: 14px;
+  padding: 6px 13px;
+}
+#gdHint {
+  margin: 15px 0 0;
+}
+.gdCaption {
+  margin: 12px 0 6px;
+}
+.gdHyp,
+.gdPrediction {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #23343d;
+  gap: 14px;
+  min-height: 40px;
+  padding: 5px 0;
+}
+.gdHyp i {
+  font: bold 16px Consolas;
+  color: #ffba7f;
+}
+.gdPrediction {
+  font-size: 14px;
+  gap: 10px;
+}
+.gdPrediction span {
+  flex: 0 1 37%;
+}
+.gdPrediction div {
+  height: 9px;
+  background: #233844;
+  border-radius: 1px;
+  flex: 1;
+  position: relative;
+}
+.gdPrediction i {
+  height: 100%;
+  position: absolute;
+  min-width: 1px;
+  display: block;
+  background: var(--mint);
+}
+.gdPrediction:nth-of-type(even) i {
+  background: #ffb679;
+}
+.gdPrediction strong {
+  font: 500 16px Consolas;
+  min-width: 110px;
+  text-align: right;
+}
+#caseDesk .gdFoot {
+  font-size: 14px;
+  margin: 9px 0;
+}
+.gdReason {
+  padding: 12px 15px;
+  background: #122834;
+  border-left: 3px solid var(--mint);
+  margin: 11px 0;
+}
+.gdReason b,
+#gdProof,
+.gdNotebook b {
+  color: var(--mint);
+}
+#caseDesk .gdReason p {
+  margin-top: 3px;
+  color: #d9e3ea;
+}
+#caseDesk .gdReadCue {
+  color: #ffb679;
+  margin-bottom: 11px;
+}
+.gdAnswers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 17px;
+}
+.gdLower {
+  border-top: 1px solid var(--rule);
+  margin-top: 22px;
+  padding-top: 10px;
+}
+#caseDesk .gdLower button,
+#caseDesk .gdLower a {
+  font-size: 14px;
+}
+.gdNotebook {
+  max-width: 1050px;
+  margin: 26px 0;
+}
+.gdNotebook article {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.gdNotebook article span,
+.gdImport {
+  color: var(--sub);
+  font-size: 14px;
+}
+.gdImport {
+  margin-top: 22px;
+}
+.gdImport input {
+  max-width: 100%;
+  padding: 10px 0;
+}
+#gdHint button {
+  margin-left: 10px;
+}
+@media (min-width: 816px) and (max-height: 768px) {
+  .gdNav {
+    min-height: 54px;
+  }
+  .gdMain {
+    padding-top: 14px;
+  }
+  .gdWork {
+    margin-top: 16px;
+  }
+  .gdActions {
+    margin: 12px 0;
+  }
+  .gdLower {
+    margin-top: 13px;
+    padding-top: 8px;
+  }
+  #caseDesk h2 {
+    font-size: 32px;
+  }
+  #caseDesk h3 {
+    font-size: 23px;
+    margin: 4px 0 10px;
+  }
+  .gdPrediction,
+  .gdHyp {
+    min-height: 35px;
+    padding: 3px 0;
+  }
+  #gdHint {
+    margin-top: 10px;
+  }
+}
+@media (max-width: 815px) {
+  .gdNav {
+    padding: 3px 4%;
+    min-height: 52px;
+    gap: 6px;
+  }
+  .gdNav > span {
+    display: none;
+  }
+  .gdNav > div {
+    gap: 13px;
+  }
+  #caseDesk .gdNav a {
+    font-size: 13px;
+  }
+  #caseDesk .gdWord {
+    font-size: 17px;
+    margin: 0;
+  }
+  .gdMain {
+    width: 92%;
+    padding: 14px 0 26px;
+  }
+  #caseDesk h2 {
+    font-size: 23px;
+    margin: 4px 0;
+  }
+  #caseDesk h3 {
+    font-size: 21px;
+  }
+  .gdLead {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .gdLead sup,
+  .gdEyebrow {
+    font-size: 12px;
+  }
+  #caseDesk p {
+    font-size: 13px;
+  }
+  .gdMode {
+    font-size: 12px;
+  }
+  .gdWork {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 12px;
+  }
+  .gdChoice,
+  .gdRig {
+    width: 100%;
+  }
+  .gdRig {
+    display: grid;
+    grid-template-columns: 39% auto;
+    align-items: center;
+  }
+  .gdFrame {
+    height: 135px;
+  }
+  .gdFrame > img {
+    object-fit: cover;
+    object-position: 66%;
+  }
+  #gdPhaseTag {
+    display: none;
+  }
+  #gdLens {
+    right: 4px;
+    top: 3px;
+  }
+  .gdRead {
+    padding: 9px 5px;
+  }
+  .gdRead strong {
+    font-size: 26px;
+  }
+  .gdRead span,
+  .gdCaption {
+    font-size: 12px;
+  }
+  .gdHyp {
+    min-height: 32px;
+    font-size: 14px;
+  }
+  #caseDesk button {
+    font-size: 14px;
+    padding: 7px 12px;
+  }
+  #caseDesk .gdLimits button {
+    padding: 5px 7px;
+    font-size: 13px;
+  }
+  .gdActions,
+  .gdTools {
+    gap: 6px;
+  }
+  .gdActions {
+    margin: 12px 0;
+  }
+  .gdPrediction {
+    font-size: 13px;
+    gap: 6px;
+    min-height: 34px;
+  }
+  .gdPrediction strong {
+    min-width: auto;
+    font-size: 14px;
+  }
+  .gdReason {
+    padding: 10px 11px;
+  }
+  .gdLower > div {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .gdLower {
+    margin-top: 12px;
+  }
+  .gdNotebook article {
+    flex-wrap: wrap;
+  }
+  #gdAnswerTitle,
+  #gdStep,
+  #gdResult {
+    scroll-margin-top: 12px;
+  }
+  #pxRoot .pxBench .pxPanel {
+    padding: 16px;
+  }
+  #pxRoot .pxBench .pxAside {
+    padding: 12px;
+  }
+  #pxRoot #pxBridge {
+    margin: 8px 0;
+  }
+  #pxRoot .pxBench #pxOutcome {
+    scroll-margin-top: 88px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gdDuo img,
+  .gdDuo strong,
+  #caseDesk button {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+.gdClass {
+  align-items: start;
+}
+.gdClass section {
+  display: grid;
+  gap: 14px;
+}
+.gdClass label {
+  display: grid;
+  font-size: 14px;
+  gap: 6px;
+  color: #bfced9;
+  min-width: 0;
+}
+.gdClass .gdCheck {
+  display: flex;
+  align-items: center;
+}
+.gdClass input {
+  accent-color: #89ebda;
+  font-size: 15px;
+  max-width: 100%;
+}
+.gdClass input[type="number"] {
+  background: #11212e;
+  border: 1px solid #516675;
+  color: #fbfbfa;
+  border-radius: 6px;
+  padding: 9px 12px;
+  min-height: 44px;
+  width: 100%;
+  font: 17px Consolas;
+}
+.gdClass .gdPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.gdClass .gdCheck input {
+  width: 20px;
+  height: 20px;
+}
+.gdClass .gdActions {
+  margin: 4px 0;
+}
+.gdClass #gdFinding:not(:empty) {
+  margin-top: 10px;
+  color: #ffb87d;
+}
+.gdClass #gdFinding h3 {
+  color: #f9fcff;
+}
+.gdClass .gdReason p {
+  margin: 8px 0;
+}
+.gdClass .gdReadFile input {
+  margin: 6px 0 3px;
+  display: block;
+}
+@media (max-width: 815px) {
+  .gdClass section {
+    width: 100%;
+    gap: 10px;
+  }
+}

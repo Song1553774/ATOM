@@ -1,0 +1,534 @@
+/* Exhibition and lab are two positions of the same switch. */
+#gallery .modeLink,
+#gallery #reportCenter {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0 0.3em;
+  min-height: 44px;
+  gap: 0.56em;
+  font:
+    500 clamp(15px, 1.14cqw, 22px) / 1.3 "Microsoft YaHei",
+    sans-serif;
+  letter-spacing: 0.06em;
+  color: #e9e9e8;
+  -webkit-tap-highlight-color: transparent;
+}
+#gallery :is(.modeLink, #reportCenter)::before {
+  display: none;
+}
+#gallery #reportCenter {
+  font-size: clamp(14px, 1.06cqw, 20px);
+  color: #d7dcdf;
+  margin-right: 1.23em;
+}
+#gallery #reportCenter svg {
+  color: inherit;
+  width: 1.5em;
+  height: 1.5em;
+}
+#gallery #reportCenter:is(:hover, :focus-visible),
+#gallery .actions button:hover svg {
+  color: var(--signal);
+}
+#gallery .selector {
+  display: flex;
+  gap: 0.86em;
+  align-items: center;
+}
+#gallery .selector b {
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+#gallery .selector:not(.inside) b:first-child,
+#gallery .inside b:last-child {
+  color: #ffaf72;
+  font-weight: 600;
+}
+#gallery .lever {
+  height: 1.65em;
+  width: 3.53em;
+  display: block;
+  position: relative;
+  background: linear-gradient(#070809, #16191c);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1px #41464b,
+    inset 0 3px 6px #000,
+    0 1px #50545b84;
+}
+#gallery .lever:after,
+#gallery .lever:before {
+  content: "";
+  position: absolute;
+  width: 0.21em;
+  height: 0.21em;
+  border-radius: 50%;
+  background: #989ba0;
+  top: calc(50% - 0.11em);
+  right: 0.8em;
+}
+#gallery .lever:before {
+  left: 0.8em;
+  right: auto;
+}
+#gallery .lever i {
+  position: absolute;
+  display: block;
+  top: 10%;
+  bottom: 10%;
+  width: 45%;
+  left: 5%;
+  z-index: 1;
+  border-radius: 2.5px;
+  background: linear-gradient(
+    175deg,
+    #f0eee6,
+    #a8acac 39%,
+    #737779 56%,
+    #acafac
+  );
+  box-shadow:
+    inset 0 1px 1px #fff9,
+    inset 0 -2px 1px #292c2f9c,
+    0 1px 4px #000;
+  transition: transform 0.21s cubic-bezier(0.19, 0.73, 0.21, 1.12);
+}
+#gallery .lever i:after {
+  content: "";
+  position: absolute;
+  inset: 21% 27%;
+  background: repeating-linear-gradient(
+    90deg,
+    #33373a 0 1px,
+    #f3f3ee85 1px 2px,
+    transparent 2px 3px
+  );
+  opacity: 0.72;
+}
+#gallery .selector.inside .lever i {
+  transform: translateX(100%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #enterLab:hover .lever i {
+    transform: translateX(15%);
+  }
+  #gallery #leaveLab:hover .lever i {
+    transform: translateX(85%);
+  }
+  #gallery .modeLink:hover {
+    color: white;
+  }
+}
+@media (max-width: 1100px) {
+  #gallery .modeLink {
+    padding: 0;
+    font-size: 14px;
+  }
+  #gallery .selector {
+    gap: 0.54em;
+  }
+  #gallery #reportCenter {
+    font-size: 14px;
+    margin-right: 0.65em;
+    padding: 0;
+    gap: 0.34em;
+  }
+}
+@media (max-width: 740px) {
+  #gallery .modeLink,
+  #gallery #reportCenter {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  #gallery .selector {
+    gap: 0.4em;
+  }
+  #gallery .selector b {
+    letter-spacing: 0.02em;
+  }
+  #gallery .selector .lever {
+    width: 3em;
+    height: 1.58em;
+  }
+}
+@media (max-width: 560px) {
+  #gallery #reportCenter svg {
+    display: none;
+  }
+  #gallery .selector {
+    gap: 4px;
+  }
+  #gallery #reportCenter {
+    margin-right: 7px;
+  }
+}
+@media (max-width: 390px) {
+  #gallery:has(#accountButton) .modeLink,
+  #gallery:has(#accountButton) #reportCenter {
+    font-size: 12px;
+  }
+  #gallery:has(#accountButton) .selector .lever {
+    width: 2.6em;
+  }
+}
+#gallery #explore {
+  align-self: stretch;
+  min-height: 44px;
+  padding-inline: clamp(8px, 1.25cqw, 1.32em);
+  white-space: nowrap;
+}
+#gallery:not([data-lab]) #challengeStart,
+#gallery #explore,
+#intro .actions button,
+#skipSwitch {
+  background: var(--case);
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  box-shadow: var(--rim);
+  color: var(--ceramic);
+}
+#gallery:not([data-lab]) #challengeStart:hover,
+#gallery #explore:hover,
+#intro .actions button:hover,
+#skipSwitch:hover {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+#gallery #challengeStart span {
+  display: none;
+}
+#gallery:not([data-lab]) #labStart,
+#gallery #begin,
+#gallery .gdDuo strong,
+#intro .actions #introLab {
+  clip-path: var(--cut);
+  border-radius: 0;
+  background: var(--key);
+  box-shadow: none;
+  color: #17181b;
+  border-color: transparent;
+  text-shadow: none;
+  outline-offset: -4px;
+  outline-color: #993900;
+}
+#gallery:not([data-lab]) #labStart:hover,
+#gallery #begin:hover,
+#gallery .gdDuo a:hover strong,
+#intro .actions #introLab:hover {
+  background: #ffb477;
+  color: #101113;
+}
+#gallery .gdDuo strong {
+  gap: 0.56em;
+  padding-inline: 1.18em;
+  --copper: #b84912;
+}
+#gallery .gdDuo strong .dial {
+  width: 1.7em;
+  height: 1.7em;
+}
+#caseV .hand {
+  transform: rotate(-96deg);
+}
+#caseM .hand {
+  transform: rotate(-48deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gdDuo .hand {
+    transition: transform 0.42s cubic-bezier(0.24, 0.8, 0.24, 1.16);
+  }
+  .gdDuo :is(#caseV, #caseM):is(:hover, :focus-visible) .hand {
+    transform: rotate(24deg);
+  }
+}
+#gallery[data-lab][data-scene="home"] .stage .copy a:hover,
+#gallery[data-lab][data-scene="home"] .copy #labStart strong,
+.gdDuo a:is(:hover, :focus-visible) {
+  color: var(--signal);
+}
+#labStart::before,
+#alPlan::before,
+#gdDeep::before {
+  --glyph: var(--ico-probe);
+}
+#challengeStart::before,
+#alExamplesBtn::before {
+  --glyph: var(--ico-layers);
+}
+#gdRecords::before,
+#gdHistory::before,
+#alCoachHistory::before {
+  --glyph: var(--ico-archive);
+}
+#gdTeacher::before {
+  --glyph: var(--ico-book);
+}
+#alResearch::before {
+  --glyph: var(--ico-stylus);
+}
+#alPhysics::before {
+  --glyph: var(--ico-dial);
+}
+#alDesignV::before {
+  --glyph: var(--ico-piston);
+}
+#alDesignM::before {
+  --glyph: var(--ico-balance);
+}
+#alBlindV::before,
+#alBlindM::before {
+  --glyph: var(--ico-focus);
+}
+#gdReplay::before {
+  --glyph: var(--ico-history);
+}
+#alExit::before {
+  --glyph: var(--ico-exit);
+}
+#gdData::before {
+  --glyph: var(--ico-plot);
+}
+#labStart::before,
+#alPlan::before,
+#gdDeep::before,
+#challengeStart::before,
+#alExamplesBtn::before,
+#gdRecords::before,
+#gdHistory::before,
+#alCoachHistory::before,
+#gdTeacher::before,
+#alResearch::before,
+#alPhysics::before,
+#alDesignV::before,
+#alDesignM::before,
+#alBlindV::before,
+#alBlindM::before,
+#gdReplay::before,
+#alExit::before,
+#gdData::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  inline-size: 1.26em;
+  block-size: 1.26em;
+  margin-inline-end: 0.46em;
+  vertical-align: -0.23em;
+  background: currentColor;
+  mask: var(--glyph) center/contain no-repeat;
+  pointer-events: none;
+  transition:
+    transform 0.2s var(--detent),
+    color 0.2s ease;
+  forced-color-adjust: none;
+}
+#gallery .stage .copy a::before,
+#caseDesk :is(#gdData, #gdHistory, #gdDeep, #gdReplay)::before {
+  margin: 0;
+}
+#gallery .stage .copy #challengeStart::before,
+#gallery[data-lab] .copy a::before {
+  color: var(--signal);
+}
+#gallery .stage .copy #labStart::before {
+  inline-size: 1.4em;
+  block-size: 1.4em;
+}
+#gallery .stage .copy a:hover::before {
+  transform: translateY(-1px);
+}
+@media (max-width: 900px), (max-height: 550px) {
+  #gallery .stage .copy a::before,
+  #caseDesk :is(#gdData, #gdHistory, #gdDeep, #gdReplay)::before {
+    display: none;
+  }
+}
+@media (max-width: 540px) {
+  #gallery .gdDuo strong {
+    padding-inline: 0.7em;
+    gap: 0.38em;
+  }
+}
+#caseDesk,
+#aiLab,
+#probeRoom {
+  --mint: var(--signal);
+  --sub: #c1c6ca;
+  --rule: var(--rule-metal);
+  background:
+    radial-gradient(ellipse at 20% 0%, #222529, transparent 54%), #0a0d11;
+  color: #eeede9;
+}
+#aiLab #pxRoot {
+  --sub: #bdc5cb;
+  --rule: #363e45;
+  --well: #14191e;
+}
+body
+  :is(#aiLab, #caseDesk, #probeRoom)
+  :is(
+    button,
+    select,
+    summary,
+    input:not([type="checkbox"], [type="radio"]),
+    textarea
+  ),
+#aiLab #pxRoot button {
+  border-radius: 3px;
+}
+#aiLab button,
+#caseDesk button:not(.plain, .primary, .selected),
+#aiLab #pxRoot button:not(.pxPrimary, [aria-pressed="true"]),
+#aiLab .alExamples button:not(.alGo) {
+  background: var(--case);
+  border: 1px solid var(--edge);
+  color: #e3e4e4;
+  box-shadow: var(--rim);
+}
+body
+  #aiLab
+  :is(input:not([type="radio"], [type="checkbox"], [type="range"]), textarea) {
+  background: #0b0e11;
+  border-color: #555b60;
+  color: #f7f5f0;
+  box-shadow: inset 0 2px 4px #0005;
+}
+body #aiLab textarea::placeholder,
+body #aiLab input::placeholder {
+  color: #a3aab0;
+}
+body #aiLab .alExamples :is(#alResearch, #alPhysics) {
+  background: linear-gradient(105deg, #2a2b2a, #17191d);
+  border: 1px solid #ffffff30;
+  border-left: 3px solid #df9158;
+  color: #ffcc9e;
+  border-radius: 1px;
+  box-shadow: inset 0 1px #ffffff0d;
+}
+body #aiLab .alExamples :is(#alDesignV, #alDesignM, #alBlindV, #alBlindM) {
+  border-radius: 3px;
+  border: 1px solid var(--edge);
+  background: var(--case);
+  color: #eeefec;
+  box-shadow: var(--rim);
+}
+#aiLab .alExamples :is(#alDesignV, #alDesignM, #alBlindV, #alBlindM)::before {
+  color: var(--signal);
+}
+body #aiLab .alExamples > button:not(.alGo) {
+  border: 0;
+  border-bottom: 1px solid #ffffff28;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+#aiLab
+  :is(.alExamples, .alActions, .irTabs)
+  button:not(.alGo, [aria-pressed="true"]):enabled:hover,
+body
+  #aiLab
+  .alExamples
+  :is(
+    #alResearch,
+    #alPhysics,
+    #alDesignV,
+    #alDesignM,
+    #alBlindV,
+    #alBlindM
+  ):hover,
+#caseDesk button:not(.primary, .selected):enabled:hover,
+#aiLab #pxRoot button:not(.pxPrimary, [aria-pressed="true"]):enabled:hover {
+  background: #302921;
+  color: #ffc59b;
+  border-color: #e69d61;
+}
+body #caseDesk .selected,
+body #aiLab :is(.mdChoices, .irTabs) button[aria-pressed="true"] {
+  color: #ffd1a2;
+  border-color: var(--signal);
+  box-shadow: inset 0 -2px var(--copper);
+  background: #392617;
+}
+body #caseDesk button.primary,
+body #aiLab button.alGo,
+body #aiLab #pxRoot button.pxPrimary {
+  background: var(--key);
+  border-radius: 0;
+  color: #161719;
+  clip-path: var(--cut);
+  box-shadow: none;
+  border-color: transparent;
+  outline-offset: -4px;
+  outline-color: #943b0f;
+}
+body #caseDesk button.primary:enabled:hover,
+body #aiLab button.alGo:enabled:hover,
+body #aiLab #pxRoot button.pxPrimary:enabled:hover {
+  color: #17181a;
+  background: #ffb477;
+}
+@media (max-width: 680px) {
+  body
+    #aiLab
+    :is(
+      #alPlan,
+      #alExamplesBtn,
+      #alCoachHistory,
+      #alBlindV,
+      #alBlindM,
+      #alDesignV,
+      #alDesignM,
+      #alExit
+    )::before {
+    display: none;
+  }
+}
+
+body #aiLab .alExamples :is(#alBlindV, #alBlindM) {
+  clip-path: none;
+}
+body #aiLab .alExamples :is(#alResearch, #alPhysics) {
+  text-wrap: balance;
+}
+body #aiLab .alActions :is(#alExamplesBtn, #alCoachHistory) {
+  border-color: #ffffff38;
+  background: transparent;
+  color: #e8e5dd;
+  box-shadow: none;
+}
+body #aiLab .alActions :is(#alExamplesBtn, #alCoachHistory):hover {
+  color: var(--signal);
+  border-color: var(--signal);
+}
+#probeRoom #prPanel button:not(.pr-go, [aria-pressed="true"]) {
+  background: var(--case);
+  border-color: var(--edge);
+  border-radius: 3px;
+  box-shadow: var(--rim);
+}
+#probeRoom #prPanel button:not(:disabled):hover {
+  border-color: var(--signal);
+}
+#probeRoom #prPanel button.pr-go {
+  background: var(--key);
+  clip-path: var(--cut);
+  color: #17181a;
+  outline-offset: -4px;
+  outline-color: #943b0f;
+}
+#probeRoom #prPanel button.pr-go span {
+  background: none;
+  color: inherit;
+}
+#probeRoom #prPanel button.pr-go:enabled:hover {
+  background: #ffb477;
+}
+@media (max-width: 420px) {
+  #aiLab .alExamples :is(#alResearch, #alPhysics) {
+    padding-inline: 11px;
+    letter-spacing: 0;
+  }
+}

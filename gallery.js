@@ -47,13 +47,13 @@ function displayScene(key, delay = 0) {
   const home = key === "home";
   const model = models[key];
   gallery.dataset.scene = key;
-  collection.inert = !home;
+  collection.inert = !home || gallery.hasAttribute("data-lab");
   gallery.querySelector(".copy").inert = !home;
   replay.hidden = !home;
   detail.inert = home;
   detail.hidden = false;
   back.hidden = swap.hidden = home;
-  document.title = home ? "ATOM · 万物解构" : "ATOM · " + model.label;
+  document.title = home ? (gallery.hasAttribute("data-lab") ? "ATOM · 双机实验室" : "ATOM · 万物解构") : "ATOM · " + model.label;
   if (home) return;
   const other = key === "v12" ? "m01" : "v12";
   swap.href = "#show-" + other;
@@ -221,6 +221,10 @@ function showGallery(key, live) {
   }
 }
 document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && location.hash === "#experiments" && !document.querySelector("dialog[open]")) {
+    location.hash = "home";
+    return;
+  }
   if (ev.key === "Escape" && viewer.classList.contains("crossing")) {
     viewer.querySelector("iframe")?.contentWindow.atomSkipTravel?.();
     return;
@@ -278,6 +282,13 @@ function wireNavigation(doc, key) {
     "返回模型库",
   );
   control("show-" + key, "详情", "", "回到模型详情");
+  control("case-"+key[0],"诊断","","带入公开条件做诊断");
+  const goCase=bar.lastElementChild;
+  goCase.id="modelCase";
+  goCase.onclick=()=>{const f=doc.defaultView;
+   window.dispatchEvent(new CustomEvent("atomCase",{detail:key==="v12"?{model:"V",cylinder:f.ATOMLab?.read()?.target||1}:{model:"M",...f.atomPublicClock?.()}}));
+   location.hash="case-"+key[0];
+  };
   control(
     other,
     other.toUpperCase() + " →",
@@ -318,14 +329,14 @@ async function showIntro(manual) {
   const request = ++playRequest;
   intro.showModal();
   if (!reduced.matches) gallery.classList.add("opening");
-  audioMode(!manual);
+  audioMode(true);
   try {
     await parsed;
     if (request !== playRequest) return;
     attachClip(video);
     video.currentTime = 0;
     // Allow layout and the first paint to settle before starting the media
-    // clock. Keep manual replay inside the user gesture for audible playback.
+    // clock. A replay also starts muted until the sound control is used.
     if (!manual) {
       video.preload = "auto";
       await new Promise((resolve) =>
@@ -341,6 +352,10 @@ async function showIntro(manual) {
 sound.onclick = () => audioMode(!video.muted);
 replay.onclick = () => showIntro(true);
 document.getElementById("skip").onclick = finish;
+byId("introLab").onclick = () => {
+  finish();
+  location.hash = "experiments";
+};
 intro.oncancel = finish;
 video.onerror = finish;
 video.onended = () => {
@@ -505,7 +520,23 @@ function mount(key) {
     gallery.classList.remove("preparing");
     const scene =
       key === "show-v12" || key === "show-m01" ? key.slice(5) : "home";
+    const lab = key === "experiments" || key.startsWith("case-");
+    const switched = gallery.hasAttribute("data-lab") !== lab;
+    gallery.toggleAttribute("data-lab", lab);
     showGallery(scene, current);
+    if (switched && scene === "home" && (key === "experiments" || key === "home" || !key)) {
+      if (!reduced.matches) {
+        const lever = byId(lab ? "leaveLab" : "enterLab").querySelector(".lever i");
+        lever.animate((lab ? [0, 104, 100] : [100, -4, 0]).map(x => ({transform: "translateX("+x+"%)"})), {
+          duration: 248, easing: "cubic-bezier(.26,.7,.3,1)",
+        });
+        const panel = gallery.querySelector(lab ? ".gdHome" : ".collection");
+        panel.animate([{ opacity: 0, translate: "0 7px" }, { opacity: 1, translate: "none" }], {
+          duration: 260, easing: "ease-out",
+        });
+      }
+      byId(lab ? "leaveLab" : "enterLab").focus({preventScroll:true});
+    }
     current = null;
     return;
   }
@@ -626,4 +657,7 @@ function mount(key) {
 }
 window.addEventListener("hashchange", route);
 route();
+for (const [id, name] of [["caseV", "engine"], ["caseM", "watch"]]) {
+  byId(id).querySelector(".gdArt").append(gallery.querySelector("." + name + " img").cloneNode());
+}
 if (!location.hash && !reduced.matches) showIntro(false);
