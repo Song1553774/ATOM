@@ -1,19 +1,25 @@
 # ATOM · 万物解构
 
+## AI 自主实验与机械仿真教学
+
+[两道实验与三条开发记录](docs/competition/REVIEW-047.md) · [原始失败与改进](docs/competition/TRACE-046.md) · [独立重建](docs/competition/REPRODUCTION.md) · [运行环境模板](config.example.env)
+
+学生提出猜想，AI 提议观测方案。本机核对操作顺序、测量预算和读数，搜索反例。教师可以回看学生怎样选择测点，分别安排选点或证据判断复练。视频 00:15 看方案，03:40 查开发，06:15 核对首案，06:50 查来源。版本分支 atom-public-047，作品程序基线 ce4a0c5。
+
 ## 评审快速入口　 /　 双机实验
 
 同样在走，是否代表两只表走过的时间相同？进气门升程相同，能否推出活塞销高度也相同？先让 AI 给出两个可执行方案，再用机械模型寻找反例。系统还会试着只改一个条件，设计下一次对照。
 
 ![两个模型的自主实验](docs/competition/paired-046.jpg)
 
-### 复算三轮真实首案
+### 复算三轮真实首案与另一次变参测试
 
 准备 Node.js 24 和 Git。第一条 Node 命令无需安装依赖、密钥或模型服务。第二条包括三维作品构建与浏览器核对，需 npm、Edge、依赖源网络或缓存。
 
 ~~~sh
-git clone -b atom-public-046 https://github.com/Song1553774/ATOM.git ATOM
+git clone -b atom-public-047 https://github.com/Song1553774/ATOM.git ATOM
 cd ATOM
-node scripts/verify-paired.mjs
+node scripts/verify-047.mjs
 node scripts/reproduce.mjs
 ~~~
 
@@ -44,7 +50,7 @@ node scripts/reproduce.mjs
 
 - 条件重放见 [本轮协作摘录与测试](docs/competition/TRACE-045.md)。运行 node scripts/evaluate-fidelity.mjs 对照 17 条原题与 48 条内部变式。浏览器复验运行 node challenge/fidelity.check.js 和 node challenge/teaching.check.js。
 - 可选的真实模型配置使用 config.example.env，详见下文在线配置。默认离线，访问外部服务可能产生费用。随包仅保存公开测试题的模型提案和核算，不含凭据。
-- 当前分支 atom-public-046。旧提交、公开复验及远程入口只说明历史情况。核对本次版本请以包根提交号与 SHA256.txt 为准。
+- 当前分支 atom-public-047。旧提交、公开复验及远程入口只说明历史情况。核对本次版本请以包根提交号与 SHA256.txt 为准。
 
 ## 国赛整合版 · 双机入口
 
@@ -69,7 +75,7 @@ node scripts/reproduce.mjs
 从源码开始，请准备 **Git、Node.js 24、npm 和 Edge**。安装依赖需要 npm 网络连接或完整缓存。要核对演进记录，请保留完整 Git 历史。
 
 ```sh
-git clone -b atom-public-046 10-Git完整提交历史.bundle ATOM
+git clone -b atom-public-047 10-Git完整提交历史.bundle ATOM
 cd ATOM
 git merge-base --is-ancestor c21aa1d HEAD
 node scripts/reproduce.mjs

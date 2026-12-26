@@ -1,14 +1,16 @@
 # 从源码复现 ATOM 双模型实验
 
+[评审核查指南](REVIEW-047.md) · 三轮首案与 ce4a0c5 打包后变参题可单独计分。
+
 ## 当前双机版本　 /　 2026-12-26
 
-完整仓库使用下列命令。也可以在解压后的交付根目录用 git clone -b atom-public-046 10-Git完整提交历史.bundle ATOM 代替第一行。
+完整仓库使用下列命令。也可以在解压后的交付根目录用 git clone -b atom-public-047 10-Git完整提交历史.bundle ATOM 代替第一行。
 
 ~~~sh
-git clone -b atom-public-046 https://github.com/Song1553774/ATOM.git ATOM
+git clone -b atom-public-047 https://github.com/Song1553774/ATOM.git ATOM
 cd ATOM
 git rev-parse HEAD
-node scripts/verify-paired.mjs
+node scripts/verify-047.mjs
 node scripts/reproduce.mjs
 ~~~
 
