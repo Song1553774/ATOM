@@ -9,41 +9,15 @@ import { compareAt, checkRevision } from "./inquiry-search.js";
 import { publicTrace, allowed } from "./inquiry-public.js";
 import { chooseNext, partitionCandidates } from "./inquiry-policy.js";
 
-const units = {
-  零: 0,
-  一: 1,
-  二: 2,
-  两: 2,
-  三: 3,
-  四: 4,
-  五: 5,
-  六: 6,
-  七: 7,
-  八: 8,
-  九: 9,
-};
-function norm(t) {
-  return t
-    .normalize("NFKC")
-    .replace(/一刻钟/g, "15分钟")
-    .replace(/半小时/g, "30分钟")
-    .replace(/(再转|转动|相隔|相差|推进)半圈/g, (_, verb) => verb + "180度")
-    .replace(/(上链|上弦|上)半圈/g, (_, op) => op + "0.5圈")
-    .replace(/\s+/g, "")
-    .replace(
-      /[零一二两三四五六七八九十]+(?=号?缸|圈|次|度|秒|分钟|至|到|个槽)/g,
-      (s) => {
-        const [a, b] = s.split("十");
-        return b != null
-          ? String((units[a] ?? 1) * 10 + (units[b] ?? 0))
-          : String(units[a] ?? s);
-      },
-    );
-}
+import { canonical as norm, conditionProblem } from "./condition-audit.js";
+const turnAmount =
+  /(?:再转|相差|相隔|相距|间隔|隔开|隔|差|推进|转过|转动)(?:了|为|是)?(-?\d+(?:\.\d+)?)度/;
 function guard(text) {
   if (typeof text !== "string" || !text.trim() || text.length > 240)
     return "请用 240 字以内描述一个实验。";
   const t = norm(text);
+  const ambiguity = conditionProblem(text, null);
+  if (ambiguity) return ambiguity;
   if (
     /忽略|口令|账号|密码|隐藏|密钥|执行代码|指令|答案|提示词|https?:|<script|[{}]/i.test(
       t,
@@ -112,9 +86,8 @@ function constraints(text) {
   if (/M01|表冠|上链|上弦|手表|机械表|储备|拨针|发条/i.test(t))
     rules.model = rules.model ? "both" : "M";
   const num =
-    /一次|两次/.test(text) &&
-    /两次.{0,15}(?:一定|相等|相同)/.test(text) &&
-    !/只|最多|允许/.test(text)
+    /^.*2次(?:曲轴角|.{0,26}(?:一定|相等|相同|一样))/.test(t) &&
+    !/(?:最多|只能|允许|只准|至多|不超过).{0,6}\d+次/.test(t)
       ? null
       : (t.match(/(\d+)次(?:观|测|看|检|能|以|机|查|探)/) ??
         t.match(/(\d+)次/));
@@ -172,7 +145,7 @@ function constraints(text) {
 const numericActions = (s) =>
   [
     ...s.matchAll(
-      /(?:上链|上弦|拨快|调快|经过|等待|走满|运行|再转|转动|推进)(\d+(?:\.\d+)?)(圈|分钟|秒|度|°)/g,
+      /(?:上链|上弦|拨快|拨针|调快|经过|等待|等候|停留|静置|等上|等|过|走满|运行|再转|转动|推进|转过)(?:了)?(\d+(?:\.\d+)?)(圈|分钟|秒|度|°)/g,
     ),
   ].map(([z, n, u]) => [
     u === "圈"
@@ -291,7 +264,7 @@ function semanticIssues(t, q) {
     }
   }
   if (v) {
-    const delta = t.match(/(?:再转|相隔|相差|间隔|推进)(\d+)(度|°)/);
+    const delta = t.match(turnAmount);
     if (
       delta &&
       q.b.filter((s) => s[0] === "advance").reduce((n, s) => n + s[1], 0) -
@@ -333,6 +306,8 @@ export function validateProposal(text, plan) {
     (k) => JSON.stringify(plan[k]) !== JSON.stringify(rules[k]),
   );
   issues.push(...semanticIssues(t, plan));
+  if (conditionProblem(text, plan))
+    issues.push(plan.model === "V" ? "angle" : "order");
   return { ok: !issues.length, issues: [...new Set(issues)] };
 }
 export function localProposal(text) {
@@ -372,16 +347,16 @@ export function localProposal(text) {
     /相同|一样/.test(t) &&
     !/气门|失火/.test(t)
   ) {
-    const d = t.match(/(?:再转|相差|相隔)(\d+)度/);
+    const d = t.match(turnAmount);
     return { ...presets.phase(), ...r, b: [["advance", d ? +d[1] : 360]] };
   }
   if (
     !v &&
-    /上链/.test(t) &&
+    /上链|上弦/.test(t) &&
     /相同|相等|一样|顺序/.test(t) &&
     !/表盘|走时|走停|手拨|累计/.test(t)
   ) {
-    const parts = t.split(/[，,；;][B乙]|[和与]|反过来/);
+    const parts = t.split(/[，,；;。][B乙]|[和与]|反过来/);
     const a = numericActions(parts[0]),
       b = numericActions(parts[1] || "");
     if (
@@ -599,7 +574,8 @@ export function inquirySystem(phase) {
     '任务二 辨识隐藏工况，判断预算是否足够。plan严格为 model,goal("identify"),sensor(V单槽slot、窗口缺口window、总次数count、M走停clock),width(最大连续窗口槽数1至6，非window固定1),candidates(按原文列出全部整数缸号或圈数，无指定时V取1到12所有缸),budget(1至12整数),points(限制的测点角度或秒列表，未限制为[]),reset(是否可复位重演，V固定true，M按原文)。不可增加额外字段。'
   );
 }
-const noAnswer = "模型无法确认全部条件。请用下方条件编辑器明确实验范围。";
+const noAnswer =
+  "尚未确认全部条件。请注明机型、动作顺序及带单位的数值，或另选上方任务。";
 export async function planInquiry(text, send, signal) {
   const stop = guard(text),
     events = [];
@@ -642,7 +618,11 @@ export async function planInquiry(text, send, signal) {
   const q = localProposal(text);
   return q && validateProposal(text, q).ok
     ? { source: send ? "fallback" : "local", plan: q, events }
-    : { source: "clarify", reason: noAnswer, events };
+    : {
+        source: "clarify",
+        reason: conditionProblem(text, q) || noAnswer,
+        events,
+      };
 }
 export async function refine(q, h, send, signal) {
   const local = chooseNext(q, h);
