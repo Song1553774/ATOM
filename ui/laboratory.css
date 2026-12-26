@@ -175,14 +175,16 @@
     width: 2.6em;
   }
 }
-#gallery #explore {
+#gallery .detail .actions > * {
   align-self: stretch;
   min-height: 44px;
-  padding-inline: clamp(8px, 1.25cqw, 1.32em);
   white-space: nowrap;
 }
+#gallery .detail .secondary {
+  padding-inline: clamp(8px, 1.25cqw, 1.32em);
+}
 #gallery:not([data-lab]) #challengeStart,
-#gallery #explore,
+#gallery .detail .secondary,
 #intro .actions button,
 #skipSwitch {
   background: var(--case);
@@ -192,7 +194,7 @@
   color: var(--ceramic);
 }
 #gallery:not([data-lab]) #challengeStart:hover,
-#gallery #explore:hover,
+#gallery .detail .secondary:hover,
 #intro .actions button:hover,
 #skipSwitch:hover {
   color: var(--signal);
@@ -202,7 +204,7 @@
   display: none;
 }
 #gallery:not([data-lab]) #labStart,
-#gallery #begin,
+#gallery .detail .primary,
 #gallery .gdDuo strong,
 #intro .actions #introLab {
   clip-path: var(--cut);
@@ -216,7 +218,7 @@
   outline-color: #993900;
 }
 #gallery:not([data-lab]) #labStart:hover,
-#gallery #begin:hover,
+#gallery .detail .primary:hover,
 #gallery .gdDuo a:hover strong,
 #intro .actions #introLab:hover {
   background: #ffb477;

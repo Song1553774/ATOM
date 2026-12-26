@@ -537,7 +537,7 @@ em {
   font-size: max(15px, 1.31cqw);
   letter-spacing: 0.04em;
 }
-#begin {
+.detail .primary {
   background: var(--orange);
   font-weight: 700;
   color: #1c1009;
@@ -545,13 +545,13 @@ em {
   padding: 0.82em 1.5em;
   border-radius: 0.35em;
 }
-#begin:hover {
+.detail .primary:hover {
   background: #ffa265;
 }
-#explore {
+.detail .secondary {
   gap: 0.76em;
 }
-#explore i {
+.detail .secondary .arrow {
   transform: rotate(-45deg);
   font-size: 0.8em;
 }
@@ -630,7 +630,7 @@ em {
   h2 {
     font-size: 1.51em;
   }
-  #begin {
+  .detail .primary {
     padding: 0.85em 1.1em;
     gap: 0.72em;
   }
@@ -682,7 +682,7 @@ em {
   #demo {
     font-size: 12px;
   }
-  #begin {
+  .detail .primary {
     font-size: 14px;
   }
 }
@@ -710,7 +710,7 @@ em {
   #demo {
     margin-top: 2cqw;
   }
-  #begin {
+  .detail .primary {
     padding: 0.7em 0.87em;
   }
   #gallery .copy #practiceHint {
@@ -835,7 +835,7 @@ em {
     font-size: 1.14em;
     gap: 8cqw;
   }
-  #begin {
+  .detail .primary {
     font-size: inherit;
     padding: 0.79em 1.35em;
   }
