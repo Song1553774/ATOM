@@ -88,3 +88,19 @@ test("a single explicit start never overrides a conflicting request", async () =
   );
   assert(!r.plan);
 });
+
+test("preserve angular unit conversions and constrained M01 vocabulary before inference", () => {
+  const x = draft("V12 第7缸，相隔四分之一圈时销高相同吗？");
+  assert.equal(x.deltaDegrees, 90);
+  const y = draft(
+    "M01 从零开始，先上链1圈再拨快7分钟，和先拨快7分钟再上链1圈，比较最终累计手拨分钟是否相同？",
+  );
+  assert.equal(y.sensorUnits.minutes, "人工拨针累计分钟");
+  assert.equal(y.sensorUnits.reserve, "剩余动力秒数");
+  assert.equal(y.locks.test, undefined);
+  assert(
+    !(
+      "sensorUnits" in draft("M01 从零开始上链1至4圈，最多看2次走停，允许复位")
+    ),
+  );
+});
