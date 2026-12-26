@@ -26,18 +26,18 @@ node scripts/reproduce.mjs
 
 <p><img width="49%" alt="V12 十二缸发动机" src="assets/v12.webp"> <img width="49%" alt="M01 手动机械腕表" src="assets/m01.webp"></p>
 
-[快速复现](docs/competition/REPRODUCTION.md) · [在线 AI 配置](#9-可选在线配置) · [双模型架构](docs/architecture/OVERVIEW.md) · [三组开发对话索引](docs/competition/PROMPT_CHAINS.md) · [九项演进与测试](checks/evolution.json) · [模型局限](#10-模型简化与局限)
+[快速复现](docs/competition/REPRODUCTION.md) · [在线 AI 配置](#9-可选在线配置) · [双模型架构](docs/architecture/OVERVIEW.md) · [三组开发对话索引](docs/competition/PROMPT_CHAINS.md) · [27 组演进与测试](checks/evolution.json) · [模型局限](#10-模型简化与局限)
 
 ## 10 分钟复现指南
 
-已取得离线包时，直接用支持 WebGL 2 的 Edge 或 Chrome 打开 **`ATOM.html`**。无需账号、密钥或联网。源码中的 `index.html` 是模板，不能直接运行。
+已取得离线包时，直接用支持 WebGL 2 的 Edge 或 Chrome 打开 **07-源码入口/ATOM.html**。无需账号、密钥或联网。源码中的 `index.html` 是模板，不能直接运行。
 
 **想验证实时 AI 问答？** 请按[在线 AI 配置指南](#9-可选在线配置)使用自己的 DeepSeek 官方或阿里云百炼 API Key。直接打开离线文件不会调用实时模型。
 
 从源码开始，请准备 **Git、Node.js 24、npm 和 Edge**。安装依赖需要 npm 网络连接或完整缓存。要核对演进记录，请保留完整 Git 历史。
 
 ```sh
-git clone -b atom-competition-integrated-1226 10-Git完整提交历史.bundle ATOM
+git clone -b atom-contest-955 10-Git完整提交历史.bundle ATOM
 cd ATOM
 git merge-base --is-ancestor c21aa1d HEAD
 node scripts/reproduce.mjs

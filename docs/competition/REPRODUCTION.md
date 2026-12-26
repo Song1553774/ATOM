@@ -1,8 +1,12 @@
 # 从源码复现 ATOM 双模型实验
 
-## 2026-12-26 · 整合版本
+## 2026-12-26 · 双机实验版本
 
-在交付根目录执行 `git clone -b atom-competition-integrated-1226 10-Git完整提交历史.bundle ATOM`，进入 ATOM 后执行 `node scripts/reproduce.mjs`。当前脚本检查双分支功能标记、演进索引、双机浏览器和 60、80、48 三组题。交付根目录 08-复现说明记录本次结果。下方记录为历史对照。
+在交付根目录执行 `git clone -b atom-contest-955 10-Git完整提交历史.bundle ATOM`，进入 ATOM 后执行 `node scripts/reproduce.mjs`。本版检查双分支功能标记、27 组演进索引、208 项测试、双机浏览器与 60、80、48 三组回归，另重放 17 条复审题、48 条内部变式及教师复练导入导出。395 项全量单测需另行运行 npm ci 和 npm test。参见交付包根目录 08-复现说明，以及 [D 组原话摘录与重放方法](TRACE-045.md)。
+
+在线评测记录保留当次实际提交。用 git diff --name-only 10fa609 HEAD 核对最终文字修订，只有 README、复现说明和 TASK-045 交接三份 Markdown 发生变化。修订没有改动模型、实验、插件、测试和构建依赖。
+
+以下各节保留早期基线与历史结果，不能替代本次结果。
 
 ## 双模型复验 · 2026-12-25
 
