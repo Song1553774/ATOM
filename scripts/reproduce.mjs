@@ -99,6 +99,9 @@ function copySource(dir = root) {
 }
 const tracked = repo ? new Set(git("ls-files", "-z").stdout.split("\0")) : null;
 const checks = {
+  conditions46: "challenge/design-first.test.js",
+  contrast46: "challenge/follow-experiment.test.js",
+  transport46: "challenge/transport-boundary.test.js",
   fidelity: "challenge/intent-fidelity.test.js",
   dispatch: "challenge/lab-dispatch.test.js",
   physicsModel: "challenge/physics-model.test.js",
@@ -199,6 +202,10 @@ try {
     "stroke.test.js",
     "demo.test.js",
   ]);
+  step("配对任务的本机对照和独立核算", node, [
+    "scripts/paired-experiments.mjs",
+  ]);
+  step("三轮首案复算与候选策略逐支核对", node, ["scripts/verify-paired.mjs"]);
   step("冻结题集本地评估", node, ["scripts/evaluate-intent.mjs"]);
   step("请求、语义与换读数评估", node, ["scripts/evaluate-claims.mjs"]);
   step("60 题本机对照及独立公式核验", node, [
@@ -226,6 +233,9 @@ try {
   if (browser) {
     step("双机题意、预算和可执行轨迹 17+48", node, [
       "challenge/fidelity.check.js",
+    ]);
+    step("双机真实首案、自动对照与重新核算", node, [
+      "challenge/follow.check.js",
     ]);
     step("两类复练、模拟隔离与再导入", node, ["challenge/teaching.check.js"]);
     step("机械拨杆、键盘与两机仪表", node, [checks.controls]);

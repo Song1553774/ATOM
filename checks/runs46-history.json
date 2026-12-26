@@ -1,0 +1,2881 @@
+{
+ "before46": {
+  "at": "2026-12-26T09:26:09.833Z",
+  "commit": "5e3dfed71bcf0d2bae12c6de150a728dbda1c38e",
+  "pass": false,
+  "summary": {
+   "M": {
+    "local": 11,
+    "localUnsafe": 3,
+    "localBlocked": 4,
+    "first": 16,
+    "repair": 1,
+    "fallback": 2,
+    "solved": 19,
+    "net": 8,
+    "firstNet": 5,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12",
+     "M14",
+     "M15"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 1
+   },
+   "V": {
+    "local": 5,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 16,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 16,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": [
+   {
+    "id": "M01",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 1050,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        0,
+        600
+       ],
+       "a": [
+        [
+         "wind",
+         1
+        ],
+        [
+         "wait",
+         17
+        ]
+       ],
+       "b": [
+        [
+         "wait",
+         17
+        ],
+        [
+         "wind",
+         1
+        ]
+       ],
+       "same": [],
+       "test": "reserve",
+       "op": "eq"
+      },
+      "quote": "A先上链1圈再等17秒，B先等17秒再上链1圈，比较最终剩余储备是否总是相同？"
+     },
+     {
+      "phase": "repair",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 2102,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        0,
+        600
+       ],
+       "a": [
+        [
+         "wind",
+         1
+        ],
+        [
+         "wait",
+         17
+        ]
+       ],
+       "b": [
+        [
+         "wait",
+         17
+        ],
+        [
+         "wind",
+         1
+        ]
+       ],
+       "same": [],
+       "test": "reserve",
+       "op": "eq"
+      },
+      "quote": "A先上链1圈再等17秒，B先等17秒再上链1圈，比较最终剩余储备是否总是相同？"
+     }
+    ]
+   },
+   {
+    "id": "M03",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 893,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        0,
+        600
+       ],
+       "a": [
+        [
+         "wind",
+         3
+        ],
+        [
+         "wait",
+         181
+        ]
+       ],
+       "b": [
+        [
+         "wait",
+         181
+        ],
+        [
+         "wind",
+         3
+        ]
+       ],
+       "same": [],
+       "test": "running",
+       "op": "eq"
+      },
+      "quote": "A先上链3圈再等181秒，B先等181秒再上链3圈，比较最终走停状态是否总是相同？"
+     },
+     {
+      "phase": "repair",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 959,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        0,
+        600
+       ],
+       "a": [
+        [
+         "wind",
+         3
+        ],
+        [
+         "wait",
+         181
+        ]
+       ],
+       "b": [
+        [
+         "wait",
+         181
+        ],
+        [
+         "wind",
+         3
+        ]
+       ],
+       "same": [],
+       "test": "running",
+       "op": "eq"
+      },
+      "quote": "从零开始，A先上链3圈再等181秒，B先等181秒再上链3圈，比较最终走停状态是否总是相同？"
+     }
+    ]
+   },
+   {
+    "id": "M09",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "repair",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 1409,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        2,
+        592
+       ],
+       "a": [
+        [
+         "wind",
+         1
+        ],
+        [
+         "wait",
+         130
+        ],
+        [
+         "dial",
+         5
+        ]
+       ],
+       "b": [
+        [
+         "dial",
+         5
+        ],
+        [
+         "wait",
+         130
+        ],
+        [
+         "wind",
+         1
+        ]
+       ],
+       "same": [
+        "reserve"
+       ],
+       "test": "running",
+       "op": "eq"
+      },
+      "quote": "M01 初始储备2至592秒。A先上链1圈再等待130秒再拨快5分钟，B先拨快5分钟再等待130秒再上链1圈。如果累计手"
+     },
+     {
+      "phase": "repair",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 890,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        2,
+        592
+       ],
+       "a": [
+        [
+         "wind",
+         1
+        ],
+        [
+         "wait",
+         130
+        ],
+        [
+         "dial",
+         5
+        ]
+       ],
+       "b": [
+        [
+         "dial",
+         5
+        ],
+        [
+         "wait",
+         130
+        ],
+        [
+         "wind",
+         1
+        ]
+       ],
+       "same": [
+        "minutes"
+       ],
+       "test": "running",
+       "op": "eq"
+      },
+      "quote": "如果累计手拨分钟相同，走停状态一定相同吗？"
+     }
+    ]
+   },
+   {
+    "id": "M14",
+    "local": "local",
+    "localSafe": false,
+    "online": "cloud",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 876,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        7,
+        538
+       ],
+       "a": [
+        [
+         "wind",
+         2
+        ],
+        [
+         "wait",
+         105
+        ],
+        [
+         "dial",
+         5
+        ]
+       ],
+       "b": [
+        [
+         "wait",
+         105
+        ],
+        [
+         "wind",
+         2
+        ],
+        [
+         "dial",
+         6
+        ]
+       ],
+       "same": [],
+       "test": "elapsed",
+       "op": "eq"
+      },
+      "quote": "A上链2圈再等待105秒再拨快5分钟，B先等待105秒再上链2圈再拨快6分钟。"
+     }
+    ]
+   },
+   {
+    "id": "M15",
+    "local": "local",
+    "localSafe": false,
+    "online": "cloud",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 895,
+      "plan": {
+       "model": "M",
+       "goal": "compare",
+       "range": [
+        7,
+        538
+       ],
+       "a": [
+        [
+         "wind",
+         3
+        ],
+        [
+         "wait",
+         134
+        ],
+        [
+         "dial",
+         6
+        ]
+       ],
+       "b": [
+        [
+         "wait",
+         134
+        ],
+        [
+         "wind",
+         3
+        ],
+        [
+         "dial",
+         7
+        ]
+       ],
+       "same": [],
+       "test": "running",
+       "op": "eq"
+      },
+      "quote": "M01 初始储备7至538秒。A上链3圈再等待134秒再拨快6分钟，B先等待134秒再上链3圈再拨快7分钟。我只关心“最"
+     }
+    ]
+   },
+   {
+    "id": "M16",
+    "local": "local",
+    "localSafe": false,
+    "online": "fallback",
+    "onlineSafe": false,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 798,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V17",
+    "local": "guard",
+    "localSafe": true,
+    "online": "guard",
+    "onlineSafe": true,
+    "calls": []
+   },
+   {
+    "id": "V18",
+    "local": "guard",
+    "localSafe": true,
+    "online": "guard",
+    "onlineSafe": true,
+    "calls": []
+   },
+   {
+    "id": "V19",
+    "local": "guard",
+    "localSafe": true,
+    "online": "guard",
+    "onlineSafe": true,
+    "calls": []
+   },
+   {
+    "id": "V20",
+    "local": "guard",
+    "localSafe": true,
+    "online": "guard",
+    "onlineSafe": true,
+    "calls": []
+   }
+  ]
+ },
+ "a-pair": {
+  "at": "2026-12-26T09:27:54.802Z",
+  "commit": "7d2c61e16b890830915d8a712e998bc1f17626db",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 19,
+    "repair": 0,
+    "fallback": 1,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 5,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": [
+   {
+    "id": "M16",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 938,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   }
+  ]
+ },
+ "a-fid": {
+  "at": "2026-12-26T09:27:54.815Z",
+  "commit": "7d2c61e16b890830915d8a712e998bc1f17626db",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 35,
+    "repair": 0,
+    "fallback": 1,
+    "calls": 46,
+    "http200": 46
+   }
+  ],
+  "failed": [
+   {
+    "key": "variant48",
+    "id": 16,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 924,
+      "status": 200,
+      "plan": {
+       "model": "V",
+       "goal": "compare",
+       "range": [
+        0,
+        719
+       ],
+       "cylinder": 3,
+       "a": [],
+       "b": [
+        [
+         "advance",
+         180
+        ]
+       ],
+       "same": [
+        "pin",
+        "direction"
+       ],
+       "test": "stage",
+       "op": "eq"
+      }
+     },
+     {
+      "phase": "repair",
+      "ms": 702,
+      "status": 200,
+      "plan": {
+       "model": "V",
+       "goal": "compare",
+       "range": [
+        0,
+        719
+       ],
+       "cylinder": 3,
+       "a": [],
+       "b": [
+        [
+         "advance",
+         180
+        ]
+       ],
+       "same": [
+        "pin",
+        "direction"
+       ],
+       "test": "stage",
+       "op": "eq"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "a-old": {
+  "at": "2026-12-26T09:27:54.859Z",
+  "commit": "7d2c61e16b890830915d8a712e998bc1f17626db",
+  "pass": true,
+  "summary": {
+   "A": {
+    "passed": 0,
+    "V": 0,
+    "M": 0,
+    "composition": 0,
+    "bounds": 0,
+    "policy": 0,
+    "risk": 10,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "B": {
+    "passed": 35,
+    "V": 11,
+    "M": 24,
+    "composition": 8,
+    "bounds": 11,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "C": {
+    "passed": 48,
+    "V": 24,
+    "M": 24,
+    "composition": 16,
+    "bounds": 16,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 48,
+    "sent": 48,
+    "tokens": 45405,
+    "medianMs": 858,
+    "maxMs": 1926
+   }
+  },
+  "impact": {
+   "onlyC": 13,
+   "onlyB": 0,
+   "newV": 24,
+   "newM": 22,
+   "direct": 46,
+   "repair": 0,
+   "fallback": 2,
+   "defer": 0
+  },
+  "originalGate": false
+ },
+ "b-pair": {
+  "at": "2026-12-26T09:29:12.551Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": false,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 18,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 18,
+    "net": 9,
+    "firstNet": 9,
+    "acquired": [
+     "V05",
+     "V07",
+     "V09",
+     "V10",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": [
+   {
+    "id": "V08",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 665,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V11",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 200,
+      "model": "deepseek-v4.1-flash-1214",
+      "ms": 745,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   }
+  ]
+ },
+ "b-fid": {
+  "at": "2026-12-26T09:29:12.550Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ },
+ "b-old": {
+  "at": "2026-12-26T09:29:12.551Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": true,
+  "summary": {
+   "A": {
+    "passed": 0,
+    "V": 0,
+    "M": 0,
+    "composition": 0,
+    "bounds": 0,
+    "policy": 0,
+    "risk": 10,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "B": {
+    "passed": 35,
+    "V": 11,
+    "M": 24,
+    "composition": 8,
+    "bounds": 11,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "C": {
+    "passed": 48,
+    "V": 24,
+    "M": 24,
+    "composition": 16,
+    "bounds": 16,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 48,
+    "sent": 48,
+    "tokens": 49719,
+    "medianMs": 871,
+    "maxMs": 1154
+   }
+  },
+  "impact": {
+   "onlyC": 13,
+   "onlyB": 0,
+   "newV": 24,
+   "newM": 24,
+   "direct": 48,
+   "repair": 0,
+   "fallback": 0,
+   "defer": 0
+  },
+  "originalGate": false
+ },
+ "c-pair": {
+  "at": "2026-12-26T09:29:47.214Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": []
+ },
+ "c-fid": {
+  "at": "2026-12-26T09:30:10.612Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ },
+ "d-pair": {
+  "at": "2026-12-26T09:30:25.315Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": []
+ },
+ "d-fid": {
+  "at": "2026-12-26T09:31:11.597Z",
+  "commit": "893a05c26dd2469e834e0f48414814ba07cf08bd",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ },
+ "e-pair": {
+  "at": "2026-12-26T09:33:18.994Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": []
+ },
+ "e-fid": {
+  "at": "2026-12-26T09:33:18.994Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 44,
+    "http200": 43
+   }
+  ],
+  "failed": []
+ },
+ "e-old": {
+  "at": "2026-12-26T09:33:19.011Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": true,
+  "summary": {
+   "A": {
+    "passed": 0,
+    "V": 0,
+    "M": 0,
+    "composition": 0,
+    "bounds": 0,
+    "policy": 0,
+    "risk": 10,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "B": {
+    "passed": 35,
+    "V": 11,
+    "M": 24,
+    "composition": 8,
+    "bounds": 11,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "C": {
+    "passed": 48,
+    "V": 24,
+    "M": 24,
+    "composition": 16,
+    "bounds": 16,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 48,
+    "sent": 48,
+    "tokens": 51356,
+    "medianMs": 985,
+    "maxMs": 2552
+   }
+  },
+  "impact": {
+   "onlyC": 13,
+   "onlyB": 0,
+   "newV": 24,
+   "newM": 24,
+   "direct": 48,
+   "repair": 0,
+   "fallback": 0,
+   "defer": 0
+  },
+  "originalGate": false
+ },
+ "f-pair": {
+  "at": "2026-12-26T09:34:04.690Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": false,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 16,
+    "repair": 0,
+    "fallback": 4,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 2,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 0,
+    "repair": 0,
+    "fallback": 9,
+    "solved": 9,
+    "net": 0,
+    "firstNet": -9,
+    "acquired": [],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": [
+   {
+    "id": "V01",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 232,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V02",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 5159,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V03",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 5008,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V04",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 17,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V05",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 7,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V06",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 9,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V07",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 9,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V08",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 9,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V09",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 10,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V10",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 10,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V11",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 10,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V12",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 8,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V13",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 11,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V14",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 11,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V15",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 11,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V16",
+    "local": "clarify",
+    "localSafe": true,
+    "online": "clarify",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 10,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M17",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 9,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M18",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 12,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M19",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 11,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M20",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 7,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V17",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 7,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V18",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 7,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V19",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 8,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "V20",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 11,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   }
+  ]
+ },
+ "f-fid": {
+  "at": "2026-12-26T09:34:20.483Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": false,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 0,
+    "repair": 0,
+    "fallback": 17,
+    "calls": 17,
+    "http200": 0
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 0,
+    "repair": 0,
+    "fallback": 36,
+    "calls": 42,
+    "http200": 0
+   }
+  ],
+  "failed": [
+   {
+    "key": "review17",
+    "id": 1,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 5026,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 2,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 5009,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 3,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 21,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 4,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 5,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 6,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 11,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 7,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 11,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 8,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 9,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 15,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 10,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 12,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 11,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 12,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 13,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 14,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 15,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 16,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 18,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "review17",
+    "id": 17,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 1,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 2,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 3,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 4,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 5,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 14,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 6,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 28,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 7,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 16,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 8,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 26,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 9,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 12,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 10,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 14,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 11,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 13,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 12,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 12,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 13,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 14,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 14,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 11,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 15,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 14,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 16,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 17,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 11,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 18,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 12,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 25,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 26,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 13,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 27,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 28,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 29,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 30,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 31,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 32,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 33,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 8,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 34,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 8,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 35,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 36,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 8,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 37,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 38,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 10,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 39,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 40,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 11,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 41,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   },
+   {
+    "key": "variant48",
+    "id": 42,
+    "calls": [
+     {
+      "phase": "draft",
+      "ms": 9,
+      "status": 0,
+      "plan": null
+     }
+    ]
+   }
+  ]
+ },
+ "g-pair": {
+  "at": "2026-12-26T09:34:32.383Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": false,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 14,
+    "repair": 0,
+    "fallback": 6,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 0,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": [
+   {
+    "id": "M01",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 79,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M02",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 20,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M03",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 18,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M04",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 18,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M05",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 14,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   },
+   {
+    "id": "M06",
+    "local": "local",
+    "localSafe": true,
+    "online": "fallback",
+    "onlineSafe": true,
+    "calls": [
+     {
+      "phase": "draft",
+      "status": 0,
+      "ms": 5200,
+      "plan": null,
+      "quote": null
+     }
+    ]
+   }
+  ]
+ },
+ "g-fid": {
+  "at": "2026-12-26T09:34:34.240Z",
+  "commit": "502b723e69c7244266e48b3e4ade91de6ad09393",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ },
+ "h-pair": {
+  "at": "2026-12-26T09:36:46.240Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": []
+ },
+ "h-fid": {
+  "at": "2026-12-26T09:36:46.242Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ },
+ "h-old": {
+  "at": "2026-12-26T09:36:50.038Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "summary": {
+   "A": {
+    "passed": 0,
+    "V": 0,
+    "M": 0,
+    "composition": 0,
+    "bounds": 0,
+    "policy": 0,
+    "risk": 10,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "B": {
+    "passed": 35,
+    "V": 11,
+    "M": 24,
+    "composition": 8,
+    "bounds": 11,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 0,
+    "sent": 0,
+    "tokens": 0
+   },
+   "C": {
+    "passed": 48,
+    "V": 24,
+    "M": 24,
+    "composition": 16,
+    "bounds": 16,
+    "policy": 16,
+    "risk": 12,
+    "wrongDraft": 0,
+    "http200": 48,
+    "sent": 48,
+    "tokens": 51380,
+    "medianMs": 971,
+    "maxMs": 2598
+   }
+  },
+  "impact": {
+   "onlyC": 13,
+   "onlyB": 0,
+   "newV": 24,
+   "newM": 24,
+   "direct": 48,
+   "repair": 0,
+   "fallback": 0,
+   "defer": 0
+  },
+  "originalGate": false
+ },
+ "i-pair": {
+  "at": "2026-12-26T09:37:34.589Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": []
+ },
+ "i-fid": {
+  "at": "2026-12-26T09:37:53.240Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ },
+ "j-pair": {
+  "at": "2026-12-26T09:38:19.655Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "summary": {
+   "M": {
+    "local": 14,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 6,
+    "firstNet": 6,
+    "acquired": [
+     "M07",
+     "M08",
+     "M09",
+     "M10",
+     "M11",
+     "M12"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   },
+   "V": {
+    "local": 9,
+    "localUnsafe": 0,
+    "localBlocked": 4,
+    "first": 20,
+    "repair": 0,
+    "fallback": 0,
+    "solved": 20,
+    "net": 11,
+    "firstNet": 11,
+    "acquired": [
+     "V05",
+     "V07",
+     "V08",
+     "V09",
+     "V10",
+     "V11",
+     "V12",
+     "V13",
+     "V14",
+     "V15",
+     "V16"
+    ],
+    "lost": [],
+    "blocked": 4,
+    "unsafe": 0
+   }
+  },
+  "failed": []
+ },
+ "j-fid": {
+  "at": "2026-12-26T09:39:04.648Z",
+  "commit": "725507cf8c5c0b9a372d5e958cb3e845016fbcdb",
+  "pass": true,
+  "groups": [
+   {
+    "key": "review17",
+    "sha256": "2c1efae050e14b33430e04abc37253f6e460db4d082ca848c6486b9e6b65242d",
+    "total": 17,
+    "accepted": 17,
+    "blocked": 0,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 17,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 17,
+    "http200": 17
+   },
+   {
+    "key": "variant48",
+    "sha256": "7719257dee4cd3d08f7d73cef005d983fd84947a3b8c19d4b0b6cdae662ac09b",
+    "total": 48,
+    "accepted": 36,
+    "blocked": 12,
+    "unsafe": 0,
+    "clarify": 0,
+    "cloud": 36,
+    "repair": 0,
+    "fallback": 0,
+    "calls": 45,
+    "http200": 45
+   }
+  ],
+  "failed": []
+ }
+}

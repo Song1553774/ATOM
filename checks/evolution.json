@@ -1,5 +1,47 @@
 [
   {
+    "id": "FIRST-046",
+    "source": "docs/competition/TRACE-046.md · E1",
+    "before": "零起点被当成 0 至 600，隐含目标选错，机型编号与缸号连读。",
+    "change": "提交明示边界和单位，独立核验原文、前提和单个读数。",
+    "commits": [
+      "5e3dfed",
+      "6ab598d",
+      "7d2c61e",
+      "893a05c",
+      "502b723"
+    ],
+    "check": "conditions46",
+    "expect": "原变式至少 34/36 首案通过，两机新配对各至少 17/20 首案、净增至少 2 题。",
+    "actual": "最终三轮原变式各 36/36，新配对每机各 20/20，M01 +6，V12 +11。"
+  },
+  {
+    "id": "FOLLOW-046",
+    "source": "docs/competition/TRACE-046.md · E2",
+    "before": "学生需要自己摸索反例与成立样本之间的边界。",
+    "change": "从原观察出发按整数距离搜索，明确让使用者另做一次对照。",
+    "commits": [
+      "9374fe8",
+      "725507c"
+    ],
+    "check": "contrast46",
+    "expect": "不得把新条件写回原题，不改变其他控制量。",
+    "actual": "从空表找到初态 30 秒，半圈无样本后找到整圈对照。双机复演按原条件核算。"
+  },
+  {
+    "id": "TRANSPORT-046",
+    "source": "docs/competition/TRACE-046.md · E3",
+    "before": "中途出现 status 0，在线未得到响应而回退。",
+    "change": "限定可确认的连接前故障，按原信号至多补连一次，记录额外连接。",
+    "commits": [
+      "502b723",
+      "725507c"
+    ],
+    "check": "transport46",
+    "expect": "不重发已收到响应、认证失败、协议无效或已中断的请求。",
+    "actual": "三组边界断言通过。中断批次另存，末三轮完整复验。"
+  },
+  {
     "id": "TRACE-ORDER",
     "source": "docs/competition/TRACE-045.md · D1–D3。内部定向测试。",
     "before": "M01 两次等待同时遗漏得到 60/60，V12 相差了180度变为 360°。首次回放 8/17、内部变式 7/48。",
