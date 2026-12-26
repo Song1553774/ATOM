@@ -1,5 +1,25 @@
 [
   {
+    "id": "TRACE-ORDER",
+    "source": "docs/competition/TRACE-045.md · D1–D3。内部定向测试。",
+    "before": "M01 两次等待同时遗漏得到 60/60，V12 相差了180度变为 360°。首次回放 8/17、内部变式 7/48。",
+    "change": "从原文独立查找数值与动作，按轨迹顺序核验。未绑定条件阻断。",
+    "commits": ["bd27968","becbee2","e27f8ce"],
+    "check": "fidelity",
+    "expect": "空表 30/60。180° 无符合前提的初态。360° 有 720 个反例。",
+    "actual": "同题面 Node 与 Edge 重放 17/17 与 48/48，含 12 次需阻断的条件。"
+  },
+  {
+    "id": "TRACE-BUDGET",
+    "source": "docs/competition/TRACE-045.md · D4–D5。入口交接及测量预算。",
+    "before": "普通入口把两种互斥解释交给分两次对比，校表竞争假设不能直接分析。",
+    "change": "带入候选和预算。对同一时刻的偏差分别计算，停表即撤回。",
+    "commits": ["e27f8ce"],
+    "check": "dispatch",
+    "expect": "只测一次选择有区分度的测点。第六小时同读数，第十二小时区分。",
+    "actual": "3缸与8缸选择240°，初始快3秒和每天快12秒在第12小时相差3秒。"
+  },
+  {
     "id": "V12-C14",
     "source": "对话原件 C07、C14，见 docs/competition/PROMPT_CHAINS.md。原件单独保管。",
     "before": "C14 选手反馈节选「但是回到V12整机剖面还是看不出来失火的影响」。这是原始观察，未留当时自动化日志。",

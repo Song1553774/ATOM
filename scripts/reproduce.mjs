@@ -99,6 +99,8 @@ function copySource(dir = root) {
 }
 const tracked = repo ? new Set(git("ls-files", "-z").stdout.split("\0")) : null;
 const checks = {
+  fidelity: "challenge/intent-fidelity.test.js",
+  dispatch: "challenge/lab-dispatch.test.js",
   physicsModel: "challenge/physics-model.test.js",
   physicsPolicy: "challenge/physics-policy.test.js",
   physicsAgent: "challenge/physics-agent.test.js",
@@ -185,8 +187,6 @@ try {
   step("两模型与教师复核", node, [
     "--test",
     ...Object.values(checks).filter((x) => x.endsWith(".test.js")),
-    "challenge/intent-fidelity.test.js",
-    "challenge/lab-dispatch.test.js",
     "challenge/audit.test.js",
     "challenge/inquiry-explain.test.js",
     "scripts/evaluate-inquiry.test.mjs",
