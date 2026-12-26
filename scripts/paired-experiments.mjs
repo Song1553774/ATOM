@@ -107,6 +107,8 @@ for (const x of rows) {
         calls.push({
           phase: body.phase,
           status: meta.status,
+          failure: meta.failure,
+          reconnect: meta.reconnect,
           model: meta.model,
           ms: meta.ms,
           plan: result?.plan ?? null,

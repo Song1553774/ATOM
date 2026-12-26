@@ -410,6 +410,16 @@ export function startResearch(ui, initial) {
         const angle = d.kind === "angle",
           unit = q.model === "V" ? "°" : " 秒";
         const field = sensors[q.model][q.test];
+        const suffix =
+          {
+            elapsed: " 秒",
+            reserve: " 秒",
+            minutes: " 分钟",
+            angle: "°",
+            gap: "°",
+            phase: "°",
+            display: " 秒",
+          }[q.test] || "";
         const outcome = (e) =>
           !e.applicable
             ? "前提未满足"
@@ -418,8 +428,10 @@ export function startResearch(ui, initial) {
               field +
               "　A " +
               showValue(q.test, e.values[0]) +
+              suffix +
               "　B " +
-              showValue(q.test, e.values[1]);
+              showValue(q.test, e.values[1]) +
+              suffix;
         const change = angle
           ? "B 的转角 " + q.b[0][1] + "° → " + d.plan.b[0][1] + "°"
           : (q.model === "V" ? "起始角 " : "初始储备 ") +

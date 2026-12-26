@@ -66,6 +66,8 @@ for (const key of ["review17", "variant48"]) {
         phase: body.phase,
         ms: meta.ms,
         status: meta.status,
+        failure: meta.failure,
+        reconnect: meta.reconnect,
         plan: reply?.plan ?? null,
       });
       return reply;
@@ -125,4 +127,12 @@ data.pass = data.groups.every(
     (!live || r.http200 > 0),
 );
 fs.writeFileSync(output, JSON.stringify(data, null, 2));
+if (live) {
+  const minimum = JSON.parse(
+    fs.readFileSync("checks/extension46.json", "utf8"),
+  ).minimum;
+  data.rawFirstGate = data.groups[1].cloud >= minimum.legacyVariantFirst;
+  data.pass &&= data.rawFirstGate;
+  fs.writeFileSync(output, JSON.stringify(data, null, 2));
+}
 if (!data.pass) process.exitCode = 1;
