@@ -1,5 +1,5 @@
 import { decision, choices } from "./physics-policy.js";
-import { compare } from "./guided-case.js";
+import { compare, makeCase, readPoint } from "./guided-case.js";
 export function makeTrace(
   c,
   read,
@@ -92,4 +92,45 @@ export function tally(records) {
         map.get(x.r.parent).answer !== null,
     ).length,
   };
+}
+
+export function skillFocus(r) {
+  const x = inspectTrace(r);
+  if (!x.valid && !(r.repeat && r.hint && r.firstPick === null))
+    return {
+      id: "select",
+      title: "重练选点",
+      hint: "先选能分开两种预测的测点，再读数。",
+    };
+  if (x.right === false)
+    return {
+      id: "reason",
+      title: "重练证据判断",
+      hint: "已提供有区分度的读数。请排除与读数不符的候选。",
+    };
+  if (x.right === null)
+    return {
+      id: "incomplete",
+      title: "补做判断",
+      hint: "先读数，再选一种解释。若仍有重叠，选择证据不足。",
+    };
+  if (!x.independent)
+    return {
+      id: "independent",
+      title: "独立再试",
+      hint: "换一组条件，先独立作答，再看提示。",
+    };
+  return {
+    id: "transfer",
+    title: "换机迁移",
+    hint: "用另一台机器检验同样的选点方法。",
+  };
+}
+export function lessonExamples() {
+  const v = makeCase("V"),
+    m = makeCase("M");
+  return [
+    makeTrace(v, readPoint(v, -10).read, -10, false, false, "unknown"),
+    makeTrace(m, readPoint(m, 24).read, 24, false, false, "unknown"),
+  ].map((x, i) => ({ ...x, id: "00000000-0000-4000-8000-00000000000" + i }));
 }

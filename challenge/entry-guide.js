@@ -3,7 +3,13 @@ import { classroom } from "./classroom.js";
 import { generate, witness } from "./case-search.js";
 const seen = new Set(),
   paused = new Map();
-import { inspectTrace, tally, makeTrace } from "./learning-trace.js";
+import {
+  inspectTrace,
+  tally,
+  makeTrace,
+  skillFocus,
+  lessonExamples,
+} from "./learning-trace.js";
 import { choices, decision, probe } from "./physics-policy.js";
 import { defaults } from "./physics-model.js";
 import { linkScene } from "./physics-scene.js";
@@ -44,6 +50,8 @@ const src = {
   local: "本机规划 · 物理复算",
   manual: "自主测量",
 };
+let demoRows = [],
+  showDemo = false;
 let ctx,
   round,
   book = [],
@@ -303,6 +311,14 @@ function draw() {
       '</sup><h2 id="gdTitle">' +
       title +
       "</h2><p>" +
+      (r.focus
+        ? '<b id="gdFocus">' +
+          r.focus.title +
+          "　/　" +
+          r.focus.hint +
+          "</b><br>"
+        : "") +
+      (demoRows.some((x) => x.id === r.prior) ? "模拟复练 · 单独保存　" : "") +
       conditions +
       '</p></div><div class="gdMode">' +
       (online
@@ -511,7 +527,9 @@ function draw() {
       r.source,
       r.prior,
     );
-    book.push(r.trace);
+    const simulation = demoRows.some((x) => x.id === r.prior);
+    (simulation ? demoRows : book).push(r.trace);
+    showDemo = simulation;
     draw();
   }
 }
@@ -781,10 +799,9 @@ async function practice(m, r, id, transfer = false) {
   el.innerText = connected ? "AI 提案与核验中…" : "核验新题…";
   try {
     const prev = inspectTrace(r);
-    const goal =
-      prev.valid === false && r.spec.model === "V" && r.spec.epsilon === 0
-        ? "choice"
-        : "precision";
+    const focus = skillFocus(r);
+    const targeted = id.startsWith("Focus");
+    const goal = prev.valid === false ? "choice" : "precision";
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
     const next = await generate(
       m,
@@ -799,6 +816,19 @@ async function practice(m, r, id, transfer = false) {
       return;
     }
     refresh(m, r.id, next, !transfer);
+    if (targeted) {
+      round.focus = focus;
+      if (focus.id === "reason") {
+        const chosen = compare(next).rows.find((x) => x.safe);
+        if (chosen) {
+          round.pick = chosen.point;
+          round.hint = true;
+          round.source = "local";
+          round.out = readPoint(next, round.pick);
+        }
+      }
+      draw();
+    }
     const target = "#case-" + m.toLowerCase();
     if (location.hash !== target) location.hash = target;
   } catch {
@@ -826,7 +856,17 @@ function showWitness(c) {
   );
 }
 function records() {
-  const rows = tally([...book, ...loaded]);
+  const rows = tally(showDemo ? demoRows : [...book, ...loaded]);
+  const downstream = new Map();
+  for (const { r, right, valid } of rows.rows) {
+    if (r.parent)
+      downstream.set(
+        r.parent,
+        (valid ? "测点有效" : "选点待复核") +
+          " · " +
+          (right === null ? "未答" : right ? "判断吻合" : "判断不符"),
+      );
+  }
   shell(
     "本次学习记录",
     '<div class="gdLead"><div><sup>仅本次会话　 /　匿名复核</sup><h2 id="gdTitle">哪一次判断值得再做？</h2><p>共 ' +
@@ -837,9 +877,14 @@ function records() {
       rows.transfer +
       " 轮</p></div>" +
       '<div class="gdTools"><a id="gdData" href="#case-data">课堂读数 ↗</a>' +
-      btn("Save", "导出本次记录") +
+      btn("Sample", showDemo ? "返回本次记录" : "试用两份模拟记录", "plain") +
+      btn("Save", showDemo ? "导出模拟记录" : "导出复核记录") +
       "</div>" +
-      '</div><div class="gdNotebook"><p>先看建议、跳过首选、未作答和改题复练分别标记。只核验记录一致性，不证明学习效果或来源。</p>' +
+      '</div><div class="gdNotebook">' +
+      (showDemo
+        ? '<p class="gdSample">教学模拟 · 独立于本次学习记录，复练也单独保存，不代表真人试用。</p>'
+        : "") +
+      "<p>先看建议、跳过首选、未作答和改题复练分别标记。只核验记录一致性，不证明学习效果或来源。</p>" +
       (rows.rows.length
         ? rows.rows
             .slice()
@@ -869,8 +914,16 @@ function records() {
                     ? "下一题换机检验独立判断"
                     : "先对照两种可能的读数范围") +
                 (r.hint ? " · 查看过提示" : "") +
-                "</span></div>" +
+                "</span>" +
+                (downstream.has(r.id)
+                  ? "<p>最近复练　" + downstream.get(r.id) + "</p>"
+                  : "") +
+                "</div><div class='gdFocusActions'>" +
+                (skillFocus(r).id === "transfer"
+                  ? ""
+                  : btn("Focus" + i, skillFocus(r).title, "plain")) +
                 btn("Again" + i, connected ? "AI 换机出题 →" : "换机复练 →") +
+                "</div>" +
                 "</article>",
             )
             .join("")
@@ -881,18 +934,35 @@ function records() {
   rows.rows
     .slice()
     .reverse()
-    .forEach(({ r, model }, i) =>
-      on("Again" + i, () => practice(other(model), r, "Again" + i, true)),
-    );
-  $("Save").disabled = !book.length;
+    .forEach(({ r, model }, i) => {
+      on("Again" + i, () => practice(other(model), r, "Again" + i, true));
+      on("Focus" + i, () => practice(model, r, "Focus" + i));
+    });
+  on("Sample", () => {
+    if (!demoRows.length) demoRows = lessonExamples();
+    showDemo = !showDemo;
+    err = "";
+    records();
+  });
+  $("Save").disabled = !rows.rows.length;
   on("Save", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([JSON.stringify({ schema: "ATOM.guide.1", rounds: book })], {
-        type: "application/json",
-      }),
+      new Blob(
+        [
+          JSON.stringify({
+            schema: showDemo ? "ATOM.guide.simulation.1" : "ATOM.guide.1",
+            rounds: rows.rows.map((x) => x.r),
+          }),
+        ],
+        {
+          type: "application/json",
+        },
+      ),
     );
-    a.download = "ATOM-学习记录.guide.json";
+    a.download = showDemo
+      ? "ATOM-教学模拟.guide.json"
+      : "ATOM-学习记录.guide.json";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   });
@@ -905,13 +975,17 @@ function records() {
       const x = JSON.parse(await f.text());
       if (s.aborted) return;
       if (
-        x.schema !== "ATOM.guide.1" ||
+        !["ATOM.guide.1", "ATOM.guide.simulation.1"].includes(x.schema) ||
         !Array.isArray(x.rounds) ||
         x.rounds.length > 500
       )
         throw Error();
-      const all = tally([...book, ...x.rounds]);
-      loaded = x.rounds;
+      const sim = x.schema === "ATOM.guide.simulation.1";
+      const all = tally([...(sim ? demoRows : book), ...x.rounds]);
+      if (all.rows.length > 500) throw Error();
+      showDemo = sim;
+      if (sim) demoRows = all.rows.map((x) => x.r);
+      else loaded = x.rounds;
       err = "复核完成，重复轮去重。共 " + all.rows.length + " 轮。";
     } catch {
       err = "文件无效或记录冲突，未计入。";

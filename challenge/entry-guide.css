@@ -1014,3 +1014,8 @@
     gap: 10px;
   }
 }
+
+.gdFocusActions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;min-width:0}
+#caseDesk .gdSample,#caseDesk #gdFocus{color:#ffbd87}
+#caseDesk .gdSample{border-left:3px solid #ffaf74;padding:8px 14px;background:#211d19}
+@media(max-width:820px){.gdFocusActions{justify-content:flex-start}}
