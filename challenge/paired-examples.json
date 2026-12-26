@@ -1,0 +1,98 @@
+[
+  {
+    "title": "M01 · 同走停，不同走时",
+    "body": {
+      "kind": "inquiry",
+      "phase": "draft",
+      "text": "M01 初始储备0至594秒。A先上链1圈再等待48秒再拨快6分钟，B先拨快6分钟再等待48秒再上链1圈。如果走停状态相同，实际走时一定相同吗？"
+    },
+    "reply": {
+      "quote": "M01 初始储备0至594秒。A先上链1圈再等待48秒再拨快6分钟",
+      "plan": {
+        "model": "M",
+        "goal": "compare",
+        "range": [
+          0,
+          594
+        ],
+        "a": [
+          [
+            "wind",
+            1
+          ],
+          [
+            "wait",
+            48
+          ],
+          [
+            "dial",
+            6
+          ]
+        ],
+        "b": [
+          [
+            "dial",
+            6
+          ],
+          [
+            "wait",
+            48
+          ],
+          [
+            "wind",
+            1
+          ]
+        ],
+        "same": [
+          "running"
+        ],
+        "test": "elapsed",
+        "op": "eq"
+      }
+    },
+    "meta": {
+      "id": "M07",
+      "ms": 786,
+      "model": "deepseek-v4.1-flash-1214",
+      "commit": "7d2c61e16b890830915d8a712e998bc1f17626db"
+    }
+  },
+  {
+    "title": "V12 · 同升程，不同销高",
+    "body": {
+      "kind": "inquiry",
+      "phase": "draft",
+      "text": "V12 第3缸，起始角4至715度，比较原位置与再转70度后的位置。如果进气门升程相同，销高一定相同吗？"
+    },
+    "reply": {
+      "quote": "V12 第3缸，起始角4至715度，比较原位置与再转70度后的位置。",
+      "plan": {
+        "model": "V",
+        "cylinder": 3,
+        "goal": "compare",
+        "range": [
+          4,
+          715
+        ],
+        "a": [],
+        "b": [
+          [
+            "advance",
+            70
+          ]
+        ],
+        "same": [
+          "intake"
+        ],
+        "test": "pin",
+        "op": "eq"
+      }
+    },
+    "meta": {
+      "id": "V11",
+      "ms": 1729,
+      "model": "deepseek-v4.1-flash-1214",
+      "commit": "7d2c61e16b890830915d8a712e998bc1f17626db"
+    }
+  }
+]

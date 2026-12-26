@@ -1,4 +1,5 @@
 import {
+  sensors,
   presets,
   assertQuestion,
   pointName,
@@ -20,6 +21,7 @@ import {
 import { makeRound, derivePractice, verdict } from "./inquiry-review.js";
 import { editor, readForm, alter, bindLimits } from "./inquiry-editor.js";
 import {
+  showValue,
   compareReport,
   policyReport,
   witnessView,
@@ -28,6 +30,29 @@ import {
 } from "./inquiry-report.js";
 import { replayTrace } from "./inquiry-replay.js";
 import archive from "./inquiry-history.json";
+import { suggestChange } from "./follow-experiment.js";
+import paired from "./paired-examples.json";
+const histories = [...archive, ...paired];
+const explanationOf = {
+  range: "初始范围",
+  angle: "转角",
+  same: "前提",
+  test: "读数",
+  order: "操作或次序",
+  budget: "测量次数",
+  goal: "目标",
+  op: "比较方式",
+  model: "机型",
+  sensor: "传感器",
+  points: "测点",
+  width: "窗口",
+  reset: "重演权限",
+  candidates: "候选",
+  cylinder: "气缸",
+};
+const issuesText = (list = []) =>
+  list.map((k) => explanationOf[k] || k).join("、");
+
 const $ = (id) => document.getElementById("ir" + id);
 const names = {
   manual: "自主设计",
@@ -84,7 +109,7 @@ export function startResearch(ui, initial) {
     initial?.text ??
     (initial?.plan ? nameOf(q) + " · " + synopsis(q) : examples.phase);
   const intro = () =>
-    '<h2>让假设接受检验</h2><p>改写左侧条件，再运行一次。你可以交换操作顺序，或限定可见的传感器。</p><div class="irHow"><b>01　固定条件</b>让两个副本从同一状态出发。<b>02　寻找差异</b>扫描多个初态，或为剩余候选选择测点。<b>03　用证据修正</b>试着加一条限制，再看结论是否改变。</div><div class="irActions"><button id="irGoForm" class="alGo">核对条件与预测 ↓</button></div>';
+    '<h2>让假设接受检验</h2><p>改写左侧条件，再运行一次。你可以交换操作顺序，或限定可见的传感器。</p><div class="irHow"><b>01　固定条件</b>让两个副本从同一状态出发。<b>02　寻找差异</b>扫描多个初态，或为剩余候选选择测点。<b>03　用证据修正</b>试着加一条限制，再看结论是否改变。</div><div class="irActions"><button id="irGoForm" class="alGo">核对条件与预测 ↓</button></div><div class="axLedger irPair"><b>真实首案复演　/　离线</b><div>先看本机为何需要澄清，再核对模型如何区分前提和读数。</div><div class="irActions"><button id="irPairM" type="button">M01 · 同走停，不同走时</button><button id="irPairV" type="button">V12 · 同升程，不同销高</button></div></div>';
   ui.screen(
     '<section class="irPage"><div class="irBar"><div class="alTag">ATOM　 /　 AI 自主研究</div>' +
       btn("New", "返回实验室") +
@@ -106,7 +131,7 @@ export function startResearch(ui, initial) {
       '</textarea><div class="irActions"><button id="irDraft">' +
       (ui.online ? "AI 设计实验" : "本机解析问题") +
       '</button><select id="irReplay" aria-label="真实研究档案"><option value="">真实 AI 档案</option>' +
-      Object.values(titles)
+      [...Object.values(titles), ...paired.map((x) => x.title)]
         .map((t, i) => '<option value="' + i + '">' + t + "</option>")
         .join("") +
       "</select></div><small>" +
@@ -149,7 +174,7 @@ export function startResearch(ui, initial) {
           accepted: "通过",
           unavailable: "未收到有效方案",
           clarify: "需要补充条件",
-          rejected: "拒绝，约束不符 " + (x.issues || []).join("、"),
+          rejected: "拒绝，约束不符 " + issuesText(x.issues),
         }[x.status],
     );
     return (
@@ -257,7 +282,7 @@ export function startResearch(ui, initial) {
     const why =
       (r.quote ? "原句「" + r.quote + "」　" : "") +
       (r.source === "repair"
-        ? "第一次方案违反 " + r.events[0].issues.join("、") + " 。已重新规划。"
+        ? "第一次方案违反 " + issuesText(r.events[0].issues) + " 。已重新规划。"
         : "") +
       "请确认初态、测量权限、假设与原意一致。";
     attempts = r.events;
@@ -332,6 +357,9 @@ export function startResearch(ui, initial) {
         : "") +
       (old ? '<p class="alNote">上次　' + old + "</p>" : "") +
       decision(result) +
+      (comp
+        ? '<div class="irActions"><button type="button" id="irFollow">只改一个条件，再找对照 →</button></div><div id="irContrast" aria-live="polite"></div>'
+        : "") +
       (comp ? compareReport(q, result) : policyReport(q, result)) +
       '<div class="irTools"><div class="irActions"><button id="irTransfer" class="alGo">换到 ' +
       (q.model === "V" ? "M01" : "V12") +
@@ -370,6 +398,64 @@ export function startResearch(ui, initial) {
       $("Form").scrollIntoView({ block: "start" });
     };
     if (comp) {
+      $("Follow").onclick = () => {
+        if (s.aborted || v !== version) return;
+        const d = suggestChange(q, result),
+          dest = $("Contrast");
+        if (!d) {
+          dest.textContent =
+            "在允许的单变量搜索中没有找到合适对照。原结论保持不变。";
+          return;
+        }
+        const angle = d.kind === "angle",
+          unit = q.model === "V" ? "°" : " 秒";
+        const field = sensors[q.model][q.test];
+        const outcome = (e) =>
+          !e.applicable
+            ? "前提未满足"
+            : (e.holds ? "符合" : "反例") +
+              "　" +
+              field +
+              "　A " +
+              showValue(q.test, e.values[0]) +
+              "　B " +
+              showValue(q.test, e.values[1]);
+        const change = angle
+          ? "B 的转角 " + q.b[0][1] + "° → " + d.plan.b[0][1] + "°"
+          : (q.model === "V" ? "起始角 " : "初始储备 ") +
+            d.origin +
+            unit +
+            " → " +
+            d.initial +
+            unit;
+        dest.innerHTML =
+          '<div class="axLedger"><b>另做一次对照　/　' +
+          escape(change) +
+          "</b><div>本机查过 " +
+          d.attempts +
+          " 个备选，固定其余参数。" +
+          (angle ? "对照起点 " + d.origin + unit + "。" : "") +
+          "</div><div>原观察　" +
+          escape(outcome(d.before)) +
+          "</div><div>新观察　" +
+          escape(outcome(d.after)) +
+          '</div><small>只比较这两个样本。新实验不改写原题的结论或记录。</small><div class="irActions"><button type="button" id="irAdopt">载入对照条件，重新核算</button></div></div>';
+        $("Adopt").onclick = () => {
+          if (s.aborted || v !== version) return;
+          load(
+            d.plan,
+            "edited",
+            "单变量对照 · " + change + "。请重新确认范围和预测。",
+          );
+          $("Text").value =
+            nameOf(d.plan) +
+            " · 单变量对照 · " +
+            change +
+            " · " +
+            synopsis(d.plan);
+          $("Form").scrollIntoView({ block: "start" });
+        };
+      };
       let localController;
       const update = () => {
         localController?.abort();
@@ -575,6 +661,52 @@ export function startResearch(ui, initial) {
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
       try {
+        if (b.id === "irPairM" || b.id === "irPairV") {
+          const i = b.id === "irPairM" ? 0 : 1,
+            entry = paired[i];
+          const t = entry.body.text;
+          $("Text").value = t;
+          const s = fresh();
+          $("Form").hidden = true;
+          $("Out").textContent = "正在本机解析…";
+          planInquiry(t, null, s)
+            .then((r) => {
+              if (s.aborted) return;
+              const p = entry.reply.plan;
+              if (!validateProposal(t, p).ok) {
+                msg("历史方案未通过现有校验。");
+                $("Out").textContent = "未载入。";
+                return;
+              }
+              load(
+                p,
+                "archive",
+                "真实服务首案 " +
+                  entry.meta.id +
+                  " · " +
+                  entry.meta.model +
+                  " · " +
+                  entry.meta.ms +
+                  " ms。本次在本机重放。",
+              );
+              const names = sensors[p.model];
+              $("Out").innerHTML =
+                '<div class="alTag">同题对照　/　真实首案复演</div><h2>' +
+                escape(entry.title) +
+                "</h2><p>" +
+                escape(t) +
+                '</p><div class="axLedger"><b>刚刚运行的本机规则</b><div>' +
+                escape(r.plan ? synopsis(r.plan) : r.reason) +
+                '</div></div><div class="axLedger"><b>历史在线首案　·　已复核</b><div>限制为　' +
+                escape(p.same.map((k) => names[k]).join("、")) +
+                "相同</div><div>要检验　" +
+                escape(names[p.test]) +
+                '是否相同</div></div><p class="alNote">这里没有发起网络请求。确认后从头扫描，检查方案能否被反例推翻。</p><div class="irActions"><button id="irGoForm" class="alGo">核对条件并预测 ↓</button></div>';
+              if (innerWidth < 850) $("Out").scrollIntoView({ block: "start" });
+            })
+            .catch(reportError);
+          return;
+        }
         if (b.id === "irGoForm") {
           $("Run").scrollIntoView({ block: "center" });
           $("Guess")?.focus({ preventScroll: true });
@@ -599,7 +731,7 @@ export function startResearch(ui, initial) {
   $("Replay").onchange = () => {
     const key = $("Replay").value;
     if (key === "") return;
-    const { body, reply, meta } = archive[+key];
+    const { body, reply, meta } = histories[+key];
     $("Text").value = body.text;
     if (!validateProposal(body.text, reply.plan).ok) {
       cancel();
@@ -616,7 +748,10 @@ export function startResearch(ui, initial) {
         meta.model +
         " · " +
         meta.ms +
-        " ms。可编辑，运行时重新计算。",
+        " ms。可编辑，运行时重新计算。" +
+        (meta.id
+          ? " 配对题 " + meta.id + "，本机规则需澄清，历史在线首案通过。"
+          : ""),
     );
     $("Replay").value = "";
   };
