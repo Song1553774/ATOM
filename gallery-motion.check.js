@@ -95,6 +95,14 @@ try {
     await at(key);
     console.log("Checking demo", key);
     await page.click("#demo");
+    // The gallery demonstration opens the guided player. Free disassembly
+    // still has its own scene command after leaving the course.
+    await page.locator("#viewer:not([inert])").waitFor({ timeout: 60000 });
+    await model.locator("#dtPanel").waitFor();
+    assert.ok(await model.locator("#dtPlay").isVisible());
+    await model.locator("#dtExit").click();
+    await model.locator("#dtPanel").waitFor({ state: "hidden" });
+    await model.locator(key === "m01" ? "#explode" : "#expand").click();
     await model
       .locator(key === "m01" ? '#view[data-state="opening"]' : "#procedure")
       .waitFor({ timeout: 60000 });
